@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { JsonLdScript } from "@/shared/components/site/JsonLdScript";
+import { buildArticleAuthorStructuredData } from "@/shared/lib/site/structured-data";
+import { ARTICLE_AUTHOR } from "@/shared/lib/site/about";
 import { NextStep } from "@/shared/components/site/NextStep";
 import { InvoiceBuilder } from "@/shared/components/resources/invoice/InvoiceBuilder";
 import { computeInvoice } from "@/shared/components/resources/invoice/InvoicePaper";
@@ -124,6 +126,7 @@ export default function InvoiceTemplatePage() {
               mainEntityOfPage: { "@type": "WebPage", "@id": url },
               datePublished: PUBLISHED,
               dateModified: MODIFIED,
+              author: buildArticleAuthorStructuredData(),
               publisher: { "@type": "Organization", name: PUBLIC_SITE_NAME, url: PUBLIC_SITE_ORIGIN },
             },
             {
@@ -155,6 +158,7 @@ export default function InvoiceTemplatePage() {
       />
 
       <ToolHero
+        author={{ name: ARTICLE_AUTHOR.name, href: ARTICLE_AUTHOR.href }}
         crumb="HVAC invoice template"
         eyebrow="Free tool · Invoice Builder"
         title={H1}

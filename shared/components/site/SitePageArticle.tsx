@@ -5,7 +5,7 @@ import { NextStep } from "@/shared/components/site/NextStep";
 import { ArticleBlocks, ArticleFaq, InlineRuns, type LinkCheck } from "@/shared/components/site/article/ArticleBody";
 import { ArticleToc, ReadingProgress } from "@/shared/components/site/article/ArticleToc";
 import { ArticleTool } from "@/shared/components/site/article/ArticleTool";
-import { ABOUT_PATH, FOUNDER } from "@/shared/lib/site/about";
+import { ABOUT_PATH, ARTICLE_AUTHOR, FOUNDER } from "@/shared/lib/site/about";
 import { SUPPORT_EMAIL } from "@/shared/lib/site/support";
 import { SOFTWARE_PAGES, articleLinksFor } from "@/shared/lib/site/internal-links";
 import { ARTICLE_NEXT_STEPS, NEXT_STEPS } from "@/shared/lib/site/next-steps";
@@ -142,10 +142,13 @@ export function SitePageArticle({
                   aria-hidden="true"
                   className="flex h-8 w-8 items-center justify-center rounded-full bg-[#0d0f0c] text-[13px] font-semibold text-[#e8d9ac] ring-2 ring-white"
                 >
-                  A
+                  {ARTICLE_AUTHOR.initials}
                 </span>
                 <span>
-                  By the <span className="font-semibold text-stone-900">{PUBLIC_SITE_NAME} team</span>
+                  By{" "}
+                  <Link href={ARTICLE_AUTHOR.href} rel="author" className={`rounded-sm font-semibold text-stone-900 hover:text-[#77591B] ${focusRing}`}>
+                    {ARTICLE_AUTHOR.name}
+                  </Link>
                 </span>
               </span>
               <span className="flex items-center gap-1.5">
@@ -251,13 +254,15 @@ export function SitePageArticle({
                 aria-hidden="true"
                 className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-[#0d0f0c] text-lg font-semibold text-[#e8d9ac]"
               >
-                A
+                {ARTICLE_AUTHOR.initials}
               </span>
               <div className="min-w-0">
-                <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-stone-500">Written and published by</p>
-                <p className="mt-0.5 text-[15px] font-semibold text-stone-900">The {PUBLIC_SITE_NAME} team</p>
+                <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-stone-500">Written by</p>
+                <p className="mt-0.5 text-[15px] font-semibold text-stone-900">
+                  {ARTICLE_AUTHOR.name}, {ARTICLE_AUTHOR.title}
+                </p>
                 <p className="mt-2 text-sm leading-relaxed text-stone-600">
-                  {PUBLIC_SITE_NAME} is built by {FOUNDER.name}, who owns an HVAC company. These guides are written for owners who want
+                  {FOUNDER.name} owns an HVAC company and builds {PUBLIC_SITE_NAME}. He writes these guides for owners who want
                   to price, bill and plan from their own numbers.{" "}
                   <Link href={ABOUT_PATH} data-track="next-guide-about" className={`font-medium text-[#77591B] underline-offset-4 hover:underline ${focusRing}`}>
                     About us

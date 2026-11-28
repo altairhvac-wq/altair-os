@@ -30,6 +30,22 @@ export const FOUNDER = {
 } as const;
 
 /**
+ * The byline on every guide (Insights articles, the code-built guides and the
+ * Utah pages). OWNER 2026-11-28: "use my full name on the articles". The bio
+ * repeats only what /about already says: his name, his title, and that he
+ * owns an HVAC company. It links to /about, where the same facts are shown.
+ */
+export const ARTICLE_AUTHOR = {
+  name: FOUNDER.name,
+  title: FOUNDER.title,
+  href: ABOUT_PATH,
+  initials: FOUNDER.name
+    .split(" ")
+    .map((part) => part[0])
+    .join(""),
+} as const;
+
+/**
  * The picture on /about, supplied by the owner on 2026-11-12 "for now".
  *
  * ============ SMALL ON PURPOSE ============
