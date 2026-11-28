@@ -1,6 +1,7 @@
 "use server";
 
 import { scheduleAccountingSync } from "@/lib/accounting/run";
+import { scheduleReviewRequest } from "@/lib/review-requests/send";
 import { revalidatePath } from "next/cache";
 import { getActiveCompanyContext } from "@/lib/database/company-context";
 import { revalidateInvoiceOperationalPages } from "@/lib/database/revalidation/operational-pages";
@@ -76,6 +77,12 @@ export async function recordInvoicePaymentAction(
 
   // QuickBooks Online: the payment is already queued (migration 222); send it now.
   scheduleAccountingSync(context.company.id);
+
+  // Google review request: only when this payment made the invoice fully
+  // paid. Runs after the response and can never fail the payment.
+  if (invoice.status === "paid" && previousStatus !== "paid") {
+    scheduleReviewRequest(context.company.id, invoiceId);
+  }
 
   revalidateInvoiceOperationalPages(invoiceId);
   revalidatePath("/payments");

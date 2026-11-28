@@ -200,6 +200,9 @@ steps.push(
   // QuickBooks Online: the real sync engine against a practice QuickBooks that
   // enforces unique names, SyncTokens, its own sales tax and idempotency keys.
   { name: "quickbooks", script: "scripts/verify-quickbooks.mjs", typescript: true },
+  // Google review requests: who is asked (no gating), the Google-only link,
+  // the signed stop link, the email's words and both payment hooks.
+  { name: "review-requests", script: "scripts/verify-review-requests.mjs", typescript: true },
 );
 
 const results = [];

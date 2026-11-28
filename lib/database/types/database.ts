@@ -1732,6 +1732,100 @@ export type Database = {
         }>;
         Relationships: [];
       };
+      // company_review_settings, review_requests, review_request_opt_outs:
+      // migration 224 — automatic Google review requests after a paid
+      // invoice. Owner/admin read; written by the service role after an
+      // application check (lib/review-requests).
+      company_review_settings: {
+        Row: {
+          company_id: string;
+          google_review_url: string | null;
+          enabled: boolean;
+          updated_by: string | null;
+          created_at: string;
+          updated_at: string;
+        };
+        Insert: {
+          company_id: string;
+          google_review_url?: string | null;
+          enabled?: boolean;
+          updated_by?: string | null;
+        };
+        Update: Partial<{
+          google_review_url: string | null;
+          enabled: boolean;
+          updated_by: string | null;
+        }>;
+        Relationships: [];
+      };
+      review_requests: {
+        Row: {
+          id: string;
+          company_id: string;
+          customer_id: string;
+          invoice_id: string;
+          status: "sending" | "sent" | "skipped" | "failed";
+          reason:
+            | "no_email"
+            | "opted_out"
+            | "asked_recently"
+            | "not_configured"
+            | "email_unavailable"
+            | "send_failed"
+            | null;
+          sent_at: string | null;
+          created_at: string;
+          updated_at: string;
+        };
+        Insert: {
+          id?: string;
+          company_id: string;
+          customer_id: string;
+          invoice_id: string;
+          status: "sending" | "sent" | "skipped" | "failed";
+          reason?:
+            | "no_email"
+            | "opted_out"
+            | "asked_recently"
+            | "not_configured"
+            | "email_unavailable"
+            | "send_failed"
+            | null;
+          sent_at?: string | null;
+        };
+        Update: Partial<{
+          status: "sending" | "sent" | "skipped" | "failed";
+          reason:
+            | "no_email"
+            | "opted_out"
+            | "asked_recently"
+            | "not_configured"
+            | "email_unavailable"
+            | "send_failed"
+            | null;
+          sent_at: string | null;
+        }>;
+        Relationships: [];
+      };
+      review_request_opt_outs: {
+        Row: {
+          id: string;
+          company_id: string;
+          customer_id: string;
+          source: "email_link";
+          opted_out_at: string;
+          created_at: string;
+        };
+        Insert: {
+          id?: string;
+          company_id: string;
+          customer_id: string;
+          source?: "email_link";
+          opted_out_at?: string;
+        };
+        Update: Partial<{ opted_out_at: string }>;
+        Relationships: [];
+      };
       // affiliate_applications: migration 213 — applications to the affiliate
       // program and the owner's decision on each. Service role only; every
       // column is private.

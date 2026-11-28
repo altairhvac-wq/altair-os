@@ -84,6 +84,11 @@ export type IntegrationsPageViewProps = {
    * QuickBooks Online is not offered under "Not available yet".
    */
   quickBooksSlot?: React.ReactNode;
+  /**
+   * The Google reviews card (automatic review requests after a paid
+   * invoice), for owners and admins once migration 224 is in this database.
+   */
+  googleReviewsSlot?: React.ReactNode;
 };
 
 const linkClass =
@@ -151,6 +156,7 @@ export function IntegrationsPageView({
   platformAdminSlot,
   platformAdminNotice,
   quickBooksSlot,
+  googleReviewsSlot,
 }: IntegrationsPageViewProps) {
   const today: ConnectionRow[] = [
     {
@@ -264,6 +270,11 @@ export function IntegrationsPageView({
           card={false}
         >
           {quickBooksSlot ? <div className="mb-3 min-w-0">{quickBooksSlot}</div> : null}
+          {googleReviewsSlot ? (
+            <div id="google-reviews" className="mb-3 min-w-0 scroll-mt-24">
+              {googleReviewsSlot}
+            </div>
+          ) : null}
           <ConnectionList rows={today} />
         </SettingsWorkspaceSection>
 
