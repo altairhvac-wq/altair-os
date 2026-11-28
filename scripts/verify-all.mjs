@@ -203,6 +203,9 @@ steps.push(
   // Google review requests: who is asked (no gating), the Google-only link,
   // the signed stop link, the email's words and both payment hooks.
   { name: "review-requests", script: "scripts/verify-review-requests.mjs", typescript: true },
+  // Calendar links: the shipped iCalendar writer (CRLF, folding, escaping,
+  // UTC), what an event may carry, and the public route's order of checks.
+  { name: "calendar-feed", script: "scripts/verify-calendar-feed.mjs", typescript: true },
 );
 
 const results = [];

@@ -14,6 +14,8 @@ export type TechnicianNavItem = {
   label: string;
   href: string;
   icon: LucideIcon;
+  /** Screens reached from this tab that live at another address (the tab stays lit there). */
+  also?: readonly string[];
 };
 
 /**
@@ -29,7 +31,7 @@ export type TechnicianNavItem = {
  */
 export const technicianNavItems: TechnicianNavItem[] = [
   { id: "today", label: "Home", href: "/technician", icon: Home },
-  { id: "schedule", label: "Schedule", href: "/technician/schedule", icon: CalendarDays },
+  { id: "schedule", label: "Schedule", href: "/technician/schedule", icon: CalendarDays, also: ["/technician/calendar"] },
   { id: "time", label: "Time", href: "/tech/time", icon: Clock },
   { id: "receipts", label: "Receipts", href: "/tech/receipts", icon: Receipt },
   { id: "notifications", label: "Alerts", href: "/tech/notifications", icon: Bell },
@@ -44,7 +46,7 @@ export function getTechnicianNavItems(
 }
 
 function matchesPath(item: TechnicianNavItem, pathname: string): boolean {
-  return pathname === item.href || pathname.startsWith(`${item.href}/`);
+  return [item.href, ...(item.also ?? [])].some((href) => pathname === href || pathname.startsWith(`${href}/`));
 }
 
 export function getTechnicianNavItemForPath(

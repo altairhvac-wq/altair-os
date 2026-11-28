@@ -82,13 +82,13 @@ export const PLANNED_INTEGRATIONS: readonly PlannedIntegration[] = [
     key: "google_calendar",
     group: "calendar",
     label: "Google Calendar",
-    wouldDo: "Scheduled jobs would show on your Google calendar.",
+    wouldDo: "Two-way: a job would change on your Google calendar the moment it changes in Altair, and a move made there would come back.",
   },
   {
     key: "outlook_calendar",
     group: "calendar",
     label: "Outlook calendar",
-    wouldDo: "Scheduled jobs would show on your Outlook calendar.",
+    wouldDo: "Two-way: a job would change on your Outlook calendar the moment it changes in Altair, and a move made there would come back.",
   },
   {
     key: "zapier",

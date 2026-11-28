@@ -89,6 +89,12 @@ export type IntegrationsPageViewProps = {
    * invoice), for owners and admins once migration 224 is in this database.
    */
   googleReviewsSlot?: React.ReactNode;
+  /**
+   * The viewer's own calendar link card (shared/components/calendar). It
+   * shows jobs in their phone's calendar, read only; it is not two-way sync,
+   * so Google Calendar and Outlook stay under "Not available yet".
+   */
+  calendarSlot?: React.ReactNode;
 };
 
 const linkClass =
@@ -157,6 +163,7 @@ export function IntegrationsPageView({
   platformAdminNotice,
   quickBooksSlot,
   googleReviewsSlot,
+  calendarSlot,
 }: IntegrationsPageViewProps) {
   const today: ConnectionRow[] = [
     {
@@ -273,6 +280,11 @@ export function IntegrationsPageView({
           {googleReviewsSlot ? (
             <div id="google-reviews" className="mb-3 min-w-0 scroll-mt-24">
               {googleReviewsSlot}
+            </div>
+          ) : null}
+          {calendarSlot ? (
+            <div id="calendar" className="mb-3 min-w-0 scroll-mt-24">
+              {calendarSlot}
             </div>
           ) : null}
           <ConnectionList rows={today} />

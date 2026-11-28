@@ -7,6 +7,8 @@ import {
 } from "@/lib/database/access-control";
 import { confirmQuickBooksStillConnected } from "@/lib/accounting/connection";
 import { loadQuickBooksPanel, type QuickBooksPanelState } from "@/lib/accounting/panel";
+import { loadCalendarFeedPanel } from "@/lib/calendar/panel";
+import { CalendarFeedCard } from "@/shared/components/calendar/CalendarFeedCard";
 import { getActiveCompanyContext } from "@/lib/database/company-context";
 import { getCompanyPaymentAccount } from "@/lib/database/queries/company-payment-accounts";
 import { listCompanyIntegrationRequests } from "@/lib/database/queries/integration-requests";
@@ -253,7 +255,7 @@ export default async function IntegrationsSettingsPage({
   if (canManageQuickBooks && (await searchParams).quickbooks === "disconnected") {
     await confirmQuickBooksStillConnected(company.id).catch(() => undefined);
   }
-  const [paymentAccount, requests, marketingChannels, quickBooks, params, reviewCard] = await Promise.all([
+  const [paymentAccount, requests, marketingChannels, quickBooks, params, reviewCard, calendarFeed] = await Promise.all([
     canSeePayments
       ? getCompanyPaymentAccount(company.id, "stripe")
       : Promise.resolve(null),
@@ -272,6 +274,8 @@ export default async function IntegrationsSettingsPage({
     canManageQuickBooks
       ? loadReviewRequestCard(company.id)
       : Promise.resolve({ kind: "unavailable" } as const),
+    // The viewer's own calendar link: read for context.user.id only.
+    loadCalendarFeedPanel(companyContext),
   ]);
   const googleReviewsView = toGoogleReviewsView(reviewCard);
   const quickBooksView = toQuickBooksView(quickBooks, company.timezone);
@@ -338,6 +342,9 @@ export default async function IntegrationsSettingsPage({
             emailEnabled={getResendEmailEnv().configured}
           />
         ) : undefined
+      }
+      calendarSlot={
+        calendarFeed.kind === "not_allowed" ? undefined : <CalendarFeedCard view={calendarFeed} />
       }
     />
   );
