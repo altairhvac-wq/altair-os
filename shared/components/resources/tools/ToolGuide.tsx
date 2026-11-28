@@ -43,8 +43,11 @@ export function ToolHero({
   jumpLinks,
   question,
   needs,
+  author,
   trail = [{ label: "Free tools", href: "/resources" }],
 }: {
+  /** The writer, for guides (not calculators): shown as "By {name}", linked to their page. */
+  readonly author?: { readonly name: string; readonly href: string };
   /**
    * The question the tool answers, in the owner's words. When given, a phone
    * shows it in place of the longer lead, the check-mark facts and the jump
@@ -98,6 +101,14 @@ export function ToolHero({
                 {fact}
               </li>
             ))}
+            {author ? (
+              <li className="text-stone-600">
+                By{" "}
+                <Link href={author.href} rel="author" className={`rounded-sm font-semibold text-stone-900 hover:text-[#77591B] ${focusRing}`}>
+                  {author.name}
+                </Link>
+              </li>
+            ) : null}
             <li className="text-stone-500">
               Updated <time dateTime={updated.iso}>{updated.label}</time>
             </li>

@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { JsonLdScript } from "@/shared/components/site/JsonLdScript";
+import { buildArticleAuthorStructuredData } from "@/shared/lib/site/structured-data";
+import { ARTICLE_AUTHOR } from "@/shared/lib/site/about";
 import { NextStep } from "@/shared/components/site/NextStep";
 import { LaborCostWorkspace } from "@/shared/components/resources/labor/LaborCostWorkspace";
 import {
@@ -181,6 +183,7 @@ export default function LaborCostWorkspacePage() {
               mainEntityOfPage: { "@type": "WebPage", "@id": url },
               datePublished: PUBLISHED,
               dateModified: MODIFIED,
+              author: buildArticleAuthorStructuredData(),
               publisher: { "@type": "Organization", name: PUBLIC_SITE_NAME, url: PUBLIC_SITE_ORIGIN },
               citation: SOURCES.map((source) => source.href),
             },
@@ -213,6 +216,7 @@ export default function LaborCostWorkspacePage() {
       />
 
       <ToolHero
+        author={{ name: ARTICLE_AUTHOR.name, href: ARTICLE_AUTHOR.href }}
         crumb="HVAC labor rate calculator"
         eyebrow="Free tool · Labor Cost Workspace"
         title={H1}

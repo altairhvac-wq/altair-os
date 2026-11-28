@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { ArrowRight } from "lucide-react";
 import { JsonLdScript } from "@/shared/components/site/JsonLdScript";
+import { buildArticleAuthorStructuredData } from "@/shared/lib/site/structured-data";
 import {
   Callout,
   DataTable,
@@ -22,7 +23,7 @@ import { INVOICE_BUILDER_PATH, LABOR_WORKSPACE_PATH } from "@/shared/lib/resourc
 import { calculatorPath } from "@/shared/lib/resources/catalog";
 import { DIRECTORY_PATH } from "@/shared/types/directory";
 import { buildPublicSocialMetadata, PUBLIC_SITE_NAME, PUBLIC_SITE_ORIGIN } from "@/shared/lib/site/public-site";
-import { COMPANY_FACTS } from "@/shared/lib/site/about";
+import { ARTICLE_AUTHOR, COMPANY_FACTS } from "@/shared/lib/site/about";
 import { UTAH_LABOR_RATES_PATH } from "@/shared/lib/site/utah-pages";
 import {
   UTAH_AREA_WAGES,
@@ -311,6 +312,7 @@ export default function UtahHvacLaborRatesPage() {
               datePublished: PUBLISHED,
               dateModified: PUBLISHED,
               about: { "@type": "State", name: "Utah" },
+              author: buildArticleAuthorStructuredData(),
               publisher: { "@type": "Organization", name: PUBLIC_SITE_NAME, url: PUBLIC_SITE_ORIGIN },
               citation: SOURCES.map((source) => source.href),
             },
@@ -334,6 +336,7 @@ export default function UtahHvacLaborRatesPage() {
       />
 
       <ToolHero
+        author={{ name: ARTICLE_AUTHOR.name, href: ARTICLE_AUTHOR.href }}
         trail={[{ label: "Free tools", href: "/resources" }]}
         crumb="Utah HVAC labor rates"
         eyebrow={`Utah · BLS ${UTAH_WAGE_DATA_PERIOD} data`}

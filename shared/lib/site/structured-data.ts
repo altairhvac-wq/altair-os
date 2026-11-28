@@ -11,7 +11,7 @@ import {
 } from "@/shared/lib/site/public-site";
 import { SITE_FAQ } from "@/shared/lib/site/faq";
 import { YOUTUBE_CHANNELS } from "@/shared/lib/resources/youtube-feed";
-import { COMPANY_FACTS, FOUNDER } from "@/shared/lib/site/about";
+import { ABOUT_PATH, COMPANY_FACTS, FOUNDER } from "@/shared/lib/site/about";
 
 /**
  * Structured data (JSON-LD) for the public marketing pages.
@@ -21,7 +21,7 @@ import { COMPANY_FACTS, FOUNDER } from "@/shared/lib/site/about";
  * the plan catalog the pricing page lists, the trial config it quotes, the
  * site constants the layout uses. Nothing is typed in by hand that a visitor
  * cannot also read on the page, and there is deliberately no
- * `aggregateRating`, no `review`, no `author` we cannot name — structured
+ * `aggregateRating`, no `review`, no `author` the page does not show — structured
  * data that claims what the page does not show is what earns a manual action.
  *
  * `serializeJsonLd` moved here from `SitePageArticle` so the article page,
@@ -38,6 +38,21 @@ import { COMPANY_FACTS, FOUNDER } from "@/shared/lib/site/about";
  */
 export function serializeJsonLd(data: Record<string, unknown>): string {
   return JSON.stringify(data).replace(/</g, "\\u003c");
+}
+
+/**
+ * The author of the guides, as the byline and /about show him. One builder so
+ * every Article names the same Person with the same @id.
+ */
+export function buildArticleAuthorStructuredData(): Record<string, unknown> {
+  return {
+    "@type": "Person",
+    "@id": `${PUBLIC_SITE_ORIGIN}${ABOUT_PATH}#founder`,
+    name: FOUNDER.name,
+    jobTitle: FOUNDER.title,
+    url: `${PUBLIC_SITE_ORIGIN}${ABOUT_PATH}`,
+    worksFor: { "@type": "Organization", name: PUBLIC_SITE_NAME, url: PUBLIC_SITE_ORIGIN },
+  };
 }
 
 /** The product's publisher, as the site already names it. */
@@ -129,9 +144,9 @@ export function buildFaqPageStructuredData(
  * JSON-LD for one Insights article (app/(articles)/insights/[slug]).
  *
  * Article, BreadcrumbList and, only when the body has a real FAQ section that
- * the page renders, FAQPage, in one graph. The author is the publisher, the
- * way the page's byline names it ("the Altair Operating System team"):
- * no person is credited with writing these articles, so none is named here.
+ * the page renders, FAQPage, in one graph. The author is the founder, the
+ * way the page's byline and its "Written by" box name him; the publisher is
+ * the company.
  * Dates are the row's own: published_at, and updated_at as dateModified.
  */
 export function buildInsightsArticleStructuredData(input: {
@@ -163,7 +178,7 @@ export function buildInsightsArticleStructuredData(input: {
       image: `${PUBLIC_SITE_ORIGIN}/og.png`,
       ...(input.publishedAt ? { datePublished: input.publishedAt } : {}),
       dateModified: input.updatedAt,
-      author: organization,
+      author: buildArticleAuthorStructuredData(),
       publisher: organization,
       articleSection: input.section,
       wordCount: input.wordCount,
