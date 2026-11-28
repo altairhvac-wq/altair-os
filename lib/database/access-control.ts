@@ -5,6 +5,7 @@ import type {
 } from "@/lib/database/types/core-tables";
 import type { CompanyRole } from "@/lib/database/types/enums";
 import { hasCompanyRole } from "@/lib/database/types/roles";
+import type { CalendarFeedScopeAccess } from "@/shared/types/calendar-feed";
 
 export type CompanyAccessScope = {
   canViewBilling: boolean;
@@ -22,7 +23,7 @@ export type CompanyAccessScope = {
 };
 
 export function getCompanyAccessScope(
-  context: ActiveCompanyContext,
+  context: Pick<ActiveCompanyContext, "permissions">,
 ): CompanyAccessScope {
   const permissions = context.permissions;
 
@@ -52,6 +53,29 @@ export function getCompanyAccessScope(
     // the company's behalf is an ownership decision.
     canViewIntegrations:
       permissions.manageIntegrations || permissions.dispatchJobs,
+  };
+}
+
+/**
+ * Which jobs a person's private calendar link may show (migration 223).
+ *
+ *   mine        jobs assigned to them: anyone who can be assigned work.
+ *   all         every job: anyone who can already see every job in the app.
+ *   technician  one technician's jobs: anyone who can see the technician
+ *               roster (owners, admins, dispatchers).
+ *
+ * A link never shows more than its owner can open in Altair. Takes only the
+ * permission map so the public feed route can ask the same question about a
+ * link's owner from their membership role, with no session.
+ */
+export function getCalendarFeedScopeAccess(
+  context: Pick<ActiveCompanyContext, "permissions">,
+): CalendarFeedScopeAccess {
+  const access = getCompanyAccessScope(context);
+  return {
+    mine: access.canViewAssignedJobs,
+    all: access.canViewAllJobs,
+    technician: access.canViewTechnicianRoster,
   };
 }
 

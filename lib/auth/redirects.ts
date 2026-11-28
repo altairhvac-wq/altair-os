@@ -101,7 +101,9 @@ const ADMIN_DASHBOARD_ROLES: readonly CompanyRole[] = [
   "office_staff",
 ];
 
-export function shouldUseTechnicianHome(context: ActiveCompanyContext): boolean {
+export function shouldUseTechnicianHome(
+  context: Pick<ActiveCompanyContext, "role" | "permissions">,
+): boolean {
   if ((ADMIN_DASHBOARD_ROLES as readonly string[]).includes(context.role)) {
     return false;
   }

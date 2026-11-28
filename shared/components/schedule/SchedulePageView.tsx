@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { ChevronLeft, ChevronRight } from "lucide-react";
+import { CalendarDays, ChevronLeft, ChevronRight } from "lucide-react";
 import { ScheduleMonthGrid } from "@/shared/components/schedule/ScheduleMonthGrid";
 import { ScheduleViewTabs } from "@/shared/components/schedule/ScheduleViewTabs";
 import { ScheduleWeekStrip } from "@/shared/components/schedule/ScheduleWeekStrip";
@@ -132,6 +132,14 @@ export function SchedulePageView(props: SchedulePageViewProps) {
                       <ChevronRight className="h-4 w-4" aria-hidden />
                     </Link>
                   </div>
+                  <Link
+                    href="/schedule/calendar"
+                    data-testid="schedule-calendar-link"
+                    className="inline-flex h-9 shrink-0 items-center gap-1.5 rounded-lg border border-altair-border bg-white/[0.04] px-2.5 text-xs font-semibold text-altair-paper transition-colors hover:border-altair-border-strong hover:bg-white/[0.07] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)]"
+                  >
+                    <CalendarDays className="h-4 w-4" aria-hidden />
+                    Add to my calendar
+                  </Link>
                 </div>
               </div>
 

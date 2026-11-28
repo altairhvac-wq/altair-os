@@ -200,6 +200,9 @@ steps.push(
   // QuickBooks Online: the real sync engine against a practice QuickBooks that
   // enforces unique names, SyncTokens, its own sales tax and idempotency keys.
   { name: "quickbooks", script: "scripts/verify-quickbooks.mjs", typescript: true },
+  // Calendar links: the shipped iCalendar writer (CRLF, folding, escaping,
+  // UTC), what an event may carry, and the public route's order of checks.
+  { name: "calendar-feed", script: "scripts/verify-calendar-feed.mjs", typescript: true },
 );
 
 const results = [];

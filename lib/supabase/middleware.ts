@@ -126,6 +126,14 @@ const RESOURCE_EMAIL_ROUTE = "/api/resources/email-results";
  */
 const DIRECTORY_EVENT_ROUTE = "/api/directory/listing-event";
 const DIRECTORY_MEDIA_ROUTE = "/api/directory/media";
+/**
+ * Private calendar links (migration 223): /api/calendar/<token>.ics, fetched
+ * by Google, Apple or Outlook, which cannot sign in. The random token in the
+ * address is the key; the handler (app/api/calendar/[token]/route.ts) checks
+ * it, rate limits, and answers 404 to anything else. One path segment under
+ * the prefix, nothing deeper.
+ */
+const CALENDAR_FEED_ROUTE_PREFIX = "/api/calendar/";
 
 /**
  * Files a browser or crawler fetches on its own initiative, before anyone has
@@ -280,6 +288,12 @@ function isDemoFingerprintRoute(pathname: string) {
   );
 }
 
+function isCalendarFeedRoute(pathname: string) {
+  if (!pathname.startsWith(CALENDAR_FEED_ROUTE_PREFIX)) return false;
+  const rest = pathname.slice(CALENDAR_FEED_ROUTE_PREFIX.length);
+  return rest.length > 0 && !rest.includes("/");
+}
+
 function isPricingRoute(pathname: string) {
   return pathname === PRICING_ROUTE;
 }
@@ -429,6 +443,7 @@ function isPublicRoute(pathname: string) {
     pathname === RESOURCE_EMAIL_ROUTE ||
     pathname === DIRECTORY_EVENT_ROUTE ||
     pathname === DIRECTORY_MEDIA_ROUTE ||
+    isCalendarFeedRoute(pathname) ||
     isDemoFingerprintRoute(pathname)
   );
 }

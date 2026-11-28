@@ -90,6 +90,10 @@ check("no partnership, certification or date is implied", !/\b(partner|certified
 check('never "Altair OS", never "free"', !/Altair OS\b/.test(allCopy) && !/\bfree\b/i.test(allCopy));
 check("accounting comes first, QuickBooks Desktop first of all", PLANNED_INTEGRATION_GROUPS[0].id === "accounting" && PLANNED_INTEGRATIONS[0].key === "quickbooks_desktop");
 check("QuickBooks Online shipped, so it is not listed as not available", !PLANNED_INTEGRATIONS.some((item) => item.key === "quickbooks_online"));
+check(
+  "the read-only calendar link shipped, so Google Calendar and Outlook stay listed only as the two-way connection Altair does not have",
+  ["google_calendar", "outlook_calendar"].every((key) => /^Two-way: .*would/.test(PLANNED_INTEGRATIONS.find((item) => item.key === key)?.wouldDo ?? "")),
+);
 
 /* ------------------------------------------------------------------ */
 console.log("\nA request is written and read back");
@@ -256,7 +260,18 @@ check("sending is described as asking, not switching on", /It does not turn anyt
 }
 check("the tax summary line states the periods that really exist and points at Reports, where the period is picked", /for the last 7, 30 or 90 days or the year to date/.test(view) && /href: "\/reports" \}/.test(view) && ["7d", "30d", "90d", "ytd"].every((value) => read("shared/types/reports-page.ts").includes(`value: "${value}"`)));
 check("a connect result for a platform admin is shown at the top, and the channels can be jumped to", /platformAdminNotice \? \(/.test(view) && /href="#marketing-channels"/.test(view) && /id="marketing-channels"/.test(view) && view.indexOf("integrations-platform-admin-top") < view.indexOf("page-settings-integrations-customer"));
-check("icons are generic glyphs from lucide, no image or logo file", !/<img|next\/image|\.svg|\.png/.test(customerUi));
+{
+  const calendarCard = read("shared/components/calendar/CalendarFeedCard.tsx").replace(/\/\*[\s\S]*?\*\//g, "");
+  check(
+    "the calendar card is a slot the page fills with the viewer's own link, under Working today",
+    /calendarSlot \? \(/.test(view) && view.indexOf("calendarSlot ? (") > view.indexOf('title="Working today"') && view.indexOf("calendarSlot ? (") < view.indexOf('title="Built in"') && /loadCalendarFeedPanel\(companyContext\)/.test(page),
+  );
+  check(
+    "the calendar card says how often calendars check and never claims instant or two-way sync",
+    /CALENDAR_FEED_REFRESH_NOTE/.test(calendarCard) && !/\b(instant|instantly|real[- ]time|two-way|live sync)\b/i.test(calendarCard) && !/Altair OS\b/.test(calendarCard),
+  );
+}
+check("icons are generic glyphs from lucide, no image or logo file",!/<img|next\/image|\.svg|\.png/.test(customerUi));
 check('never "Altair OS" and never "free" on the customer page', !/Altair OS\b/.test(customerUi) && !/\bfree\b/i.test(customerUi));
 check("the platform-admin block is passed in by the page, not decided here", /platformAdminSlot \? \(/.test(view) && !/isPlatformAdmin/.test(customerUi));
 check("the Integrations tab is in the settings menu for every company", /href: "\/settings\/integrations"/.test(read(FILES.nav)) && !/showIntegrations/.test(read(FILES.nav)) && !/showIntegrations/.test(read(FILES.layout)));

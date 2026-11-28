@@ -84,6 +84,12 @@ export type IntegrationsPageViewProps = {
    * QuickBooks Online is not offered under "Not available yet".
    */
   quickBooksSlot?: React.ReactNode;
+  /**
+   * The viewer's own calendar link card (shared/components/calendar). It
+   * shows jobs in their phone's calendar, read only; it is not two-way sync,
+   * so Google Calendar and Outlook stay under "Not available yet".
+   */
+  calendarSlot?: React.ReactNode;
 };
 
 const linkClass =
@@ -151,6 +157,7 @@ export function IntegrationsPageView({
   platformAdminSlot,
   platformAdminNotice,
   quickBooksSlot,
+  calendarSlot,
 }: IntegrationsPageViewProps) {
   const today: ConnectionRow[] = [
     {
@@ -264,6 +271,11 @@ export function IntegrationsPageView({
           card={false}
         >
           {quickBooksSlot ? <div className="mb-3 min-w-0">{quickBooksSlot}</div> : null}
+          {calendarSlot ? (
+            <div id="calendar" className="mb-3 min-w-0 scroll-mt-24">
+              {calendarSlot}
+            </div>
+          ) : null}
           <ConnectionList rows={today} />
         </SettingsWorkspaceSection>
 
