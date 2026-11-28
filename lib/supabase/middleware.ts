@@ -79,6 +79,13 @@ const MARKETING_HOMEPAGE_ROUTE = "/welcome";
 const AUTH_CALLBACK_ROUTE = "/auth/callback";
 const ESTIMATE_APPROVAL_ROUTE_PREFIX = "/estimate-approval";
 const INVOICE_PAYMENT_ROUTE_PREFIX = "/invoice-payment";
+/**
+ * "Don't send me review requests" from a Google review request email
+ * (migration 224). The customer has no account. The page changes nothing on
+ * its own; its button posts to a Server Action that checks the signed link
+ * (app/actions/review-requests.ts). Exact path only.
+ */
+const REVIEW_REQUEST_STOP_ROUTE = "/review-requests/stop";
 const PAYMENT_WEBHOOK_ROUTE = "/api/webhooks/payments";
 const BILLING_WEBHOOK_ROUTE = "/api/webhooks/billing";
 /**
@@ -434,6 +441,7 @@ function isPublicRoute(pathname: string) {
     pathname === AUTH_CALLBACK_ROUTE ||
     isEstimateApprovalRoute(pathname) ||
     isInvoicePaymentRoute(pathname) ||
+    pathname === REVIEW_REQUEST_STOP_ROUTE ||
     isPaymentWebhookRoute(pathname) ||
     isBillingWebhookRoute(pathname) ||
     isCronRoute(pathname) ||

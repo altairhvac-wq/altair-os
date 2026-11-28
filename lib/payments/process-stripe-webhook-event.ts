@@ -2,6 +2,7 @@ import "server-only";
 
 import { revalidatePath } from "next/cache";
 import { scheduleAccountingSync } from "@/lib/accounting/run";
+import { scheduleReviewRequest } from "@/lib/review-requests/send";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { revalidateInvoiceOperationalPages } from "@/lib/database/revalidation/operational-pages";
 import type Stripe from "stripe";
@@ -1041,6 +1042,12 @@ async function processCheckoutSessionCompletedEvent(
   // QuickBooks Online: the card payment is already queued (migration 222);
   // send it after this response so Stripe is answered first.
   scheduleAccountingSync(companyId);
+  // Google review request: only when this card payment made the invoice
+  // fully paid. After the response, so Stripe is answered first; it can
+  // never fail the webhook.
+  if (recordResult.result.new_status === "paid" && recordResult.result.previous_status !== "paid") {
+    scheduleReviewRequest(companyId, invoiceId);
+  }
   revalidateInvoiceOperationalPages(invoiceId);
   revalidatePath("/invoice-payment", "layout");
   revalidatePath("/reports");

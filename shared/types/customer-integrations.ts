@@ -113,8 +113,11 @@ export const PLANNED_INTEGRATIONS: readonly PlannedIntegration[] = [
     key: "review_requests",
     group: "growth",
     label: "Review services such as NiceJob or Podium",
+    // Altair's own Google review email (Settings > Integrations > Google
+    // reviews, migration 224) is built in. What is not: asking by text
+    // message, and reviews from many sites gathered in one place.
     wouldDo:
-      "A finished job would ask the customer for a review without anyone remembering to.",
+      "Review requests could also go by text message, with reviews from Google, Facebook and other sites gathered in one place.",
   },
   {
     key: "financing",

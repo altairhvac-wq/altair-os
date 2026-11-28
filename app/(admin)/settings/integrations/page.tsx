@@ -18,6 +18,12 @@ import { getConfiguredIntegrationProviders } from "@/lib/integrations/configurat
 import { IntegrationsPageView } from "@/shared/components/settings/integrations/IntegrationsPageView";
 import { MarketingChannelIntegrations } from "@/shared/components/settings/integrations/MarketingChannelIntegrations";
 import { QuickBooksPanel, type QuickBooksPanelView } from "@/shared/components/settings/integrations/QuickBooksPanel";
+import { GoogleReviewsCard, type GoogleReviewsCardView } from "@/shared/components/settings/integrations/GoogleReviewsCard";
+import { loadReviewRequestCard, type ReviewRequestCardData } from "@/lib/review-requests/settings";
+import {
+  formatReviewRequestReasonsLine,
+  formatReviewRequestSummaryLine,
+} from "@/shared/lib/review-requests";
 import { getBillingCompanyReplyTo } from "@/shared/lib/billing-company-contact";
 import {
   formatDateInTimeZone,
@@ -204,6 +210,21 @@ function toQuickBooksView(state: QuickBooksPanelState, timeZone: string): QuickB
   }
 }
 
+/** The Google reviews card's view; null hides it (migration 224 not in this database yet). */
+function toGoogleReviewsView(data: ReviewRequestCardData): GoogleReviewsCardView | null {
+  if (data.kind === "unavailable") return null;
+  if (data.kind === "error") return { kind: "error" };
+  const { summary } = data;
+  return {
+    kind: "ready",
+    googleReviewUrl: data.googleReviewUrl,
+    enabled: data.enabled,
+    summaryLine: formatReviewRequestSummaryLine(summary),
+    reasonsLine: formatReviewRequestReasonsLine(summary),
+    hasActivity: summary.sent + summary.skipped + summary.failed > 0,
+  };
+}
+
 export default async function IntegrationsSettingsPage({
   searchParams,
 }: {
@@ -234,7 +255,7 @@ export default async function IntegrationsSettingsPage({
   if (canManageQuickBooks && (await searchParams).quickbooks === "disconnected") {
     await confirmQuickBooksStillConnected(company.id).catch(() => undefined);
   }
-  const [paymentAccount, requests, marketingChannels, quickBooks, params, calendarFeed] = await Promise.all([
+  const [paymentAccount, requests, marketingChannels, quickBooks, params, reviewCard, calendarFeed] = await Promise.all([
     canSeePayments
       ? getCompanyPaymentAccount(company.id, "stripe")
       : Promise.resolve(null),
@@ -248,9 +269,15 @@ export default async function IntegrationsSettingsPage({
       ? loadQuickBooksPanel(company.id).catch(() => ({ kind: "unavailable" }) as const)
       : Promise.resolve({ kind: "unavailable" } as const),
     searchParams,
+    // Google reviews: owners and admins (the same people who manage
+    // integrations), read through their own session so RLS decides too.
+    canManageQuickBooks
+      ? loadReviewRequestCard(company.id)
+      : Promise.resolve({ kind: "unavailable" } as const),
     // The viewer's own calendar link: read for context.user.id only.
     loadCalendarFeedPanel(companyContext),
   ]);
+  const googleReviewsView = toGoogleReviewsView(reviewCard);
   const quickBooksView = toQuickBooksView(quickBooks, company.timezone);
   // "disconnected" is said only when Intuit confirmed it; a stray or forged
   // link to a working connection shows nothing.
@@ -304,6 +331,17 @@ export default async function IntegrationsSettingsPage({
       platformAdminNotice={marketingChannels?.notice ?? null}
       quickBooksSlot={
         quickBooksView ? <QuickBooksPanel view={quickBooksView} flash={quickBooksFlash} /> : undefined
+      }
+      googleReviewsSlot={
+        googleReviewsView ? (
+          <GoogleReviewsCard
+            view={googleReviewsView}
+            companyId={company.id}
+            companyName={company.name}
+            userEmail={companyContext.user.email ?? null}
+            emailEnabled={getResendEmailEnv().configured}
+          />
+        ) : undefined
       }
       calendarSlot={
         calendarFeed.kind === "not_allowed" ? undefined : <CalendarFeedCard view={calendarFeed} />

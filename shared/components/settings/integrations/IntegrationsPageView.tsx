@@ -85,6 +85,11 @@ export type IntegrationsPageViewProps = {
    */
   quickBooksSlot?: React.ReactNode;
   /**
+   * The Google reviews card (automatic review requests after a paid
+   * invoice), for owners and admins once migration 224 is in this database.
+   */
+  googleReviewsSlot?: React.ReactNode;
+  /**
    * The viewer's own calendar link card (shared/components/calendar). It
    * shows jobs in their phone's calendar, read only; it is not two-way sync,
    * so Google Calendar and Outlook stay under "Not available yet".
@@ -157,6 +162,7 @@ export function IntegrationsPageView({
   platformAdminSlot,
   platformAdminNotice,
   quickBooksSlot,
+  googleReviewsSlot,
   calendarSlot,
 }: IntegrationsPageViewProps) {
   const today: ConnectionRow[] = [
@@ -271,6 +277,11 @@ export function IntegrationsPageView({
           card={false}
         >
           {quickBooksSlot ? <div className="mb-3 min-w-0">{quickBooksSlot}</div> : null}
+          {googleReviewsSlot ? (
+            <div id="google-reviews" className="mb-3 min-w-0 scroll-mt-24">
+              {googleReviewsSlot}
+            </div>
+          ) : null}
           {calendarSlot ? (
             <div id="calendar" className="mb-3 min-w-0 scroll-mt-24">
               {calendarSlot}

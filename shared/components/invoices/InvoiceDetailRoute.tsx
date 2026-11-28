@@ -15,8 +15,10 @@ import { mapCompanyRowToBillingContact } from "@/shared/lib/billing-company-cont
 import { isCompanyOnlineCheckoutAvailable } from "@/lib/payments/online-checkout-availability";
 import { isSmsSendingConfigured } from "@/lib/sms/env";
 import { loadInvoiceQuickBooksStatus } from "@/lib/accounting/panel";
-import { formatDateTimeInTimeZone } from "@/shared/lib/datetime";
+import { loadInvoiceReviewRequestSentAt } from "@/lib/review-requests/settings";
+import { formatDateInTimeZone, formatDateTimeInTimeZone } from "@/shared/lib/datetime";
 import { InvoiceQuickBooksLabel } from "./InvoiceQuickBooksLabel";
+import { InvoiceReviewRequestLabel } from "./InvoiceReviewRequestLabel";
 import { InvoiceDetailHeaderActions } from "./InvoiceDetailHeaderActions";
 import { InvoiceDetailOverlayShell } from "./InvoiceDetailOverlayShell";
 import { InvoiceDetailPageView } from "./InvoiceDetailPageView";
@@ -38,7 +40,7 @@ export async function InvoiceDetailRoute({
   }
 
   const canManageBilling = companyContext.permissions.manageBilling;
-  const [invoice, activities, payments, signature, deleteDependencies, onlinePaymentsEnabled, smsSendingConfigured, quickBooks] =
+  const [invoice, activities, payments, signature, deleteDependencies, onlinePaymentsEnabled, smsSendingConfigured, quickBooks, reviewRequestSentAt] =
     await Promise.all([
     getInvoiceById(companyContext.company.id, invoiceId),
     listInvoiceActivitiesForInvoice(companyContext.company.id, invoiceId),
@@ -56,6 +58,10 @@ export async function InvoiceDetailRoute({
     canManageBilling
       ? loadInvoiceQuickBooksStatus(companyContext.company.id, invoiceId).catch(() => ({ kind: "none" }) as const)
       : Promise.resolve({ kind: "none" } as const),
+    // Google review request, for billing roles only. Never blocks the page.
+    canManageBilling
+      ? loadInvoiceReviewRequestSentAt(companyContext.company.id, invoiceId)
+      : Promise.resolve(null),
   ]);
 
   if (!invoice) {
@@ -84,8 +90,15 @@ export async function InvoiceDetailRoute({
       <InvoiceQuickBooksLabel kind="attention" sentence={quickBooks.sentence} />
     ) : null;
 
+  const reviewRequestLabel = reviewRequestSentAt ? (
+    <InvoiceReviewRequestLabel
+      sentAtLabel={formatDateInTimeZone(reviewRequestSentAt, companyContext.company.timezone, { month: "short", day: "numeric" })}
+    />
+  ) : null;
+
   const detailView = (
     <>
+    {reviewRequestLabel}
     {quickBooksLabel}
     <InvoiceDetailPageView
       invoice={invoice}
