@@ -38,12 +38,13 @@ function Shot({ id, className = "" }: { readonly id: ShotId; readonly className?
   );
 }
 
-/** Estimate → job → invoice → payment, with this page's part lit. */
+/** Estimate → job → invoice → payment → books, with this page's part lit. */
 const WORKFLOW: readonly { readonly title: string; readonly text: string; readonly path: SoftwarePagePath; readonly anchor: string }[] = [
   { title: "Estimate", text: "Built from the price book, approved and signed on the customer's phone.", path: "/hvac-estimating-software", anchor: "#estimating-demo" },
   { title: "Job", text: "The approved estimate becomes the job, assigned on the day's board.", path: "/hvac-dispatch-software", anchor: "#dispatch-demo" },
   { title: "Invoice", text: "The completed job drafts the invoice from the approved lines.", path: "/hvac-invoicing-software", anchor: "#invoicing-demo" },
   { title: "Payment", text: "Paid by card from the link, or cash and checks recorded against it.", path: "/hvac-invoicing-software", anchor: "#invoicing-demo" },
+  { title: "Books", text: "The customer, invoice and payment reach QuickBooks Online on their own.", path: "/hvac-quickbooks-integration", anchor: "#quickbooks-demo" },
 ];
 
 function WorkflowRail({ current }: { readonly current: SoftwarePagePath }) {
@@ -53,12 +54,12 @@ function WorkflowRail({ current }: { readonly current: SoftwarePagePath }) {
       <div className="mx-auto max-w-6xl">
         <p className={eyebrow("dark")}>Where this fits</p>
         <h2 id="workflow-heading" className={h2("dark")}>
-          Estimate to job to invoice to payment, on one record.
+          Estimate to job to invoice to payment to your books, on one record.
         </h2>
         <p className="mt-3 max-w-3xl text-sm leading-relaxed text-[#c9bfae] sm:text-base">
           Each part hands the same record to the next, so nothing is typed twice. Every stop has its own hands-on demo.
         </p>
-        <ol className={`mt-8 grid gap-3 md:grid-cols-4 ${swipeRow}`}>
+        <ol className={`mt-8 grid gap-3 md:grid-cols-5 ${swipeRow}`}>
           {WORKFLOW.map((stage, index) => {
             const lit = overview || stage.path === current;
             const here = stage.path === current && !overview;

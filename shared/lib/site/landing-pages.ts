@@ -1,5 +1,5 @@
 /**
- * The four software pages: their addresses, search titles and descriptions.
+ * The five software pages: their addresses, search titles and descriptions.
  *
  * This file imports nothing from the app, so the middleware can read the
  * path list at the edge, and robots.ts and sitemap.ts allow and list every
@@ -50,6 +50,13 @@ export const LANDING_PAGES: readonly LandingPageConfig[] = [
     title: "HVAC Invoicing Software & App",
     description:
       "HVAC invoicing software: the finished job becomes the invoice, customers pay by card from a link, and every payment is tracked. Try the demo, free.",
+  },
+  {
+    path: "/hvac-quickbooks-integration",
+    navLabel: "QuickBooks Online",
+    title: "HVAC Software for QuickBooks",
+    description:
+      "HVAC software that sends customers, invoices and payments to QuickBooks Online on its own, on every plan. Try the demo. 14-day free trial, no card.",
   },
 ];
 

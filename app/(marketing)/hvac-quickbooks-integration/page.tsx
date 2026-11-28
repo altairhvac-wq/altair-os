@@ -1,0 +1,30 @@
+import type { Metadata } from "next";
+import { QuickBooksDemo } from "@/shared/components/marketing/demos/QuickBooksDemo";
+import { SoftwareLandingPage } from "@/shared/components/marketing/software/SoftwareLandingPage";
+import { softwarePageMetadata } from "@/shared/components/marketing/software/software-page-metadata";
+import { JsonLdScript } from "@/shared/components/site/JsonLdScript";
+import { NEXT_STEPS } from "@/shared/lib/site/next-steps";
+import { SOFTWARE_PAGE_CONTENT } from "@/shared/lib/site/software-pages";
+import {
+  buildFaqPageStructuredData,
+  buildSoftwareApplicationStructuredData,
+} from "@/shared/lib/site/structured-data";
+
+const CONTENT = SOFTWARE_PAGE_CONTENT["/hvac-quickbooks-integration"];
+
+export const metadata: Metadata = softwarePageMetadata(CONTENT.path);
+
+/**
+ * HVAC software with QuickBooks Online: what the connection sends, the three
+ * setup questions, and a hands-on demo of one invoice and its payment
+ * reaching the books. Every claim follows docs/product/QUICKBOOKS_ONLINE.md.
+ */
+export default function HvacQuickBooksIntegrationPage() {
+  return (
+    <>
+      <JsonLdScript data={buildSoftwareApplicationStructuredData()} />
+      <JsonLdScript data={buildFaqPageStructuredData(CONTENT.faq)} />
+      <SoftwareLandingPage content={CONTENT} demo={<QuickBooksDemo />} nextSteps={NEXT_STEPS.quickbooksSoftware} />
+    </>
+  );
+}

@@ -48,6 +48,7 @@ export const SITE_MENU: readonly SiteMenuGroup[] = [
       { href: "/hvac-dispatch-software", label: "Dispatch", text: "Today's board, the job map and the technician's phone." },
       { href: "/hvac-estimating-software", label: "Estimates", text: "Price-book estimates customers sign on their phone." },
       { href: "/hvac-invoicing-software", label: "Invoicing and payments", text: "From finished job to paid, by card, cash or check." },
+      { href: "/hvac-quickbooks-integration", label: "QuickBooks Online", text: "Customers, invoices and payments reach your books on their own." },
       { href: "/for-techs", label: "For technicians", text: "What a tech sees and does on their phone." },
       { href: "/how-it-works", label: "How it works", text: "One job from first call to paid, in a 2:27 video." },
     ],
