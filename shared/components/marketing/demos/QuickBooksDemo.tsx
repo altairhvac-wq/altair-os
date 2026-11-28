@@ -46,8 +46,8 @@ const OPEN_INVOICES: readonly LedgerRow[] = [
 ];
 
 const LINES = [
-  { name: "Diagnostic visit", qty: "1", price: 129, taxed: false },
-  { name: "Run capacitor 45/5", qty: "1", price: 98, taxed: true },
+  { name: "Diagnostic visit", qty: "Qty 1", price: 129, taxed: false },
+  { name: "Run capacitor 45/5", qty: "Qty 1", price: 98, taxed: true },
   { name: "Labor", qty: "1 hr", price: 135, taxed: false },
 ] as const;
 const TAX_RATE = 0.0725;
