@@ -40,6 +40,10 @@ export type PlatformAutomationRunTotals = {
   directoryStatsSent?: number;
   directoryStatsFailed?: number;
   directoryStatsAlreadyDone?: number;
+  /** Company costs: repeating bills the daily run looked at, and months it added (migration 225). */
+  companyCostBillsChecked?: number;
+  companyCostMonthsAdded?: number;
+  companyCostsInstalled?: boolean;
 };
 
 export type PlatformAutomationRunRow = {

@@ -24,6 +24,7 @@ import {
   runOperation,
 } from "@/lib/operations";
 import { finishCronCheckIn, startCronCheckIn } from "@/lib/operations/cron-monitor";
+import { fillRepeatingBills, type FillResult } from "@/lib/company-costs/store";
 
 export const runtime = "nodejs";
 /**
@@ -151,11 +152,30 @@ export async function GET(request: Request) {
           };
         }
 
+        // ==================== COMPANY COSTS ====================
+        // The founder's repeating bills (Platform > Company costs, migration
+        // 225) are entered once; this adds each month (or year) the day it
+        // comes due. Idempotent: (bill, period) is unique. Before 225 is run
+        // it reports "not installed" and is not an error. Kept from failing
+        // the invoice sweep, like the steps above.
+        let companyCosts: FillResult;
+        try {
+          companyCosts = await fillRepeatingBills();
+        } catch {
+          companyCosts = {
+            installed: true,
+            billsChecked: 0,
+            monthsAdded: 0,
+            errors: ["company costs fill threw"],
+          };
+        }
+
         const errorCount =
           result.errors.length +
           retention.errors.length +
           reminders.errors.length +
-          memberFlags.errors.length;
+          memberFlags.errors.length +
+          companyCosts.errors.length;
         const hasErrors = errorCount > 0;
 
         await recordPlatformAutomationRunFinished(runId, {
@@ -181,6 +201,9 @@ export async function GET(request: Request) {
             trialRemindersSent: reminders.remindersSent,
             directoryLinkedListingsChecked: memberFlags.checked,
             directoryMemberBadgesChanged: memberFlags.changed,
+            companyCostBillsChecked: companyCosts.billsChecked,
+            companyCostMonthsAdded: companyCosts.monthsAdded,
+            companyCostsInstalled: companyCosts.installed,
           },
           errorSummary: hasErrors
             ? sanitizeErrorSummary(
@@ -193,6 +216,7 @@ export async function GET(request: Request) {
                     ? `${reminders.errors.length} trial reminder ${reminders.errors.length === 1 ? "error" : "errors"}`
                     : null,
                   ...memberFlags.errors,
+                  ...companyCosts.errors,
                 ]
                   .filter(Boolean)
                   .join("; "),
@@ -222,6 +246,8 @@ export async function GET(request: Request) {
           trialRemindersSkipped: reminders.remindersSkipped,
           directoryLinkedListingsChecked: memberFlags.checked,
           directoryMemberBadgesChanged: memberFlags.changed,
+          companyCostMonthsAdded: companyCosts.monthsAdded,
+          companyCostsInstalled: companyCosts.installed,
         });
       } catch (error) {
         await recordPlatformAutomationRunFinished(runId, {

@@ -1923,6 +1923,98 @@ export type Database = {
         }>;
         Relationships: [];
       };
+      // platform_cost_bills, platform_costs: migration 225 — Company costs
+      // (what it costs to run the platform itself). Service role only, after
+      // a platform admin check. Money is whole cents.
+      platform_cost_bills: {
+        Row: {
+          id: string;
+          paid_to: string;
+          category: string;
+          amount_cents: number;
+          cadence: "monthly" | "yearly";
+          starts_on: string;
+          note: string | null;
+          cancelled_on: string | null;
+          filled_through: string | null;
+          created_by: string | null;
+          created_at: string;
+          updated_at: string;
+        };
+        Insert: {
+          id?: string;
+          paid_to: string;
+          category: string;
+          amount_cents: number;
+          cadence: "monthly" | "yearly";
+          starts_on: string;
+          note?: string | null;
+          cancelled_on?: string | null;
+          filled_through?: string | null;
+          created_by?: string | null;
+        };
+        Update: Partial<{
+          paid_to: string;
+          category: string;
+          amount_cents: number;
+          note: string | null;
+          cancelled_on: string | null;
+          filled_through: string | null;
+        }>;
+        Relationships: [];
+      };
+      platform_costs: {
+        Row: {
+          id: string;
+          bill_id: string | null;
+          period: string | null;
+          paid_on: string;
+          paid_to: string;
+          category: string;
+          amount_cents: number;
+          amount_overridden: boolean;
+          note: string | null;
+          skipped: boolean;
+          receipt_path: string | null;
+          receipt_name: string | null;
+          receipt_mime_type: string | null;
+          receipt_size_bytes: number | null;
+          created_by: string | null;
+          created_at: string;
+          updated_at: string;
+        };
+        Insert: {
+          id?: string;
+          bill_id?: string | null;
+          period?: string | null;
+          paid_on: string;
+          paid_to: string;
+          category: string;
+          amount_cents: number;
+          amount_overridden?: boolean;
+          note?: string | null;
+          skipped?: boolean;
+          receipt_path?: string | null;
+          receipt_name?: string | null;
+          receipt_mime_type?: string | null;
+          receipt_size_bytes?: number | null;
+          created_by?: string | null;
+        };
+        Update: Partial<{
+          paid_on: string;
+          paid_to: string;
+          category: string;
+          amount_cents: number;
+          amount_overridden: boolean;
+          note: string | null;
+          skipped: boolean;
+          receipt_path: string | null;
+          receipt_name: string | null;
+          receipt_mime_type: string | null;
+          receipt_size_bytes: number | null;
+        }>;
+        Relationships: [];
+      };
       directory_listing_reports: {
         Row: {
           id: string;

@@ -15,7 +15,7 @@ import {
 } from "@/shared/lib/analytics/engagement";
 import { parseCompanyDemoDataSettings } from "@/shared/lib/demo-data-settings";
 import { resolveEffectiveSubscriptionStatus } from "@/lib/saas-billing/trial-policy";
-import { SAAS_SUBSCRIPTION_CATALOG, isSaasPlanKey } from "@/lib/saas-billing/catalog";
+import { isPayingSubscription, sumMonthlyRecurringRevenue } from "@/lib/analytics/mrr";
 import {
   classifyChannel,
   sanitizeAttribution,
@@ -26,7 +26,6 @@ import {
   countByUtcDay,
   metricUnavailable,
   metricValue,
-  monthlyAmountFromStripeItems,
   rate,
   resolveAnalyticsRange,
   utcDayKeys,
@@ -470,8 +469,9 @@ export async function getPlatformAnalytics(rangeKey: string | null | undefined):
         )
       : null;
   const isComped = (row: SubscriptionRow | undefined) => row?.access_grant === "beta_comped";
-  const isPaying = (row: SubscriptionRow | undefined) =>
-    Boolean(row && !isComped(row) && row.stripe_subscription_id && (row.status === "active" || row.status === "past_due"));
+  // The paying rule and the MRR sum are shared with Company costs
+  // (lib/analytics/mrr.ts) so the two pages always agree.
+  const isPaying = (row: SubscriptionRow | undefined) => isPayingSubscription(row);
   const isTrialing = (row: SubscriptionRow | undefined) =>
     Boolean(row && !isComped(row) && effective(row) === "trialing");
 
@@ -795,21 +795,10 @@ export async function getPlatformAnalytics(rangeKey: string | null | undefined):
     }
   }
 
-  let mrrCents = 0;
-  let mrrEstimated = false;
-  for (const entry of paying) {
-    const items = entry.sub.stripe_subscription_id ? latestSubscriptionItems.get(entry.sub.stripe_subscription_id) : undefined;
-    const fromStripe = items ? monthlyAmountFromStripeItems(items) : { cents: 0, unpriced: 1 };
-    if (fromStripe.cents > 0 && fromStripe.unpriced === 0) {
-      mrrCents += fromStripe.cents;
-      continue;
-    }
-    const plan = isSaasPlanKey(entry.sub.plan_key) ? SAAS_SUBSCRIPTION_CATALOG[entry.sub.plan_key] : null;
-    if (plan?.monthlyPriceUsd) {
-      mrrCents += plan.monthlyPriceUsd * 100;
-      mrrEstimated = true;
-    }
-  }
+  const { mrrCents, estimated: mrrEstimated } = sumMonthlyRecurringRevenue(
+    paying.map((entry) => entry.sub),
+    latestSubscriptionItems,
+  );
   const mrr = metricValue(mrrCents);
   const arr = metricValue(mrrCents * 12);
 

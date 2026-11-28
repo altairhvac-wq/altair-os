@@ -221,6 +221,11 @@ const PLATFORM_ONLY_TABLES = new Set([
   // has no account and every column is private contact data; a copy may
   // become a lead in the listing's workspace, written by the service role.
   "directory_quote_requests",
+  // Migration 225: Company costs. What it costs to run the platform itself
+  // (hosting, AI, software...). No workspace owns a row and no customer may
+  // read one: service role only, after the platform admin check.
+  "platform_cost_bills",
+  "platform_costs",
 ]);
 
 /**
