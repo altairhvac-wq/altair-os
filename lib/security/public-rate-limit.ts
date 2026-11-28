@@ -53,7 +53,8 @@ export type PublicRateLimitScope =
   | "public.directory_report"
   | "public.directory_quote"
   | "public.affiliate_apply"
-  | "public.contact_message";
+  | "public.contact_message"
+  | "public.calendar_feed";
 
 export type PublicRateLimitDimension = "ip" | "email" | "token";
 
@@ -171,6 +172,16 @@ export const PUBLIC_RATE_LIMITS: Record<
   // the address typed, so the inbox dimension stops the form being aimed at
   // someone else and the address dimension stops one client filling the
   // owner's queue. A person applies once, perhaps again to correct something.
+  // A private calendar link (migration 223), fetched by Google, Apple or
+  // Outlook on their own schedule: Apple polls about every 5 to 15 minutes,
+  // Google every 12 to 24 hours, so one link stays far below 60 an hour.
+  // Google fetches every subscriber's link from a small pool of addresses,
+  // so the address limit is generous; it is there to make walking tokens
+  // from one client slow (a token is 32 random bytes regardless).
+  "public.calendar_feed": [
+    { dimension: "token", windowSeconds: 3600, limit: 60 },
+    { dimension: "ip", windowSeconds: 900, limit: 600 },
+  ],
   "public.affiliate_apply": [
     { dimension: "email", windowSeconds: 86400, limit: 3 },
     { dimension: "ip", windowSeconds: 3600, limit: 5 },

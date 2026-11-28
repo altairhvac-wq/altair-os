@@ -1662,6 +1662,37 @@ export type Database = {
         Update: Partial<Database["public"]["Tables"]["accounting_sync_records"]["Insert"]>;
         Relationships: [];
       };
+      // calendar_feed_tokens: migration 223 — private calendar links. Service role
+      // only (no grant to anon or authenticated); read and written only by
+      // lib/calendar/feeds.ts after an application check.
+      calendar_feed_tokens: {
+        Row: {
+          id: string;
+          company_id: string;
+          user_id: string;
+          scope: "mine" | "all" | "technician";
+          technician_id: string | null;
+          token_hash: string;
+          token_ciphertext: string;
+          created_at: string;
+          updated_at: string;
+          revoked_at: string | null;
+          last_fetched_at: string | null;
+        };
+        Insert: {
+          id?: string;
+          company_id: string;
+          user_id: string;
+          scope: "mine" | "all" | "technician";
+          technician_id?: string | null;
+          token_hash: string;
+          token_ciphertext: string;
+          revoked_at?: string | null;
+          last_fetched_at?: string | null;
+        };
+        Update: Partial<Database["public"]["Tables"]["calendar_feed_tokens"]["Insert"]>;
+        Relationships: [];
+      };
       // company_business_numbers: migration 218 — one row per company with the
       // numbers the owner prices from. Owner/admin read (RLS); written by the
       // service role after an application check. Cents and percent.

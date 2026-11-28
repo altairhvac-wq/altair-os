@@ -108,6 +108,24 @@ export function hasCompanyPermission(
   );
 }
 
+/**
+ * Every permission, true or false, for one role: the map
+ * ActiveCompanyContext.permissions holds. Also used where there is no
+ * session to build a context from (the public calendar link route checks a
+ * link owner's role on every fetch).
+ */
+export function buildCompanyPermissionMap(
+  role: CompanyRole | string | null | undefined,
+): Record<CompanyPermission, boolean> {
+  return (Object.keys(COMPANY_ROLE_PERMISSIONS) as CompanyPermission[]).reduce(
+    (acc, permission) => {
+      acc[permission] = hasCompanyPermission(role, permission);
+      return acc;
+    },
+    {} as Record<CompanyPermission, boolean>,
+  );
+}
+
 export function compareCompanyRoles(
   role: CompanyRole | string | null | undefined,
   minimumRole: CompanyRole,

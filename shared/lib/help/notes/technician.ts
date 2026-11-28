@@ -4,6 +4,7 @@ const NAV = "shared/components/technician/nav-items.ts";
 const HOME = "shared/components/technician/TechnicianHomeScreen.tsx";
 const COMMAND = "shared/components/technician/TechnicianJobCommandCenter.tsx";
 const TIME = "shared/components/technician/TechnicianTimeView.tsx";
+const CALENDAR_CARD = "shared/components/calendar/CalendarFeedCard.tsx";
 
 /** The technician phone view: the day's jobs, time, photos, receipts. */
 export const TECHNICIAN_NOTES: readonly HelpNote[] = [
@@ -54,8 +55,42 @@ export const TECHNICIAN_NOTES: readonly HelpNote[] = [
     ],
     goodToKnow: ["The strip shows this week, Monday to Sunday."],
     alsoAsked: ["what is on tomorrow", "my schedule this week", "what jobs do i have tomorrow"],
-    related: ["see-todays-jobs"],
+    related: ["see-todays-jobs", "put-jobs-in-my-phone-calendar"],
     anchors: [{ file: NAV, text: "Schedule" }],
+  },
+  {
+    slug: "put-jobs-in-my-phone-calendar",
+    title: "Put my jobs in my phone calendar",
+    summary: "See the jobs assigned to you in Google Calendar, Apple Calendar or Outlook, next to the rest of your day.",
+    area: "technician",
+    surface: "technician",
+    requires: ["viewAssignedJobs"],
+    startHref: "/technician/calendar",
+    startLabel: "Open my calendar link",
+    steps: [
+      "Tap **Schedule** in the bottom menu, then **Add jobs to my calendar** at the bottom.",
+      "Tap **Make my calendar link**.",
+      "On an iPhone, tap **Add to iPhone / Apple Calendar**, then Subscribe.",
+      "For Google Calendar, open this page once on a computer and press **Add to Google Calendar**. The jobs then show in Google Calendar on your phone too.",
+      "For Outlook or another calendar, tap **Copy link** and add it there as a calendar from the internet.",
+    ],
+    goodToKnow: [
+      "Only your own jobs are on it. Prices, notes and customer phone numbers are not.",
+      "It only shows jobs. Moving a job in your calendar does not move it in Altair.",
+      "Google Calendar checks the link every 12 to 24 hours, so a change can take that long to show there. Apple and Outlook check more often.",
+      "**Reset link** stops the old link at once, if it was shared by mistake.",
+    ],
+    alsoAsked: ["google calendar", "apple calendar", "outlook calendar", "ical", "sync my jobs to my calendar", "subscribe to my schedule"],
+    related: ["see-your-week"],
+    anchors: [
+      { file: NAV, text: "Schedule" },
+      { file: "app/technician/schedule/page.tsx", text: "Add jobs to my calendar" },
+      { file: CALENDAR_CARD, text: "Make my calendar link" },
+      { file: CALENDAR_CARD, text: "Add to iPhone / Apple Calendar" },
+      { file: CALENDAR_CARD, text: "Add to Google Calendar" },
+      { file: CALENDAR_CARD, text: "Copy link" },
+      { file: CALENDAR_CARD, text: "Reset link" },
+    ],
   },
   {
     slug: "get-directions-to-a-job",

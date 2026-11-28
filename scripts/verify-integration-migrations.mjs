@@ -231,7 +231,12 @@ const PLATFORM_ONLY_TABLES = new Set([
  * granted to anon or authenticated, service_role only) instead of the tenant
  * one. Named, not inferred.
  */
-const SECRET_TENANT_TABLES = new Set(["accounting_connection_secrets"]);
+const SECRET_TENANT_TABLES = new Set([
+  "accounting_connection_secrets",
+  // Migration 223: private calendar links. Each row holds a link's token (as
+  // a hash and as ciphertext), so nobody reads it with a session either.
+  "calendar_feed_tokens",
+]);
 
 console.log("\nTenancy, RLS and grants on every new table");
 for (const file of files) {

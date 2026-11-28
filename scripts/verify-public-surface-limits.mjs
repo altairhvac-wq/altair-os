@@ -150,6 +150,12 @@ const ENTRY_POINTS = [
     why: "mail flooding and review-queue flooding: an application emails a receipt to the address typed and adds a row for the owner to read",
   },
   {
+    file: "app/api/calendar/[token]/route.ts",
+    fn: "GET",
+    scope: "public.calendar_feed",
+    why: "calendar link token guessing: the address alone opens a person's job calendar",
+  },
+  {
     file: "app/actions/contact.ts",
     fn: "sendContactMessageAction",
     scope: "public.contact_message",
