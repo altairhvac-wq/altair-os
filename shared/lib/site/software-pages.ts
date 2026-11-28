@@ -7,9 +7,9 @@ import { ALTAIR_NOT_YET, type NotYetItem } from "@/shared/lib/site/not-yet";
 import { SUPPORT_EMAIL } from "@/shared/lib/site/support";
 
 /**
- * The words on the four software pages: /hvac-software,
- * /hvac-dispatch-software, /hvac-estimating-software and
- * /hvac-invoicing-software. Paths, titles and descriptions stay in
+ * The words on the five software pages: /hvac-software,
+ * /hvac-dispatch-software, /hvac-estimating-software,
+ * /hvac-invoicing-software and /hvac-quickbooks-integration. Paths, titles and descriptions stay in
  * landing-pages.ts (the middleware and robots read that file at the edge).
  *
  * ============ EVERY CLAIM IS IN THE CODE ============
@@ -596,9 +596,143 @@ const BUSINESS: SoftwarePageContent = {
   },
 };
 
+/**
+ * /hvac-quickbooks-integration. Every claim is in docs/product/QUICKBOOKS_ONLINE.md
+ * and the code it names (re-checked 2026-11-28, the day it went live):
+ * - Connect on Intuit's page, owner or admin only: app/actions/quickbooks.ts
+ *   (assertIntegrationsManagementAccess), QuickBooksPanel "Connect QuickBooks";
+ * - the three questions and "Start sending": QuickBooksSetupForm;
+ * - customers matched by email, then name, before one is created; items and
+ *   customers created on first use: lib/accounting/engine.ts;
+ * - invoices once they leave draft, edits and voids follow; payments linked,
+ *   into the account picked at setup: engine.ts, docs;
+ * - QuickBooks' total compared with Altair's, differences to "Needs
+ *   attention": engine.ts, QuickBooksPanel;
+ * - sent right after the change, plus the daily job: lib/accounting/run.ts,
+ *   app/api/cron/accounting-sync;
+ * - "In QuickBooks · sent ..." on the invoice: InvoiceQuickBooksLabel;
+ * - keys encrypted, deleted at disconnect, what is in QuickBooks stays:
+ *   lib/accounting/connection.ts;
+ * - card processing fees are not sent (no fee line in payloads.ts).
+ */
+const QUICKBOOKS: SoftwarePageContent = {
+  path: "/hvac-quickbooks-integration",
+  hero: {
+    eyebrow: "QuickBooks Online, on every plan",
+    headline: "HVAC software that sends your invoices to QuickBooks Online.",
+    intro:
+      "Your bookkeeper should not be retyping invoices. Connect your QuickBooks Online company to Altair Operating System once, answer three questions, and from then on every customer, invoice and payment you record in Altair reaches your books on its own. Altair only sends. It never changes anything you made in QuickBooks.",
+    shot: "invoicing",
+    demoLabel: "Try the QuickBooks demo",
+  },
+  demo: {
+    eyebrow: "Try it, no sign-up",
+    heading: "Connect once. Then just send invoices.",
+    intro:
+      "Connect a sample company, answer the same three questions the product asks, send an invoice and record the payment. The right side lists what reaches QuickBooks at each step.",
+    anchor: "quickbooks-demo",
+  },
+  stepsHeading: "From Connect to your books, in five steps.",
+  steps: [
+    {
+      title: "Press Connect QuickBooks",
+      text: "An owner or admin opens Settings, then Integrations, and presses Connect QuickBooks. You sign in on Intuit's own page and choose your company. Altair never sees your QuickBooks password.",
+    },
+    {
+      title: "Answer three questions",
+      text: "Where should Altair start: from today, or from today plus the invoices still unpaid? Which income account should your work count toward? Where should payments land? Nothing is sent until you press Start sending.",
+    },
+    {
+      title: "Work the way you already do",
+      text: "Send invoices and record payments in Altair as usual. Each one goes to QuickBooks right away, with the customer and the price book items it needs. A customer already in QuickBooks is matched by email, then by name, so you do not get a second copy.",
+      shot: "invoicing",
+    },
+    {
+      title: "See it on the invoice",
+      text: "Each invoice shows In QuickBooks with the time it was sent. An edit updates the same invoice in QuickBooks, a void voids it, and a payment is applied to it, so the balance matches in both places.",
+    },
+    {
+      title: "Anything QuickBooks refuses is listed in plain words",
+      text: "If QuickBooks turns something down, or its total differs from Altair's (usually sales tax), the record goes on a Needs attention list with the reason. Fix it, then send it again with one button. Money is never changed quietly.",
+    },
+  ],
+  featuresHeading: "What reaches QuickBooks Online, and how.",
+  features: [
+    { title: "Customers, without duplicates", text: "Matched to an existing QuickBooks customer by email, then by name, before a new one is made." },
+    { title: "Price book items", text: "Created in QuickBooks the first time an invoice uses them, under the income account you chose." },
+    { title: "Invoices", text: "Sent once they leave draft. Edits and voids in Altair follow to the same invoice in QuickBooks." },
+    { title: "Payments", text: "Cash, check and card payments, applied to their invoice and placed in the account you picked." },
+    { title: "Sales tax checked", text: "QuickBooks' total is compared with Altair's after every invoice. A difference is flagged, not hidden." },
+    { title: "Right away, and every day", text: "Records go as soon as they change. A daily run catches anything that could not go the first time." },
+    { title: "Start where you like", text: "From today, or from today plus your unpaid invoices, so nothing your bookkeeper already entered is sent twice." },
+    { title: "One way, and safe", text: "Altair only sends. It never edits or deletes a record somebody made in QuickBooks." },
+    { title: "Keys kept locked", text: "The connection key is encrypted. Disconnect, and it is deleted at once. What is already in QuickBooks stays there." },
+    { title: "On every plan", text: "No add-on and no higher tier. Every plan includes the QuickBooks Online connection." },
+  ],
+  notYet: notYet("QuickBooks Desktop, Xero or other accounting sync"),
+  scopeNote:
+    "One way, from Altair to QuickBooks Online. Expenses, timesheets and card processing fees stay in Altair; record fees in QuickBooks as you do today. QuickBooks Desktop is not supported.",
+  faqHeading: "QuickBooks questions, answered.",
+  faq: [
+    {
+      id: "desktop",
+      question: "Does it work with QuickBooks Desktop?",
+      answer: "No. It works with QuickBooks Online only. QuickBooks Desktop is not supported yet.",
+    },
+    {
+      id: "cost",
+      question: "Does the QuickBooks connection cost extra?",
+      answer: `No. Every plan includes it. ${PRICE_ANSWER}`,
+    },
+    {
+      id: "duplicates",
+      question: "Will it create duplicate customers in QuickBooks?",
+      answer:
+        "It looks first. A customer already in QuickBooks is matched by email address, then by name, and Altair links to it instead of making a new one.",
+    },
+    {
+      id: "already-entered",
+      question: "My bookkeeper already entered our open invoices. Will they be sent twice?",
+      answer:
+        "Not if you choose From today only when you connect. Then only invoices and payments from that day on are sent. Choose From today, plus invoices still unpaid if your open invoices are not in QuickBooks yet.",
+    },
+    {
+      id: "sales-tax",
+      question: "What happens with sales tax?",
+      answer:
+        "Altair sends the tax on each invoice and checks that QuickBooks reached the same total. If QuickBooks works it out differently, the invoice goes on the Needs attention list with both numbers, so you can fix it rather than find it at tax time.",
+    },
+    {
+      id: "changes",
+      question: "Can Altair change or delete things in my QuickBooks?",
+      answer:
+        "It only touches what it sent: an edit or void in Altair updates the matching invoice. It never edits or deletes a record somebody made in QuickBooks.",
+    },
+    {
+      id: "who",
+      question: "Who can connect QuickBooks?",
+      answer:
+        "The owner or an admin of the Altair company, signed in to QuickBooks as an admin of the QuickBooks company. Technicians do not see the connection.",
+    },
+    {
+      id: "disconnect",
+      question: "What happens if I disconnect?",
+      answer:
+        "Sending stops at once, and Altair's access key to your QuickBooks is cancelled and deleted. Everything already in QuickBooks stays there. You can connect again whenever you like.",
+    },
+  ],
+  toolsHeading: "Get the numbers right before they reach the books.",
+  tools: [TOOL.invoiceBuilder, TOOL.whatOnInvoice, TOOL.invoiceGap, TOOL.jobProfit, TOOL.breakEven],
+  closing: {
+    heading: "Send one real invoice to your books this week.",
+    text: "Connect QuickBooks in the trial, choose From today only, and send one job. Check it in QuickBooks. If it lands right, the rest will too.",
+  },
+};
+
 export const SOFTWARE_PAGE_CONTENT: Record<SoftwarePagePath, SoftwarePageContent> = {
   "/hvac-invoicing-software": INVOICING,
   "/hvac-estimating-software": ESTIMATING,
   "/hvac-dispatch-software": DISPATCH,
   "/hvac-software": BUSINESS,
+  "/hvac-quickbooks-integration": QUICKBOOKS,
 };

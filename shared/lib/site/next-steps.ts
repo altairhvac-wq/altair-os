@@ -337,6 +337,11 @@ export const NEXT_STEPS = {
     VIDEO,
     { ...PRICING, href: "/pricing#plan-finder", text: "Answer three questions and see the plan and monthly cost for your team." },
   ],
+  quickbooksSoftware: [
+    { ...SOFTWARE.invoicing, text: "Where the records start: the finished job becomes the invoice, paid from a link." },
+    VIDEO,
+    { ...PRICING, href: "/pricing#plan-finder", text: "Answer three questions and see the plan and monthly cost for your team." },
+  ],
   businessSoftware: [
     VIDEO,
     HUB,

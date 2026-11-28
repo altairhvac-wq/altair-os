@@ -28,7 +28,8 @@ export type SoftwarePagePath =
   | "/hvac-software"
   | "/hvac-dispatch-software"
   | "/hvac-estimating-software"
-  | "/hvac-invoicing-software";
+  | "/hvac-invoicing-software"
+  | "/hvac-quickbooks-integration";
 
 export type SoftwarePageLink = {
   readonly href: SoftwarePagePath;
@@ -59,12 +60,18 @@ export const SOFTWARE_PAGES: Record<SoftwarePagePath, SoftwarePageLink> = {
     label: "HVAC invoicing software",
     text: "The finished job becomes the invoice, and the customer pays from a link.",
   },
+  "/hvac-quickbooks-integration": {
+    href: "/hvac-quickbooks-integration",
+    label: "HVAC software with QuickBooks",
+    text: "Customers, invoices and payments reach QuickBooks Online on their own, on every plan.",
+  },
 };
 
 export const SOFTWARE_PAGE_ORDER: readonly SoftwarePagePath[] = [
   "/hvac-invoicing-software",
   "/hvac-dispatch-software",
   "/hvac-estimating-software",
+  "/hvac-quickbooks-integration",
   "/hvac-software",
 ];
 
@@ -166,6 +173,13 @@ export const SOFTWARE_PAGE_RELATED: Record<
     articles: [
       { slug: "what-to-put-on-an-hvac-invoice", title: "What to Put on an HVAC Invoice: A Line-by-Line Checklist" },
       { slug: "hvac-invoice-template", title: "HVAC invoice template and builder" },
+      { slug: "job-completion-to-invoice-gap", title: "Why Invoices Lag Behind Finished Jobs" },
+    ],
+  },
+  "/hvac-quickbooks-integration": {
+    tools: ["job-profitability", "break-even", "labor-rate"],
+    articles: [
+      { slug: "what-to-put-on-an-hvac-invoice", title: "What to Put on an HVAC Invoice: A Line-by-Line Checklist" },
       { slug: "job-completion-to-invoice-gap", title: "Why Invoices Lag Behind Finished Jobs" },
     ],
   },

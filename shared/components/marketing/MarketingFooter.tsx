@@ -25,6 +25,7 @@ const FOOTER_COLUMNS: readonly { readonly title: string; readonly links: readonl
       { href: "/hvac-dispatch-software", label: "HVAC Dispatch Software" },
       { href: "/hvac-estimating-software", label: "HVAC Estimating Software" },
       { href: "/hvac-invoicing-software", label: "HVAC Invoicing Software" },
+      { href: "/hvac-quickbooks-integration", label: "QuickBooks Online Integration" },
       { href: "/how-it-works", label: "How It Works" },
       { href: "/pricing", label: "Pricing" },
       { href: "/servicetitan-alternative", label: "vs ServiceTitan" },

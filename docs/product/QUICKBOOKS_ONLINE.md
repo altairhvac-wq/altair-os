@@ -1,6 +1,6 @@
 # QuickBooks Online connection
 
-Status: **built, not yet live.** Hidden in every deployment until the `QUICKBOOKS_*` keys are set (see `.env.example`). Design approved by the owner on 2026-11-28 (`reports/QuickBooks Online - design - 2026-11-28/`), included on every plan.
+Status: **live in production since 2026-11-28** (production keys in Vercel, Intuit questionnaire submitted). Hidden in any deployment without the `QUICKBOOKS_*` keys (see `.env.example`). Public page: `/hvac-quickbooks-integration`. Design approved by the owner on 2026-11-28 (`reports/QuickBooks Online - design - 2026-11-28/`), included on every plan.
 
 ## What it does
 

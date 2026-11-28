@@ -154,6 +154,7 @@ const routes = {
   "/hvac-dispatch-software": "app/(marketing)/hvac-dispatch-software/page.tsx",
   "/hvac-estimating-software": "app/(marketing)/hvac-estimating-software/page.tsx",
   "/hvac-invoicing-software": "app/(marketing)/hvac-invoicing-software/page.tsx",
+  "/hvac-quickbooks-integration": "app/(marketing)/hvac-quickbooks-integration/page.tsx",
 };
 const template = read("shared/components/marketing/software/SoftwareLandingPage.tsx");
 check("software template renders content.faq", /items=\{content\.faq\}/.test(template));
@@ -188,6 +189,7 @@ const COPY_FILES = [
   "shared/components/marketing/demos/EstimateDemo.tsx",
   "shared/components/marketing/demos/DispatchDemo.tsx",
   "shared/components/marketing/demos/JobJourney.tsx",
+  "shared/components/marketing/demos/QuickBooksDemo.tsx",
   "shared/components/marketing/demos/DemoFrame.tsx",
   "shared/lib/site/landing-pages.ts",
 ];
@@ -208,9 +210,9 @@ console.log("robots and sitemap");
 check("robots allows LANDING_PAGE_PATHS", /\.\.\.LANDING_PAGE_PATHS/.test(read("app/robots.ts")) && /"\/pricing"/.test(read("app/robots.ts")));
 check("sitemap lists LANDING_PAGE_PATHS and /pricing", /LANDING_PAGE_PATHS\.map/.test(read("app/sitemap.ts")) && /\/pricing`/.test(read("app/sitemap.ts")));
 check(
-  "the four software paths are unchanged",
-  ["/hvac-software", "/hvac-dispatch-software", "/hvac-estimating-software", "/hvac-invoicing-software"].every((p) => landing.LANDING_PAGE_PATHS.includes(p)) &&
-    landing.LANDING_PAGE_PATHS.length === 4,
+  "the five software paths are unchanged",
+  ["/hvac-software", "/hvac-dispatch-software", "/hvac-estimating-software", "/hvac-invoicing-software", "/hvac-quickbooks-integration"].every((p) => landing.LANDING_PAGE_PATHS.includes(p)) &&
+    landing.LANDING_PAGE_PATHS.length === 5,
 );
 
 console.log(`\n${checks - failures}/${checks} checks passed`);
