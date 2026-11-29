@@ -101,6 +101,8 @@ export const SITE_MENU: readonly SiteMenuGroup[] = [
       { href: "/school", label: "HVAC School", text: "Free 3D lessons in 12 courses, from the basics to chillers." },
       { href: "/resources/library", label: "Videos and articles", text: "Guides and short videos on running an HVAC business." },
       { href: "/utah/hvac-labor-rates", label: "Utah HVAC labor rates", text: "What techs earn across Utah, and what a shop has to charge." },
+      { href: "/utah/hvac-license", label: "Utah HVAC license (H100)", text: "The new H100: experience, gas certificate and the open-book exam." },
+      { href: "/utah/contractor-license", label: "Utah contractor license", text: "DOPL step by step: the course, exam, insurance and renewal." },
     ],
     feature: {
       href: "/how-it-works",

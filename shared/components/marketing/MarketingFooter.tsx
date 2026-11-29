@@ -61,6 +61,8 @@ const FOOTER_COLUMNS: readonly { readonly title: string; readonly links: readonl
       { href: "/school", label: "HVAC School" },
       { href: "/resources/library", label: "Videos and Articles" },
       { href: "/utah/hvac-labor-rates", label: "Utah HVAC Labor Rates" },
+      { href: "/utah/hvac-license", label: "Utah HVAC License" },
+      { href: "/utah/contractor-license", label: "Utah Contractor License" },
       { href: "/for-techs", label: "For Technicians" },
       { href: "/how-to", label: "Product How-To" },
     ],
