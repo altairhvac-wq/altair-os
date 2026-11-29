@@ -2,8 +2,8 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { ArrowUpRight } from "lucide-react";
 import { ResourceChrome, ResourceMain, resourceLinkClass } from "@/shared/components/resources/ResourcePageShell";
-import { CourseRail } from "@/shared/components/school/CourseRail";
-import { LessonCard, PlaceholderCard, cardWidth } from "@/shared/components/school/LessonCards";
+import { CourseRail } from "@/shared/components/resources/school/CourseRail";
+import { LessonCard, PlaceholderCard, cardWidth } from "@/shared/components/resources/school/LessonCards";
 import { JsonLdScript } from "@/shared/components/site/JsonLdScript";
 import { RESOURCES_LIBRARY_PATH } from "@/shared/lib/resources/catalog";
 import {

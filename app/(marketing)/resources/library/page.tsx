@@ -10,8 +10,8 @@ import {
   ResourcePageShell,
   resourceLinkClass,
 } from "@/shared/components/resources/ResourcePageShell";
-import { CourseRail } from "@/shared/components/school/CourseRail";
-import { LessonCard, cardWidth } from "@/shared/components/school/LessonCards";
+import { CourseRail } from "@/shared/components/resources/school/CourseRail";
+import { LessonCard, cardWidth } from "@/shared/components/resources/school/LessonCards";
 import { JsonLdScript } from "@/shared/components/site/JsonLdScript";
 import { RESOURCES_LIBRARY_PATH } from "@/shared/lib/resources/catalog";
 import { BUSINESS_LESSONS, SCHOOL_PATH } from "@/shared/lib/resources/school";
