@@ -15,6 +15,7 @@ import {
   recordJobActivity,
 } from "@/lib/database/queries/job-activities";
 import { emitEstimateApprovedEvent } from "@/lib/database/services/operational-events";
+import { scheduleGoogleCalendarSync } from "@/lib/google-calendar/run";
 import { loadResolvedCompanyTimeZone } from "@/lib/database/queries/company-timezone";
 import {
   getDayBoundsInTimeZone,
@@ -684,5 +685,11 @@ export async function applyEstimateApprovalRouting(
       approvalSource: input.approvalSource,
       error,
     });
+  } finally {
+    // A job made, moved or unassigned here is already queued for Google
+    // Calendar by the database trigger (migration 226); send it right after
+    // the response. Every approval path (public link, technician device,
+    // office) comes through this function.
+    scheduleGoogleCalendarSync(input.companyId);
   }
 }

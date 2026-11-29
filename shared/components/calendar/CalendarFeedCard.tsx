@@ -1,32 +1,38 @@
 "use client";
 
 import { useId, useRef, useState, useTransition } from "react";
-import { CalendarDays } from "lucide-react";
+import { CalendarDays, Link2 } from "lucide-react";
 import {
   resetCalendarFeedAction,
   saveCalendarFeedAction,
   type CalendarFeedActionResult,
 } from "@/app/actions/calendar-feed";
+import { CalendarScopePicker, sameCalendarChoice } from "@/shared/components/calendar/CalendarScopePicker";
+import { GoogleCalendarSection } from "@/shared/components/calendar/GoogleCalendarSection";
 import { SettingsAlertBanner } from "@/shared/components/settings/SettingsAlertBanner";
 import { buttonClassName } from "@/shared/design-system/components/button-styles";
-import {
-  fieldLabelClass,
-  fieldRadioClass,
-  fieldSelectClass,
-} from "@/shared/design-system/components/field-styles";
 import { StatusPill } from "@/shared/design-system/components/StatusPill";
 import {
   CALENDAR_FEED_REFRESH_NOTE,
-  CALENDAR_FEED_SCOPE_LABELS,
-  CALENDAR_FEED_SCOPES,
   type CalendarFeedChoice,
   type CalendarFeedLinkView,
   type CalendarFeedPanelView,
-  type CalendarFeedScope,
 } from "@/shared/types/calendar-feed";
+import type {
+  GoogleCalendarFlash,
+  GoogleCalendarPanelView,
+  GoogleCalendarReturnPath,
+} from "@/shared/types/google-calendar";
 
 /**
- * "Add to my calendar": the person's own private calendar link.
+ * The Calendar card: a person's Altair jobs in the calendar app on their
+ * phone, two ways.
+ *
+ *   1. Connect Google Calendar (GoogleCalendarSection): Altair writes the
+ *      jobs into a calendar it made in the person's Google account, within
+ *      seconds. Shown only where it is configured.
+ *   2. The calendar link (below): a private address any calendar app can
+ *      subscribe to, which the app re-reads on its own schedule.
  *
  * Shown on Settings > Integrations (owners and admins), on Schedule >
  * Add to my calendar in the office app, and on the technician app's
@@ -36,18 +42,17 @@ import {
 
 type Flash = { tone: "success" | "error" | "info"; message: string } | null;
 
-const linkButtonClass =
-  "text-xs font-semibold text-altair-ink underline decoration-altair-border-strong underline-offset-2 hover:decoration-altair-ink disabled:opacity-60";
-
-const SCOPE_HINTS: Record<CalendarFeedScope, string> = {
-  mine: "The jobs assigned to you.",
-  all: "Every scheduled job in the company.",
-  technician: "The jobs assigned to one person.",
+type GoogleProps = {
+  /** The Google half; "hidden" when it is not configured here. */
+  google?: GoogleCalendarPanelView;
+  /** The word the Google sign-in came back with, if any. */
+  googleFlash?: GoogleCalendarFlash | null;
+  /** The page the card is on, so the Google sign-in comes back to it. */
+  returnTo?: GoogleCalendarReturnPath;
 };
 
-function sameChoice(left: CalendarFeedChoice, right: CalendarFeedChoice): boolean {
-  return left.scope === right.scope && (left.technicianId ?? null) === (right.technicianId ?? null);
-}
+const linkButtonClass =
+  "text-xs font-semibold text-altair-ink underline decoration-altair-border-strong underline-offset-2 hover:decoration-altair-ink disabled:opacity-60";
 
 function Shell({
   status,
@@ -82,7 +87,19 @@ function Shell({
   );
 }
 
-export function CalendarFeedCard({ view }: { view: CalendarFeedPanelView }) {
+function googleStatus(google: GoogleCalendarPanelView | undefined) {
+  if (google?.kind !== "connected") return null;
+  if (google.status === "reauth_required") return { label: "Google needs you", tone: "warning" as const };
+  if (google.attention.length > 0) return { label: "Needs attention", tone: "warning" as const };
+  return { label: "Google Calendar connected", tone: "success" as const };
+}
+
+function GoogleBlock({ google, googleFlash, returnTo }: GoogleProps) {
+  if (!google || google.kind === "hidden") return null;
+  return <GoogleCalendarSection view={google} flash={googleFlash ?? null} returnTo={returnTo ?? "/settings/integrations"} />;
+}
+
+export function CalendarFeedCard({ view, ...google }: { view: CalendarFeedPanelView } & GoogleProps) {
   if (view.kind === "unavailable") {
     return (
       <Shell status={{ label: "Not available", tone: "neutral" }}>
@@ -101,18 +118,19 @@ export function CalendarFeedCard({ view }: { view: CalendarFeedPanelView }) {
   }
   if (view.kind === "error") {
     return (
-      <Shell status={{ label: "Could not load", tone: "warning" }}>
+      <Shell status={googleStatus(google.google) ?? { label: "Could not load", tone: "warning" }}>
+        <GoogleBlock {...google} />
         <SettingsAlertBanner tone="error" className="mt-2">
           Your calendar link could not be loaded. Reload the page to try again.
         </SettingsAlertBanner>
       </Shell>
     );
   }
-  return <ReadyCard view={view} />;
+  return <ReadyCard view={view} {...google} />;
 }
 
-function ReadyCard({ view }: { view: Extract<CalendarFeedPanelView, { kind: "ready" }> }) {
-  const ids = { scope: useId(), technician: useId(), url: useId() };
+function ReadyCard({ view, ...google }: { view: Extract<CalendarFeedPanelView, { kind: "ready" }> } & GoogleProps) {
+  const ids = { url: useId(), heading: useId() };
   const urlInput = useRef<HTMLInputElement>(null);
   const [pending, startTransition] = useTransition();
   const [link, setLink] = useState<CalendarFeedLinkView | null>(view.link);
@@ -123,12 +141,10 @@ function ReadyCard({ view }: { view: Extract<CalendarFeedPanelView, { kind: "rea
   const [confirmReset, setConfirmReset] = useState(false);
   const [copied, setCopied] = useState(false);
 
-  const scopes = CALENDAR_FEED_SCOPES.filter(
-    (scope) => view.access[scope] && (scope !== "technician" || view.technicians.length > 0),
-  );
   const savedChoice = link ? { scope: link.scope, technicianId: link.technicianId } : null;
-  const choiceChanged = savedChoice ? !sameChoice(savedChoice, choice) : false;
+  const choiceChanged = savedChoice ? !sameCalendarChoice(savedChoice, choice) : false;
   const needsTechnician = choice.scope === "technician" && !choice.technicianId;
+  const googleShown = Boolean(google.google && google.google.kind !== "hidden");
 
   function apply(result: CalendarFeedActionResult) {
     if (result.error) {
@@ -179,165 +195,138 @@ function ReadyCard({ view }: { view: Extract<CalendarFeedPanelView, { kind: "rea
     }
   }
 
+  const status =
+    googleStatus(google.google) ??
+    (link ? { label: "Link ready", tone: "success" as const } : { label: "No link yet", tone: "neutral" as const });
+
   return (
-    <Shell status={link ? { label: "Link ready", tone: "success" } : { label: "No link yet", tone: "neutral" }}>
-      {flash ? (
-        <SettingsAlertBanner tone={flash.tone} className="mt-2">
-          {flash.message}
-        </SettingsAlertBanner>
-      ) : null}
+    <Shell status={status}>
+      <GoogleBlock {...google} />
 
-      {scopes.length > 1 ? (
-        <fieldset className="mt-3 min-w-0" aria-describedby={ids.scope}>
-          <legend className={fieldLabelClass}>What it shows</legend>
-          <div className="mt-1.5 grid min-w-0 gap-2 sm:grid-cols-3">
-            {scopes.map((scope) => (
-              <label
-                key={scope}
-                className={`flex min-w-0 cursor-pointer items-start gap-2.5 rounded-xl border px-3 py-2.5 ${choice.scope === scope ? "border-altair-ink" : "border-altair-border"}`}
-              >
-                <input
-                  type="radio"
-                  name={ids.scope}
-                  className={`${fieldRadioClass} mt-0.5`}
-                  checked={choice.scope === scope}
-                  disabled={pending}
-                  onChange={() =>
-                    setChoice({
-                      scope,
-                      technicianId:
-                        scope === "technician"
-                          ? (savedChoice?.technicianId ?? view.technicians[0]?.id ?? null)
-                          : null,
-                    })
-                  }
-                />
-                <span className="min-w-0">
-                  <span className="block text-sm font-semibold text-altair-ink">{CALENDAR_FEED_SCOPE_LABELS[scope]}</span>
-                  <span className="block text-xs leading-5 text-altair-ink-secondary">{SCOPE_HINTS[scope]}</span>
-                </span>
-              </label>
-            ))}
+      <section
+        aria-labelledby={ids.heading}
+        className={googleShown ? "mt-3 min-w-0 rounded-xl border border-altair-border bg-altair-paper px-3.5 py-3" : "min-w-0"}
+      >
+        {googleShown ? (
+          <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
+            <Link2 className="h-3.5 w-3.5 shrink-0 text-altair-brass" aria-hidden="true" />
+            <h4 id={ids.heading} className="text-sm font-semibold text-altair-ink">
+              Calendar link (any app, updates every few hours)
+            </h4>
           </div>
-          {choice.scope === "technician" ? (
-            <div className="mt-2 min-w-0">
-              <label htmlFor={ids.technician} className={fieldLabelClass}>
-                Technician
-              </label>
-              <select
-                id={ids.technician}
-                className={`${fieldSelectClass} mt-1.5 w-full max-w-sm`}
-                value={choice.technicianId ?? ""}
-                disabled={pending}
-                onChange={(event) => setChoice({ scope: "technician", technicianId: event.target.value || null })}
-              >
-                {view.technicians.map((technician) => (
-                  <option key={technician.id} value={technician.id}>
-                    {technician.name}
-                  </option>
-                ))}
-              </select>
-            </div>
-          ) : null}
-          <p id={ids.scope} className="sr-only">
-            Changing this keeps the same link. Your calendar shows the new jobs the next time it checks.
-          </p>
-        </fieldset>
-      ) : scopes.length === 1 ? (
-        <p className="mt-2 text-xs leading-5 text-altair-ink-secondary">
-          Shows: <b className="font-semibold text-altair-ink">{CALENDAR_FEED_SCOPE_LABELS[scopes[0]!]}</b>, {SCOPE_HINTS[scopes[0]!].toLowerCase()}
-        </p>
-      ) : null}
+        ) : (
+          <h4 id={ids.heading} className="sr-only">
+            Calendar link
+          </h4>
+        )}
 
-      {!link ? (
-        <div className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-2">
-          <button
-            type="button"
-            onClick={save}
-            disabled={pending || needsTechnician}
-            className={buttonClassName("primary", "sm", "w-full sm:w-auto")}
-          >
-            {pending ? "Making your link…" : "Make my calendar link"}
-          </button>
-          <span className="text-xs text-altair-ink-muted">Only you get this link. It shows jobs from the last 30 days and the next 6 months.</span>
-        </div>
-      ) : (
-        <>
-          {choiceChanged ? (
-            <div className="mt-2 flex flex-wrap items-center gap-2">
-              <button
-                type="button"
-                onClick={save}
-                disabled={pending || needsTechnician}
-                className={buttonClassName("primary", "sm", "w-full sm:w-auto")}
-              >
-                {pending ? "Saving…" : "Save what it shows"}
-              </button>
-              <span className="text-xs text-altair-ink-muted">The link stays the same.</span>
-            </div>
-          ) : null}
+        {flash ? (
+          <SettingsAlertBanner tone={flash.tone} className="mt-2">
+            {flash.message}
+          </SettingsAlertBanner>
+        ) : null}
 
-          <div className="mt-3 grid min-w-0 gap-2 sm:flex sm:flex-wrap sm:items-center">
-            <a
-              href={link.googleUrl}
-              target="_blank"
-              rel="noopener noreferrer"
-              className={buttonClassName("primary", "sm", "w-full sm:w-auto")}
-            >
-              Add to Google Calendar
-            </a>
-            <a href={link.webcalUrl} className={buttonClassName("secondary", "sm", "w-full sm:w-auto")}>
-              Add to iPhone / Apple Calendar
-            </a>
+        <CalendarScopePicker
+          legend="What it shows"
+          access={view.access}
+          technicians={view.technicians}
+          choice={choice}
+          savedTechnicianId={savedChoice?.technicianId ?? null}
+          disabled={pending}
+          onChange={setChoice}
+          note="Changing this keeps the same link. Your calendar shows the new jobs the next time it checks."
+        />
+
+        {!link ? (
+          <div className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-2">
             <button
               type="button"
-              onClick={copy}
-              className={buttonClassName("secondary", "sm", "w-full sm:w-auto")}
+              onClick={save}
+              disabled={pending || needsTechnician}
+              className={buttonClassName(googleShown ? "secondary" : "primary", "sm", "w-full sm:w-auto")}
             >
-              {copied ? "Copied" : "Copy link"}
+              {pending ? "Making your link…" : "Make my calendar link"}
             </button>
+            <span className="text-xs text-altair-ink-muted">Only you get this link. It shows jobs from the last 30 days and the next 6 months.</span>
           </div>
-
-          <label htmlFor={ids.url} className="mt-2.5 block text-[11px] font-semibold text-altair-ink-muted">
-            Your link, for Outlook or any other calendar (use “Add calendar from internet” or “Subscribe”)
-          </label>
-          <input
-            id={ids.url}
-            ref={urlInput}
-            readOnly
-            value={link.feedUrl}
-            onFocus={(event) => event.currentTarget.select()}
-            className="mt-1 w-full min-w-0 truncate rounded-lg border border-altair-border bg-altair-paper-subtle px-2.5 py-1.5 font-mono text-[11px] text-altair-ink-secondary"
-          />
-
-          <p className="mt-2.5 text-xs leading-5 text-altair-ink-secondary">{CALENDAR_FEED_REFRESH_NOTE}</p>
-
-          <div className="mt-2.5 flex flex-wrap items-center gap-2 border-t border-altair-border/60 pt-2.5">
-            {confirmReset ? (
-              <>
-                <p className="w-full text-xs leading-5 text-altair-ink">
-                  Reset your link? The old link stops working, and any calendar using it stops showing jobs. You then add the new link again.
-                </p>
-                <button type="button" disabled={pending} onClick={reset} className={buttonClassName("destructive", "sm")}>
-                  Yes, reset it
+        ) : (
+          <>
+            {choiceChanged ? (
+              <div className="mt-2 flex flex-wrap items-center gap-2">
+                <button
+                  type="button"
+                  onClick={save}
+                  disabled={pending || needsTechnician}
+                  className={buttonClassName("primary", "sm", "w-full sm:w-auto")}
+                >
+                  {pending ? "Saving…" : "Save what it shows"}
                 </button>
-                <button type="button" disabled={pending} onClick={() => setConfirmReset(false)} className={buttonClassName("quiet", "sm")}>
-                  Keep this link
-                </button>
-              </>
-            ) : (
-              <>
-                <button type="button" disabled={pending} onClick={() => setConfirmReset(true)} className={linkButtonClass}>
-                  Reset link
-                </button>
-                <span className="text-[11px] leading-5 text-altair-ink-muted">
-                  Anyone with this link can see these jobs. Reset it if it was shared by mistake.
-                </span>
-              </>
-            )}
-          </div>
-        </>
-      )}
+                <span className="text-xs text-altair-ink-muted">The link stays the same.</span>
+              </div>
+            ) : null}
+
+            <div className="mt-3 grid min-w-0 gap-2 sm:flex sm:flex-wrap sm:items-center">
+              <a
+                href={link.googleUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className={buttonClassName(googleShown ? "secondary" : "primary", "sm", "w-full sm:w-auto")}
+              >
+                Add to Google Calendar
+              </a>
+              <a href={link.webcalUrl} className={buttonClassName("secondary", "sm", "w-full sm:w-auto")}>
+                Add to iPhone / Apple Calendar
+              </a>
+              <button
+                type="button"
+                onClick={copy}
+                className={buttonClassName("secondary", "sm", "w-full sm:w-auto")}
+              >
+                {copied ? "Copied" : "Copy link"}
+              </button>
+            </div>
+
+            <label htmlFor={ids.url} className="mt-2.5 block text-[11px] font-semibold text-altair-ink-muted">
+              Your link, for Outlook or any other calendar (use “Add calendar from internet” or “Subscribe”)
+            </label>
+            <input
+              id={ids.url}
+              ref={urlInput}
+              readOnly
+              value={link.feedUrl}
+              onFocus={(event) => event.currentTarget.select()}
+              className="mt-1 w-full min-w-0 truncate rounded-lg border border-altair-border bg-altair-paper-subtle px-2.5 py-1.5 font-mono text-[11px] text-altair-ink-secondary"
+            />
+
+            <p className="mt-2.5 text-xs leading-5 text-altair-ink-secondary">{CALENDAR_FEED_REFRESH_NOTE}</p>
+
+            <div className="mt-2.5 flex flex-wrap items-center gap-2 border-t border-altair-border/60 pt-2.5">
+              {confirmReset ? (
+                <>
+                  <p className="w-full text-xs leading-5 text-altair-ink">
+                    Reset your link? The old link stops working, and any calendar using it stops showing jobs. You then add the new link again.
+                  </p>
+                  <button type="button" disabled={pending} onClick={reset} className={buttonClassName("destructive", "sm")}>
+                    Yes, reset it
+                  </button>
+                  <button type="button" disabled={pending} onClick={() => setConfirmReset(false)} className={buttonClassName("quiet", "sm")}>
+                    Keep this link
+                  </button>
+                </>
+              ) : (
+                <>
+                  <button type="button" disabled={pending} onClick={() => setConfirmReset(true)} className={linkButtonClass}>
+                    Reset link
+                  </button>
+                  <span className="text-[11px] leading-5 text-altair-ink-muted">
+                    Anyone with this link can see these jobs. Reset it if it was shared by mistake.
+                  </span>
+                </>
+              )}
+            </div>
+          </>
+        )}
+      </section>
     </Shell>
   );
 }

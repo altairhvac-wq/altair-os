@@ -267,8 +267,15 @@ check("a connect result for a platform admin is shown at the top, and the channe
     /calendarSlot \? \(/.test(view) && view.indexOf("calendarSlot ? (") > view.indexOf('title="Working today"') && view.indexOf("calendarSlot ? (") < view.indexOf('title="Built in"') && /loadCalendarFeedPanel\(companyContext\)/.test(page),
   );
   check(
-    "the calendar card says how often calendars check and never claims instant or two-way sync",
+    "the calendar link part of the card says how often calendars check and never claims instant or two-way sync",
     /CALENDAR_FEED_REFRESH_NOTE/.test(calendarCard) && !/\b(instant|instantly|real[- ]time|two-way|live sync)\b/i.test(calendarCard) && !/Altair OS\b/.test(calendarCard),
+  );
+  // Connect Google Calendar (migration 226) is instant but one way: its part
+  // of the card may say "Instant", never "two-way".
+  const googleSection = read("shared/components/calendar/GoogleCalendarSection.tsx").replace(/\/\*[\s\S]*?\*\//g, "");
+  check(
+    "the Google Calendar part of the card is instant and one way, never two-way",
+    /<GoogleCalendarSection\b/.test(calendarCard) && /Instant: Connect Google Calendar/.test(googleSection) && !/\b(two-way|two way|real[- ]time)\b/i.test(googleSection) && !/Altair OS\b/.test(googleSection),
   );
 }
 check("icons are generic glyphs from lucide, no image or logo file",!/<img|next\/image|\.svg|\.png/.test(customerUi));

@@ -90,9 +90,10 @@ export type IntegrationsPageViewProps = {
    */
   googleReviewsSlot?: React.ReactNode;
   /**
-   * The viewer's own calendar link card (shared/components/calendar). It
-   * shows jobs in their phone's calendar, read only; it is not two-way sync,
-   * so Google Calendar and Outlook stay under "Not available yet".
+   * The viewer's own calendar card (shared/components/calendar): Connect
+   * Google Calendar (instant, one way) and the calendar link (any app, read
+   * only). Neither is two-way, so Google Calendar and Outlook stay under
+   * "Not available yet" as the two-way connection.
    */
   calendarSlot?: React.ReactNode;
 };

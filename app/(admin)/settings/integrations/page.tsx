@@ -9,6 +9,8 @@ import { confirmQuickBooksStillConnected } from "@/lib/accounting/connection";
 import { loadQuickBooksPanel, type QuickBooksPanelState } from "@/lib/accounting/panel";
 import { loadCalendarFeedPanel } from "@/lib/calendar/panel";
 import { CalendarFeedCard } from "@/shared/components/calendar/CalendarFeedCard";
+import { loadGoogleCalendarPanel } from "@/lib/google-calendar/panel";
+import { readGoogleCalendarFlash } from "@/shared/types/google-calendar";
 import { getActiveCompanyContext } from "@/lib/database/company-context";
 import { getCompanyPaymentAccount } from "@/lib/database/queries/company-payment-accounts";
 import { listCompanyIntegrationRequests } from "@/lib/database/queries/integration-requests";
@@ -233,6 +235,7 @@ export default async function IntegrationsSettingsPage({
     connect_error?: string;
     provider?: string;
     quickbooks?: string;
+    google_calendar?: string;
   }>;
 }) {
   const companyContext = await getActiveCompanyContext();
@@ -255,7 +258,7 @@ export default async function IntegrationsSettingsPage({
   if (canManageQuickBooks && (await searchParams).quickbooks === "disconnected") {
     await confirmQuickBooksStillConnected(company.id).catch(() => undefined);
   }
-  const [paymentAccount, requests, marketingChannels, quickBooks, params, reviewCard, calendarFeed] = await Promise.all([
+  const [paymentAccount, requests, marketingChannels, quickBooks, params, reviewCard, calendarFeed, googleCalendar] = await Promise.all([
     canSeePayments
       ? getCompanyPaymentAccount(company.id, "stripe")
       : Promise.resolve(null),
@@ -276,6 +279,8 @@ export default async function IntegrationsSettingsPage({
       : Promise.resolve({ kind: "unavailable" } as const),
     // The viewer's own calendar link: read for context.user.id only.
     loadCalendarFeedPanel(companyContext),
+    // The viewer's own Google Calendar connection, the same way.
+    loadGoogleCalendarPanel(companyContext),
   ]);
   const googleReviewsView = toGoogleReviewsView(reviewCard);
   const quickBooksView = toQuickBooksView(quickBooks, company.timezone);
@@ -344,7 +349,14 @@ export default async function IntegrationsSettingsPage({
         ) : undefined
       }
       calendarSlot={
-        calendarFeed.kind === "not_allowed" ? undefined : <CalendarFeedCard view={calendarFeed} />
+        calendarFeed.kind === "not_allowed" ? undefined : (
+          <CalendarFeedCard
+            view={calendarFeed}
+            google={googleCalendar}
+            googleFlash={readGoogleCalendarFlash(params.google_calendar)}
+            returnTo="/settings/integrations"
+          />
+        )
       }
     />
   );

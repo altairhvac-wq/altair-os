@@ -53,6 +53,9 @@ const ALLOWED = new Map([
   ["lib/accounting/panel.ts:itemIds", "At most 25: the rows on one Needs attention list (ATTENTION_LIMIT)."],
   ["lib/accounting/panel.ts:invoiceIds", "At most 25: the rows on one Needs attention list (ATTENTION_LIMIT)."],
   ["lib/accounting/panel.ts:paymentIds", "At most 25: the rows on one Needs attention list (ATTENTION_LIMIT)."],
+  // The Google Calendar card's Needs attention list reads at most
+  // GOOGLE_CALENDAR_ATTENTION_LIMIT (10) queue rows; this names their jobs.
+  ["lib/google-calendar/panel.ts:attentionJobIds", "At most 10: the rows on one Needs attention list (GOOGLE_CALENDAR_ATTENTION_LIMIT)."],
 ]);
 
 let failures = 0;

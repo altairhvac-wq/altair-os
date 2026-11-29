@@ -1,5 +1,6 @@
 "use server";
 
+import { scheduleGoogleCalendarSync } from "@/lib/google-calendar/run";
 import { revalidatePath } from "next/cache";
 import { assignJobAction } from "@/app/actions/dispatch";
 import { updateJobStatusAction } from "@/app/actions/jobs";
@@ -130,6 +131,7 @@ export async function bulkAssignJobsAction(
   }
 
   if (successCount > 0) {
+    scheduleGoogleCalendarSync(context.company.id);
     revalidatePath("/work");
     revalidatePath("/dispatch");
     revalidatePath("/technician");
@@ -268,6 +270,7 @@ export async function bulkUpdateJobStatusAction(
   }
 
   if (successCount > 0) {
+    scheduleGoogleCalendarSync(context.company.id);
     revalidatePath("/work");
     revalidatePath("/dispatch");
     revalidatePath("/technician");

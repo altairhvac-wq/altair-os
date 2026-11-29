@@ -16,6 +16,7 @@ const DEMO = "shared/components/onboarding/DemoDataSection.tsx";
 const INSTALL = "shared/components/pwa/InstallPageView.tsx";
 const FEEDBACK = "shared/components/beta-feedback/BetaBugReportButton.tsx";
 const HELP_PAGE = "shared/components/support/HelpPageView.tsx";
+const GOOGLE_CALENDAR = "shared/components/calendar/GoogleCalendarSection.tsx";
 
 /** First steps for a new company. */
 export const GETTING_STARTED_NOTES: readonly HelpNote[] = [
@@ -461,9 +462,10 @@ export const SETTINGS_NOTES: readonly HelpNote[] = [
       "It only shows jobs: the kind of job, the customer, the address and the time. Prices, notes and phone numbers are not on it, and nothing changed in the calendar comes back.",
       "Google Calendar checks the link every 12 to 24 hours, so a change can take that long to show there. Apple and Outlook check more often.",
       "Anyone with the link can see those jobs. **Reset link** stops the old one at once.",
+      "For Google Calendar, Connect Google Calendar on the same card shows a change within seconds instead.",
     ],
     alsoAsked: ["google calendar", "outlook calendar", "apple calendar", "ical feed", "calendar sync", "subscribe to the schedule"],
-    related: ["ask-for-a-connection"],
+    related: ["connect-google-calendar", "ask-for-a-connection"],
     anchors: [
       { file: ADMIN_NAV, text: "Schedule" },
       { file: "shared/components/schedule/SchedulePageView.tsx", text: "Add to my calendar" },
@@ -478,6 +480,46 @@ export const SETTINGS_NOTES: readonly HelpNote[] = [
       { file: "shared/components/calendar/CalendarFeedCard.tsx", text: "Add to iPhone / Apple Calendar" },
       { file: "shared/components/calendar/CalendarFeedCard.tsx", text: "Copy link" },
       { file: "shared/components/calendar/CalendarFeedCard.tsx", text: "Reset link" },
+    ],
+  },
+  {
+    slug: "connect-google-calendar",
+    title: "Connect Google Calendar",
+    summary: "Put your jobs, all jobs or one technician's jobs in your Google Calendar, updated within seconds of any change in Altair.",
+    area: "settings",
+    surface: "office",
+    requires: ["dispatchJobs", "manageCustomers", "manageBilling", "manageCompany"],
+    startHref: "/schedule/calendar",
+    startLabel: "Open the Calendar card",
+    steps: [
+      "Open **Schedule** and press **Add to my calendar**. Owners and admins also find it in **Settings**, **Integrations**.",
+      "Under **Instant: Connect Google Calendar**, pick which jobs to show, then press **Connect Google Calendar**.",
+      "Sign in with Google and allow it. Leave the calendar box ticked.",
+      "Back in Altair the card says **Connected**. Your jobs appear in a calendar called Altair jobs within a minute.",
+      "If a job is on the **Needs attention** list, check it in Altair, then press **Try again**.",
+    ],
+    goodToKnow: [
+      "One way: change jobs in Altair; the calendar follows. An event moved or deleted in Google is put back.",
+      "Altair can only touch its own Altair jobs calendar, never your other calendars. Prices, notes and phone numbers are not sent.",
+      "**Sync now** brings it up to date at once. **Change what it shows** switches between your jobs, all jobs or one technician's.",
+      "**Disconnect** stops it at once. Tick **Also delete the Altair jobs calendar from my Google account** to remove it from Google too.",
+    ],
+    alsoAsked: ["google calendar sync", "sync jobs to google calendar", "instant calendar", "google calendar not updating", "disconnect google calendar"],
+    related: ["add-jobs-to-your-calendar-app"],
+    anchors: [
+      { file: ADMIN_NAV, text: "Schedule" },
+      { file: "shared/components/schedule/SchedulePageView.tsx", text: "Add to my calendar" },
+      { file: ADMIN_NAV, text: "Settings" },
+      { file: SETTINGS_NAV, text: "Integrations" },
+      { file: GOOGLE_CALENDAR, text: "Instant: Connect Google Calendar" },
+      { file: GOOGLE_CALENDAR, text: "Connect Google Calendar" },
+      { file: GOOGLE_CALENDAR, text: "Connected" },
+      { file: GOOGLE_CALENDAR, text: "Needs attention" },
+      { file: GOOGLE_CALENDAR, text: "Try again" },
+      { file: GOOGLE_CALENDAR, text: "Sync now" },
+      { file: GOOGLE_CALENDAR, text: "Change what it shows" },
+      { file: GOOGLE_CALENDAR, text: "Disconnect" },
+      { file: GOOGLE_CALENDAR, text: "Also delete the Altair jobs calendar from my Google account" },
     ],
   },
   {

@@ -1,5 +1,6 @@
 "use server";
 
+import { scheduleGoogleCalendarSync } from "@/lib/google-calendar/run";
 import { revalidatePath } from "next/cache";
 import { getActiveCompanyContext } from "@/lib/database/company-context";
 import {
@@ -44,6 +45,7 @@ export async function assignJobAction(
     return { error: error ?? "Failed to assign job." };
   }
 
+  scheduleGoogleCalendarSync(context.company.id);
   revalidateJobOperationalPages(jobId);
   revalidatePath("/technician");
 
@@ -73,6 +75,7 @@ export async function unassignJobAction(
     return { error: error ?? "Failed to unassign job." };
   }
 
+  scheduleGoogleCalendarSync(context.company.id);
   revalidateJobOperationalPages(jobId);
   revalidatePath("/technician");
 

@@ -3,6 +3,7 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { ArrowLeft } from "lucide-react";
 import { loadCalendarFeedPanel } from "@/lib/calendar/panel";
+import { loadGoogleCalendarPanel } from "@/lib/google-calendar/panel";
 import { canAccessOperationalJobsArea } from "@/lib/database/access-control";
 import { getActiveCompanyContext } from "@/lib/database/company-context";
 import { CalendarFeedCard } from "@/shared/components/calendar/CalendarFeedCard";
@@ -14,6 +15,7 @@ import {
   MasterShellPage,
   masterSecondaryActionClass,
 } from "@/shared/design-system/shell";
+import { readGoogleCalendarFlash } from "@/shared/types/google-calendar";
 
 export const metadata: Metadata = {
   title: "Add to my calendar",
@@ -24,7 +26,11 @@ export const metadata: Metadata = {
  * calendar link (dispatchers and office staff have no Settings). Owners and
  * admins see the same card on Settings > Integrations.
  */
-export default async function ScheduleCalendarPage() {
+export default async function ScheduleCalendarPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ google_calendar?: string }>;
+}) {
   const companyContext = await getActiveCompanyContext();
 
   if (!companyContext) {
@@ -37,7 +43,11 @@ export default async function ScheduleCalendarPage() {
     );
   }
 
-  const view = await loadCalendarFeedPanel(companyContext);
+  const [view, google, params] = await Promise.all([
+    loadCalendarFeedPanel(companyContext),
+    loadGoogleCalendarPanel(companyContext),
+    searchParams,
+  ]);
 
   return (
     <MasterShellPage density="compact" data-testid="page-schedule-calendar">
@@ -56,7 +66,12 @@ export default async function ScheduleCalendarPage() {
             }
           />
           <div className="min-w-0 max-w-3xl">
-            <CalendarFeedCard view={view} />
+            <CalendarFeedCard
+              view={view}
+              google={google}
+              googleFlash={readGoogleCalendarFlash(params.google_calendar)}
+              returnTo="/schedule/calendar"
+            />
           </div>
         </MasterContentStack>
       </MasterPageCanvas>

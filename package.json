@@ -70,6 +70,7 @@
     "verify:quickbooks": "node --experimental-strip-types --import ./scripts/lib/ts-alias-loader-register.mjs scripts/verify-quickbooks.mjs",
     "verify:review-requests": "node --experimental-strip-types --import ./scripts/lib/ts-alias-loader-register.mjs scripts/verify-review-requests.mjs",
     "verify:calendar-feed": "node --experimental-strip-types --import ./scripts/lib/ts-alias-loader-register.mjs scripts/verify-calendar-feed.mjs",
+    "verify:google-calendar": "node --experimental-strip-types --import ./scripts/lib/ts-alias-loader-register.mjs scripts/verify-google-calendar.mjs",
     "verify:company-costs": "node --experimental-strip-types --import ./scripts/lib/ts-alias-loader-register.mjs scripts/verify-company-costs.mjs",
     "verify:payload-limits": "node --experimental-strip-types --import ./scripts/lib/ts-alias-loader-register.mjs scripts/verify-publish-payload-limits.mjs"
   },

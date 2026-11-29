@@ -82,7 +82,7 @@ export const PLANNED_INTEGRATIONS: readonly PlannedIntegration[] = [
     key: "google_calendar",
     group: "calendar",
     label: "Google Calendar",
-    wouldDo: "Two-way: a job would change on your Google calendar the moment it changes in Altair, and a move made there would come back.",
+    wouldDo: "Two-way: a job moved in your Google calendar would move in Altair too. Jobs already go one way, from Altair to your calendar.",
   },
   {
     key: "outlook_calendar",

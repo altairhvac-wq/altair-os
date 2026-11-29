@@ -64,8 +64,10 @@ export default function PrivacyPolicyPage() {
           optional AI drafting features, using only the content needed to
           generate the draft), Meta (only if you connect your Facebook
           Page or Instagram account, and only to publish the posts you
-          approve), and Intuit (only if you connect QuickBooks Online, and
-          only to send your records to your own QuickBooks company). Each
+          approve), Intuit (only if you connect QuickBooks Online, and
+          only to send your records to your own QuickBooks company), and
+          Google (only if you connect Google Calendar, and only to put your
+          jobs in the one calendar Altair makes in your Google account). Each
           provider processes data solely to deliver their service to us.
         </p>
       </LegalSection>
@@ -191,6 +193,47 @@ export default function PrivacyPolicyPage() {
         </p>
       </LegalSection>
 
+      <LegalSection heading="Google Calendar">
+        <p>
+          If you connect Google Calendar, Altair makes one calendar in your
+          Google account, called &ldquo;Altair jobs&rdquo;, and writes your
+          jobs into it: the kind of job and its number, the customer&apos;s
+          name, the service address with a map link, the time, the job&apos;s
+          status and a link back to the job in Altair. Prices, notes, phone
+          numbers, email addresses and photos are never written to Google.
+        </p>
+        <p>
+          Altair asks Google only for permission to make its own calendars and
+          change the events on them. It cannot see, read or change any other
+          calendar or event in your account, and it never reads events back
+          from Google. From Google it keeps only the ID of the calendar it made,
+          the IDs of the events it wrote, and the address of the Google account
+          the calendar is in, shown to you on screen. The keys to your Google
+          account are encrypted and never shown to anyone. Nothing received
+          from Google is sold, used for advertising, sent to AI services or
+          used to train AI models.
+        </p>
+        <p>
+          Altair&apos;s use and transfer of information received from Google
+          APIs to any other app will adhere to the{" "}
+          <a
+            className="font-medium text-[#77591b] underline underline-offset-2"
+            href="https://developers.google.com/terms/api-services-user-data-policy"
+          >
+            Google API Services User Data Policy
+          </a>
+          , including the Limited Use requirements.
+        </p>
+        <p>
+          When you disconnect, Altair asks Google to cancel its access and
+          deletes the keys and the event IDs at once; you can also have it
+          delete the Altair jobs calendar from your Google account. You can
+          remove Altair&apos;s access at any time in your Google Account
+          settings too. Google&apos;s own privacy policy applies to your Google
+          account.
+        </p>
+      </LegalSection>
+
       <LegalSection heading="Retention and deletion">
         <p>
           Your data stays in your workspace while your account is active. If
@@ -204,15 +247,15 @@ export default function PrivacyPolicyPage() {
         <p>
           Access to production systems is limited and authenticated. Data is
           encrypted in transit (TLS) and at rest by our infrastructure
-          providers. Connected-account tokens (like your Facebook Page or
-          QuickBooks connection) are stored encrypted.
+          providers. Connected-account tokens (like your Facebook Page,
+          QuickBooks or Google Calendar connection) are stored encrypted.
         </p>
       </LegalSection>
 
       <LegalSection heading="Your choices">
         <p>
           You can update your company profile and settings at any time,
-          disconnect social accounts or QuickBooks at any time, and request a copy or
+          disconnect social accounts, QuickBooks or Google Calendar at any time, and request a copy or
           deletion of your data by emailing us.
         </p>
       </LegalSection>
