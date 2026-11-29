@@ -36,14 +36,48 @@ export type PlatformAnalyticsTraffic = {
   channels: NamedCount[];
   devices: NamedCount[];
   returning: { newVisitors: number; returningVisitors: number; unknownVisitors: number } | null;
-  /** The owner's own browsers left out of every figure above (migration 206); null before 206. */
-  excluded: { visitors: number; pageviews: number; markedBrowsers: number } | null;
+  /**
+   * People (browsers) and visits that opened a website page, per window, with
+   * the period before for the trend (migration 227). Days are in `timeZone`.
+   * Null until 227 is applied.
+   */
+  periods: {
+    today: PeoplePeriod;
+    yesterday: PeoplePeriod;
+    last7Days: PeoplePeriod;
+    previous7Days: PeoplePeriod;
+    last30Days: PeoplePeriod;
+    previous30Days: PeoplePeriod;
+  } | null;
+  /**
+   * Browsers left out of every figure above: the owner's own (206) and, since
+   * 227, automated ones (link checkers, preview scanners). The split is null
+   * before 227.
+   */
+  excluded: {
+    visitors: number;
+    pageviews: number;
+    markedBrowsers: number;
+    owner: { visitors: number; pageviews: number } | null;
+    automated: { visitors: number; pageviews: number; today: number } | null;
+  } | null;
+  /** One row per tracked link (utm tags of the visit itself, 227). Null before 227. */
+  campaignLinks: CampaignLinkRow[] | null;
+  /** First time-on-page report ever recorded (217); time before it was never measured. */
+  timeOnSiteSince: string | null;
   /** Per-visit engagement (migration 206); null before 206 or with no visits. */
   engagement: {
     sessions: number;
     bouncedSessions: number;
     avgPages: number | null;
+    /** Median on-screen time over timed visits only (227); null before 227 or with none timed. */
     medianSeconds: number | null;
+    /** Visits that reported their on-screen time (227); null before 227. */
+    timedSessions: number | null;
+    /** Visits that stayed 10+ seconds, saw 2+ pages or did something. */
+    engagedSessions: number;
+    /** Total on-screen seconds over timed visits (227); null before 227. */
+    totalSeconds: number | null;
   } | null;
   landingPages: { path: string; sessions: number; bounces: number; signupStarts: number; signups: number }[];
   exitPages: NamedCount[];
@@ -76,12 +110,30 @@ export type TrafficSession = {
   device: string;
   isReturning: boolean | null;
   pages: number;
-  seconds: number;
+  /** On-screen seconds; null when the browser never reported it (not measured, not zero). */
+  seconds: number | null;
+  utmContent: string | null;
   paths: string[];
   signupStarted: boolean;
   signupCompleted: boolean;
   /** Stayed 10+ seconds, saw 2+ pages or did something (217); otherwise a bounce. */
   engaged: boolean;
+};
+
+export type PeoplePeriod = { people: number; visits: number };
+
+export type CampaignLinkRow = {
+  campaign: string | null;
+  source: string | null;
+  medium: string | null;
+  content: string | null;
+  visits: number;
+  visitors: number;
+  engagedVisits: number;
+  signupStarts: number;
+  signups: number;
+  timedVisits: number;
+  timedSecondsTotal: number | null;
 };
 
 export type CampaignRow = {

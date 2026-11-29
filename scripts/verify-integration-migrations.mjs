@@ -510,6 +510,15 @@ const MIGRATIONS_WITH_REVIEWED_FUNCTIONS = new Map([
     "217_web_analytics_accuracy.sql",
     new Set(["platform_web_analytics_summary", "platform_web_analytics_engagement", "web_analytics_is_site_path"]),
   ],
+  // 227 replaces the same two aggregations with versions that leave out
+  // automated browsers, and adds web_analytics_left_out (which browsers are
+  // left out: the owner's marked ones, automated marked ones, and pairs of
+  // never-seen browsers opening the same page within 2 seconds). All
+  // read-only, security invoker, service_role only.
+  [
+    "227_web_analytics_honest_counts.sql",
+    new Set(["platform_web_analytics_summary", "platform_web_analytics_engagement", "web_analytics_left_out"]),
+  ],
   // 220 gives the 170 per-day series a fourth argument, the time zone a
   // timestamp is turned into a calendar day in (default 'UTC', so a
   // three-argument call is unchanged). Still security definer with the same

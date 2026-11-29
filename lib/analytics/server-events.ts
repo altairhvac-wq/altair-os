@@ -122,7 +122,8 @@ export async function recordAnalyticsEvent(input: ServerAnalyticsEvent): Promise
   }
 }
 
-export type InternalVisitorReason = "platform_admin" | "internal_account" | "manual";
+/** Who is left out: the owner's browsers, or (227) a browser that arrived as part of an automated burst. */
+export type InternalVisitorReason = "platform_admin" | "internal_account" | "manual" | "automated";
 
 let warnedMissingInternalTable = false;
 

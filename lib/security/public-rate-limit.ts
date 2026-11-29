@@ -122,9 +122,15 @@ export const PUBLIC_RATE_LIMITS: Record<
   // First pageview of a browser that has never been seen. A link checker or
   // crawler that opens the site in a fresh profile per URL registered 52
   // "new visitors" in three minutes on 2026-10-27; people behind one
-  // carrier address do not arrive at that rate. Over the cap, the pageview
-  // is dropped (silently, like the limit above).
-  "public.analytics_new_visitor": [{ dimension: "ip", windowSeconds: 600, limit: 30 }],
+  // carrier address do not arrive at that rate. The hour tier (227) catches
+  // the slower run of 2026-11-29: every tracked campaign link opened about
+  // once a minute, each in a fresh browser, 93 "visitors" in under 2.5 hours.
+  // Over either cap the browser is marked automated and left out of every
+  // figure (lib/analytics/new-visitor-burst.ts).
+  "public.analytics_new_visitor": [
+    { dimension: "ip", windowSeconds: 600, limit: 30 },
+    { dimension: "ip", windowSeconds: 3600, limit: 12 },
+  ],
   // "Email me these results" on the free calculators (migration 209). It
   // sends mail to an address a stranger typed, so the inbox dimension is the
   // one that matters: six a day covers one result from each calculator and

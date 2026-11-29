@@ -197,6 +197,25 @@ check("browsers may send pageview, page_engaged, signup_started, exclude_device 
   check("217: a pageview is sent when the path changes, not the query string", /export function trackPageview\(pathname: string\)/.test(client217) && !/useSearchParams/.test(read("shared/components/analytics/FirstPartyAnalytics.tsx")));
 }
 {
+  // Migration 227: automated browsers left out, honest time on site (2026-11-29).
+  const m227 = read("supabase/migrations/227_web_analytics_honest_counts.sql").replace(/--[^\n]*/g, "").toLowerCase();
+  const route = read("app/api/analytics/collect/route.ts");
+  check("227: 'automated' is an allowed left-out reason", /check \(reason in \('platform_admin', 'internal_account', 'manual', 'automated'\)\)/.test(m227));
+  check("227: both aggregations read web_analytics_left_out", (m227.match(/public\.web_analytics_left_out\(/g) ?? []).length >= 2);
+  check("227: pairs = two never-seen browsers, same page, within 2 seconds", /interval '2 seconds'/.test(m227) && /b\.path = a\.path/.test(m227));
+  check("227: time on site counts only visits that reported a time", /case when s\.engaged_seconds > 0 then s\.engaged_seconds end as timed_seconds/.test(m227) && /order by timed_seconds/.test(m227));
+  check("227: every website figure still goes through web_analytics_is_site_path", /public\.web_analytics_is_site_path\(path\)/.test(m227));
+  check("227: days use p_tz", /at time zone p_tz\)::date/.test(m227));
+  check("227: the one-time mark only inserts automated rows and never overwrites", /insert into public\.web_analytics_internal_visitors \(visitor_hash, reason\)/.test(m227) && /on conflict \(visitor_hash\) do nothing/.test(m227) && !/\bdelete\b|\bupdate\s+public/.test(m227));
+  check(
+    "227: functions executable by service_role only",
+    /grant execute on function public\.web_analytics_left_out\(timestamptz, timestamptz\) to service_role/.test(m227) &&
+      /grant execute on function public\.platform_web_analytics_summary\(timestamptz, timestamptz, text\) to service_role/.test(m227) &&
+      !/to authenticated/.test(m227) && !/to anon/.test(m227) && !/security definer/.test(m227),
+  );
+  check("227: a new-browser burst marks the browser automated", /markInternalVisitor\(body\.visitorId as string, "automated"\)/.test(route));
+}
+{
   // Migration 209: the engagement events and their one label.
   const engagementSource = read("shared/lib/analytics/engagement.ts");
   const names = [...engagementSource.matchAll(/^\s*"([a-z_]+)",$/gm)].map((m) => m[1]);

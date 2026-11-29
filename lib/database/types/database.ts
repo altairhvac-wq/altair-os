@@ -2204,18 +2204,18 @@ export type Database = {
       web_analytics_internal_visitors: {
         Row: {
           visitor_hash: string;
-          reason: "platform_admin" | "internal_account" | "manual";
+          reason: "platform_admin" | "internal_account" | "manual" | "automated";
           first_marked_at: string;
           last_marked_at: string;
         };
         Insert: {
           visitor_hash: string;
-          reason?: "platform_admin" | "internal_account" | "manual";
+          reason?: "platform_admin" | "internal_account" | "manual" | "automated";
           first_marked_at?: string;
           last_marked_at?: string;
         };
         Update: Partial<{
-          reason: "platform_admin" | "internal_account" | "manual";
+          reason: "platform_admin" | "internal_account" | "manual" | "automated";
           last_marked_at: string;
         }>;
         Relationships: [];
