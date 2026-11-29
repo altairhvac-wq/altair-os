@@ -12,5 +12,6 @@
 export const UTAH_LABOR_RATES_PATH = "/utah/hvac-labor-rates";
 export const UTAH_HVAC_LICENSE_PATH = "/utah/hvac-license";
 export const UTAH_CONTRACTOR_LICENSE_PATH = "/utah/contractor-license";
+export const UTAH_PRACTICE_EXAM_PATH = "/utah/practice-exam";
 
-export const UTAH_PAGE_PATHS: readonly string[] = [UTAH_LABOR_RATES_PATH, UTAH_HVAC_LICENSE_PATH, UTAH_CONTRACTOR_LICENSE_PATH];
+export const UTAH_PAGE_PATHS: readonly string[] = [UTAH_LABOR_RATES_PATH, UTAH_HVAC_LICENSE_PATH, UTAH_CONTRACTOR_LICENSE_PATH, UTAH_PRACTICE_EXAM_PATH];
