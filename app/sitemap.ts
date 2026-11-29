@@ -11,6 +11,7 @@ import { PUBLIC_SITE_ORIGIN } from "@/shared/lib/site/public-site";
 import { RESOURCE_STATIC_PATHS, RESOURCES_PATH } from "@/shared/lib/resources/catalog";
 import { COMPANY_PAGE_PATHS } from "@/shared/lib/site/about";
 import { UTAH_PAGE_PATHS } from "@/shared/lib/site/utah-pages";
+import { SCHOOL_PATH } from "@/shared/lib/resources/school";
 import { HELP_NOTES } from "@/shared/lib/help/all-notes";
 import { HOW_TO_PATH, howToNotePath } from "@/shared/lib/help/paths";
 
@@ -75,6 +76,8 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       changeFrequency: "monthly" as const,
       priority: path === RESOURCES_PATH ? 0.7 : 0.6,
     })),
+    // The HVAC School: one page, its curriculum changes as lessons are published.
+    { url: `${origin}${SCHOOL_PATH}`, changeFrequency: "weekly", priority: 0.7 },
     ...UTAH_PAGE_PATHS.map((path) => ({
       url: `${origin}${path}`,
       changeFrequency: "monthly" as const,

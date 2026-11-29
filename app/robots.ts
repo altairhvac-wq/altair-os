@@ -6,6 +6,7 @@ import { PUBLIC_SITE_ORIGIN } from "@/shared/lib/site/public-site";
 import { COMPANY_PAGE_PATHS } from "@/shared/lib/site/about";
 import { UTAH_PAGE_PATHS } from "@/shared/lib/site/utah-pages";
 import { HOW_TO_PATH } from "@/shared/lib/help/paths";
+import { SCHOOL_PATH } from "@/shared/lib/resources/school";
 
 /**
  * Crawl policy for the public origin.
@@ -50,6 +51,8 @@ export default function robots(): MetadataRoute.Robots {
           // The commercial's watch page (it is in the sitemap; without this
           // line Search Console rejects it as blocked by robots.txt).
           VIDEO_PAGE_PATH,
+          // The HVAC School (shared/lib/resources/school.ts), by its exact path.
+          SCHOOL_PATH,
           ...COMPETITOR_PAGE_PATHS,
           "/insights",
           "/resources",

@@ -128,6 +128,8 @@ export function buildContentSecurityPolicy(options: {
     ...(supabaseOrigin ? [supabaseOrigin] : []),
     "https://api.mapbox.com",
     META_PIXEL_IMAGE_HOST,
+    // YouTube lesson covers on /school and the library (images only; no YouTube script or frame).
+    "https://i.ytimg.com",
   ];
 
   const directives: [string, string[]][] = [
