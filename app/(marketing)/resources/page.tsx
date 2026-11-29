@@ -91,7 +91,7 @@ const MORE: readonly { href: string; title: string; text: string; icon: LucideIc
   {
     href: RESOURCES_LIBRARY_PATH,
     title: "Videos and articles",
-    text: "Search the guides and both YouTube channels at once.",
+    text: "Guides and short videos on running an HVAC business.",
     icon: Library,
   },
   {

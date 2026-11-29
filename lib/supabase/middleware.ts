@@ -13,6 +13,7 @@ import { COMPETITOR_PAGE_PATHS } from "@/shared/lib/site/comparison-paths";
 import { PUBLIC_SITE_ORIGIN } from "@/shared/lib/site/public-site";
 import { COMPANY_PAGE_PATHS } from "@/shared/lib/site/about";
 import { UTAH_PAGE_PATHS } from "@/shared/lib/site/utah-pages";
+import { SCHOOL_PATH } from "@/shared/lib/resources/school";
 import { isHowToPath } from "@/shared/lib/help/paths";
 import { getSupabaseEnv } from "./env";
 
@@ -70,6 +71,8 @@ const CONTACT_ROUTE = "/contact";
 const COMPANY_PAGE_ROUTES: readonly string[] = COMPANY_PAGE_PATHS;
 /** The Utah pages (shared/lib/site/utah-pages.ts): static, sourced figures, no data reads. */
 const UTAH_PAGE_ROUTES: readonly string[] = UTAH_PAGE_PATHS;
+/** The HVAC School (shared/lib/resources/school.ts): one static page of links to YouTube, no data reads. */
+const SCHOOL_ROUTE = SCHOOL_PATH;
 /** Search landing pages: static marketing, one per way an owner searches. */
 const LANDING_ROUTES: readonly string[] = LANDING_PAGE_PATHS;
 /** The commercial's watch page (shared/lib/site/commercial-video.ts). */
@@ -355,6 +358,10 @@ function isUtahPageRoute(pathname: string) {
   return UTAH_PAGE_ROUTES.includes(pathname);
 }
 
+function isSchoolRoute(pathname: string) {
+  return pathname === SCHOOL_ROUTE;
+}
+
 function isLandingRoute(pathname: string) {
   return LANDING_ROUTES.includes(pathname);
 }
@@ -411,6 +418,7 @@ function isMarketingRoute(pathname: string) {
     isCompanyPageRoute(pathname) ||
     isLandingRoute(pathname) ||
     isUtahPageRoute(pathname) ||
+    isSchoolRoute(pathname) ||
     isVideoPageRoute(pathname) ||
     isComparisonRoute(pathname) ||
     // The public how-to pages (shared/lib/help): static copy, no tenant data.
@@ -434,6 +442,7 @@ function isPublicRoute(pathname: string) {
     isCompanyPageRoute(pathname) ||
     isLandingRoute(pathname) ||
     isUtahPageRoute(pathname) ||
+    isSchoolRoute(pathname) ||
     isVideoPageRoute(pathname) ||
     isComparisonRoute(pathname) ||
     isHowToPath(pathname) ||

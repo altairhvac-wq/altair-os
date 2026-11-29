@@ -11,8 +11,9 @@ import { JsonLdScript } from "@/shared/components/site/JsonLdScript";
 import { NextStep } from "@/shared/components/site/NextStep";
 import { BAND, TONE } from "@/shared/lib/site/bands";
 import { NEXT_STEPS } from "@/shared/lib/site/next-steps";
-import { calculatorPath, RESOURCES_LIBRARY_PATH } from "@/shared/lib/resources/catalog";
+import { calculatorPath } from "@/shared/lib/resources/catalog";
 import { YOUTUBE_CHANNELS } from "@/shared/lib/resources/youtube-feed";
+import { SCHOOL_PATH } from "@/shared/lib/resources/school";
 import { FOR_TECHS_PATH } from "@/shared/lib/site/about";
 import { COMMERCIAL_JOB_STEPS, VIDEO_PAGE_PATH } from "@/shared/lib/site/commercial-video";
 import { TECH_DAY, TECH_FAQ, TECH_SCREENS } from "@/shared/lib/site/for-techs";
@@ -268,8 +269,8 @@ export default function ForTechsPage() {
                   Open the channel on YouTube<span className="sr-only"> (opens in a new tab)</span>
                 </a>
               ) : null}
-              <Link href={RESOURCES_LIBRARY_PATH} className={`inline-flex min-h-9 items-center ${textLink}`}>
-                Search the videos and articles here
+              <Link href={SCHOOL_PATH} className={`inline-flex min-h-9 items-center ${textLink}`}>
+                Take the free HVAC School here
               </Link>
             </div>
           </div>

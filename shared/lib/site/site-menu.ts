@@ -98,7 +98,8 @@ export const SITE_MENU: readonly SiteMenuGroup[] = [
     links: [
       { href: "/insights", label: "Guides", text: "Pricing, invoicing and running an HVAC shop, with worked numbers." },
       { href: "/resources/guides", label: "New owner? Start here", text: "The guides and tools a new owner needs, in order." },
-      { href: "/resources/library", label: "Videos and articles", text: "Search every article and video from both Altair channels." },
+      { href: "/school", label: "HVAC School", text: "Free 3D lessons in 12 courses, from the basics to chillers." },
+      { href: "/resources/library", label: "Videos and articles", text: "Guides and short videos on running an HVAC business." },
       { href: "/utah/hvac-labor-rates", label: "Utah HVAC labor rates", text: "What techs earn across Utah, and what a shop has to charge." },
     ],
     feature: {
