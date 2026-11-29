@@ -3,8 +3,10 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { ChevronLeft } from "lucide-react";
 import { loadCalendarFeedPanel } from "@/lib/calendar/panel";
+import { loadGoogleCalendarPanel } from "@/lib/google-calendar/panel";
 import { getActiveCompanyContext } from "@/lib/database/company-context";
 import { CalendarFeedCard } from "@/shared/components/calendar/CalendarFeedCard";
+import { readGoogleCalendarFlash } from "@/shared/types/google-calendar";
 
 export const metadata: Metadata = {
   title: "Add jobs to my calendar",
@@ -16,14 +18,22 @@ export const metadata: Metadata = {
  * says so plainly when a role has no jobs to show, and the actions check
  * again on the server.
  */
-export default async function TechnicianCalendarPage() {
+export default async function TechnicianCalendarPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ google_calendar?: string }>;
+}) {
   const context = await getActiveCompanyContext();
 
   if (!context) {
     redirect("/setup");
   }
 
-  const view = await loadCalendarFeedPanel(context);
+  const [view, google, params] = await Promise.all([
+    loadCalendarFeedPanel(context),
+    loadGoogleCalendarPanel(context),
+    searchParams,
+  ]);
 
   return (
     <div className="mx-auto flex w-full min-w-0 max-w-2xl flex-col gap-3" data-testid="page-technician-calendar">
@@ -40,7 +50,12 @@ export default async function TechnicianCalendarPage() {
           Your jobs show up next to the rest of your day, in the calendar you already use.
         </p>
       </div>
-      <CalendarFeedCard view={view} />
+      <CalendarFeedCard
+        view={view}
+        google={google}
+        googleFlash={readGoogleCalendarFlash(params.google_calendar)}
+        returnTo="/technician/calendar"
+      />
     </div>
   );
 }

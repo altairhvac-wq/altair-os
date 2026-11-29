@@ -1,5 +1,6 @@
 "use server";
 
+import { scheduleGoogleCalendarSync } from "@/lib/google-calendar/run";
 import { getActiveCompanyContext } from "@/lib/database/company-context";
 import { revalidateJobOperationalPages } from "@/lib/database/revalidation/operational-pages";
 import { NO_ACTIVE_COMPANY_MESSAGE } from "@/lib/database/errors";
@@ -35,7 +36,10 @@ export type JobLifecycleActionResult = {
   deleted?: boolean;
 };
 
-function revalidateJobPaths(jobId?: string) {
+function revalidateJobPaths(companyId: string, jobId?: string) {
+  // The change is already queued for Google Calendar by the database
+  // trigger (migration 226); this sends it right after the response.
+  scheduleGoogleCalendarSync(companyId);
   revalidateJobOperationalPages(jobId);
 }
 
@@ -61,7 +65,7 @@ export async function archiveJobAction(
     return { error: error ?? "We couldn't archive this job." };
   }
 
-  revalidateJobPaths(jobId);
+  revalidateJobPaths(context.company.id, jobId);
   return { job };
 }
 
@@ -87,7 +91,7 @@ export async function restoreJobAction(
     return { error: error ?? "We couldn't restore this job." };
   }
 
-  revalidateJobPaths(jobId);
+  revalidateJobPaths(context.company.id, jobId);
   return { job };
 }
 
@@ -113,7 +117,7 @@ export async function cancelJobAction(
     return { error: error ?? "We couldn't cancel this job." };
   }
 
-  revalidateJobPaths(jobId);
+  revalidateJobPaths(context.company.id, jobId);
   return { job };
 }
 
@@ -140,7 +144,7 @@ export async function moveJobToTrashAction(
     return { error: error ?? "We couldn't move this job to Recently Deleted." };
   }
 
-  revalidateJobPaths(jobId);
+  revalidateJobPaths(context.company.id, jobId);
   return { job };
 }
 
@@ -166,7 +170,7 @@ export async function restoreJobFromTrashAction(
     return { error: error ?? "We couldn't restore this job." };
   }
 
-  revalidateJobPaths(jobId);
+  revalidateJobPaths(context.company.id, jobId);
   return { job };
 }
 
@@ -193,6 +197,6 @@ export async function permanentlyDeleteJobAction(
     return { error: error ?? "We couldn't permanently delete this job." };
   }
 
-  revalidateJobPaths();
+  revalidateJobPaths(context.company.id);
   return { deleted: true };
 }

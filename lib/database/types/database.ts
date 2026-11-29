@@ -1693,6 +1693,128 @@ export type Database = {
         Update: Partial<Database["public"]["Tables"]["calendar_feed_tokens"]["Insert"]>;
         Relationships: [];
       };
+      // google_calendar_*: migration 226 — "Connect Google Calendar", instant
+      // one-way sync. All four are service role only (no grant to anon or
+      // authenticated); read and written only by lib/google-calendar/ after an
+      // application check.
+      google_calendar_connections: {
+        Row: {
+          id: string;
+          company_id: string;
+          user_id: string;
+          status: "setup" | "active" | "reauth_required" | "disconnected";
+          scope: "mine" | "all" | "technician";
+          technician_id: string | null;
+          google_calendar_id: string | null;
+          calendar_name: string | null;
+          connected_email: string | null;
+          calendar_recreated_at: string | null;
+          sync_lock_until: string | null;
+          last_synced_at: string | null;
+          last_error_code: string | null;
+          last_error_at: string | null;
+          connected_at: string;
+          disconnected_at: string | null;
+          created_at: string;
+          updated_at: string;
+        };
+        Insert: {
+          id?: string;
+          company_id: string;
+          user_id: string;
+          status?: "setup" | "active" | "reauth_required" | "disconnected";
+          scope?: "mine" | "all" | "technician";
+          technician_id?: string | null;
+          google_calendar_id?: string | null;
+          calendar_name?: string | null;
+          connected_email?: string | null;
+          calendar_recreated_at?: string | null;
+          sync_lock_until?: string | null;
+          last_synced_at?: string | null;
+          last_error_code?: string | null;
+          last_error_at?: string | null;
+          connected_at?: string;
+          disconnected_at?: string | null;
+        };
+        Update: Partial<Database["public"]["Tables"]["google_calendar_connections"]["Insert"]>;
+        Relationships: [];
+      };
+      google_calendar_connection_secrets: {
+        Row: {
+          connection_id: string;
+          company_id: string;
+          access_token_ciphertext: string;
+          access_token_expires_at: string;
+          refresh_token_ciphertext: string;
+          refresh_token_expires_at: string | null;
+          refresh_lock_until: string | null;
+          created_at: string;
+          updated_at: string;
+        };
+        Insert: {
+          connection_id: string;
+          company_id: string;
+          access_token_ciphertext: string;
+          access_token_expires_at: string;
+          refresh_token_ciphertext: string;
+          refresh_token_expires_at?: string | null;
+          refresh_lock_until?: string | null;
+        };
+        Update: Partial<Database["public"]["Tables"]["google_calendar_connection_secrets"]["Insert"]>;
+        Relationships: [];
+      };
+      google_calendar_events: {
+        Row: {
+          connection_id: string;
+          company_id: string;
+          job_id: string;
+          google_event_id: string;
+          content_hash: string;
+          sent_at: string;
+          created_at: string;
+          updated_at: string;
+        };
+        Insert: {
+          connection_id: string;
+          company_id: string;
+          job_id: string;
+          google_event_id: string;
+          content_hash: string;
+          sent_at?: string;
+        };
+        Update: Partial<Database["public"]["Tables"]["google_calendar_events"]["Insert"]>;
+        Relationships: [];
+      };
+      google_calendar_sync_queue: {
+        Row: {
+          connection_id: string;
+          company_id: string;
+          job_id: string;
+          force: boolean;
+          queued_at: string;
+          state: "pending" | "attention";
+          attempts: number;
+          next_attempt_at: string;
+          last_error_code: string | null;
+          attention_at: string | null;
+          created_at: string;
+          updated_at: string;
+        };
+        Insert: {
+          connection_id: string;
+          company_id: string;
+          job_id: string;
+          force?: boolean;
+          queued_at?: string;
+          state?: "pending" | "attention";
+          attempts?: number;
+          next_attempt_at?: string;
+          last_error_code?: string | null;
+          attention_at?: string | null;
+        };
+        Update: Partial<Database["public"]["Tables"]["google_calendar_sync_queue"]["Insert"]>;
+        Relationships: [];
+      };
       // company_business_numbers: migration 218 — one row per company with the
       // numbers the owner prices from. Owner/admin read (RLS); written by the
       // service role after an application check. Cents and percent.

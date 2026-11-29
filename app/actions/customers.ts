@@ -2,6 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { getActiveCompanyContext } from "@/lib/database/company-context";
+import { scheduleGoogleCalendarSync } from "@/lib/google-calendar/run";
 import {
   archiveCustomer,
   createCustomer,
@@ -155,6 +156,9 @@ export async function updateCustomerAction(
     return { error: error ?? "We couldn't save your changes. Try again." };
   }
 
+  // A new name shows on this customer's calendar events; the database
+  // trigger (migration 226) queued them, this sends them now.
+  if (existing.name !== customer.name) scheduleGoogleCalendarSync(context.company.id);
   revalidateCustomerPaths(customerId);
   return { customer };
 }

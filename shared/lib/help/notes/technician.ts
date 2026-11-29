@@ -5,6 +5,7 @@ const HOME = "shared/components/technician/TechnicianHomeScreen.tsx";
 const COMMAND = "shared/components/technician/TechnicianJobCommandCenter.tsx";
 const TIME = "shared/components/technician/TechnicianTimeView.tsx";
 const CALENDAR_CARD = "shared/components/calendar/CalendarFeedCard.tsx";
+const GOOGLE_CALENDAR = "shared/components/calendar/GoogleCalendarSection.tsx";
 
 /** The technician phone view: the day's jobs, time, photos, receipts. */
 export const TECHNICIAN_NOTES: readonly HelpNote[] = [
@@ -81,7 +82,7 @@ export const TECHNICIAN_NOTES: readonly HelpNote[] = [
       "**Reset link** stops the old link at once, if it was shared by mistake.",
     ],
     alsoAsked: ["google calendar", "apple calendar", "outlook calendar", "ical", "sync my jobs to my calendar", "subscribe to my schedule"],
-    related: ["see-your-week"],
+    related: ["connect-my-google-calendar", "see-your-week"],
     anchors: [
       { file: NAV, text: "Schedule" },
       { file: "app/technician/schedule/page.tsx", text: "Add jobs to my calendar" },
@@ -90,6 +91,36 @@ export const TECHNICIAN_NOTES: readonly HelpNote[] = [
       { file: CALENDAR_CARD, text: "Add to Google Calendar" },
       { file: CALENDAR_CARD, text: "Copy link" },
       { file: CALENDAR_CARD, text: "Reset link" },
+    ],
+  },
+  {
+    slug: "connect-my-google-calendar",
+    title: "Connect my Google Calendar",
+    summary: "Have your jobs show in Google Calendar on your phone within seconds of being assigned, moved or cancelled in Altair.",
+    area: "technician",
+    surface: "technician",
+    requires: ["viewAssignedJobs"],
+    startHref: "/technician/calendar",
+    startLabel: "Open the Calendar card",
+    steps: [
+      "Tap **Schedule** in the bottom menu, then **Add jobs to my calendar** at the bottom.",
+      "Under **Instant: Connect Google Calendar**, tap **Connect Google Calendar**.",
+      "Sign in with your Google account and allow it. Leave the calendar box ticked.",
+      "Your jobs show in Google Calendar on your phone, in a calendar called Altair jobs, within a minute.",
+    ],
+    goodToKnow: [
+      "Only your own jobs are sent. Prices, notes and customer phone numbers are not.",
+      "Change jobs in Altair; the calendar follows. Moving an event in Google Calendar does not move the job.",
+      "Altair can only touch its own Altair jobs calendar, never your other calendars. To stop it, tap **Disconnect**.",
+    ],
+    alsoAsked: ["google calendar sync", "jobs in google calendar", "instant calendar", "calendar not updating"],
+    related: ["put-jobs-in-my-phone-calendar", "see-your-week"],
+    anchors: [
+      { file: NAV, text: "Schedule" },
+      { file: "app/technician/schedule/page.tsx", text: "Add jobs to my calendar" },
+      { file: GOOGLE_CALENDAR, text: "Instant: Connect Google Calendar" },
+      { file: GOOGLE_CALENDAR, text: "Connect Google Calendar" },
+      { file: GOOGLE_CALENDAR, text: "Disconnect" },
     ],
   },
   {

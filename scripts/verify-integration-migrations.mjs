@@ -241,6 +241,16 @@ const SECRET_TENANT_TABLES = new Set([
   // Migration 223: private calendar links. Each row holds a link's token (as
   // a hash and as ciphertext), so nobody reads it with a session either.
   "calendar_feed_tokens",
+  // Migration 226: Google Calendar instant sync. The secrets hold Google
+  // keys; the other three (a person's connection, which job is which event,
+  // the queue) hold no key but are only ever read and written by
+  // lib/google-calendar/ through the service role after an application
+  // check, so they get the same strict shape rather than a session policy
+  // nothing uses.
+  "google_calendar_connection_secrets",
+  "google_calendar_connections",
+  "google_calendar_events",
+  "google_calendar_sync_queue",
 ]);
 
 console.log("\nTenancy, RLS and grants on every new table");
@@ -529,6 +539,16 @@ const MIGRATIONS_WITH_REVIEWED_FUNCTIONS = new Map([
   [
     "222_quickbooks_online_connection.sql",
     new Set(["accounting_enqueue_on_change"]),
+  ],
+  // 226 adds one trigger function, google_calendar_enqueue_on_change: the
+  // 222 shape (security definer, pinned search_path with pg_temp last,
+  // EXECUTE revoked from public, anon and authenticated). It only queues a
+  // job in google_calendar_sync_queue for a company's active Google Calendar
+  // connections; it calls nothing outside the database and reads no secret.
+  // scripts/verify-google-calendar.mjs holds it to those rules.
+  [
+    "226_google_calendar_sync.sql",
+    new Set(["google_calendar_enqueue_on_change"]),
   ],
 ]);
 

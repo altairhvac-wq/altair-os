@@ -1,5 +1,6 @@
 "use server";
 
+import { scheduleGoogleCalendarSync } from "@/lib/google-calendar/run";
 import { revalidatePath } from "next/cache";
 import { getActiveCompanyContext } from "@/lib/database/company-context";
 import {
@@ -70,6 +71,7 @@ export async function createJobAction(
     customerId: job.customerId,
   });
 
+  scheduleGoogleCalendarSync(context.company.id);
   revalidatePath("/work");
   return { job };
 }
@@ -99,6 +101,7 @@ export async function updateJobAction(
     return { error: error ?? "We couldn't save job changes. Try again." };
   }
 
+  scheduleGoogleCalendarSync(context.company.id);
   revalidatePath("/work");
   revalidatePath("/dispatch");
   revalidatePath(`/work/${jobId}`);
@@ -266,6 +269,7 @@ export async function updateJobStatusAction(
     }
   }
 
+  scheduleGoogleCalendarSync(context.company.id);
   revalidatePath("/work");
   revalidatePath("/dispatch");
   revalidatePath("/technician");
@@ -340,6 +344,7 @@ export async function correctJobStatusAction(
     jobNumber: job.jobNumber,
   });
 
+  scheduleGoogleCalendarSync(context.company.id);
   revalidatePath("/work");
   revalidatePath("/dispatch");
   revalidatePath("/technician");
@@ -415,6 +420,7 @@ export async function reopenCompletedJobAction(
     dispatchReactivated,
   });
 
+  scheduleGoogleCalendarSync(context.company.id);
   revalidatePath("/work");
   revalidatePath("/dispatch");
   revalidatePath("/technician");

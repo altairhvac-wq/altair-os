@@ -206,6 +206,7 @@ steps.push(
   // Calendar links: the shipped iCalendar writer (CRLF, folding, escaping,
   // UTC), what an event may carry, and the public route's order of checks.
   { name: "calendar-feed", script: "scripts/verify-calendar-feed.mjs", typescript: true },
+  { name: "google-calendar", script: "scripts/verify-google-calendar.mjs", typescript: true },
   // Company costs: repeating bills (month-end anchors, cancellation,
   // idempotent fill), totals, the formula-safe accountant CSV, amounts, and
   // the platform-admin gate on every action, the page and both routes.
