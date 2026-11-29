@@ -22,7 +22,7 @@ import { PracticeQuestions, type PracticeQuestion } from "@/shared/components/re
 import { buildPublicSocialMetadata, PUBLIC_SITE_NAME, PUBLIC_SITE_ORIGIN } from "@/shared/lib/site/public-site";
 import { ARTICLE_AUTHOR } from "@/shared/lib/site/about";
 import { DIRECTORY_PATH } from "@/shared/types/directory";
-import { UTAH_CONTRACTOR_LICENSE_PATH, UTAH_HVAC_LICENSE_PATH, UTAH_LABOR_RATES_PATH } from "@/shared/lib/site/utah-pages";
+import { UTAH_CONTRACTOR_LICENSE_PATH, UTAH_HVAC_LICENSE_PATH, UTAH_LABOR_RATES_PATH, UTAH_PRACTICE_EXAM_PATH } from "@/shared/lib/site/utah-pages";
 
 /**
  * /utah/contractor-license: how any trade gets a Utah contractor license from
@@ -419,6 +419,15 @@ export default function UtahContractorLicensePage() {
             rule; they are not from any real exam.
           </p>
           <PracticeQuestions items={PRACTICE} />
+          <Callout title="Want more? Take the free practice exam" tone="brass">
+            <p>
+              Timed practice exams mixed like the real Business and Law exam, study by topic, and a list of everything you
+              missed, saved on your device.{" "}
+              <Link href={UTAH_PRACTICE_EXAM_PATH} className={linkClass}>
+                Open the Utah practice exam
+              </Link>
+            </p>
+          </Callout>
         </GuideSection>
 
         <GuideSection id="keep" n={8} title="Fees, renewal and what changes in 2027">
