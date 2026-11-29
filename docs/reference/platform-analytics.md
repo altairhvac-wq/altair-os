@@ -39,7 +39,31 @@ Rules the page follows:
   object's prices, normalised to a month. Collected revenue is the sum of paid
   Altair subscription invoices. Customers' own invoice payments through Altair
   are shown only as a footnote, labelled as the customers' revenue.
-- Days are UTC.
+- Days and "today" run in the owner's own company time zone (the page reads the
+  active company; fallback `ANALYTICS_TIME_ZONE`, then America/Denver).
+- **Automated visits are left out** (migration 227, see "Automated visits").
+- **Unmeasured is not 0 seconds.** Time on the page is the median over visits
+  whose browser reported it; under 5 timed visits the card says "Not enough
+  data yet".
+
+### Automated visits (227)
+
+Found 2026-11-29: 93 of that day's 95 "visitors" were one link check that
+opened every tracked campaign link in a fresh browser, about one a minute
+from 10:30 to 12:54 UTC; on every posting day since 2026-10-27 each tracked
+link also arrived twice within a second from two new browsers. Now left out:
+
+- `web_analytics_left_out(lo, to)`: browsers marked in
+  `web_analytics_internal_visitors` (owner reasons, or `automated`) plus any
+  two never-seen browsers whose first page is the same page within 2 seconds.
+  Computed from the rows, so it applies to the past without changing data.
+- The collect route marks a browser `automated` when its address opens more
+  than 30 never-seen browsers in 10 minutes or 12 in an hour
+  (`public.analytics_new_visitor`); before 227 only the first pageview was
+  dropped and the rest of the visit still counted.
+- 227 marks the 2026-11-29 run once (first event in that window).
+
+The Website tab prints how many automated and owner browsers were left out.
 
 Access: the `/platform` layout and the page both call `requirePlatformAdmin()`.
 A non-admin gets the not-found screen. All reads use the service role only

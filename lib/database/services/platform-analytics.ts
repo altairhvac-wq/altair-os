@@ -124,11 +124,29 @@ type LedgerRow = {
   items: unknown;
 };
 
+type PeriodKey = "today" | "yesterday" | "last_7_days" | "previous_7_days" | "last_30_days" | "previous_30_days";
+
 type SummaryJson = {
+  /** 227 and later. */
+  version?: number;
+  time_on_site_since?: string | null;
   tracking_since?: string | null;
   last_event_at?: string | null;
   totals?: { pageviews?: number; visitors?: number; sessions?: number };
-  windows?: { today?: number; last_7_days?: number; last_30_days?: number };
+  windows?: Partial<Record<PeriodKey | `${PeriodKey}_visits`, number>>;
+  campaign_links?: {
+    campaign: string | null;
+    source: string | null;
+    medium: string | null;
+    content: string | null;
+    visits: number;
+    visitors: number;
+    engaged_visits: number;
+    signup_starts: number;
+    signups: number;
+    timed_visits: number;
+    timed_seconds_total: number | string | null;
+  }[];
   daily?: { day: string; pageviews: number; visitors: number; sessions?: number }[];
   top_pages?: { path: string; pageviews: number; visitors: number }[];
   referrers?: { host: string; visitors: number }[];
@@ -144,10 +162,22 @@ type SummaryJson = {
     signup_completed_visitors?: number;
   };
   channel_signups?: { channel: string; visitors: number; signups: number }[];
-  excluded?: { visitors?: number; pageviews?: number; marked_browsers?: number };
+  excluded?: {
+    visitors?: number;
+    pageviews?: number;
+    marked_browsers?: number;
+    owner_visitors?: number;
+    owner_pageviews?: number;
+    automated_visitors?: number;
+    automated_pageviews?: number;
+    automated_today?: number;
+  };
   engagement?: {
     sessions?: number;
     bounced_sessions?: number;
+    engaged_sessions?: number;
+    timed_sessions?: number;
+    total_seconds?: number | string | null;
     avg_pages?: number | string | null;
     median_seconds?: number | string | null;
   };
@@ -161,6 +191,7 @@ type SummaryJson = {
     utm_source: string | null;
     utm_medium: string | null;
     utm_campaign: string | null;
+    utm_content?: string | null;
     device: string;
     is_returning: boolean | null;
     pages: number;
@@ -186,8 +217,20 @@ const num = (value: unknown): number => {
   return Number.isFinite(parsed) ? parsed : 0;
 };
 
-/** Hour-of-day panel and visit times are shown in the owner's zone. */
-const ANALYTICS_TIME_ZONE = process.env.ANALYTICS_TIME_ZONE?.trim() || "America/Denver";
+/**
+ * Zone for days, "today", the hour-of-day panel and visit times when the
+ * caller has none. The page passes the owner's own company time zone.
+ */
+const FALLBACK_TIME_ZONE = process.env.ANALYTICS_TIME_ZONE?.trim() || "America/Denver";
+
+function isValidTimeZone(zone: string): boolean {
+  try {
+    new Intl.DateTimeFormat("en-US", { timeZone: zone });
+    return true;
+  } catch {
+    return false;
+  }
+}
 
 /**
  * The 206 summary (owner's browsers excluded, session detail, p_tz). Before
@@ -198,11 +241,12 @@ async function readTrafficSummary(
   supabase: ReturnType<typeof createServiceRoleClient>,
   fromIso: string,
   toIso: string,
+  timeZone: string,
 ) {
   const withZone = await supabase.rpc("platform_web_analytics_summary", {
     p_from: fromIso,
     p_to: toIso,
-    p_tz: ANALYTICS_TIME_ZONE,
+    p_tz: timeZone,
   });
   if (withZone.error?.code !== "PGRST202") return withZone;
   return supabase.rpc("platform_web_analytics_summary", { p_from: fromIso, p_to: toIso });
@@ -248,7 +292,11 @@ function daysBetween(fromMs: number, toMs: number): number {
   return Math.ceil((toMs - fromMs) / DAY_MS);
 }
 
-export async function getPlatformAnalytics(rangeKey: string | null | undefined): Promise<PlatformAnalytics> {
+export async function getPlatformAnalytics(
+  rangeKey: string | null | undefined,
+  options: { timeZone?: string | null } = {},
+): Promise<PlatformAnalytics> {
+  const timeZone = options.timeZone && isValidTimeZone(options.timeZone) ? options.timeZone : FALLBACK_TIME_ZONE;
   const nowMs = Date.now();
   const range = resolveAnalyticsRange(rangeKey, nowMs);
   const fromMs = Date.parse(range.fromIso);
@@ -273,7 +321,7 @@ export async function getPlatformAnalytics(rangeKey: string | null | undefined):
     billingRun,
     rollupResult,
   ] = await Promise.all([
-    readTrafficSummary(supabase, range.fromIso, range.toIso),
+    readTrafficSummary(supabase, range.fromIso, range.toIso, timeZone),
     supabase.rpc("platform_web_analytics_engagement", { p_from: range.fromIso, p_to: range.toIso }),
     countListSubscribers(),
     readAllPages<CompanyRow>(
@@ -641,6 +689,11 @@ export async function getPlatformAnalytics(rangeKey: string | null | undefined):
   // ---------------------------------------------------------------- traffic
   let traffic: PlatformAnalyticsTraffic | null = null;
   if (summary) {
+    // Migration 227: automated browsers left out, people per period, one row
+    // per tracked link, time on site only over visits that reported it.
+    const is227 = num(summary.version) >= 227;
+    const windows = summary.windows ?? {};
+    const period = (key: PeriodKey) => ({ people: num(windows[key]), visits: num(windows[`${key}_visits`]) });
     const toNamed = <T,>(rows: T[] | undefined, label: (row: T) => string, value: (row: T) => number, secondary?: (row: T) => number): NamedCount[] =>
       (rows ?? []).map((row) => ({ label: label(row), value: value(row), ...(secondary ? { secondary: secondary(row) } : {}) }));
     traffic = {
@@ -669,20 +722,62 @@ export async function getPlatformAnalytics(rangeKey: string | null | undefined):
             unknownVisitors: num(summary.returning.unknown_visitors),
           }
         : null,
+      periods: is227
+        ? {
+            today: period("today"),
+            yesterday: period("yesterday"),
+            last7Days: period("last_7_days"),
+            previous7Days: period("previous_7_days"),
+            last30Days: period("last_30_days"),
+            previous30Days: period("previous_30_days"),
+          }
+        : null,
       excluded: summary.excluded
         ? {
             visitors: num(summary.excluded.visitors),
             pageviews: num(summary.excluded.pageviews),
             markedBrowsers: num(summary.excluded.marked_browsers),
+            owner: is227
+              ? { visitors: num(summary.excluded.owner_visitors), pageviews: num(summary.excluded.owner_pageviews) }
+              : null,
+            automated: is227
+              ? {
+                  visitors: num(summary.excluded.automated_visitors),
+                  pageviews: num(summary.excluded.automated_pageviews),
+                  today: num(summary.excluded.automated_today),
+                }
+              : null,
           }
         : null,
+      campaignLinks: is227
+        ? (summary.campaign_links ?? []).map((row) => ({
+            campaign: row.campaign,
+            source: row.source,
+            medium: row.medium,
+            content: row.content,
+            visits: num(row.visits),
+            visitors: num(row.visitors),
+            engagedVisits: num(row.engaged_visits),
+            signupStarts: num(row.signup_starts),
+            signups: num(row.signups),
+            timedVisits: num(row.timed_visits),
+            timedSecondsTotal: row.timed_seconds_total == null ? null : num(row.timed_seconds_total),
+          }))
+        : null,
+      timeOnSiteSince: summary.time_on_site_since ?? null,
       engagement:
         summary.engagement && num(summary.engagement.sessions) > 0
           ? {
               sessions: num(summary.engagement.sessions),
               bouncedSessions: num(summary.engagement.bounced_sessions),
               avgPages: summary.engagement.avg_pages == null ? null : num(summary.engagement.avg_pages),
-              medianSeconds: summary.engagement.median_seconds == null ? null : num(summary.engagement.median_seconds),
+              // Before 227 the median counted every unmeasured visit as 0 seconds, so it is not shown.
+              medianSeconds: is227 && summary.engagement.median_seconds != null ? num(summary.engagement.median_seconds) : null,
+              timedSessions: is227 ? num(summary.engagement.timed_sessions) : null,
+              engagedSessions: summary.engagement.engaged_sessions != null
+                ? num(summary.engagement.engaged_sessions)
+                : num(summary.engagement.sessions) - num(summary.engagement.bounced_sessions),
+              totalSeconds: is227 && summary.engagement.total_seconds != null ? num(summary.engagement.total_seconds) : null,
             }
           : null,
       landingPages: (summary.landing_pages ?? []).map((row) => ({
@@ -694,7 +789,7 @@ export async function getPlatformAnalytics(rangeKey: string | null | undefined):
       })),
       exitPages: toNamed(summary.exit_pages, (row) => row.path, (row) => num(row.sessions)),
       hourly: (summary.hourly ?? []).map((row) => ({ hour: num(row.hour), visitors: num(row.visitors) })),
-      timeZone: ANALYTICS_TIME_ZONE,
+      timeZone,
       actions,
       emailList,
       recentSessions: (summary.recent_sessions ?? []).map((row) => ({
@@ -707,7 +802,9 @@ export async function getPlatformAnalytics(rangeKey: string | null | undefined):
         device: row.device,
         isReturning: row.is_returning,
         pages: num(row.pages),
-        seconds: num(row.seconds),
+        // 227 sends null for "not measured"; before it, 0 meant the same thing.
+        seconds: row.seconds == null || num(row.seconds) <= 0 ? null : num(row.seconds),
+        utmContent: row.utm_content ?? null,
         paths: row.paths ?? [],
         signupStarted: Boolean(row.signup_started),
         signupCompleted: Boolean(row.signup_completed),

@@ -48,7 +48,9 @@ export const runtime = "nodejs";
  *     figures. The response then carries `x-altair-analytics: internal`, which
  *     tells that browser to stop sending beacons at all;
  *   - `exclude_device` (sent once by `?altair_analytics=off`): marks the
- *     browser internal the same way, for devices the owner never signs in on.
+ *     browser internal the same way, for devices the owner never signs in on;
+ *   - too many never-seen browsers from one address (10 minutes or an hour):
+ *     the browser is marked automated (227) and none of its events count.
  *
  * signup_completed is NOT accepted here: only the signup action records it.
  *
@@ -170,8 +172,14 @@ export async function POST(request: Request): Promise<Response> {
     // pageview counts (217: it used to be every pageview of its first day, so
     // a few real readers on one office or phone-carrier address used the
     // allowance up and lost pages), and only after the owner checks above.
+    // Over the cap the browser is marked automated (227), so its later pages
+    // and time reports leave the figures too. Before 227 only this first
+    // pageview was dropped and the rest of the visit was still counted.
     if (event === "pageview" && body.firstVisit === true) {
-      if (!(await enforceNewVisitorBurstLimit(address))) return NO_CONTENT();
+      if (!(await enforceNewVisitorBurstLimit(address))) {
+        await markInternalVisitor(body.visitorId as string, "automated");
+        return NO_CONTENT();
+      }
     }
 
     const referrerHost = normalizeHost(str(body.referrerHost, 255));

@@ -7,7 +7,8 @@ import {
 } from "@/shared/design-system/shell";
 import { pt } from "@/shared/components/platform-admin/north-star-m13/platform-north-star-styles";
 import { ANALYTICS_RANGES } from "@/shared/lib/analytics/platform-metrics";
-import type { PlatformAnalytics, TrafficSession } from "@/shared/types/platform-analytics";
+import type { PlatformAnalytics } from "@/shared/types/platform-analytics";
+import { WebsiteTab } from "./WebsiteTab";
 import {
   AnalyticsPanel,
   BarList,
@@ -36,7 +37,7 @@ import {
 
 export const ANALYTICS_TABS = [
   { key: "overview", label: "Overview" },
-  { key: "traffic", label: "Website traffic" },
+  { key: "traffic", label: "Website" },
   { key: "acquisition", label: "Acquisition" },
   { key: "product", label: "Product usage" },
   { key: "revenue", label: "Revenue" },
@@ -207,234 +208,6 @@ function OverviewTab({ data }: { data: PlatformAnalytics }) {
           </p>
         ) : null}
       </AnalyticsPanel>
-    </>
-  );
-}
-
-/* ------------------------------------------------------------------ traffic */
-
-function TrafficTab({ data }: { data: PlatformAnalytics }) {
-  const t = data.traffic;
-  if (!t) {
-    return (
-      <AnalyticsPanel title="Website traffic">
-        <EmptyState
-          title="Traffic appears here once tracking is switched on"
-          description="Apply migration 202 and redeploy; see docs/reference/platform-analytics.md."
-        />
-      </AnalyticsPanel>
-    );
-  }
-  const totalReturning = t.returning ? t.returning.newVisitors + t.returning.returningVisitors : 0;
-  return (
-    <>
-      <KpiGrid columns={5}>
-        <Kpi label="Visitors today" value={metricText(t.windows.today)} hint={`since midnight, ${t.timeZone.replace("_", " ")}`} />
-        <Kpi label="Visitors · 7 days" value={metricText(t.windows.last7Days)} />
-        <Kpi label="Visitors · 30 days" value={metricText(t.windows.last30Days)} />
-        <Kpi label="Unique visitors" value={metricText(t.visitors)} hint={data.range.label.toLowerCase()} />
-        <Kpi label="Pageviews" value={metricText(t.pageviews)} hint={`${metricText(t.sessions)} sessions`} />
-      </KpiGrid>
-
-      <AnalyticsPanel eyebrow="Trend" title="Visitors and pageviews per day" description="Anonymous website visitors; signed-in product use is under Product usage.">
-        <TrendChart
-          labels={t.daily.map((p) => p.day)}
-          series={[
-            { key: "visitors", label: "Visitors", color: SERIES.primary, values: t.daily.map((p) => p.visitors) },
-            { key: "pageviews", label: "Pageviews", color: SERIES.secondary, values: t.daily.map((p) => p.pageviews) },
-          ]}
-          emptyTitle="No visits recorded in this period."
-        />
-      </AnalyticsPanel>
-
-      <AnalyticsPanel
-        title="What visitors did"
-        description="Deliberate actions on the public site: the video played, a trial button pressed, a calculator used, a template downloaded. Counts how many times and by how many different visitors. Nothing a visitor typed is recorded."
-      >
-        {t.actions === null ? (
-          <p className="text-sm text-[#6B6255]">
-            Not measured yet. Apply migration 209 in Supabase to start counting these.
-          </p>
-        ) : (
-          <BarList
-            rows={t.actions}
-            valueLabel="Times"
-            secondaryLabel="Visitors"
-            emptyTitle="No actions recorded in this period."
-          />
-        )}
-        {t.emailList ? (
-          <p className="mt-3 text-sm text-[#6B6255]">
-            Email list today: <strong className="text-[#1F1B14]">{t.emailList.confirmed}</strong> confirmed,{" "}
-            {t.emailList.pending} waiting to confirm.
-          </p>
-        ) : null}
-      </AnalyticsPanel>
-
-      <div className="grid gap-3 lg:grid-cols-2">
-        <AnalyticsPanel title="Most visited pages">
-          <BarList rows={t.topPages} valueLabel="Views" secondaryLabel="Visitors" />
-        </AnalyticsPanel>
-        <AnalyticsPanel title="Where visitors come from" description="Each visitor counted once, by how their first visit in the period arrived.">
-          <BarList rows={t.channels} valueLabel="Visitors" labelFormatter={channelLabel} />
-        </AnalyticsPanel>
-        <AnalyticsPanel title="Referring sites" description="Search engines, social apps and other sites that sent visitors.">
-          <BarList rows={t.referrers} valueLabel="Visitors" emptyTitle="No referring sites yet." />
-        </AnalyticsPanel>
-        <AnalyticsPanel title="Devices and returning visitors">
-          <BarList rows={t.devices} valueLabel="Visitors" labelFormatter={deviceLabel} />
-          {t.returning ? (
-            <>
-            <div className="mt-4 grid grid-cols-2 gap-2.5">
-              <Kpi label="New visitors" value={formatCount(t.returning.newVisitors)} hint={formatPercent(totalReturning ? t.returning.newVisitors / totalReturning : null)} />
-              <Kpi
-                label="Returning"
-                value={formatCount(t.returning.returningVisitors)}
-                hint={formatPercent(totalReturning ? t.returning.returningVisitors / totalReturning : null)}
-              />
-            </div>
-            <p className="mt-2 text-[11px] leading-relaxed text-[#6B6255]">
-              Returning means a new visit 30+ minutes after their first one. Phones and the browsers inside YouTube,
-              Facebook and TikTok often forget a visitor, so the real number is at least this.
-            </p>
-            </>
-          ) : null}
-        </AnalyticsPanel>
-      </div>
-
-      <VisitDetail traffic={t} />
-    </>
-  );
-}
-
-function formatDuration(seconds: number | null | undefined): string {
-  if (seconds == null || !Number.isFinite(seconds)) return DASH;
-  const s = Math.round(seconds);
-  if (s < 60) return `${s}s`;
-  const m = Math.floor(s / 60);
-  return `${m}m ${String(s % 60).padStart(2, "0")}s`;
-}
-
-function formatHour(hour: string): string {
-  const h = Number(hour);
-  if (h === 0) return "12 AM";
-  if (h === 12) return "Noon";
-  return h < 12 ? `${h} AM` : `${h - 12} PM`;
-}
-
-function visitSource(visit: TrafficSession): string {
-  const tagged = [visit.utmSource, visit.utmMedium, visit.utmCampaign].filter(Boolean).join(" / ");
-  const where = tagged || visit.referrerHost;
-  return where ? `${channelLabel(visit.channel)} · ${where}` : channelLabel(visit.channel);
-}
-
-/**
- * Visit-level detail (migration 206): engagement, entry and exit pages, time
- * of day and the latest visits one by one, with the owner's own browsers
- * already left out. Hidden until 206 is applied.
- */
-function VisitDetail({ traffic: t }: { traffic: NonNullable<PlatformAnalytics["traffic"]> }) {
-  const e = t.engagement;
-  const visitTime = new Intl.DateTimeFormat("en-US", {
-    timeZone: t.timeZone,
-    month: "short",
-    day: "numeric",
-    hour: "numeric",
-    minute: "2-digit",
-  });
-  return (
-    <>
-      {t.excluded ? (
-        <Notice title="Your own visits are left out">
-          {t.excluded.pageviews > 0
-            ? `${formatCount(t.excluded.pageviews)} pageviews from ${formatCount(t.excluded.visitors)} of your own browsers were left out of this period. `
-            : "None of your own browsers visited in this period. "}
-          {formatCount(t.excluded.markedBrowsers)} browser{t.excluded.markedBrowsers === 1 ? " is" : "s are"} marked as yours: any browser where
-          you sign in as a platform admin is marked automatically. For a phone or laptop you never sign in on, open any page once
-          with <code>?altair_analytics=off</code> at the end of the address. Bots, crawlers, Google&apos;s inspection tools and
-          automated browsers are never recorded.
-        </Notice>
-      ) : null}
-
-      {e ? (
-        <KpiGrid columns={4}>
-          <Kpi label="Visits" value={formatCount(e.sessions)} hint="ends after 30 min with no activity" />
-          <Kpi label="Bounce rate" value={formatPercent(e.sessions ? e.bouncedSessions / e.sessions : null)} hint="under 10 s, one page, did nothing" />
-          <Kpi label="Pages per visit" value={e.avgPages == null ? DASH : e.avgPages.toFixed(1)} />
-          <Kpi label="Time on site" value={formatDuration(e.medianSeconds)} hint="median time the pages were on screen" />
-        </KpiGrid>
-      ) : null}
-
-      {t.landingPages.length > 0 || t.exitPages.length > 0 ? (
-        <div className="grid gap-3 lg:grid-cols-2">
-          <AnalyticsPanel title="Landing pages" description="The first page of each visit, and what those visits did next.">
-            <DataTable
-              headers={[
-                { label: "Page" },
-                { label: "Visits", align: "right" },
-                { label: "Bounce", align: "right" },
-                { label: "Started signup", align: "right" },
-                { label: "Signed up", align: "right" },
-              ]}
-              rows={t.landingPages.map((row) => ({
-                key: row.path,
-                cells: [
-                  row.path,
-                  formatCount(row.sessions),
-                  formatPercent(row.sessions ? row.bounces / row.sessions : null),
-                  formatCount(row.signupStarts),
-                  formatCount(row.signups),
-                ],
-              }))}
-              emptyTitle="No visits in this period."
-            />
-          </AnalyticsPanel>
-          <AnalyticsPanel title="Exit pages" description="The last page of visits that saw more than one page: where people stop.">
-            <BarList rows={t.exitPages} valueLabel="Visits" emptyTitle="No multi-page visits yet." />
-          </AnalyticsPanel>
-        </div>
-      ) : null}
-
-      {t.hourly.some((h) => h.visitors > 0) ? (
-        <AnalyticsPanel title="When visitors arrive" description={`Visitors by hour of day, ${t.timeZone.replace("_", " ")} time.`}>
-          <TrendChart
-            labels={t.hourly.map((h) => String(h.hour))}
-            series={[{ key: "visitors", label: "Visitors", color: SERIES.primary, values: t.hourly.map((h) => h.visitors) }]}
-            formatLabel={formatHour}
-          />
-        </AnalyticsPanel>
-      ) : null}
-
-      {t.recentSessions.length > 0 ? (
-        <AnalyticsPanel
-          eyebrow="Visits"
-          title="Recent visits, one by one"
-          description={`Newest first (up to 100), times in ${t.timeZone.replace("_", " ")}. Anonymous: no names, addresses or IPs are stored.`}
-        >
-          <DataTable
-            headers={[
-              { label: "When" },
-              { label: "Came from" },
-              { label: "Device" },
-              { label: "Pages in order" },
-              { label: "Time", align: "right" },
-              { label: "Outcome" },
-            ]}
-            rows={t.recentSessions.map((visit, index) => ({
-              key: `${visit.startedAt}-${index}`,
-              cells: [
-                visitTime.format(new Date(visit.startedAt)),
-                visitSource(visit),
-                `${deviceLabel(visit.device)}${visit.isReturning ? " · returning" : visit.isReturning === false ? " · new" : ""}`,
-                visit.paths.join(" → ") + (visit.pages > visit.paths.length ? " → …" : ""),
-                visit.seconds > 0 ? formatDuration(visit.seconds) : DASH,
-                visit.signupCompleted ? "Signed up" : visit.signupStarted ? "Started signup" : visit.engaged ? DASH : "Bounced",
-              ],
-            }))}
-            emptyTitle="No visits in this period."
-          />
-        </AnalyticsPanel>
-      ) : null}
     </>
   );
 }
@@ -703,6 +476,9 @@ function MarketingTab({ data }: { data: PlatformAnalytics }) {
         />
       </AnalyticsPanel>
       <CampaignTable data={data} />
+      <p className="px-1 text-xs text-[#6B6255]">
+        Each post&apos;s own link (utm_content: reel-mon, company-tue, …) with its visits is on the Website tab.
+      </p>
       <Notice title="How attribution works">
         YouTube, Facebook, Instagram, TikTok, Google and direct visits are recognised from the referring site; tagged links
         (utm_source / utm_medium / utm_campaign) are recognised exactly. A signup is credited to the first visit on that
@@ -742,7 +518,7 @@ export function PlatformAnalyticsView({ data, tab }: { data: PlatformAnalytics; 
           </div>
         ) : null}
         {tab === "overview" ? <OverviewTab data={data} /> : null}
-        {tab === "traffic" ? <TrafficTab data={data} /> : null}
+        {tab === "traffic" ? <WebsiteTab data={data} /> : null}
         {tab === "acquisition" ? <AcquisitionTab data={data} /> : null}
         {tab === "product" ? <ProductTab data={data} /> : null}
         {tab === "revenue" ? <RevenueTab data={data} /> : null}

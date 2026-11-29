@@ -16,6 +16,7 @@ export function AnalyticsPanel({
   description,
   children,
   action,
+  counted,
   className = "",
 }: {
   eyebrow?: string;
@@ -23,6 +24,8 @@ export function AnalyticsPanel({
   description?: string;
   children: ReactNode;
   action?: ReactNode;
+  /** One plain sentence: how the numbers in this panel are counted. */
+  counted?: string;
   className?: string;
 }) {
   return (
@@ -37,8 +40,21 @@ export function AnalyticsPanel({
           {action ? <div className="shrink-0">{action}</div> : null}
         </div>
       </div>
-      <div className="bg-[#FBF7EF] p-3 sm:p-4">{children}</div>
+      <div className="bg-[#FBF7EF] p-3 sm:p-4">
+        {children}
+        {counted ? <HowCounted text={counted} /> : null}
+      </div>
     </section>
+  );
+}
+
+/** The "how this is counted" line under a card or panel. */
+export function HowCounted({ text }: { text: string }) {
+  return (
+    <p className="mt-2 text-[11px] leading-snug text-[#6B6255]">
+      <span className="font-semibold text-[#4F4638]">How this is counted: </span>
+      {text}
+    </p>
   );
 }
 
@@ -60,6 +76,7 @@ export function Kpi({
   hint,
   delta,
   unavailableReason,
+  counted,
 }: {
   label: string;
   value: string;
@@ -67,6 +84,8 @@ export function Kpi({
   delta?: { text: string; tone: "up" | "down" | "flat" } | null;
   /** When set, the value is shown as "—" with this reason instead of a hint. */
   unavailableReason?: string | null;
+  /** One plain sentence: how this number is counted. */
+  counted?: string;
 }) {
   const DeltaIcon = delta?.tone === "up" ? TrendingUp : delta?.tone === "down" ? TrendingDown : Minus;
   const deltaClass =
@@ -88,6 +107,7 @@ export function Kpi({
           <span className="text-[11px] leading-snug text-[#6B6255]">{hint}</span>
         ) : null}
       </div>
+      {counted ? <HowCounted text={counted} /> : null}
     </div>
   );
 }
