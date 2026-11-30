@@ -16,6 +16,7 @@ import { UTAH_PAGE_PATHS, UTAH_PRACTICE_EXAM_PATH } from "@/shared/lib/site/utah
 import { SCHOOL_PATH } from "@/shared/lib/resources/school";
 import { isHowToPath } from "@/shared/lib/help/paths";
 import { getSupabaseEnv } from "./env";
+import { INDEXNOW_KEY_PATH } from "@/shared/lib/site/indexnow";
 
 const AUTH_ROUTES = [
   "/login",
@@ -158,6 +159,8 @@ const PUBLIC_WEB_ASSET_ROUTES = [
   "/robots.txt",
   // The plain description of the company for AI assistants (app/llms.txt/route.ts): public facts only.
   "/llms.txt",
+  // The IndexNow key file Bing fetches to confirm our URL submissions (shared/lib/site/indexnow.ts).
+  INDEXNOW_KEY_PATH,
   "/manifest.webmanifest",
   "/sw.js",
   "/opengraph-image",

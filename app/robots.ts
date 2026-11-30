@@ -7,6 +7,7 @@ import { COMPANY_PAGE_PATHS } from "@/shared/lib/site/about";
 import { UTAH_PAGE_PATHS } from "@/shared/lib/site/utah-pages";
 import { HOW_TO_PATH } from "@/shared/lib/help/paths";
 import { SCHOOL_PATH } from "@/shared/lib/resources/school";
+import { INDEXNOW_KEY_PATH } from "@/shared/lib/site/indexnow";
 
 /**
  * Crawl policy for the public origin.
@@ -66,6 +67,8 @@ export default function robots(): MetadataRoute.Robots {
           "/sitemap.xml",
           // The description of the company written for AI assistants (app/llms.txt/route.ts).
           "/llms.txt",
+          // The IndexNow key file (shared/lib/site/indexnow.ts).
+          INDEXNOW_KEY_PATH,
           "/og.png",
           "/icons/",
           "/favicon.svg",
