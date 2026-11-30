@@ -1,0 +1,61 @@
+# IndexNow: after each successful PRODUCTION deploy, tell Bing (and the other IndexNow engines) which public pages
+# are new or changed, so they are crawled in hours instead of weeks. Bing's index also feeds ChatGPT search and
+# Copilot. See scripts/indexnow-submit.mjs and shared/lib/site/indexnow.ts.
+#
+# Vercel reports each deployment to GitHub; this runs on that report. The previous sitemap snapshot is kept in the
+# Actions cache, so only new or changed URLs are sent. The first run (no snapshot) sends every URL once.
+# Manual run: Actions > IndexNow > Run workflow (tick "all" to resend every URL).
+name: IndexNow
+
+on:
+  deployment_status:
+  workflow_dispatch:
+    inputs:
+      all:
+        description: "Submit every sitemap URL, not only new or changed ones"
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: indexnow
+  cancel-in-progress: false
+
+jobs:
+  submit:
+    if: >-
+      github.event_name == 'workflow_dispatch' ||
+      (github.event.deployment_status.state == 'success' && github.event.deployment.environment == 'Production')
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: scripts/indexnow-submit.mjs
+          sparse-checkout-cone-mode: false
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Restore the last sitemap snapshot
+        uses: actions/cache/restore@v4
+        with:
+          path: .indexnow-state.json
+          key: indexnow-state-${{ github.run_id }}
+          restore-keys: indexnow-state-
+
+      # Give the new deployment a moment to take the production domain before reading its sitemap.
+      - name: Submit new and changed URLs
+        run: |
+          sleep 20
+          node scripts/indexnow-submit.mjs --state .indexnow-state.json ${{ inputs.all && '--all' || '' }}
+
+      - name: Save the sitemap snapshot
+        if: success()
+        uses: actions/cache/save@v4
+        with:
+          path: .indexnow-state.json
+          key: indexnow-state-${{ github.run_id }}
