@@ -27,8 +27,10 @@ export type ExamTopic = {
   readonly label: string;
   /** Questions this area has on the real exam (from Prov's bulletin). */
   readonly examQuestions: number;
-  /** Where its questions come from, in plain words. */
+  /** The open-book references Prov lists for this area, in plain words. */
   readonly references: string;
+  /** What OUR questions for this area are written from (shown on the site). */
+  readonly writtenFrom: string;
 };
 
 export type ExamBlueprint = {
@@ -52,11 +54,26 @@ export type PracticeQuestionItem = {
   /** 0-based index into `choices`. */
   readonly answer: number;
   readonly explain: string;
-  /** The section the question is written from, e.g. "R156-55a-302g(2)(a)(i)". */
+  /**
+   * What the answer rests on:
+   *   - "law": public law or regulation; `quote` is its verbatim text, shown under the answer;
+   *   - "calc": a calculation; `cite` names the formula and `explain` shows the working;
+   *   - "general": a settled textbook fact of the trade; `cite` names the topic;
+   *   - "code": a code-book section (copyrighted, so never quoted here); `cite` names the section to look up.
+   */
+  readonly basis: QuestionBasis;
+  /** The section, formula or topic the question is written from, e.g. "R156-55a-302g(2)(a)(i)". */
   readonly cite: string;
-  /** Verbatim text of that section that proves the answer (public law). */
+  /** Verbatim text of the law that proves the answer; empty unless basis is "law". */
   readonly quote: string;
 };
+
+export type QuestionBasis = "law" | "calc" | "general" | "code";
+
+/** Where each exam's topic pages live: /utah/practice-exam/<exam>/<topic>. */
+export function practiceTopicPath(exam: ExamId, topic: string): string {
+  return `/utah/practice-exam/${exam}/${topic}`;
+}
 
 /**
  * HVAC: Prov publishes percentages of 110 questions. The counts below are
@@ -74,15 +91,15 @@ export const HVAC_BLUEPRINT: ExamBlueprint = {
   fee: "$85",
   who: "H100 HVAC Contractor qualifiers",
   topics: [
-    { id: "rules-law", label: "Rules and law", examQuestions: 27, references: "R156-1, R156-55a and Utah Code 58-1 (the sections Prov lists)" },
-    { id: "general-knowledge", label: "General knowledge", examQuestions: 19, references: "Modern Refrigeration and Air Conditioning; the 2024 IMC and IRC" },
-    { id: "systems-sizing", label: "Systems and sizing", examQuestions: 17, references: "ACCA Manual J, Manual S and Manual D" },
-    { id: "plan-reading", label: "Plan reading", examQuestions: 9, references: "Plans and the 2024 IMC" },
-    { id: "piping", label: "Piping", examQuestions: 8, references: "2024 IMC and IFGC with Utah amendments" },
-    { id: "refrigeration", label: "Refrigeration systems", examQuestions: 8, references: "Modern Refrigeration and Air Conditioning; 2024 IMC" },
-    { id: "maintenance", label: "Maintenance", examQuestions: 8, references: "Modern Refrigeration and Air Conditioning" },
-    { id: "math", label: "Math and calculations", examQuestions: 8, references: "ACCA manuals and the duct slide rule" },
-    { id: "electrical", label: "Electrical", examQuestions: 6, references: "Modern Refrigeration and Air Conditioning" },
+    { id: "rules-law", label: "Rules and law", examQuestions: 27, references: "R156-1, R156-55a and Utah Code 58-1 (the sections Prov lists)", writtenFrom: "the Utah rule and statute sections Prov lists (R156-55a, R156-1, Utah Code 58-1), each answer quoted" },
+    { id: "general-knowledge", label: "General knowledge", examQuestions: 19, references: "Modern Refrigeration and Air Conditioning; the 2024 IMC and IRC", writtenFrom: "the 2024 IMC and IFGC (section cited; code text is copyrighted, so it is not quoted)" },
+    { id: "systems-sizing", label: "Systems and sizing", examQuestions: 17, references: "ACCA Manual J, Manual S and Manual D", writtenFrom: "the 2024 IMC and standard sizing formulas" },
+    { id: "plan-reading", label: "Plan reading", examQuestions: 9, references: "Plans and the 2024 IMC", writtenFrom: "plans and the 2024 IMC" },
+    { id: "piping", label: "Piping", examQuestions: 8, references: "2024 IMC and IFGC with Utah amendments", writtenFrom: "the 2024 IMC and IFGC (section cited)" },
+    { id: "refrigeration", label: "Refrigeration systems", examQuestions: 8, references: "Modern Refrigeration and Air Conditioning; 2024 IMC", writtenFrom: "EPA's refrigerant rules (40 CFR 82 Subpart F, quoted) and standard refrigeration-cycle facts" },
+    { id: "maintenance", label: "Maintenance", examQuestions: 8, references: "Modern Refrigeration and Air Conditioning", writtenFrom: "standard service practice" },
+    { id: "math", label: "Math and calculations", examQuestions: 8, references: "ACCA manuals and the duct slide rule", writtenFrom: "the standard HVAC formulas, with the working shown" },
+    { id: "electrical", label: "Electrical", examQuestions: 6, references: "Modern Refrigeration and Air Conditioning", writtenFrom: "Ohm's law and the standard electrical formulas, with the working shown, and settled component facts" },
   ],
 };
 
@@ -96,17 +113,17 @@ export const BUSINESS_LAW_BLUEPRINT: ExamBlueprint = {
   fee: "$85",
   who: "B100, E100, H100, R100, E200, E201, P200 and P201 qualifiers",
   topics: [
-    { id: "licensing", label: "Licensing", examQuestions: 10, references: "Utah Code 58-55 and R156-55a" },
-    { id: "labor-laws", label: "Labor laws", examQuestions: 6, references: "Workers' Compensation Act (34A-2) and New Hire Registry Act (35A-7)" },
-    { id: "lien-laws", label: "Lien laws", examQuestions: 3, references: "Preconstruction and Construction Liens (38-1a)" },
-    { id: "business-organization", label: "Business organization", examQuestions: 4, references: "NASCLA guide; Utah Code 58-55" },
-    { id: "estimating-bidding", label: "Estimating and bidding", examQuestions: 6, references: "NASCLA Contractors Guide" },
-    { id: "contract-management", label: "Contract management", examQuestions: 6, references: "NASCLA Contractors Guide" },
-    { id: "financial-management", label: "Financial management", examQuestions: 6, references: "NASCLA Contractors Guide" },
-    { id: "project-management", label: "Project management", examQuestions: 5, references: "NASCLA Contractors Guide" },
-    { id: "risk-management", label: "Risk management", examQuestions: 5, references: "NASCLA Contractors Guide" },
-    { id: "tax-laws", label: "Tax laws", examQuestions: 5, references: "NASCLA Contractors Guide" },
-    { id: "safety", label: "Safety", examQuestions: 4, references: "NASCLA Contractors Guide" },
+    { id: "licensing", label: "Licensing", examQuestions: 10, references: "Utah Code 58-55 and R156-55a", writtenFrom: "Utah Code 58-55 and R156-55a, each answer quoted" },
+    { id: "labor-laws", label: "Labor laws", examQuestions: 6, references: "Workers' Compensation Act (34A-2) and New Hire Registry Act (35A-7)", writtenFrom: "Utah's Workers' Compensation Act (34A-2) and New Hire Registry Act (35A-7), each answer quoted" },
+    { id: "lien-laws", label: "Lien laws", examQuestions: 3, references: "Preconstruction and Construction Liens (38-1a)", writtenFrom: "Utah's construction lien law (38-1a), each answer quoted" },
+    { id: "business-organization", label: "Business organization", examQuestions: 4, references: "NASCLA guide; Utah Code 58-55", writtenFrom: "Utah Code 58-55 and R156-55a, each answer quoted" },
+    { id: "estimating-bidding", label: "Estimating and bidding", examQuestions: 6, references: "NASCLA Contractors Guide", writtenFrom: "standard estimating math (markup, margin, overhead, takeoffs), with the working shown" },
+    { id: "contract-management", label: "Contract management", examQuestions: 6, references: "NASCLA Contractors Guide", writtenFrom: "Utah Code 58-55 and 38-1a where the law speaks, and standard contract basics" },
+    { id: "financial-management", label: "Financial management", examQuestions: 6, references: "NASCLA Contractors Guide", writtenFrom: "standard construction accounting formulas, with the working shown" },
+    { id: "project-management", label: "Project management", examQuestions: 5, references: "NASCLA Contractors Guide", writtenFrom: "standard scheduling and job-site practice" },
+    { id: "risk-management", label: "Risk management", examQuestions: 5, references: "NASCLA Contractors Guide", writtenFrom: "Utah's insurance, bond and workers' comp rules (quoted) and standard insurance basics" },
+    { id: "tax-laws", label: "Tax laws", examQuestions: 5, references: "NASCLA Contractors Guide", writtenFrom: "IRS Publication 15, Employer's Tax Guide for 2026, each answer quoted" },
+    { id: "safety", label: "Safety", examQuestions: 4, references: "NASCLA Contractors Guide", writtenFrom: "OSHA's construction rules (29 CFR 1926) and injury recordkeeping rules (29 CFR 1904), each answer quoted" },
   ],
 };
 

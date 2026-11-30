@@ -10,6 +10,13 @@
 export const RESOURCE_LIST_CONSENT_TEXT =
   "Also email me when a new calculator or guide comes out. About one email a month. Unsubscribe any time.";
 
+/** Shown beside the Utah practice exam's signup; stored with each row it creates. */
+export const EXAM_UPDATES_CONSENT_TEXT =
+  "Email me when new practice questions are added to the Utah practice exam. A few emails a year. Unsubscribe any time.";
+
+/** The `source` recorded for signups from the practice exam. */
+export const EXAM_UPDATES_SOURCE = "utah-practice-exam";
+
 export const RESOURCE_EMAIL_API_PATH = "/api/resources/email-results";
 export const RESOURCE_EMAIL_CONFIRM_PATH = "/resources/email/confirm";
 export const RESOURCE_EMAIL_UNSUBSCRIBE_PATH = "/resources/email/unsubscribe";
