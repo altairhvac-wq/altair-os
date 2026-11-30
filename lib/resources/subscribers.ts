@@ -87,7 +87,12 @@ export type SubscriptionRequestOutcome =
  * Records that this address asked to join. `email` must already be
  * normalised (normalizeListEmail) and `source` is the calculator's slug.
  */
-export async function requestListSubscription(email: string, source: string): Promise<SubscriptionRequestOutcome> {
+export async function requestListSubscription(
+  email: string,
+  source: string,
+  /** The sentence the person saw and agreed to; stored on the row. */
+  consentText: string = RESOURCE_LIST_CONSENT_TEXT,
+): Promise<SubscriptionRequestOutcome> {
   if (!SOURCE.test(source)) return { status: "unavailable" };
   try {
     const supabase = createServiceRoleClient();
@@ -110,7 +115,7 @@ export async function requestListSubscription(email: string, source: string): Pr
           .update({
             status: "pending",
             source,
-            consent_text: RESOURCE_LIST_CONSENT_TEXT,
+            consent_text: consentText,
             last_requested_at: now,
             unsubscribed_at: null,
           })
@@ -122,7 +127,7 @@ export async function requestListSubscription(email: string, source: string): Pr
 
       const inserted = await supabase
         .from("resource_email_subscribers")
-        .insert({ email, source, consent_text: RESOURCE_LIST_CONSENT_TEXT })
+        .insert({ email, source, consent_text: consentText })
         .select("id")
         .single();
       if (!inserted.error) return { status: "confirm_needed", id: inserted.data.id };

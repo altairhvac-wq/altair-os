@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { JsonLdScript } from "@/shared/components/site/JsonLdScript";
 import { ExamPractice } from "@/shared/components/resources/exam-prep/ExamPractice";
+import { ExamUpdatesSignup } from "@/shared/components/resources/exam-prep/ExamUpdatesSignup";
 import {
   BulletList,
   Callout,
@@ -15,7 +16,7 @@ import {
   type FaqItem,
   type Source,
 } from "@/shared/components/resources/tools/ToolGuide";
-import { BUSINESS_LAW_BLUEPRINT, HVAC_BLUEPRINT } from "@/shared/lib/resources/exam-prep/blueprints";
+import { BUSINESS_LAW_BLUEPRINT, HVAC_BLUEPRINT, practiceTopicPath, type ExamBlueprint } from "@/shared/lib/resources/exam-prep/blueprints";
 import { questionsFor } from "@/shared/lib/resources/exam-prep/questions";
 import { SCHOOL_PATH } from "@/shared/lib/resources/school";
 import { buildPublicSocialMetadata, PUBLIC_SITE_NAME, PUBLIC_SITE_ORIGIN } from "@/shared/lib/site/public-site";
@@ -76,7 +77,7 @@ const FAQ: readonly FaqItem[] = [
   {
     question: "Why are some topics marked Coming?",
     answer:
-      "Those areas are written from code books and manuals (the 2024 IMC, IFGC and IRC, the ACCA Manuals J, S and D, Modern Refrigeration and Air Conditioning, and the NASCLA guide). We add them only when we can write and check each question against the book itself. The rules and law areas come first because they are public law and every answer can be checked word for word.",
+      "Every question is written from a source we can check it against: Utah law and DOPL rules, federal OSHA, EPA and IRS rules, the 2024 International Mechanical and Fuel Gas Codes, or a standard formula. Areas that come from books we cannot check against yet, such as the ACCA Manuals J, S and D and plan reading, stay marked Coming until we can. Code-book answers cite the section to look up instead of quoting it, because the code text is copyrighted.",
   },
 ];
 
@@ -161,8 +162,36 @@ export default function UtahPracticeExamPage() {
 
       <section id="practice" aria-label="Practice exam" className="mx-auto max-w-5xl scroll-mt-24 px-4 sm:px-8">
         <div className="rounded-2xl border border-stone-200 bg-white p-4 shadow-sm sm:p-8">
-          <ExamPractice banks={{ hvac: hvacBank, "business-law": blBank }} />
+          <ExamPractice questionIndex={{ hvac: hvacBank.map(({ id, topic }) => ({ id, topic })), "business-law": blBank.map(({ id, topic }) => ({ id, topic })) }} />
         </div>
+        <div className="mt-6">
+          <ExamUpdatesSignup />
+        </div>
+        <nav aria-label="Every question by topic" className="mt-10 grid gap-6 md:grid-cols-2">
+          {[
+            { blueprint: HVAC_BLUEPRINT, bank: hvacBank },
+            { blueprint: BUSINESS_LAW_BLUEPRINT, bank: blBank },
+          ].map(({ blueprint, bank }: { blueprint: ExamBlueprint; bank: typeof hvacBank }) => (
+            <div key={blueprint.id}>
+              <h2 className="text-base font-semibold text-[#0A0A0A]">{blueprint.name}: every question by topic</h2>
+              <ul className="mt-3 space-y-2">
+                {blueprint.topics
+                  .filter((topic) => bank.some((item) => item.topic === topic.id))
+                  .map((topic) => (
+                    <li key={topic.id}>
+                      <Link
+                        href={practiceTopicPath(blueprint.id, topic.id)}
+                        className="flex items-center justify-between rounded-xl border border-stone-200 bg-white px-4 py-3 text-sm font-medium text-stone-900 hover:border-[#C2A05A]"
+                      >
+                        {topic.label}
+                        <span className="text-xs tabular-nums text-stone-500">{bank.filter((item) => item.topic === topic.id).length} questions</span>
+                      </Link>
+                    </li>
+                  ))}
+              </ul>
+            </div>
+          ))}
+        </nav>
       </section>
 
       <GuideLayout

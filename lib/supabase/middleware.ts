@@ -12,7 +12,7 @@ import { VIDEO_PAGE_PATH } from "@/shared/lib/site/commercial-video";
 import { COMPETITOR_PAGE_PATHS } from "@/shared/lib/site/comparison-paths";
 import { PUBLIC_SITE_ORIGIN } from "@/shared/lib/site/public-site";
 import { COMPANY_PAGE_PATHS } from "@/shared/lib/site/about";
-import { UTAH_PAGE_PATHS } from "@/shared/lib/site/utah-pages";
+import { UTAH_PAGE_PATHS, UTAH_PRACTICE_EXAM_PATH } from "@/shared/lib/site/utah-pages";
 import { SCHOOL_PATH } from "@/shared/lib/resources/school";
 import { isHowToPath } from "@/shared/lib/help/paths";
 import { getSupabaseEnv } from "./env";
@@ -355,7 +355,8 @@ function isCompanyPageRoute(pathname: string) {
 }
 
 function isUtahPageRoute(pathname: string) {
-  return UTAH_PAGE_ROUTES.includes(pathname);
+  // The practice exam's topic pages (/utah/practice-exam/<exam>/<topic>) are static; unknown ones 404 in the page.
+  return UTAH_PAGE_ROUTES.includes(pathname) || pathname.startsWith(`${UTAH_PRACTICE_EXAM_PATH}/`);
 }
 
 function isSchoolRoute(pathname: string) {

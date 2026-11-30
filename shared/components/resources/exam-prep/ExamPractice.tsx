@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { BookOpen, CheckCircle2, Clock, RotateCcw, Target, XCircle } from "lucide-react";
 import { trackEngagement } from "@/shared/lib/analytics/client";
+import { SourceLine } from "./SourceLine";
 import {
   EXAM_BLUEPRINTS,
   type ExamBlueprint,
@@ -105,7 +106,22 @@ const focusRing = "focus-visible:outline-none focus-visible:ring-2 focus-visible
 const primaryButton = `inline-flex min-h-11 items-center justify-center gap-2 rounded-lg bg-[#0d0f0c] px-5 text-sm font-semibold text-[#fff9ea] transition-colors hover:bg-[#262a24] disabled:opacity-40 ${focusRing}`;
 const secondaryButton = `inline-flex min-h-11 items-center justify-center gap-2 rounded-lg border border-stone-300 bg-white px-5 text-sm font-semibold text-stone-800 transition-colors hover:border-[#C2A05A] disabled:opacity-40 ${focusRing}`;
 
-export function ExamPractice({ banks }: { readonly banks: Record<ExamId, readonly PracticeQuestionItem[]> }) {
+/** What the menu needs about each question: no text, so the page stays light. */
+export type QuestionIndexEntry = { readonly id: string; readonly topic: string };
+
+export function ExamPractice({ questionIndex }: { readonly questionIndex: Record<ExamId, readonly QuestionIndexEntry[]> }) {
+  const [loading, setLoading] = useState(false);
+  const [loadError, setLoadError] = useState(false);
+  const loaded = useRef<Partial<Record<ExamId, PracticeQuestionItem[]>>>({});
+  const loadBank = async (exam: ExamId): Promise<PracticeQuestionItem[]> => {
+    const cached = loaded.current[exam];
+    if (cached) return cached;
+    const response = await fetch(`/utah/practice-exam/bank/${exam}`);
+    if (!response.ok) throw new Error(String(response.status));
+    const items = (await response.json()) as PracticeQuestionItem[];
+    loaded.current[exam] = items;
+    return items;
+  };
   const [examId, setExamId] = useState<ExamId>("hvac");
   const [progress, setProgress] = useState<Progress>(EMPTY);
   const [session, setSession] = useState<Session | null>(null);
@@ -122,7 +138,7 @@ export function ExamPractice({ banks }: { readonly banks: Record<ExamId, readonl
   }, []);
 
   const blueprint = EXAM_BLUEPRINTS[examId];
-  const bank = banks[examId];
+  const bank = questionIndex[examId];
   const missed = useMemo(() => bank.filter((item) => progress.q[item.id]?.last === 0), [bank, progress]);
   const answeredHere = bank.filter((item) => progress.q[item.id]).length;
   const plan = useMemo(() => {
@@ -134,21 +150,33 @@ export function ExamPractice({ banks }: { readonly banks: Record<ExamId, readonl
 
   const scrollTop = () => topRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
 
-  const begin = (mode: Mode, topicId?: string) => {
+  const begin = async (mode: Mode, topicId?: string) => {
+    let full: PracticeQuestionItem[];
+    setLoadError(false);
+    setLoading(true);
+    try {
+      full = await loadBank(examId);
+    } catch {
+      setLoadError(true);
+      setLoading(false);
+      return;
+    }
+    setLoading(false);
     let items: readonly PracticeQuestionItem[];
     let title: string;
     let endsAt: number | null = null;
     if (mode === "exam") {
-      const { picked, minutes } = examDraw(blueprint, bank);
+      const { picked, minutes } = examDraw(blueprint, full);
       items = picked;
       title = `${blueprint.short}: practice exam`;
       endsAt = Date.now() + minutes * 60_000;
     } else if (mode === "missed") {
-      items = shuffle(missed);
+      const missedIds = new Set(missed.map((entry) => entry.id));
+      items = shuffle(full.filter((item) => missedIds.has(item.id)));
       title = "Questions you missed";
     } else {
       const topic = blueprint.topics.find((entry) => entry.id === topicId);
-      items = shuffle(bank.filter((item) => item.topic === topicId));
+      items = shuffle(full.filter((item) => item.topic === topicId));
       title = `Study: ${topic?.label ?? "topic"}`;
     }
     if (items.length === 0) return;
@@ -370,7 +398,7 @@ export function ExamPractice({ banks }: { readonly banks: Record<ExamId, readonl
             >
               <span className="block text-sm font-semibold">{entry.name}</span>
               <span className={`mt-0.5 block text-[13px] ${active ? "text-[#c9bfae]" : "text-stone-600"}`}>
-                {entry.questions} questions · {entry.minutes / 60 >= 1 ? `${entry.minutes / 60} hours` : `${entry.minutes} min`} · {entry.passPct}% to pass · {banks[id].length} practice questions so far
+                {entry.questions} questions · {entry.minutes / 60 >= 1 ? `${entry.minutes / 60} hours` : `${entry.minutes} min`} · {entry.passPct}% to pass · {questionIndex[id].length} practice questions so far
               </span>
             </button>
           );
@@ -383,9 +411,9 @@ export function ExamPractice({ banks }: { readonly banks: Record<ExamId, readonl
           title="Practice exam"
           text={`${plan.count} questions in ${plan.minutes} minutes, the real exam's pace, mixed like the real exam. Scored at the end.`}
           note={`Covers ${plan.covered.map((topic) => topic.label.toLowerCase()).join(", ")}: ${plan.count} of the real ${blueprint.questions}.`}
-          action="Start the practice exam"
-          onClick={() => begin("exam")}
-          disabled={plan.count === 0}
+          action={loading ? "Loading…" : "Start the practice exam"}
+          onClick={() => void begin("exam")}
+          disabled={plan.count === 0 || loading}
         />
         <ModeCard
           icon={<BookOpen aria-hidden="true" className="h-5 w-5" />}
@@ -401,10 +429,16 @@ export function ExamPractice({ banks }: { readonly banks: Record<ExamId, readonl
           text="Every question you got wrong last time, until you get it right."
           note={answeredHere > 0 ? `${missed.length} to review · ${answeredHere} of ${bank.length} answered on this device.` : "Saved on this device as you study."}
           action={missed.length > 0 ? `Review ${missed.length} missed` : "Nothing missed yet"}
-          onClick={() => begin("missed")}
-          disabled={missed.length === 0}
+          onClick={() => void begin("missed")}
+          disabled={missed.length === 0 || loading}
         />
       </div>
+
+      {loadError ? (
+        <p role="alert" className="rounded-lg bg-red-50 px-4 py-3 text-sm text-red-800 ring-1 ring-inset ring-red-200">
+          The questions could not be loaded. Check your connection and try again.
+        </p>
+      ) : null}
 
       {lastRuns.length > 0 ? (
         <p className="text-sm text-stone-600">
@@ -433,8 +467,8 @@ export function ExamPractice({ banks }: { readonly banks: Record<ExamId, readonl
               <li key={topic.id}>
                 <button
                   type="button"
-                  disabled={!ready}
-                  onClick={() => begin("study", topic.id)}
+                  disabled={!ready || loading}
+                  onClick={() => void begin("study", topic.id)}
                   className={`flex h-full w-full flex-col rounded-xl border px-4 py-3 text-left transition-colors ${ready ? "border-stone-300 bg-white hover:border-[#C2A05A]" : "cursor-default border-dashed border-stone-300 bg-stone-50"} ${focusRing}`}
                 >
                   <span className="flex items-center justify-between gap-3">
@@ -492,10 +526,7 @@ function Explanation({ item, correct }: { readonly item: PracticeQuestionItem; r
     <div className={`mt-4 rounded-xl p-4 ring-1 ring-inset ${correct ? "bg-emerald-50 ring-emerald-200" : "bg-red-50/70 ring-red-200"}`} aria-live="polite">
       <p className="text-sm font-semibold text-stone-900">{correct ? "Correct." : `Not quite. The answer is: ${item.choices[item.answer]}`}</p>
       <p className="mt-1 text-[15px] leading-relaxed text-stone-700">{item.explain}</p>
-      <figure className="mt-3 border-l-2 border-[#C2A05A] pl-3">
-        <blockquote className="text-[13.5px] italic leading-relaxed text-stone-600">&ldquo;{item.quote}&rdquo;</blockquote>
-        <figcaption className="mt-1 text-xs font-semibold text-stone-500">{item.cite}</figcaption>
-      </figure>
+      <SourceLine item={item} />
     </div>
   );
 }
@@ -541,3 +572,4 @@ function ReviewCard({
     </li>
   );
 }
+
