@@ -16,6 +16,7 @@ import {
 } from "@/shared/lib/resources/school";
 import { YOUTUBE_CHANNELS } from "@/shared/lib/resources/youtube-feed";
 import { PUBLIC_SITE_NAME, PUBLIC_SITE_ORIGIN, buildPublicSocialMetadata } from "@/shared/lib/site/public-site";
+import { UTAH_HVAC_LICENSE_PATH, UTAH_PRACTICE_EXAM_PATH } from "@/shared/lib/site/utah-pages";
 
 /**
  * /school: the Altair HVAC School. Twelve courses in the order a tech learns
@@ -133,6 +134,30 @@ export default function SchoolPage() {
             The numbers show lessons published out of lessons planned.
           </p>
         </nav>
+
+        <aside
+          aria-label="Utah license exam practice"
+          className="mt-8 flex flex-col gap-3 rounded-2xl border border-[#C2A05A]/50 bg-[#fbf6e9] px-5 py-4 sm:flex-row sm:items-center sm:justify-between"
+        >
+          <div className="min-w-0">
+            <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-[#77591B]">Getting licensed in Utah?</p>
+            <p className="mt-1 text-sm leading-relaxed text-stone-700">
+              Study with the free{" "}
+              <span className="font-semibold text-stone-900">H100 HVAC and Business and Law practice exam</span>: 418
+              fact-checked questions, timed like the real test. New to licensing? Start with the{" "}
+              <Link href={UTAH_HVAC_LICENSE_PATH} className={resourceLinkClass}>
+                Utah HVAC license guide
+              </Link>
+              .
+            </p>
+          </div>
+          <Link
+            href={UTAH_PRACTICE_EXAM_PATH}
+            className="inline-flex min-h-11 shrink-0 items-center justify-center gap-1.5 rounded-xl bg-[#0d0f0c] px-4 py-2.5 text-sm font-semibold text-[#fff9ea] transition-colors hover:bg-[#25281f] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#C2A05A]/60"
+          >
+            Take the practice exam
+          </Link>
+        </aside>
 
         <div className="mt-12 space-y-14">
           {SCHOOL_COURSES.map((course, index) => {
