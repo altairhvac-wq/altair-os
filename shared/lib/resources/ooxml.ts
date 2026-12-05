@@ -290,13 +290,69 @@ export type DocxBlock =
   | { readonly kind: "check"; readonly text: string; readonly checked?: boolean; readonly detail?: string }
   | { readonly kind: "field"; readonly label: string; readonly value?: string }
   | { readonly kind: "line" }
-  | { readonly kind: "callout"; readonly text: string };
+  | { readonly kind: "callout"; readonly text: string }
+  | {
+      readonly kind: "table";
+      /** Column widths in twentieths of a point. A letter page between this file's margins is 10,080 wide. */
+      readonly widths: readonly number[];
+      readonly rows: readonly (readonly DocxCell[])[];
+      /** The first row is a shaded heading row. */
+      readonly header?: boolean;
+      /** "grid" draws every cell; "none" is a layout table with no lines. */
+      readonly borders?: "grid" | "none";
+      /** Minimum height of the body rows, for rows meant to be written in. */
+      readonly rowHeight?: number;
+    };
+
+/** One table cell: plain text, or text with its look. */
+export type DocxCell =
+  | string
+  | { readonly text: string; readonly bold?: boolean; readonly align?: "left" | "right"; readonly shade?: boolean; readonly small?: boolean };
 
 const W_NS =
   'xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"';
 
 function run(text: string, props = ""): string {
   return `<w:r>${props ? `<w:rPr>${props}</w:rPr>` : ""}<w:t xml:space="preserve">${escapeXml(text)}</w:t></w:r>`;
+}
+
+const TABLE_LINE = 'w:val="single" w:sz="4" w:space="0" w:color="D6D3D1"';
+
+/**
+ * A plain table. Element order follows the WordprocessingML schema (tblPr:
+ * tblW, tblBorders, tblLayout, tblCellMar; tcPr: tcW, shd; trPr: trHeight,
+ * tblHeader), which Word enforces. The empty paragraph after it is required
+ * when a table would otherwise end the document.
+ */
+function tableXml(block: Extract<DocxBlock, { kind: "table" }>): string {
+  const total = block.widths.reduce((sum, width) => sum + width, 0);
+  const borders =
+    block.borders === "none"
+      ? ""
+      : `<w:tblBorders><w:top ${TABLE_LINE}/><w:left ${TABLE_LINE}/><w:bottom ${TABLE_LINE}/><w:right ${TABLE_LINE}/><w:insideH ${TABLE_LINE}/><w:insideV ${TABLE_LINE}/></w:tblBorders>`;
+  const rows = block.rows
+    .map((row, rowIndex) => {
+      const heading = block.header === true && rowIndex === 0;
+      const height = !heading && block.rowHeight ? `<w:trHeight w:val="${block.rowHeight}"/>` : "";
+      const rowProps = height || heading ? `<w:trPr>${height}${heading ? "<w:tblHeader/>" : ""}</w:trPr>` : "";
+      const cells = block.widths
+        .map((width, column) => {
+          const raw = row[column] ?? "";
+          const cell = typeof raw === "string" ? { text: raw } : raw;
+          const shade = heading || ("shade" in cell && cell.shade === true);
+          const bold = heading || ("bold" in cell && cell.bold === true);
+          const small = heading || ("small" in cell && cell.small === true);
+          const right = "align" in cell && cell.align === "right";
+          const props = `${bold ? "<w:b/>" : ""}${small ? '<w:color w:val="57534E"/><w:sz w:val="18"/>' : ""}`;
+          return `<w:tc><w:tcPr><w:tcW w:w="${width}" w:type="dxa"/>${shade ? '<w:shd w:val="clear" w:color="auto" w:fill="F5F0E6"/>' : ""}</w:tcPr><w:p><w:pPr><w:spacing w:after="0"/>${right ? '<w:jc w:val="right"/>' : ""}</w:pPr>${cell.text === "" ? "" : run(cell.text, props)}</w:p></w:tc>`;
+        })
+        .join("");
+      return `<w:tr>${rowProps}${cells}</w:tr>`;
+    })
+    .join("");
+  return `<w:tbl><w:tblPr><w:tblW w:w="${total}" w:type="dxa"/>${borders}<w:tblLayout w:type="fixed"/><w:tblCellMar><w:top w:w="60" w:type="dxa"/><w:left w:w="100" w:type="dxa"/><w:bottom w:w="60" w:type="dxa"/><w:right w:w="100" w:type="dxa"/></w:tblCellMar></w:tblPr><w:tblGrid>${block.widths
+    .map((width) => `<w:gridCol w:w="${width}"/>`)
+    .join("")}</w:tblGrid>${rows}</w:tbl><w:p><w:pPr><w:spacing w:after="0"/></w:pPr></w:p>`;
 }
 
 function blockXml(block: DocxBlock): string {
@@ -324,6 +380,8 @@ function blockXml(block: DocxBlock): string {
       return `<w:p><w:pPr><w:pBdr><w:bottom w:val="single" w:sz="4" w:space="2" w:color="A8A29E"/></w:pBdr><w:spacing w:before="160" w:after="40"/></w:pPr>${run(`${block.label}: `, '<w:b/><w:color w:val="57534E"/><w:sz w:val="20"/>')}${block.value ? run(block.value) : ""}</w:p>`;
     case "line":
       return `<w:p><w:pPr><w:pBdr><w:bottom w:val="single" w:sz="4" w:space="2" w:color="A8A29E"/></w:pBdr><w:spacing w:before="200" w:after="0"/></w:pPr></w:p>`;
+    case "table":
+      return tableXml(block);
     case "callout":
       return `<w:p><w:pPr><w:pBdr><w:left w:val="single" w:sz="18" w:space="8" w:color="C2A05A"/></w:pBdr><w:shd w:val="clear" w:color="auto" w:fill="FBF3DF"/><w:spacing w:before="120" w:after="200"/><w:ind w:left="200" w:right="200"/></w:pPr>${run(block.text, '<w:sz w:val="20"/>')}</w:p>`;
   }

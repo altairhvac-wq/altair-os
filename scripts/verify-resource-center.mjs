@@ -600,7 +600,33 @@ console.log("\nEditable template files (site upgrade batch 2)");
 {
   const files = await loadPureModule(`${LIB}/template-files.ts`, "res-files");
   const names = files.TEMPLATE_FILES.map((f) => f.name);
-  check("a blank and an example file per template", names.length === tpl.RESOURCE_TEMPLATES.length * 2, names);
+  const inv = await loadPureModule(`${LIB}/invoice-template.ts`, "res-invoice-template");
+  const invoiceNames = Object.values(inv.INVOICE_TEMPLATE_FILE_NAMES);
+  check("a blank and an example file per template, plus the invoice in Word and Excel", names.length === tpl.RESOURCE_TEMPLATES.length * 2 + 4 && invoiceNames.length === 4 && invoiceNames.every((n) => names.includes(n)), names);
+  {
+    // The builder's sample service call: 119 + 0.5 x 121 + 36 + 2 x 85 = 385.50;
+    // 7% tax on the two taxable lines (206.00) = 14.42; less the $10 discount = 389.92.
+    const t = inv.invoiceTemplateTotals(inv.INVOICE_TEMPLATE_EXAMPLE);
+    check("invoice example: subtotal 385.50, taxable 206.00", near(t.subtotal, 385.5) && near(t.taxableSubtotal, 206));
+    check("invoice example: tax 14.42, total and balance due 389.92", near(t.tax, 14.42) && near(t.total, 389.92) && near(t.balanceDue, 389.92));
+    const blank = inv.invoiceTemplateTotals(inv.INVOICE_TEMPLATE_BLANK);
+    check("blank invoice totals are zero", blank.subtotal === 0 && blank.total === 0 && blank.balanceDue === 0);
+    check("blank and example carry the same fields in the same order", ["company", "details", "customer", "equipment", "work", "closing"].every((k) => JSON.stringify(inv.INVOICE_TEMPLATE_BLANK[k].map((r) => r.label)) === JSON.stringify(inv.INVOICE_TEMPLATE_EXAMPLE[k].map((r) => r.label))));
+    const state = read("shared/components/resources/invoice/invoice-state.ts");
+    check("example matches the Invoice Builder's sample (number, customer, lines)", ["1042", "Pat Sample", "Diagnostic service call", "CAP-4554", "Example Heating & Cooling Co."].every((s) => state.includes(s) && JSON.stringify(inv.INVOICE_TEMPLATE_EXAMPLE).includes(s)));
+    for (const name of [inv.INVOICE_TEMPLATE_FILE_NAMES.docx, inv.INVOICE_TEMPLATE_FILE_NAMES.docxExample]) {
+      const bytes = files.TEMPLATE_FILES.find((f) => f.name === name).build();
+      const text = new TextDecoder().decode(bytes);
+      const tables = text.match(/<w:tbl>[\s\S]*?<\/w:tbl>/g) ?? [];
+      check(`${name}: seven tables, every row as wide as its grid`, tables.length === 7 && tables.every((t) => { const cols = (t.match(/<w:gridCol /g) ?? []).length; return (t.match(/<w:tr>[\s\S]*?<\/w:tr>/g) ?? []).every((r) => (r.match(/<w:tc>/g) ?? []).length === cols); }));
+      check(`${name}: each table is followed by a paragraph`, !/<\/w:tbl><w:(tbl|sectPr)/.test(text));
+    }
+    const sheet = new TextDecoder().decode(files.TEMPLATE_FILES.find((f) => f.name === inv.INVOICE_TEMPLATE_FILE_NAMES.xlsxExample).build());
+    check("invoice spreadsheet adds up by formula (SUM, SUMIF, ROUND)", /<f>SUM\(F\d+:F\d+\)<\/f>/.test(sheet) && /SUMIF\(E\d+:E\d+,&quot;Y&quot;,F\d+:F\d+\)/.test(sheet) && /ROUND\(F\d+\*F\d+,2\)/.test(sheet));
+    check("invoice spreadsheet's cached total is 389.92", /<v>389\.92<\/v>/.test(sheet));
+    const page = read("app/(articles)/insights/hvac-invoice-template/page.tsx");
+    check("invoice page offers the files above the builder", /<InvoiceTemplateDownloads \/>\s*<InvoiceBuilder \/>/.test(page));
+  }
   check("file names are unique safe slugs", new Set(names).size === names.length && names.every((n) => /^[a-z0-9-]+\.(xlsx|docx)$/.test(n)), names);
   for (const file of files.TEMPLATE_FILES) {
     const bytes = file.build();

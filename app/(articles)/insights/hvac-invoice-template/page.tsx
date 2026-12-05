@@ -5,6 +5,7 @@ import { buildArticleAuthorStructuredData } from "@/shared/lib/site/structured-d
 import { ARTICLE_AUTHOR } from "@/shared/lib/site/about";
 import { NextStep } from "@/shared/components/site/NextStep";
 import { InvoiceBuilder } from "@/shared/components/resources/invoice/InvoiceBuilder";
+import { InvoiceTemplateDownloads } from "@/shared/components/resources/invoice/InvoiceTemplateDownloads";
 import { computeInvoice } from "@/shared/components/resources/invoice/InvoicePaper";
 import { SAMPLE_INVOICE } from "@/shared/components/resources/invoice/invoice-state";
 import {
@@ -41,11 +42,11 @@ import { buildPublicSocialMetadata, PUBLIC_SITE_NAME, PUBLIC_SITE_ORIGIN } from 
  */
 
 const PATH = "/insights/hvac-invoice-template";
-const TITLE = "HVAC Invoice Template: Free Builder, Example and PDF";
+const TITLE = "HVAC Invoice Template: Free Word, Excel and PDF";
 /** Shared with the Insights cards, so a card names the page it opens. */
 const { title: H1, description: DESCRIPTION } = CODE_ROUTED_ARTICLES["hvac-invoice-template"];
 const PUBLISHED = "2026-11-17T23:24:12.977Z";
-const MODIFIED = "2026-11-20T00:00:00.000Z";
+const MODIFIED = "2026-12-04T00:00:00.000Z";
 
 export const metadata: Metadata = {
   title: TITLE,
@@ -95,7 +96,7 @@ const FAQ: readonly FaqItem[] = [
   {
     question: "Can I use a free HVAC invoice template?",
     answer:
-      "Yes. The builder on this page is free with no sign-up: fill it in and print or save a PDF, print a blank copy to fill in by hand, or copy the blank template into a word processor, a spreadsheet or your accounting software. Nothing you type is sent anywhere.",
+      "Yes. This page has one as a Word file and an Excel file, blank and filled in, with no email asked for; the Excel version adds up the lines, tax and balance due. The builder on this page is free with no sign-up too: fill it in and print or save a PDF, print a blank copy to fill in by hand, or copy the blank template into a word processor, a spreadsheet or your accounting software. Nothing you type is sent anywhere.",
   },
 ];
 
@@ -162,18 +163,19 @@ export default function InvoiceTemplatePage() {
         crumb="HVAC invoice template"
         eyebrow="Free tool · Invoice Builder"
         title={H1}
-        question="A complete HVAC invoice, built as you type. Print it or save it as a PDF."
+        question="Download the template in Word or Excel, or build a complete invoice below and print it."
         needs="The job in front of you: the customer, the hours and the parts used. The equipment data plate if it is service work."
         lead={
           <p>
-            Fill in the job on the left and watch a professional HVAC invoice build itself on the right: equipment and
-            serial, refrigerant, complaint, cause and correction, labor, parts, tax and the balance due. Print it, save
-            it as a PDF, or print a blank copy for the truck.
+            Download the blank template in Word or Excel, or fill in the job below and watch a professional HVAC
+            invoice build itself: equipment and serial, refrigerant, complaint, cause and correction, labor, parts, tax
+            and the balance due. Print it, save it as a PDF, or print a blank copy for the truck.
           </p>
         }
-        updated={{ iso: MODIFIED, label: "November 20, 2026" }}
-        facts={["No sign-up, no email", "Customer details stay on your device", "Print or save as PDF"]}
+        updated={{ iso: MODIFIED, label: "December 4, 2026" }}
+        facts={["No sign-up, no email", "Word, Excel and PDF", "Customer details stay on your device"]}
         jumpLinks={[
+          { href: "#download", label: "Download" },
           { href: "#invoice-builder", label: "Open the builder" },
           { href: "#template", label: "Template fields" },
           { href: "#example", label: "Example" },
@@ -182,6 +184,7 @@ export default function InvoiceTemplatePage() {
       />
 
       <ToolStage>
+        <InvoiceTemplateDownloads />
         <InvoiceBuilder />
         <p className="mx-auto mt-3 max-w-4xl px-2 text-center text-xs leading-relaxed text-stone-500 print:hidden">
           Totals are worked in whole cents, rounded once per line and once for tax. Tax rules differ by state: check
@@ -201,7 +204,11 @@ export default function InvoiceTemplatePage() {
           <p>
             A good HVAC invoice template saves you twice. Once when you fill it in, because the fields tell the
             technician what to write. And again when the customer reads it, because a clear invoice gets paid without a
-            phone call. These are the fields, in order, and why each one is there.
+            phone call. These are the fields, in order, and why each one is there. The{" "}
+            <a href="#download" className="font-semibold text-[#77591B] underline underline-offset-2">
+              Word and Excel files at the top of this page
+            </a>{" "}
+            have every one of them.
           </p>
           <DataTable
             head={["Section", "Fields", "Why it matters"]}
