@@ -32,7 +32,7 @@ export function InvoiceTemplateDownloads() {
     <section
       id="download"
       aria-labelledby="download-heading"
-      className="mx-auto mb-5 max-w-6xl scroll-mt-28 rounded-2xl border border-[#C2A05A]/55 bg-[#fffdf7] p-4 shadow-[0_10px_30px_-22px_rgba(90,68,24,0.45)] sm:p-5 print:hidden"
+      className="mb-5 scroll-mt-28 rounded-2xl border border-[#C2A05A]/55 bg-[#fffdf7] p-4 shadow-[0_10px_30px_-22px_rgba(90,68,24,0.45)] sm:p-5 print:hidden"
     >
       <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
         <div className="min-w-0">
@@ -43,11 +43,11 @@ export function InvoiceTemplateDownloads() {
             The same fields as the builder below. The Excel file adds up the lines, the tax and the balance due as you type.{" "}
             <span className="whitespace-nowrap">
               Filled-in example:{" "}
-              <a href={file(INVOICE_TEMPLATE_FILE_NAMES.docxExample)} download={INVOICE_TEMPLATE_FILE_NAMES.docxExample} className={`rounded font-semibold text-[#77591B] underline underline-offset-2 ${focusRing}`}>
+              <a href={file(INVOICE_TEMPLATE_FILE_NAMES.docxExample)} download={INVOICE_TEMPLATE_FILE_NAMES.docxExample} aria-label="Filled-in example, Word" className={`rounded font-semibold text-[#77591B] underline underline-offset-2 ${focusRing}`}>
                 Word
               </a>{" "}
               or{" "}
-              <a href={file(INVOICE_TEMPLATE_FILE_NAMES.xlsxExample)} download={INVOICE_TEMPLATE_FILE_NAMES.xlsxExample} className={`rounded font-semibold text-[#77591B] underline underline-offset-2 ${focusRing}`}>
+              <a href={file(INVOICE_TEMPLATE_FILE_NAMES.xlsxExample)} download={INVOICE_TEMPLATE_FILE_NAMES.xlsxExample} aria-label="Filled-in example, Excel" className={`rounded font-semibold text-[#77591B] underline underline-offset-2 ${focusRing}`}>
                 Excel
               </a>
               .

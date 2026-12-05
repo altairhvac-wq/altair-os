@@ -263,7 +263,7 @@ export function HomeLandingPage() {
                   {comparison.rows.map((row) => (
                     <li
                       key={row.name}
-                      className={`flex items-baseline justify-between gap-4 rounded-lg px-3 py-2.5 ${
+                      className={`flex items-baseline justify-between gap-4 rounded-lg px-3 py-2.5 lg:py-3.5 ${
                         row.ours ? "bg-[#14120e] text-[#fff9ea]" : "bg-[#f7f2e8]"
                       }`}
                     >
@@ -298,7 +298,7 @@ export function HomeLandingPage() {
                   Every plan includes a free setup call on Zoom, booked at a time that suits you: setup, workflow
                   guidance and your questions. You book it from your workspace after you sign up.
                 </p>
-                <ul className="mt-4 space-y-2 text-sm text-stone-700">
+                <ul className="mt-4 flex flex-wrap gap-x-5 gap-y-2 text-sm text-stone-700">
                   {["Business setup", "Workflow guidance", "Your own questions"].map((item) => (
                     <li key={item} className="flex items-center gap-2">
                       <Check aria-hidden="true" className="h-4 w-4 shrink-0 text-[#a4823a]" />
