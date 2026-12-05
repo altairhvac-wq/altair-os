@@ -24,6 +24,7 @@ import {
   pct,
 } from "@/shared/components/resources/calc/CalculatorTool";
 import { CHART, HBars, SplitBar } from "@/shared/components/resources/calc/charts";
+import { cash, recapOf, typed, type CalcGuideSpec, type GuideCarryField } from "@/shared/components/resources/calc/CalcGuide";
 import { num, useCalculatorTool, type CalcPreset } from "@/shared/components/resources/calc/useCalculatorTool";
 import {
   CALLBACK_COST_DEFAULTS as D,
@@ -79,10 +80,152 @@ export function CallbackCostTool() {
   const result = r && input.callbacksPerMonth > 0 ? r : null;
   const tooMany = r === null;
 
+
+  // Each field once: the full calculator and the guided questions draw the same element.
+  const f = {
+    callbacksPerMonth: (
+      <NumField
+        tool={tool}
+        k="callbacksPerMonth"
+        label="Callbacks"
+        suffix="callbacks"
+        invalid={tooMany}
+        hint="Unpaid return trips to finished jobs."
+        find="In your job software, count last month's jobs that went back to a job you'd already finished and billed $0: recalls, warranty or callback jobs. If you don't tag them, ask your dispatcher; they usually know."
+    />
+    ),
+    jobsPerMonth: <NumField tool={tool} k="jobsPerMonth" label="Jobs completed" suffix="jobs" invalid={tooMany} hint="All jobs in the same month, for the callback rate." find="Your job software's list of finished jobs for the same month, or the number of invoices you sent." />,
+    hoursPerCallback: <NumField tool={tool} k="hoursPerCallback" label="Hours per callback" suffix="hrs" hint="Time on site plus the drive to it." find="The timesheets for a few recent callbacks: from leaving the previous job to finishing the callback. Use the average." />,
+    partsPerCallback: (
+      <NumField
+        tool={tool}
+        k="partsPerCallback"
+        label="Parts given away per callback"
+        prefix="$"
+        hint="At your cost, on a typical callback. Add fuel for the trip if you want it counted."
+        find="Supply house prices for the parts used on recent callbacks, at what you paid. Add about what a trip costs in fuel if you want the truck counted too."
+    />
+    ),
+    costPerBillableHour: (
+      <NumField
+        tool={tool}
+        k="costPerBillableHour"
+        label="Cost per billable hour"
+        prefix="$"
+        suffix="/hr"
+        invalid={input.costPerBillableHour <= 0}
+        hint="Wage, burden, unbilled time and overhead for one hour: your break-even rate."
+        find={
+          <>
+            The &ldquo;Break-even rate&rdquo; from the{" "}
+            <Link href={calculatorPath("labor-rate")} className="font-semibold text-[#77591B] underline underline-offset-2">
+              labor rate calculator
+            </Link>
+            . Work it out there once; after that, the bar at the top of this calculator offers to fill it in.
+          </>
+        }
+    />
+    ),
+    billableRate: <NumField tool={tool} k="billableRate" label="Your billable rate" prefix="$" suffix="/hr" hint="What an hour bills on paying work." find="The hourly labor rate in your price book, or the result of the labor rate calculator." />,
+  };
+
+  // The result and what it means: the top of the results panel, and the guided answer.
+  const head = result ? (
+    <>
+      <ResultHero
+        label="Callbacks cost"
+        value={money(result.costPerMonth)}
+        unit="a month"
+        note={
+          <>
+            <span className="font-semibold text-[#e8d9ac]">{money(result.costPerYear, 0)}</span> a year at this pace.
+          </>
+        }
+      />
+      <ResultReading tone="watch" title={`Each callback costs you about ${money(result.costPerCallback, 0)}, and ${money(result.costPerYear, 0)} a year at this pace.`}>
+        <p>
+          That counts the technician&apos;s time at cost and the parts. In a busy month, when those {hours(result.hoursLostPerMonth)} could have been paying work, the loss is
+          closer to {money((result.revenueNotBilledPerMonth + input.callbacksPerMonth * input.partsPerCallback) * 12, 0)} a year.
+        </p>
+        <p>Cutting callbacks in half saves about {money(result.costPerYear / 2, 0)} a year. A short checklist before a technician leaves a job is the usual place to start.</p>
+      </ResultReading>
+      <Panel title="What a month of callbacks uses up">
+        <SplitBar
+          ariaLabel="Monthly callback cost split into technician time and parts"
+          format={(n) => money(n)}
+          slices={[
+            { key: "time", label: "Technician time, at cost", value: result.hoursLostPerMonth * input.costPerBillableHour, color: CHART.ink },
+            { key: "parts", label: "Parts given away", value: input.callbacksPerMonth * input.partsPerCallback, color: CHART.brass },
+          ]}
+        />
+      </Panel>
+    </>
+  ) : null;
+
+  // The labor tools' saved numbers that fit a field here: offered in the banner and on the matching question.
+  const carryFields: readonly GuideCarryField<K>[] = [
+    { key: "costPerBillableHour", from: "costPerBilledHour", label: "Cost per billed hour", format: (n) => money(n) },
+    { key: "billableRate", from: "billedRate", label: "Labor rate", format: (n) => `${money(n, 0)}/hr` },
+  ];
+
+  const gv = tool.values;
+  const guide: CalcGuideSpec<K> = {
+    headline: "What are free callbacks costing you?",
+    get: ["What callbacks cost a month and a year", "Your callback rate", "The paying hours they take away"],
+    answer: head,
+    problem: tooMany ? "Callbacks can't be more than the jobs completed in the same month." : "Type last month's callbacks to see what they cost.",
+    carry: { carried, fields: carryFields },
+    questions: [
+      {
+        label: "Last month",
+        title: "How many free return trips did you make last month, and how many jobs did you finish?",
+        help: "A callback is a trip back to a finished job that nobody paid for.",
+        keys: ["callbacksPerMonth", "jobsPerMonth"],
+        optionalKeys: ["jobsPerMonth"],
+        body: (
+          <>
+            {f.callbacksPerMonth}
+            {f.jobsPerMonth}
+          </>
+        ),
+        check: () => (input.callbacksPerMonth <= 0 ? "Type at least one callback." : tooMany ? "Callbacks can't be more than the jobs completed." : null),
+        recap: () => recapOf(typed(gv.callbacksPerMonth) && `${gv.callbacksPerMonth} callbacks`, typed(gv.jobsPerMonth) && `${gv.jobsPerMonth} jobs finished`),
+      },
+      {
+        label: "Each callback",
+        title: "What does one callback take: hours, and parts you give away?",
+        keys: ["hoursPerCallback", "partsPerCallback"],
+        optionalKeys: ["partsPerCallback"],
+        body: (
+          <>
+            {f.hoursPerCallback}
+            {f.partsPerCallback}
+          </>
+        ),
+        recap: () => recapOf(typed(gv.hoursPerCallback) && `${gv.hoursPerCallback} hours each`, input.partsPerCallback > 0 && `${cash(input.partsPerCallback)} of parts each`),
+      },
+      {
+        label: "Your hourly numbers",
+        title: "What does a technician's hour cost you, and what does it bill for?",
+        help: "The cost is your break-even rate, not the wage.",
+        keys: ["costPerBillableHour", "billableRate"],
+        optionalKeys: ["billableRate"],
+        body: (
+          <>
+            {f.costPerBillableHour}
+            {f.billableRate}
+          </>
+        ),
+        recap: () => recapOf(typed(gv.costPerBillableHour) && `An hour costs you ${cash(input.costPerBillableHour)}`, typed(gv.billableRate) && `bills at ${money(input.billableRate, 0)}`),
+      },
+    ],
+  };
+
   return (
     <CalculatorTool
       name="Callback Cost Calculator"
       tool={tool}
+      guide={guide}
       printTitle="What callbacks cost"
       mobile={{
         label: "Callbacks cost",
@@ -101,89 +244,28 @@ export function CallbackCostTool() {
         <CarryBanner
           tool={tool}
           carried={carried}
-          fields={[
-            { key: "costPerBillableHour", from: "costPerBilledHour", label: "Cost per billed hour", format: (n) => money(n) },
-            { key: "billableRate", from: "billedRate", label: "Labor rate", format: (n) => `${money(n, 0)}/hr` },
-          ]}
+          fields={carryFields}
           emptyText="A callback hour costs what any billed hour costs you. The Labor Cost Workspace works out that number and hands it to this calculator."
         />
       }
       inputs={
         <>
           <InputGroup title="Last month" text="Count return trips to a finished job that nobody paid for, and every job completed in the same month.">
-            <NumField
-              tool={tool}
-              k="callbacksPerMonth"
-              label="Callbacks"
-              suffix="callbacks"
-              invalid={tooMany}
-              hint="Unpaid return trips to finished jobs."
-              find="In your job software, count last month's jobs that went back to a job you'd already finished and billed $0: recalls, warranty or callback jobs. If you don't tag them, ask your dispatcher; they usually know."
-            />
-            <NumField tool={tool} k="jobsPerMonth" label="Jobs completed" suffix="jobs" invalid={tooMany} hint="All jobs in the same month, for the callback rate." find="Your job software's list of finished jobs for the same month, or the number of invoices you sent." />
-            <NumField tool={tool} k="hoursPerCallback" label="Hours per callback" suffix="hrs" hint="Time on site plus the drive to it." find="The timesheets for a few recent callbacks: from leaving the previous job to finishing the callback. Use the average." />
-            <NumField
-              tool={tool}
-              k="partsPerCallback"
-              label="Parts given away per callback"
-              prefix="$"
-              hint="At your cost, on a typical callback. Add fuel for the trip if you want it counted."
-              find="Supply house prices for the parts used on recent callbacks, at what you paid. Add about what a trip costs in fuel if you want the truck counted too."
-            />
+            {f.callbacksPerMonth}
+            {f.jobsPerMonth}
+            {f.hoursPerCallback}
+            {f.partsPerCallback}
           </InputGroup>
           <InputGroup title="Your hourly numbers">
-            <NumField
-              tool={tool}
-              k="costPerBillableHour"
-              label="Cost per billable hour"
-              prefix="$"
-              suffix="/hr"
-              invalid={input.costPerBillableHour <= 0}
-              hint="Wage, burden, unbilled time and overhead for one hour: your break-even rate."
-              find={
-                <>
-                  The &ldquo;Break-even rate&rdquo; from the{" "}
-                  <Link href={calculatorPath("labor-rate")} className="font-semibold text-[#77591B] underline underline-offset-2">
-                    labor rate calculator
-                  </Link>
-                  . Work it out there once; after that, the bar at the top of this calculator offers to fill it in.
-                </>
-              }
-            />
-            <NumField tool={tool} k="billableRate" label="Your billable rate" prefix="$" suffix="/hr" hint="What an hour bills on paying work." find="The hourly labor rate in your price book, or the result of the labor rate calculator." />
+            {f.costPerBillableHour}
+            {f.billableRate}
           </InputGroup>
         </>
       }
       results={
         result ? (
           <>
-            <ResultHero
-              label="Callbacks cost"
-              value={money(result.costPerMonth)}
-              unit="a month"
-              note={
-                <>
-                  <span className="font-semibold text-[#e8d9ac]">{money(result.costPerYear, 0)}</span> a year at this pace.
-                </>
-              }
-            />
-            <ResultReading tone="watch" title={`Each callback costs you about ${money(result.costPerCallback, 0)}, and ${money(result.costPerYear, 0)} a year at this pace.`}>
-              <p>
-                That counts the technician&apos;s time at cost and the parts. In a busy month, when those {hours(result.hoursLostPerMonth)} could have been paying work, the loss is
-                closer to {money((result.revenueNotBilledPerMonth + input.callbacksPerMonth * input.partsPerCallback) * 12, 0)} a year.
-              </p>
-              <p>Cutting callbacks in half saves about {money(result.costPerYear / 2, 0)} a year. A short checklist before a technician leaves a job is the usual place to start.</p>
-            </ResultReading>
-            <Panel title="What a month of callbacks uses up">
-              <SplitBar
-                ariaLabel="Monthly callback cost split into technician time and parts"
-                format={(n) => money(n)}
-                slices={[
-                  { key: "time", label: "Technician time, at cost", value: result.hoursLostPerMonth * input.costPerBillableHour, color: CHART.ink },
-                  { key: "parts", label: "Parts given away", value: input.callbacksPerMonth * input.partsPerCallback, color: CHART.brass },
-                ]}
-              />
-            </Panel>
+            {head}
             <ResultTiles>
               <ResultTile label="Callback rate" value={pct(result.callbackRate)} note={result.callbackRate === null ? "enter jobs completed" : "of jobs completed"} strong />
               <ResultTile label="Cost per callback" value={money(result.costPerCallback)} note="time plus parts" />

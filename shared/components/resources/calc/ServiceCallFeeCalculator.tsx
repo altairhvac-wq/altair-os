@@ -22,6 +22,7 @@ import {
   money,
 } from "@/shared/components/resources/calc/CalculatorTool";
 import { CHART, HBars } from "@/shared/components/resources/calc/charts";
+import { cash, recapOf, typed, type CalcGuideSpec, type GuideCarryField } from "@/shared/components/resources/calc/CalcGuide";
 import { num, useCalculatorTool, type CalcPreset } from "@/shared/components/resources/calc/useCalculatorTool";
 import {
   SERVICE_CALL_FEE_DEFAULTS as D,
@@ -93,10 +94,178 @@ export function ServiceCallFeeCalculator() {
   const visits = result ? Math.round(result.noRepairVisitsPerMonth * 10) / 10 : 0;
   const covered = hoursText(input.hoursCovered);
 
+
+  // Each field once: the full calculator and the guided questions draw the same element.
+  const f = {
+    currentFee: (
+      <NumField
+        tool={tool}
+        k="currentFee"
+        label="Your fee today"
+        prefix="$"
+        hint="What you charge or advertise now. Enter 0 for a free service call."
+        find="Your price book, your website or your latest ad: whichever number the customer hears when they book."
+    />
+    ),
+    hoursCovered: (
+      <NumField
+        tool={tool}
+        k="hoursCovered"
+        label="Hours the fee covers"
+        suffix="hrs"
+        invalid={input.hoursCovered <= 0}
+        hint="The drive to the job plus the time to find the problem."
+        find="Timesheets for a few recent diagnostic visits: from leaving the last job to telling the customer what is wrong. Use the average. The example uses one hour: the trip and the diagnosis."
+    />
+    ),
+    billableRate: (
+      <NumField
+        tool={tool}
+        k="billableRate"
+        label="Your billable rate"
+        prefix="$"
+        suffix="/hr"
+        invalid={input.billableRate <= 0}
+        hint="What one billed hour is quoted at."
+        find={
+          <>
+            The hourly labor rate in your price book, or the recommended rate from the{" "}
+            <Link href={calculatorPath("labor-rate")} className={link}>
+              labor rate calculator
+            </Link>
+            .
+          </>
+        }
+    />
+    ),
+    costPerBillableHour: (
+      <NumField
+        tool={tool}
+        k="costPerBillableHour"
+        label="Cost per billable hour"
+        prefix="$"
+        suffix="/hr"
+        invalid={input.costPerBillableHour <= 0}
+        hint="Wage, payroll costs, unbilled time and overhead for one hour: your break-even rate."
+        find={
+          <>
+            The &ldquo;Break-even rate&rdquo; from the{" "}
+            <Link href={calculatorPath("labor-rate")} className={link}>
+              labor rate calculator
+            </Link>
+            . Work it out there once; after that, this calculator offers to fill it in.
+          </>
+        }
+    />
+    ),
+    callsPerMonth: (
+      <NumField
+        tool={tool}
+        k="callsPerMonth"
+        label="Service calls a month"
+        suffix="calls"
+        hint="Diagnostic visits, not installs or maintenance."
+        find="Your job software's list of last month's service or diagnostic jobs, or the invoices that carry a service call line."
+    />
+    ),
+    noRepairPercent: (
+      <NumField
+        tool={tool}
+        k="noRepairPercent"
+        label="Calls that end with no repair"
+        suffix="% of calls"
+        invalid={shareBad}
+        hint="The customer declines, shops around, or nothing needed fixing."
+        find="Of last month's service calls, count the ones invoiced for the fee alone, then divide by all service calls. 20 fee-only visits out of 80 calls is 25%."
+    />
+    ),
+  };
+
+  // The result and what it means: the top of the results panel, and the guided answer.
+  const head = result ? (
+    <>
+      <ResultHero
+        label="Fee at your rate"
+        value={money(result.feeAtRate, 0)}
+        unit={`for ${covered}`}
+        note={
+          <>
+            Below <span className="font-semibold text-[#e8d9ac]">{money(result.costFloor)}</span> the visit loses money unless a repair follows.
+          </>
+        }
+      />
+      <Reading input={input} result={result} visits={visits} />
+    </>
+  ) : null;
+
+  // The labor tools' saved numbers that fit a field here: offered in the banner and on the matching question.
+  const carryFields: readonly GuideCarryField<K>[] = [
+    { key: "billableRate", from: "billedRate", label: "Labor rate", format: (n) => `${money(n, 0)}/hr` },
+    { key: "costPerBillableHour", from: "costPerBilledHour", label: "Cost per billed hour", format: (n) => money(n) },
+  ];
+
+  const gv = tool.values;
+  const guide: CalcGuideSpec<K> = {
+    headline: "What should you charge just to show up?",
+    get: ["The service call fee that matches your hourly rate", "The fee below which the visit loses money", "What the gap costs you in a month and a year"],
+    answer: head,
+    problem: "Your billable rate, your cost per hour and the hours the fee covers each have to be above 0.",
+    carry: { carried, fields: carryFields },
+    questions: [
+      {
+        label: "The visit",
+        title: "How long does a service call take before any repair: the drive, plus finding the problem?",
+        keys: ["hoursCovered"],
+        body: f.hoursCovered,
+        check: () => (input.hoursCovered > 0 ? null : "The visit has to take more than 0 hours."),
+        forNow: { label: `Use ${tool.example.hoursCovered} for now`, values: { hoursCovered: tool.example.hoursCovered }, note: "It is the example on this page." },
+        recap: () => recapOf(typed(gv.hoursCovered) && `The fee covers ${covered}`),
+      },
+      {
+        label: "Your hourly numbers",
+        title: "What do you bill for an hour, and what does that hour cost you?",
+        help: "The cost is your break-even rate, not the wage.",
+        keys: ["billableRate", "costPerBillableHour"],
+        body: (
+          <>
+            {f.billableRate}
+            {f.costPerBillableHour}
+          </>
+        ),
+        check: () => (input.billableRate > 0 && input.costPerBillableHour > 0 ? null : "Both have to be more than $0."),
+        recap: () => recapOf(typed(gv.billableRate) && `You bill ${money(input.billableRate, 0)} an hour`, typed(gv.costPerBillableHour) && `it costs you ${cash(input.costPerBillableHour)}`),
+      },
+      {
+        label: "Your fee today",
+        title: "What do you charge for a service call today?",
+        help: "Type 0 if the call is free.",
+        keys: ["currentFee"],
+        body: f.currentFee,
+        recap: () => recapOf(typed(gv.currentFee) && `Your fee today is ${money(input.currentFee, 0)}`),
+      },
+      {
+        label: "Your calls",
+        title: "How many service calls do you run a month, and how many end with no repair?",
+        help: "This turns the gap on one visit into a month and a year.",
+        optional: true,
+        keys: ["callsPerMonth", "noRepairPercent"],
+        body: (
+          <>
+            {f.callsPerMonth}
+            {f.noRepairPercent}
+          </>
+        ),
+        check: () => (shareBad ? "The share with no repair has to be from 0% to 100%." : null),
+        recap: () => recapOf(typed(gv.callsPerMonth) && `${gv.callsPerMonth} service calls a month`, typed(gv.noRepairPercent) && `${gv.noRepairPercent}% end with no repair`),
+      },
+    ],
+  };
+
   return (
     <CalculatorTool
       name="Service Call Fee Calculator"
       tool={tool}
+      guide={guide}
       printTitle="Service call fee check"
       mobile={{
         label: "Fee at your rate",
@@ -115,107 +284,30 @@ export function ServiceCallFeeCalculator() {
         <CarryBanner
           tool={tool}
           carried={carried}
-          fields={[
-            { key: "billableRate", from: "billedRate", label: "Labor rate", format: (n) => `${money(n, 0)}/hr` },
-            { key: "costPerBillableHour", from: "costPerBilledHour", label: "Cost per billed hour", format: (n) => money(n) },
-          ]}
+          fields={carryFields}
           emptyText="The fee is checked against your labor rate and what a billed hour costs you. The Labor Cost Workspace works out both and hands them to this calculator."
         />
       }
       inputs={
         <>
           <InputGroup title="The visit" text="What the customer pays to get a technician to the door and the problem found, before any repair.">
-            <NumField
-              tool={tool}
-              k="currentFee"
-              label="Your fee today"
-              prefix="$"
-              hint="What you charge or advertise now. Enter 0 for a free service call."
-              find="Your price book, your website or your latest ad: whichever number the customer hears when they book."
-            />
-            <NumField
-              tool={tool}
-              k="hoursCovered"
-              label="Hours the fee covers"
-              suffix="hrs"
-              invalid={input.hoursCovered <= 0}
-              hint="The drive to the job plus the time to find the problem."
-              find="Timesheets for a few recent diagnostic visits: from leaving the last job to telling the customer what is wrong. Use the average. The example uses one hour: the trip and the diagnosis."
-            />
+            {f.currentFee}
+            {f.hoursCovered}
           </InputGroup>
           <InputGroup title="Your hourly numbers">
-            <NumField
-              tool={tool}
-              k="billableRate"
-              label="Your billable rate"
-              prefix="$"
-              suffix="/hr"
-              invalid={input.billableRate <= 0}
-              hint="What one billed hour is quoted at."
-              find={
-                <>
-                  The hourly labor rate in your price book, or the recommended rate from the{" "}
-                  <Link href={calculatorPath("labor-rate")} className={link}>
-                    labor rate calculator
-                  </Link>
-                  .
-                </>
-              }
-            />
-            <NumField
-              tool={tool}
-              k="costPerBillableHour"
-              label="Cost per billable hour"
-              prefix="$"
-              suffix="/hr"
-              invalid={input.costPerBillableHour <= 0}
-              hint="Wage, payroll costs, unbilled time and overhead for one hour: your break-even rate."
-              find={
-                <>
-                  The &ldquo;Break-even rate&rdquo; from the{" "}
-                  <Link href={calculatorPath("labor-rate")} className={link}>
-                    labor rate calculator
-                  </Link>
-                  . Work it out there once; after that, this calculator offers to fill it in.
-                </>
-              }
-            />
+            {f.billableRate}
+            {f.costPerBillableHour}
           </InputGroup>
           <InputGroup title="Your calls" text="Used to turn the gap on one visit into a month and a year.">
-            <NumField
-              tool={tool}
-              k="callsPerMonth"
-              label="Service calls a month"
-              suffix="calls"
-              hint="Diagnostic visits, not installs or maintenance."
-              find="Your job software's list of last month's service or diagnostic jobs, or the invoices that carry a service call line."
-            />
-            <NumField
-              tool={tool}
-              k="noRepairPercent"
-              label="Calls that end with no repair"
-              suffix="% of calls"
-              invalid={shareBad}
-              hint="The customer declines, shops around, or nothing needed fixing."
-              find="Of last month's service calls, count the ones invoiced for the fee alone, then divide by all service calls. 20 fee-only visits out of 80 calls is 25%."
-            />
+            {f.callsPerMonth}
+            {f.noRepairPercent}
           </InputGroup>
         </>
       }
       results={
         result ? (
           <>
-            <ResultHero
-              label="Fee at your rate"
-              value={money(result.feeAtRate, 0)}
-              unit={`for ${covered}`}
-              note={
-                <>
-                  Below <span className="font-semibold text-[#e8d9ac]">{money(result.costFloor)}</span> the visit loses money unless a repair follows.
-                </>
-              }
-            />
-            <Reading input={input} result={result} visits={visits} />
+            {head}
             <ResultTiles>
               <ResultTile label="Cost floor" value={money(result.costFloor)} note="what the visit costs you" strong />
               <ResultTile label="Your fee today" value={money(input.currentFee)} note={input.currentFee === 0 ? "a free service call" : "charged at the door"} />

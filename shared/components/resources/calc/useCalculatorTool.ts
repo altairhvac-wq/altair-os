@@ -54,6 +54,17 @@ export function num(raw: string | undefined): number {
 
 export type CalculatorTool<K extends string> = ReturnType<typeof useCalculatorTool<K>>;
 
+/**
+ * Which screen a calculator shows. A first-time visitor gets the guided
+ * screens (calc/CalcGuide.tsx): `start`, one question at a time, then the
+ * `answer`. `full` is the whole calculator at once: every input, the result
+ * tiles, the chart and the what-if table.
+ */
+export type CalcView = "start" | "questions" | "answer" | "full";
+
+/** Anchors inside the full calculator: a link to one opens it, not the guided start. */
+const FULL_VIEW_HASHES = new Set(["#results", "#analysis"]);
+
 export function useCalculatorTool<K extends string>({
   slug,
   keys,
@@ -68,6 +79,7 @@ export function useCalculatorTool<K extends string>({
   const [values, setValues] = useState<Record<K, string>>(example);
   const [restored, setRestored] = useState<"link" | "saved" | null>(null);
   const [hasSaved, setHasSaved] = useState(false);
+  const [view, setView] = useState<CalcView>("start");
   const toast = useToast();
   const storageKey = STORAGE_PREFIX + slug;
 
@@ -83,6 +95,8 @@ export function useCalculatorTool<K extends string>({
   }, [values, slug]);
   const trackAction = (action: "print" | "link" | "save" | "sample" | "carry") =>
     trackEngagement("cta_click", `tool-${slug}-${action}`, { repeat: true });
+  /** A step of the guided screens, once per page view: shows where visitors stop. Never a value. */
+  const trackGuide = (action: string) => trackEngagement("cta_click", `tool-${slug}-guide-${action}`);
 
   // After the first render (so server HTML and hydration agree): a shared
   // link wins over this browser's saved copy.
@@ -100,6 +114,9 @@ export function useCalculatorTool<K extends string>({
       setValues(fromStore);
       setRestored("saved");
     }
+    // Numbers that already exist skip the questions; a link into the full calculator opens it.
+    if (FULL_VIEW_HASHES.has(window.location.hash)) setView("full");
+    else if (fromLink || fromStore) setView("answer");
     /* eslint-enable react-hooks/set-state-in-effect */
     // keys and presets are module constants; this runs once per calculator.
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -122,6 +139,20 @@ export function useCalculatorTool<K extends string>({
     setRestored(null);
     clearQuery();
     toast.show(preset.id === "blank" ? "Cleared. Enter your own numbers." : `${preset.label} loaded.`);
+  };
+
+  /** The guided questions start here: every field empty, nothing announced. */
+  const startBlank = () => {
+    const blank = presets.find((preset) => preset.id === "blank");
+    if (blank) setValues({ ...(blank.values as Record<K, string>) });
+    setRestored(null);
+    clearQuery();
+  };
+  /** The worked example the page is written around, for "Show me an example first". */
+  const showExample = () => {
+    setValues({ ...example });
+    setRestored(null);
+    clearQuery();
   };
 
   const copyLink = async () => {
@@ -161,7 +192,14 @@ export function useCalculatorTool<K extends string>({
   return {
     slug,
     values,
+    /** The worked example's own values, for "use the example's number for now". */
+    example,
     isExample,
+    view,
+    setView,
+    startBlank,
+    showExample,
+    trackGuide,
     set,
     patch,
     presets,

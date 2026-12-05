@@ -22,6 +22,7 @@ import {
   pct,
 } from "@/shared/components/resources/calc/CalculatorTool";
 import { CHART, HBars } from "@/shared/components/resources/calc/charts";
+import { cash, recapOf, typed, type CalcGuideSpec, type GuideCarryField } from "@/shared/components/resources/calc/CalcGuide";
 import { num, useCalculatorTool, type CalcPreset } from "@/shared/components/resources/calc/useCalculatorTool";
 import { NEW_HIRE_DEFAULTS as D, calculateNewHire, type NewHireInput, type NewHireResult } from "@/shared/lib/resources/new-hire";
 
@@ -85,10 +86,195 @@ export function NewHireCalculator() {
   const result = calculateNewHire(input);
   const tooManyBilled = input.paidHoursPerWeek > 0 && input.billedHoursPerWeek > input.paidHoursPerWeek;
 
+
+  // Each field once: the full calculator and the guided questions draw the same element.
+  const f = {
+    hourlyWage: (
+      <NumField
+        tool={tool}
+        k="hourlyWage"
+        label="Hourly wage"
+        prefix="$"
+        suffix="/hr"
+        invalid={input.hourlyWage <= 0}
+        hint="What you would offer, before taxes and benefits."
+        find="The wage in your job ad, or what your current technicians with the same experience earn. Paying a salary? Divide the yearly salary by 2,080."
+    />
+    ),
+    burdenPercent: (
+      <NumField
+        tool={tool}
+        k="burdenPercent"
+        label="Payroll costs (labor burden)"
+        suffix="% of wage"
+        hint="Payroll taxes, workers' comp, insurance and benefits on top of the wage."
+        find={
+          <>
+            The same percentage you used in the{" "}
+            <Link href={calculatorPath("labor-rate")} className={link}>
+              labor rate calculator
+            </Link>
+            . Or ask your payroll provider for last year&apos;s employer costs and divide them by gross wages.
+          </>
+        }
+    />
+    ),
+    paidHoursPerWeek: (
+      <NumField
+        tool={tool}
+        k="paidHoursPerWeek"
+        label="Paid hours a week"
+        suffix="hrs"
+        invalid={input.paidHoursPerWeek <= 0}
+        hint="Hours you pay for, drive and shop time included."
+        find="For a full-time technician this is usually 40. Use the hours on the offer."
+    />
+    ),
+    truckPerMonth: (
+      <NumField
+        tool={tool}
+        k="truckPerMonth"
+        label="Truck and tools"
+        prefix="$"
+        suffix="/mo"
+        hint="Truck payment, fuel, insurance, tools and phone for this technician."
+        find="What one of your current trucks costs a month: the payment, the fuel card, that truck's share of the vehicle insurance, plus tools and the phone. A helper who rides along needs only tools and a phone."
+    />
+    ),
+    billableRate: (
+      <NumField
+        tool={tool}
+        k="billableRate"
+        label="Your billable rate"
+        prefix="$"
+        suffix="/hr"
+        invalid={input.billableRate <= 0}
+        hint="What one billed hour is quoted at."
+        find={
+          <>
+            The hourly labor rate in your price book, or the recommended rate from the{" "}
+            <Link href={calculatorPath("labor-rate")} className={link}>
+              labor rate calculator
+            </Link>
+            .
+          </>
+        }
+    />
+    ),
+    billedHoursPerWeek: (
+      <NumField
+        tool={tool}
+        k="billedHoursPerWeek"
+        label="Billed hours a week, once busy"
+        suffix="hrs"
+        invalid={tooManyBilled}
+        hint="Hours that end up on invoices. Not the hours on the clock."
+        find="What your current technicians bill: the hours on last month's invoices divided by the weeks and the technicians. Be honest about whether you have that much extra work waiting."
+    />
+    ),
+    rampWeeks: (
+      <NumField
+        tool={tool}
+        k="rampWeeks"
+        label="Weeks until that busy"
+        suffix="weeks"
+        hint="How long before they bill that many hours. Enter 0 if they will from week one."
+        find="How long your last hire took to run calls alone, or how long it took to fill their schedule. An experienced technician stepping into a full schedule is shorter; a trainee is longer."
+    />
+    ),
+  };
+
+  // The result and what it means: the top of the results panel, and the guided answer.
+  const head = result ? (
+    <>
+      <ResultHero
+        label="Pays for itself at"
+        value={result.breakEvenHoursPerWeek.toFixed(1)}
+        unit="billed hours a week"
+        note={
+          <>
+            That is {pct(result.breakEvenShare, 0)} of the {input.paidHoursPerWeek} hours you pay for. The hire costs{" "}
+            <span className="font-semibold text-[#e8d9ac]">{money(result.monthlyCost, 0)}</span> a month.
+          </>
+        }
+      />
+      <Reading input={input} result={result} />
+    </>
+  ) : null;
+
+  // The labor tools' saved numbers that fit a field here: offered in the banner and on the matching question.
+  const carryFields: readonly GuideCarryField<K>[] = [
+    { key: "billableRate", from: "billedRate", label: "Labor rate", format: (n) => `${money(n, 0)}/hr` },
+    { key: "hourlyWage", from: "averageWage", label: "Average wage", format: (n) => `${money(n)}/hr` },
+  ];
+
+  const gv = tool.values;
+  const guide: CalcGuideSpec<K> = {
+    headline: "Can you afford to hire another technician?",
+    get: ["How many billed hours a week the hire needs to pay for itself", "What the hire costs a month and a year", "The cash it takes to carry them through the slow first weeks"],
+    answer: head,
+    problem: "The wage, the paid hours and your billable rate each have to be above 0.",
+    carry: { carried, fields: carryFields },
+    questions: [
+      {
+        label: "The wage",
+        title: "What hourly wage would you offer, and for how many paid hours a week?",
+        keys: ["hourlyWage", "paidHoursPerWeek"],
+        body: (
+          <>
+            {f.hourlyWage}
+            {f.paidHoursPerWeek}
+          </>
+        ),
+        check: () => (input.hourlyWage > 0 && input.paidHoursPerWeek > 0 ? null : "The wage and the paid hours both have to be more than 0."),
+        recap: () => recapOf(typed(gv.hourlyWage) && `${cash(input.hourlyWage)} an hour`, typed(gv.paidHoursPerWeek) && `${gv.paidHoursPerWeek} paid hours a week`),
+      },
+      {
+        label: "Payroll costs",
+        title: "On top of the wage, what do payroll taxes, workers' comp and benefits add?",
+        keys: ["burdenPercent"],
+        body: f.burdenPercent,
+        forNow: { label: `Use ${tool.example.burdenPercent}% for now`, values: { burdenPercent: tool.example.burdenPercent }, note: "and come back to it when you have the payroll report." },
+        recap: () => recapOf(typed(gv.burdenPercent) && `Payroll costs ${gv.burdenPercent}% of the wage`),
+      },
+      {
+        label: "Truck and tools",
+        title: "What will their truck, fuel, tools and phone cost each month?",
+        help: "Type 0 if they will ride with someone.",
+        keys: ["truckPerMonth"],
+        body: f.truckPerMonth,
+        recap: () => recapOf(typed(gv.truckPerMonth) && `Truck and tools ${money(input.truckPerMonth, 0)} a month`),
+      },
+      {
+        label: "What they bring in",
+        title: "What do you bill for an hour, and how many hours a week will they bill once they are busy?",
+        keys: ["billableRate", "billedHoursPerWeek"],
+        body: (
+          <>
+            {f.billableRate}
+            {f.billedHoursPerWeek}
+          </>
+        ),
+        check: () => (input.billableRate <= 0 ? "Your billable rate has to be more than $0." : tooManyBilled ? "Billed hours can't be more than the hours you pay for." : null),
+        recap: () => recapOf(typed(gv.billableRate) && `You bill ${money(input.billableRate, 0)} an hour`, typed(gv.billedHoursPerWeek) && `${gv.billedHoursPerWeek} billed hours a week once busy`),
+      },
+      {
+        label: "Getting busy",
+        title: "How many weeks until they bill that many hours?",
+        help: "Type 0 if they will from week one.",
+        keys: ["rampWeeks"],
+        body: f.rampWeeks,
+        forNow: { label: `Use ${tool.example.rampWeeks} weeks for now`, values: { rampWeeks: tool.example.rampWeeks }, note: "It is the example on this page." },
+        recap: () => recapOf(typed(gv.rampWeeks) && `${gv.rampWeeks} weeks to get busy`),
+      },
+    ],
+  };
+
   return (
     <CalculatorTool
       name="Hiring Calculator"
       tool={tool}
+      guide={guide}
       printTitle="Can I afford another technician?"
       mobile={{
         label: "Pays for itself at",
@@ -108,115 +294,29 @@ export function NewHireCalculator() {
         <CarryBanner
           tool={tool}
           carried={carried}
-          fields={[
-            { key: "billableRate", from: "billedRate", label: "Labor rate", format: (n) => `${money(n, 0)}/hr` },
-            { key: "hourlyWage", from: "averageWage", label: "Average wage", format: (n) => `${money(n)}/hr` },
-          ]}
+          fields={carryFields}
           emptyText="The hire is weighed against your labor rate. The Labor Cost Workspace works that out and hands it to this calculator."
         />
       }
       inputs={
         <>
           <InputGroup title="What the hire costs" text="Only what this one person adds: the wage, the costs on top of it, and the truck.">
-            <NumField
-              tool={tool}
-              k="hourlyWage"
-              label="Hourly wage"
-              prefix="$"
-              suffix="/hr"
-              invalid={input.hourlyWage <= 0}
-              hint="What you would offer, before taxes and benefits."
-              find="The wage in your job ad, or what your current technicians with the same experience earn. Paying a salary? Divide the yearly salary by 2,080."
-            />
-            <NumField
-              tool={tool}
-              k="burdenPercent"
-              label="Payroll costs (labor burden)"
-              suffix="% of wage"
-              hint="Payroll taxes, workers' comp, insurance and benefits on top of the wage."
-              find={
-                <>
-                  The same percentage you used in the{" "}
-                  <Link href={calculatorPath("labor-rate")} className={link}>
-                    labor rate calculator
-                  </Link>
-                  . Or ask your payroll provider for last year&apos;s employer costs and divide them by gross wages.
-                </>
-              }
-            />
-            <NumField
-              tool={tool}
-              k="paidHoursPerWeek"
-              label="Paid hours a week"
-              suffix="hrs"
-              invalid={input.paidHoursPerWeek <= 0}
-              hint="Hours you pay for, drive and shop time included."
-              find="For a full-time technician this is usually 40. Use the hours on the offer."
-            />
-            <NumField
-              tool={tool}
-              k="truckPerMonth"
-              label="Truck and tools"
-              prefix="$"
-              suffix="/mo"
-              hint="Truck payment, fuel, insurance, tools and phone for this technician."
-              find="What one of your current trucks costs a month: the payment, the fuel card, that truck's share of the vehicle insurance, plus tools and the phone. A helper who rides along needs only tools and a phone."
-            />
+            {f.hourlyWage}
+            {f.burdenPercent}
+            {f.paidHoursPerWeek}
+            {f.truckPerMonth}
           </InputGroup>
           <InputGroup title="What the hire brings in" text="Labor only. Parts margin on the jobs they run comes on top.">
-            <NumField
-              tool={tool}
-              k="billableRate"
-              label="Your billable rate"
-              prefix="$"
-              suffix="/hr"
-              invalid={input.billableRate <= 0}
-              hint="What one billed hour is quoted at."
-              find={
-                <>
-                  The hourly labor rate in your price book, or the recommended rate from the{" "}
-                  <Link href={calculatorPath("labor-rate")} className={link}>
-                    labor rate calculator
-                  </Link>
-                  .
-                </>
-              }
-            />
-            <NumField
-              tool={tool}
-              k="billedHoursPerWeek"
-              label="Billed hours a week, once busy"
-              suffix="hrs"
-              invalid={tooManyBilled}
-              hint="Hours that end up on invoices. Not the hours on the clock."
-              find="What your current technicians bill: the hours on last month's invoices divided by the weeks and the technicians. Be honest about whether you have that much extra work waiting."
-            />
-            <NumField
-              tool={tool}
-              k="rampWeeks"
-              label="Weeks until that busy"
-              suffix="weeks"
-              hint="How long before they bill that many hours. Enter 0 if they will from week one."
-              find="How long your last hire took to run calls alone, or how long it took to fill their schedule. An experienced technician stepping into a full schedule is shorter; a trainee is longer."
-            />
+            {f.billableRate}
+            {f.billedHoursPerWeek}
+            {f.rampWeeks}
           </InputGroup>
         </>
       }
       results={
         result ? (
           <>
-            <ResultHero
-              label="Pays for itself at"
-              value={result.breakEvenHoursPerWeek.toFixed(1)}
-              unit="billed hours a week"
-              note={
-                <>
-                  That is {pct(result.breakEvenShare, 0)} of the {input.paidHoursPerWeek} hours you pay for. The hire costs{" "}
-                  <span className="font-semibold text-[#e8d9ac]">{money(result.monthlyCost, 0)}</span> a month.
-                </>
-              }
-            />
-            <Reading input={input} result={result} />
+            {head}
             <ResultTiles>
               <ResultTile label="Cost a month" value={money(result.monthlyCost, 0)} note="wage, payroll costs, truck" strong />
               <ResultTile label="Cost a year" value={money(result.yearlyCost, 0)} note="at these hours" />
