@@ -26,8 +26,8 @@ import { TradeSelectField } from "./TradeSelectField";
 import { TurnstileField } from "./TurnstileField";
 import { isCaptchaConfigured } from "@/shared/lib/auth/captcha";
 import type { PublicNetworkInvitePreview } from "@/shared/types/network-invite";
-import { FoundingOfferNote } from "@/shared/components/offer/FoundingOfferBlocks";
-import { FoundingOfferProvider } from "@/shared/components/offer/FoundingOfferContext";
+import { FoundingOfferNote } from "@/shared/components/marketing/FoundingOfferBlocks";
+import { FoundingOfferProvider } from "@/shared/components/marketing/FoundingOfferContext";
 import { CALL_FORM_HREF } from "@/shared/lib/site/call-request";
 import { offerLength, type FoundingOffer } from "@/shared/lib/site/founding-offer";
 

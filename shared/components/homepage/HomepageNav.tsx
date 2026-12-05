@@ -5,7 +5,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { ArrowRight, ChevronDown, Menu, X } from "lucide-react";
 import { AltairLogo } from "@/shared/components/brand/AltairLogo";
-import { TrialButtonLabel } from "@/shared/components/offer/FoundingOfferContext";
+import { TrialButtonLabel } from "@/shared/components/marketing/FoundingOfferContext";
 import {
   SITE_MENU,
   SITE_MENU_PRICING,

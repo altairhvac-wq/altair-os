@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { FreeLength, TrialButtonLabel } from "@/shared/components/offer/FoundingOfferContext";
+import { FreeLength, TrialButtonLabel } from "@/shared/components/marketing/FoundingOfferContext";
 import { swipeItem, swipeRow } from "@/shared/components/marketing/phone/phone-classes";
 import {
   SAAS_TRIAL_CONFIG,

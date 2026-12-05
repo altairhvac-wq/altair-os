@@ -44,9 +44,11 @@
 @source "../shared/components/brand";
 @source "../shared/components/feedback";
 @source "../shared/components/homepage";
+/* marketing/ also holds the founding offer (ribbon, pricing panel, sign-up note). It was in
+   its own folder with its own @source line, and the production build of 2026-12-05 came out
+   without that folder's classes while the preview build of the same code had them. New
+   public components go in a folder already listed here. */
 @source "../shared/components/marketing";
-/* The founding offer: ribbon, pricing panel, sign-up note (migration 228). */
-@source "../shared/components/offer";
 @source "../shared/components/pricing";
 @source "../shared/components/pwa";
 @source "../shared/components/directory";
