@@ -1,5 +1,6 @@
 import Link from "next/link";
-import { FreeLength, TrialButtonLabel } from "@/shared/components/marketing/FoundingOfferContext";
+import { FreeLength, OfferSwitch, TrialButtonLabel } from "@/shared/components/marketing/FoundingOfferContext";
+import { formatUsd } from "@/shared/lib/pricing/plan-calculator";
 import { swipeItem, swipeRow } from "@/shared/components/marketing/phone/phone-classes";
 import {
   SAAS_TRIAL_CONFIG,
@@ -9,6 +10,9 @@ import {
 
 const focusRing =
   "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#c2a05a]/55 focus-visible:ring-offset-2 focus-visible:ring-offset-[#080907]";
+
+/** The catalog allows a plan with no listed price; none of the public ones is. */
+const money = (dollars: number | null): string => (dollars === null ? "" : formatUsd(dollars));
 
 export function HomepagePricingSection() {
   const plans = listPublicSaasCatalogPlans();
@@ -62,14 +66,34 @@ export function HomepagePricingSection() {
                   </p>
                 ) : null}
                 <h3 className="text-lg font-semibold text-[#fff9ea]">{plan.label}</h3>
-                <div className="mt-5 flex items-end gap-2">
-                  <span className="font-mono text-4xl font-semibold tracking-tight text-[#fff9ea]">
-                    ${plan.monthlyPriceUsd}
-                  </span>
-                  <span className="pb-1 text-sm text-[#9a9080]">/ month</span>
-                </div>
+                <OfferSwitch when="closed">
+                  <div className="mt-5 flex items-end gap-2">
+                    <span className="font-mono text-4xl font-semibold tracking-tight text-[#fff9ea]">
+                      {money(plan.monthlyPriceUsd)}
+                    </span>
+                    <span className="pb-1 text-sm text-[#9a9080]">/ month</span>
+                  </div>
+                </OfferSwitch>
+                {/* Owner, 2026-12-05: while the founding offer is open the price is crossed out with $0
+                    beside it, and the line under it says how long and the price after. */}
+                <OfferSwitch when="open">
+                  <div className="mt-5 flex items-baseline gap-2.5" data-offer-price={plan.planKey}>
+                    <span className="font-mono text-2xl font-semibold tracking-tight text-[#8e826f]">
+                      <span className="sr-only">Normally </span>
+                      <s className="decoration-[#d9765c] decoration-2">{money(plan.monthlyPriceUsd)}</s>
+                    </span>
+                    <span className="font-mono text-5xl font-semibold tracking-tight text-[#fff9ea]">
+                      <span className="sr-only">now </span>$0
+                    </span>
+                    <span className="text-sm text-[#9a9080]">/ month</span>
+                  </div>
+                  <p className="mt-2 text-sm font-semibold text-[#e8d9ac]">
+                    for your first <FreeLength>{SAAS_TRIAL_CONFIG.durationDays} days</FreeLength>, then{" "}
+                    {money(plan.monthlyPriceUsd)}/month
+                  </p>
+                </OfferSwitch>
                 <p className="mt-2 text-sm text-[#9a9080]">
-                  ${plan.annualPriceUsd}/year · save ${plan.annualSavingsUsd}
+                  {money(plan.annualPriceUsd)}/year · save {money(plan.annualSavingsUsd)}
                 </p>
                 <p className="mt-3 text-sm font-semibold text-[#f3ebdd]">
                   {describePlanAccounts(plan)}

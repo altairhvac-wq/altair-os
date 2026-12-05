@@ -153,12 +153,32 @@ export function PricingPageView({ offer = null }: { offer?: FoundingOffer | null
                   </p>
 
                   <div className="mt-6 border-t border-stone-200/70 pt-6">
-                    <div className="flex items-baseline gap-1.5">
-                      <span className="font-mono text-4xl font-semibold tracking-tight text-[#0A0A0A]">
-                        {formatUsd(plan.monthlyPriceUsd)}
-                      </span>
-                      <span className="text-base font-medium text-stone-600">/ month</span>
-                    </div>
+                    <OfferSwitch when="closed">
+                      <div className="flex items-baseline gap-1.5">
+                        <span className="font-mono text-4xl font-semibold tracking-tight text-[#0A0A0A]">
+                          {formatUsd(plan.monthlyPriceUsd)}
+                        </span>
+                        <span className="text-base font-medium text-stone-600">/ month</span>
+                      </div>
+                    </OfferSwitch>
+                    {/* Owner, 2026-12-05: while the founding offer is open the plan's price is crossed out
+                        and $0 stands beside it. The line under it says how long and what the price is
+                        after, so the zero is never read as the price for good. */}
+                    <OfferSwitch when="open">
+                      <div className="flex items-baseline gap-2.5" data-offer-price={plan.planKey}>
+                        <span className="font-mono text-2xl font-semibold tracking-tight text-stone-400">
+                          <span className="sr-only">Normally </span>
+                          <s className="decoration-[#b4533c] decoration-2">{formatUsd(plan.monthlyPriceUsd)}</s>
+                        </span>
+                        <span className="font-mono text-5xl font-semibold tracking-tight text-[#0A0A0A]">
+                          <span className="sr-only">now </span>$0
+                        </span>
+                        <span className="text-base font-medium text-stone-600">/ month</span>
+                      </div>
+                      <p className="mt-2 text-sm font-semibold text-[#77591B]">
+                        for your first <FreeLength>{trialDays} days</FreeLength>, then {formatUsd(plan.monthlyPriceUsd)}/month
+                      </p>
+                    </OfferSwitch>
                     <p className="mt-2 text-sm text-stone-600">
                       Or {formatUsd(plan.annualPriceUsd)}/year and save {formatUsd(plan.annualSavingsUsd)}
                     </p>
@@ -171,9 +191,7 @@ export function PricingPageView({ offer = null }: { offer?: FoundingOffer | null
                     </p>
                     <p className="mt-2 text-xs font-medium text-[#77591B]">
                       <OfferSwitch when="closed">{trialDays}-day free trial</OfferSwitch>
-                      <OfferSwitch when="open">
-                        <FreeLength>{trialDays} days</FreeLength> free for founding shops
-                      </OfferSwitch>{" "}
+                      <OfferSwitch when="open">For founding shops</OfferSwitch>{" "}
                       · No credit card required to start
                     </p>
                   </div>
