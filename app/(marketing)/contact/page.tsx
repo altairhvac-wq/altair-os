@@ -15,6 +15,7 @@ import { NEXT_STEPS } from "@/shared/lib/site/next-steps";
 import { PUBLIC_SITE_NAME, PUBLIC_SITE_ORIGIN, buildPublicSocialMetadata } from "@/shared/lib/site/public-site";
 import { buildFaqPageStructuredData } from "@/shared/lib/site/structured-data";
 import { SUPPORT_EMAIL } from "@/shared/lib/site/support";
+import { TrialButtonLabel } from "@/shared/components/marketing/FoundingOfferContext";
 
 // 31 + " · Altair Operating System" = 57 characters; the description is 145.
 const TITLE = "Contact Us and Common Questions";
@@ -139,7 +140,7 @@ export default function ContactPage() {
                   data-cta="contact"
                   className={`inline-flex min-h-12 items-center justify-center whitespace-nowrap rounded-lg bg-[#a4823a] px-6 py-3 text-sm font-semibold text-[#080907] transition-colors hover:bg-[#c2a05a] ${focusRing}`}
                 >
-                  Start Your {trialDays}-Day Free Trial
+                  <TrialButtonLabel>Start Your {trialDays}-Day Free Trial</TrialButtonLabel>
                 </Link>
                 <a
                   href="#faq"

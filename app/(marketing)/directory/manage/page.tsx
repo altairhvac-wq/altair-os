@@ -46,6 +46,7 @@ import {
   directoryListingPath,
   type DirectoryListingStatus,
 } from "@/shared/types/directory";
+import { TrialButtonLabel } from "@/shared/components/marketing/FoundingOfferContext";
 
 /**
  * Where a lister confirms, edits or removes their listing, and (once it is
@@ -471,7 +472,7 @@ export default async function DirectoryManagePage({
                       data-cta="directory-manage-member"
                       className={dirLink}
                     >
-                      Start a 14-day free trial
+                      <TrialButtonLabel>Start a 14-day free trial</TrialButtonLabel>
                     </Link>
                     . No credit card.
                   </p>

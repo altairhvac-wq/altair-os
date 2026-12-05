@@ -23,6 +23,7 @@ import { ALTAIR_NOT_YET } from "@/shared/lib/site/not-yet";
 import { PUBLIC_SITE_NAME, PUBLIC_SITE_ORIGIN, buildPublicSocialMetadata } from "@/shared/lib/site/public-site";
 import { buildOrganizationStructuredData } from "@/shared/lib/site/structured-data";
 import { SUPPORT_EMAIL } from "@/shared/lib/site/support";
+import { FreeLength, TrialButtonLabel } from "@/shared/components/marketing/FoundingOfferContext";
 
 // 29 + " · Altair Operating System" = 55 characters; the description is 154.
 const TITLE = "About the Company and Founder";
@@ -223,7 +224,7 @@ export default function AboutPage() {
                 your first jobs.
               </p>
               <p>
-                There is no sales team and no long contract. You try the whole system for {trialDays} days without a
+                There is no sales team and no long contract. You try the whole system for <FreeLength>{trialDays} days</FreeLength> without a
                 credit card. If you stay, you pay by the month or the year and can cancel from Settings.
               </p>
             </div>
@@ -336,7 +337,7 @@ export default function AboutPage() {
             </p>
             <div className="mt-7 flex flex-col items-stretch justify-center gap-3 sm:flex-row sm:items-center">
               <Link href="/signup" data-cta="about" className={GOLD_BUTTON}>
-                Start Your {trialDays}-Day Free Trial
+                <TrialButtonLabel>Start Your {trialDays}-Day Free Trial</TrialButtonLabel>
               </Link>
               <Link href="/how-it-works" className={GOLD_SECONDARY_BUTTON}>
                 Watch the 2-minute video
