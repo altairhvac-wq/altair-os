@@ -32,7 +32,7 @@ export function TradeSelectField({
     <AuthField
       label="What trade do you run?"
       id={id}
-      hint="We'll use this to tailor examples, starter content, and future templates for your business."
+      hint="So the examples you see match your trade."
     >
       <AuthSelect
         id={id}

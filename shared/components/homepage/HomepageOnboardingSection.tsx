@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { TrialButtonLabel } from "@/shared/components/offer/FoundingOfferContext";
 import {
   CircleHelp,
   Lightbulb,
@@ -77,7 +78,7 @@ export function HomepageOnboardingSection() {
             href="/signup"
             className={`mc-cta-primary mt-6 inline-flex min-h-12 items-center justify-center rounded-lg bg-[#a4823a] px-5 py-3 text-sm font-semibold text-[#080907] transition-colors hover:bg-[#c2a05a] ${focusRing}`}
           >
-            Start Your 14-Day Free Trial
+            <TrialButtonLabel>Start Your 14-Day Free Trial</TrialButtonLabel>
           </Link>
         </div>
 

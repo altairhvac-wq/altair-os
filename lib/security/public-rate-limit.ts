@@ -54,6 +54,7 @@ export type PublicRateLimitScope =
   | "public.directory_quote"
   | "public.affiliate_apply"
   | "public.contact_message"
+  | "public.call_request"
   | "public.calendar_feed";
 
 export type PublicRateLimitDimension = "ip" | "email" | "token";
@@ -167,6 +168,15 @@ export const PUBLIC_RATE_LIMITS: Record<
   "public.contact_message": [
     { dimension: "ip", windowSeconds: 3600, limit: 5 },
     { dimension: "email", windowSeconds: 86400, limit: 5 },
+  ],
+  // "Request my 10-minute call" on the home page (2026-12-04): one email to
+  // the support inbox per request, nothing stored. "token" is the phone
+  // number's digits, so one number cannot be submitted over and over (by its
+  // owner or by someone else), and the address dimension stops one client
+  // cycling numbers.
+  "public.call_request": [
+    { dimension: "ip", windowSeconds: 3600, limit: 5 },
+    { dimension: "token", windowSeconds: 86400, limit: 3 },
   ],
   "public.directory_quote": [
     { dimension: "ip", windowSeconds: 3600, limit: 5 },

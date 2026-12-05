@@ -4,6 +4,7 @@ import { ArrowRight, Check, Play } from "lucide-react";
 import { getLiveOnboardingInfo } from "@/lib/onboarding/live-onboarding";
 import { SAAS_TRIAL_CONFIG } from "@/lib/saas-billing/catalog";
 import { HomepageNav } from "@/shared/components/homepage/HomepageNav";
+import { CallRequestForm } from "@/shared/components/marketing/CallRequestForm";
 import { CommercialVideoPlayer } from "@/shared/components/marketing/CommercialVideoPlayer";
 import { MarketingFooter } from "@/shared/components/marketing/MarketingFooter";
 import { ToolStrip } from "@/shared/components/resources/hub/ToolCards";
@@ -226,6 +227,22 @@ export default function HowItWorksPage() {
             </div>
           </section>
           </div>
+
+          {/* The small step, for the visitor who watched and is not ready to sign up (2026-12-04).
+              Flat #f2eadb: the colour the light band above ends on, so the two read as one band. */}
+          <section aria-labelledby="how-call-heading" className="bg-[#f2eadb] px-5 pb-16 pt-2 text-[#14120e] sm:px-8 sm:pb-20">
+            <div className="mx-auto grid max-w-5xl items-center gap-8 lg:grid-cols-[minmax(0,1fr)_minmax(0,30rem)]">
+              <div>
+                <h2 id="how-call-heading" className="text-[1.5rem] font-semibold tracking-tight text-[#14120e] sm:text-[1.9rem]">
+                  Would this fit the way your shop runs?
+                </h2>
+                <p className="mt-3 max-w-md text-base leading-relaxed text-[#57534e]">
+                  Ten minutes on the phone with the person who built it. Describe one of your jobs from the first call to the payment, and you will hear where this would help and where it would not.
+                </p>
+              </div>
+              <CallRequestForm source="how-it-works" />
+            </div>
+          </section>
 
           {/* The page ends on the job the visitor would run, not on the transcript. */}
           <section className={`${BAND.gold} px-5 py-16 sm:px-8 sm:py-20`}>

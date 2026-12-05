@@ -72,6 +72,7 @@ export async function queueWelcomeEmailForNewCompany(input: {
           companyName,
           onboarding: getLiveOnboardingInfo(),
           trialStarted: access.state === "TRIAL" && !access.trialHasEnded,
+          trialEndsAt: access.trialEndsAt,
         });
 
         if (!result.ok) {

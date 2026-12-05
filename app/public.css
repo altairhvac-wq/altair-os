@@ -45,6 +45,8 @@
 @source "../shared/components/feedback";
 @source "../shared/components/homepage";
 @source "../shared/components/marketing";
+/* The founding offer: ribbon, pricing panel, sign-up note (migration 228). */
+@source "../shared/components/offer";
 @source "../shared/components/pricing";
 @source "../shared/components/pwa";
 @source "../shared/components/directory";

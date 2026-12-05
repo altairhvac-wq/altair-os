@@ -26,17 +26,24 @@ import { TradeSelectField } from "./TradeSelectField";
 import { TurnstileField } from "./TurnstileField";
 import { isCaptchaConfigured } from "@/shared/lib/auth/captcha";
 import type { PublicNetworkInvitePreview } from "@/shared/types/network-invite";
+import { FoundingOfferNote } from "@/shared/components/offer/FoundingOfferBlocks";
+import { FoundingOfferProvider } from "@/shared/components/offer/FoundingOfferContext";
+import { CALL_FORM_HREF } from "@/shared/lib/site/call-request";
+import { offerLength, type FoundingOffer } from "@/shared/lib/site/founding-offer";
 
 const initialState: AuthActionState = {};
 
 type SignUpFormProps = {
   inviteToken?: string | null;
   invitePreview?: PublicNetworkInvitePreview | null;
+  /** The open sign-up offer, read fresh by the page; null when there is none or for an invited teammate. */
+  offer?: FoundingOffer | null;
 };
 
 export function SignUpForm({
   inviteToken,
   invitePreview,
+  offer = null,
 }: SignUpFormProps) {
   const searchParams = useSearchParams();
   const setupInviteFlow = sanitizeNextPath(searchParams.get("next")) === "/setup";
@@ -87,7 +94,9 @@ export function SignUpForm({
           ? "You were invited to join Altair and connect as a trusted network partner."
           : setupInviteFlow
             ? "Create your login with the email address your invitation was sent to. You'll accept the invite right after."
-            : "Free for 14 days, no credit card needed, cancel anytime. Set up your service business in minutes."
+            : offer && !isValidInvite
+              ? `Free for ${offerLength(offer)} as a founding shop, no credit card needed, cancel anytime. Set up your service business in minutes.`
+              : "Free for 14 days, no credit card needed, cancel anytime. Set up your service business in minutes."
       }
       footer={
         <p>
@@ -112,6 +121,11 @@ export function SignUpForm({
         </Suspense>
         {inviteToken ? (
           <input type="hidden" name="inviteToken" value={inviteToken} />
+        ) : null}
+        {offer && !isValidInvite && !setupInviteFlow ? (
+          <FoundingOfferProvider offer={offer}>
+            <FoundingOfferNote compact />
+          </FoundingOfferProvider>
         ) : null}
         {state.error ? <AuthMessage tone="error">{state.error}</AuthMessage> : null}
         {state.success ? (
@@ -164,7 +178,7 @@ export function SignUpForm({
           hint={
             setupInviteFlow
               ? "Leave this blank. Sign up with the email your invitation was sent to and you'll accept it after confirming your account."
-              : "This becomes your workspace name. Joining a company that invited you? Leave it blank."
+              : "Joining a company that invited you? Leave this blank."
           }
         >
           <AuthInput
@@ -242,6 +256,12 @@ export function SignUpForm({
             <AuthLink href="/terms">Terms of Service</AuthLink> and{" "}
             <AuthLink href="/privacy">Privacy Policy</AuthLink>.
           </p>
+          {!isValidInvite && !setupInviteFlow ? (
+            <p className="mt-3 text-center text-xs leading-relaxed text-stone-500">
+              Rather talk to a person first?{" "}
+              <AuthLink href={CALL_FORM_HREF}>Request a 10-minute call</AuthLink>
+            </p>
+          ) : null}
         </div>
       </form>
     </AuthShell>

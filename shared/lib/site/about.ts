@@ -27,6 +27,12 @@ export const COMPANY_PAGE_PATHS: readonly string[] = [ABOUT_PATH, FOR_TECHS_PATH
 export const FOUNDER = {
   name: "Jeremiah Arn",
   title: "Founder and CEO",
+  /**
+   * OWNER 2026-12-04, asking for the home page call form: "our main goal is
+   * to spread our knowledge and 10 years of HVAC experience to help improve a
+   * small businesses". His number, in his words; change it only on his word.
+   */
+  yearsInTrade: 10,
 } as const;
 
 /**

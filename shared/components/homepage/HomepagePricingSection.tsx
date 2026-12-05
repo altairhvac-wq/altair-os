@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { FreeLength, TrialButtonLabel } from "@/shared/components/offer/FoundingOfferContext";
 import { swipeItem, swipeRow } from "@/shared/components/marketing/phone/phone-classes";
 import {
   SAAS_TRIAL_CONFIG,
@@ -32,7 +33,7 @@ export function HomepagePricingSection() {
             id="mc-pricing-heading"
             className="mt-3 text-[1.85rem] font-semibold tracking-tight text-[#fff9ea] sm:text-[2.35rem] sm:leading-[1.15]"
           >
-            Run the full operation free for {SAAS_TRIAL_CONFIG.durationDays} days.
+            Run the full operation free for <FreeLength>{SAAS_TRIAL_CONFIG.durationDays} days</FreeLength>.
           </h2>
           <p className="mt-4 text-base leading-relaxed text-[#c9bfae] sm:text-lg">
             Choose the plan that fits your team. Every plan starts with the same
@@ -81,7 +82,7 @@ export function HomepagePricingSection() {
                       : "border border-[rgba(230,227,220,0.18)] text-[#f3ebdd] hover:border-[rgba(230,227,220,0.32)] hover:bg-[rgba(24,28,22,0.55)]"
                   } ${focusRing}`}
                 >
-                  Start Your 14-Day Free Trial
+                  <TrialButtonLabel>Start Your 14-Day Free Trial</TrialButtonLabel>
                 </Link>
               </article>
             );
