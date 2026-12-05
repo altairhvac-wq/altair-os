@@ -7,7 +7,7 @@ import { CallRequestForm } from "@/shared/components/marketing/CallRequestForm";
 import { MarketingFaqSection } from "@/shared/components/marketing/MarketingFaqSection";
 import { MarketingFooter } from "@/shared/components/marketing/MarketingFooter";
 import { FoundingOfferPanel } from "@/shared/components/marketing/FoundingOfferBlocks";
-import { FoundingOfferProvider, FreeLength, OfferSwitch, TrialButtonLabel } from "@/shared/components/marketing/FoundingOfferContext";
+import { FoundingOfferProvider, FreeLength, OfferSwitch, OfferWords, TrialButtonLabel } from "@/shared/components/marketing/FoundingOfferContext";
 import { NextStep } from "@/shared/components/site/NextStep";
 import { NEXT_STEPS } from "@/shared/lib/site/next-steps";
 import { SeeAltairInActionSection } from "@/shared/components/marketing/SeeAltairInActionSection";
@@ -304,7 +304,7 @@ export function PricingPageView({ offer = null }: { offer?: FoundingOffer | null
                 <dl className="mt-3 divide-y divide-stone-100 text-sm">
                   {rows.money.slice(1).map((row) => (
                     <div key={row.label} className="flex items-center justify-between gap-3 py-2">
-                      <dt className="text-stone-600">{row.label}</dt>
+                      <dt className="text-stone-600"><OfferWords text={row.label} days={trialDays} /></dt>
                       <dd className="text-right font-medium text-stone-900">
                         <Cell value={row.cells[planIndex] ?? false} featured={plan.planKey === "growth"} />
                       </dd>
@@ -355,7 +355,7 @@ export function PricingPageView({ offer = null }: { offer?: FoundingOffer | null
                 {rows.money.map((row) => (
                   <tr key={row.label} className="border-b border-stone-100 align-top">
                     <th scope="row" className="sticky left-0 z-10 bg-white px-4 py-3 font-medium text-stone-800 sm:px-6">
-                      {row.label}
+                      <OfferWords text={row.label} days={trialDays} />
                     </th>
                     {row.cells.map((cell, index) => (
                       <td
@@ -414,9 +414,9 @@ export function PricingPageView({ offer = null }: { offer?: FoundingOffer | null
               <li key={term.title} className={`${panel} p-5 ${swipeItem}`}>
                 <p className="flex items-center gap-2 text-[15px] font-semibold text-[#0A0A0A]">
                   <ShieldCheck aria-hidden="true" className="h-4 w-4 shrink-0 text-[#77591B]" />
-                  {term.title}
+                  <OfferWords text={term.title} days={trialDays} />
                 </p>
-                <p className="mt-2 text-sm leading-relaxed text-stone-600">{term.text}</p>
+                <p className="mt-2 text-sm leading-relaxed text-stone-600"><OfferWords text={term.text} days={trialDays} /></p>
               </li>
             ))}
           </ul>

@@ -186,3 +186,26 @@ export function OfferSwitch({ when, children }: { when: "open" | "closed"; child
   const offer = useFoundingOffer();
   return (offer !== null) === (when === "open") ? <>{children}</> : null;
 }
+
+/**
+ * A sentence written for the standard trial, with its length swapped for the
+ * offer's while the offer is open: "the 14 days" becomes "the 6 months" and
+ * "14-day free trial" becomes "6 months free". The questions and the pricing
+ * terms are written once, for the standard trial (they also feed the page's
+ * structured data); without this a visitor read "Claim 6 Months Free" on the
+ * button and "when the 14 days are up" in the answer under it (2026-12-05).
+ * `days` is the standard trial's length, from the plan catalog.
+ */
+export function OfferWords({ text, days }: { text: string; days: number }) {
+  const offer = useFoundingOffer();
+  if (!offer) return <>{text}</>;
+  const length = offerLength(offer);
+  return (
+    <>
+      {text
+        .replaceAll(`${days}-day free trial`, `${length} free`)
+        .replaceAll(`free trial runs ${days} days`, `free period runs ${length}`)
+        .replaceAll(`${days} days`, length)}
+    </>
+  );
+}
