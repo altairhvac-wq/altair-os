@@ -4,18 +4,21 @@ import { Check } from "lucide-react";
 import { listPublicSaasCatalogPlans, SAAS_TRIAL_CONFIG } from "@/lib/saas-billing/catalog";
 import { HeroCommercialVideo } from "@/shared/components/auth/HeroCommercialVideo";
 import { PRODUCT_TOUR_VIDEO } from "@/shared/lib/site/product-tour-video";
-import { LOGIN_HERO_SUBCOPY } from "@/shared/components/auth/LoginMarketingPanel";
 import { HomepageNav } from "@/shared/components/homepage/HomepageNav";
 import { HomepagePricingSection } from "@/shared/components/homepage/HomepagePricingSection";
 import { HomeStickyTrialBar } from "@/shared/components/homepage/HomeStickyTrialBar";
 import { HomeTryItSection } from "@/shared/components/homepage/HomeTryItSection";
+import { CallRequestForm } from "@/shared/components/marketing/CallRequestForm";
 import { MarketingFaqSection } from "@/shared/components/marketing/MarketingFaqSection";
 import { MarketingFooter } from "@/shared/components/marketing/MarketingFooter";
+import { FoundingOfferNote, FoundingOfferRibbon } from "@/shared/components/offer/FoundingOfferBlocks";
+import { FoundingOfferProvider, FreeLength, OfferSwitch, TrialButtonLabel } from "@/shared/components/offer/FoundingOfferContext";
 import { ToolStrip } from "@/shared/components/resources/hub/ToolCards";
 import { INTERACTIVE_TOOL_COUNT, hubTool } from "@/shared/lib/resources/tool-hub";
 import { ABOUT_PATH, FOUNDER } from "@/shared/lib/site/about";
 import { VIDEO_PAGE_PATH } from "@/shared/lib/site/commercial-video";
 import { FIVE_USER_PRICE_COMPARISON } from "@/shared/lib/site/comparison-pages";
+import type { FoundingOffer } from "@/shared/lib/site/founding-offer";
 import { SOFTWARE_PAGES, SOFTWARE_PAGE_ORDER } from "@/shared/lib/site/internal-links";
 
 /**
@@ -52,12 +55,23 @@ import { SOFTWARE_PAGES, SOFTWARE_PAGE_ORDER } from "@/shared/lib/site/internal-
  * The price comparison, the setup call and the founder note became one "Why
  * shops pick it" band (the setup-call card keeps id="onboarding" for old
  * links). The page got shorter and every section now leads somewhere.
+ *
+ * ============ A SMALLER FIRST STEP (2026-12-04) ============
+ * In the 30 days to December 4, 77 visits started here and 71% left within
+ * seconds having pressed nothing; 191 visitors produced one sign-up. The
+ * first screen offered a software trial or nothing. The left side is now the
+ * owner's 10-minute call (CallRequestForm): three things to fill in, and a
+ * person with ten years in the trade on the other end. The trial is one line
+ * under it, and still the button in the bar at the top.
+ *
+ * While the founding offer is open (migration 228, read by the page that
+ * renders this) a ribbon above the first screen states it with the time left,
+ * and the trial buttons carry its words. With no offer open none of that
+ * renders and the buttons read as before.
  */
 
 const focusRing =
   "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#c2a05a]/55 focus-visible:ring-offset-2 focus-visible:ring-offset-[#080907]";
-const primaryButton = `inline-flex min-h-12 items-center justify-center rounded-lg bg-[#a4823a] px-8 py-3.5 text-sm font-semibold text-[#080907] transition-colors hover:bg-[#c2a05a] ${focusRing}`;
-const secondaryButton = `inline-flex min-h-12 items-center justify-center rounded-lg border border-[rgba(230,227,220,0.18)] px-8 py-3.5 text-sm font-semibold text-[#fbf7ef] transition-colors hover:border-[rgba(230,227,220,0.32)] ${focusRing}`;
 const textLink = `font-semibold text-[#c2a05a] underline-offset-4 hover:text-[#e8d9ac] hover:underline ${focusRing}`;
 /*
  * Light bands (2026-11-21, owner: "a little hard to look at when everything is black. I don't know where my
@@ -84,7 +98,6 @@ function lowestMonthlyPrice(): number | null {
 function trustPoints(fromPrice: number | null): string[] {
   return [
     "No credit card to start",
-    "Free setup call on Zoom",
     fromPrice !== null ? `From $${fromPrice}/month after` : "Monthly or annual plans",
     "No long-term contract",
   ];
@@ -102,31 +115,33 @@ const STICKY_WATCH_IDS = ["home-hero-cta", "home-closing-cta"] as const;
 /** The tools shown on the homepage strip; the hub has the rest. */
 const HOME_TOOLS = ["labor-workspace", "invoice-builder", "technician-pay", "break-even"].map(hubTool);
 
-export function HomeLandingPage() {
+export function HomeLandingPage({ offer = null }: { offer?: FoundingOffer | null }) {
   const fromPrice = lowestMonthlyPrice();
   const trialDays = SAAS_TRIAL_CONFIG.durationDays;
   const comparison = FIVE_USER_PRICE_COMPARISON;
 
   return (
+    <FoundingOfferProvider offer={offer}>
     <div className="mc-homepage relative min-h-dvh overflow-x-clip bg-[#080907] text-[#f3ebdd]">
       <HomepageNav />
       <main className="relative">
         {/* 1. DARK, with one warm light behind the film: the first place the eye goes. */}
-        <section className="relative isolate px-5 pb-14 pt-28 sm:px-8 sm:pt-36 lg:pb-20 lg:pt-32">
+        <section className="relative isolate px-5 pb-14 pt-24 sm:px-8 sm:pt-28 lg:pb-16 lg:pt-24">
           <div
             aria-hidden="true"
             className="pointer-events-none absolute inset-0 -z-10 bg-[radial-gradient(55%_65%_at_72%_42%,rgba(194,160,90,0.22)_0%,rgba(194,160,90,0.06)_45%,transparent_75%),linear-gradient(180deg,#0d110c_0%,#080907_100%)]"
           />
-          <div className="mx-auto grid max-w-7xl items-center gap-x-12 gap-y-7 lg:grid-cols-[minmax(0,0.82fr)_minmax(0,1.38fr)] lg:gap-y-0">
+          <FoundingOfferRibbon />
+          <div className="mx-auto grid max-w-7xl items-center gap-x-12 gap-y-7 lg:grid-cols-[minmax(0,0.92fr)_minmax(0,1.28fr)] lg:gap-y-0">
             <div className="text-center lg:col-start-1 lg:row-start-1 lg:self-end lg:text-left">
               <p className="inline-flex items-center rounded-full border border-[rgba(194,160,90,0.35)] bg-[rgba(164,130,58,0.12)] px-3.5 py-1.5 text-[11px] font-semibold uppercase tracking-[0.18em] text-[#e8d9ac]">
                 HVAC and field service software
               </p>
-              <h1 className="ah-hero-display mt-5 text-[2.2rem] font-normal leading-[1.12] tracking-[-0.015em] text-[#fff9ea] sm:text-[3rem] sm:leading-[1.08] lg:text-[3.3rem]">
+              <h1 className="ah-hero-display mt-4 text-[2.2rem] font-normal leading-[1.12] tracking-[-0.015em] text-[#fff9ea] sm:text-[3rem] sm:leading-[1.08] lg:text-[2.9rem] [@media(max-height:820px)]:lg:text-[2.4rem]">
                 {HOME_HERO_TITLE}
               </h1>
-              <p className="mt-4 text-[13px] text-[#c9bfae] sm:text-sm">
-                Built by {FOUNDER.name}, who owns an HVAC company.
+              <p className="mt-3 text-[13px] leading-relaxed text-[#c9bfae] sm:text-sm">
+                Built by {FOUNDER.name}: {FOUNDER.yearsInTrade} years in HVAC, passed on to small shops.
               </p>
             </div>
             {/* The product tour (owner 2026-11-25: "I want it on our homepage ... a little bit better of a presence"):
@@ -158,26 +173,34 @@ export function HomeLandingPage() {
             </section>
 
             <div className="text-center lg:col-start-1 lg:row-start-2 lg:self-start lg:text-left">
-              <p className="mx-auto mt-0 max-w-[620px] lg:mt-5 text-[0.95rem] leading-[1.75] text-[#d6ccba] sm:text-lg sm:leading-[1.8] lg:mx-0">
-                {LOGIN_HERO_SUBCOPY}
-              </p>
-              <div className="mt-7 flex flex-col items-stretch justify-center gap-3 sm:flex-row sm:items-center lg:justify-start">
-                <Link id="home-hero-cta" href="/signup" data-cta="home-hero" className={primaryButton}>
-                  Start Your {trialDays}-Day Free Trial
-                </Link>
-                <Link href="#home-try-heading" data-track="home-hero-try" className={secondaryButton}>
-                  Try it here first
-                </Link>
+              {/* id="call": "request a call" links on other pages land here (CALL_FORM_HREF). */}
+              <div id="call" className="mx-auto max-w-[34rem] scroll-mt-24 lg:mx-0 lg:mt-5">
+                <CallRequestForm source="home" />
               </div>
-              <ul className="mx-auto mt-6 grid max-w-md grid-cols-2 gap-x-5 gap-y-2.5 text-left text-[13px] text-[#d6ccba] sm:text-sm lg:mx-0">
+              {/* The trial is the second path on this screen, one line under the call. */}
+              <p className="mt-5 text-sm text-[#d6ccba]">
+                Or skip the call:{" "}
+                <Link id="home-hero-cta" href="/signup" data-cta="home-hero" className={textLink}>
+                  <OfferSwitch when="closed">start your {trialDays}-day free trial</OfferSwitch>
+                  <OfferSwitch when="open">
+                    <TrialButtonLabel>start free</TrialButtonLabel>
+                  </OfferSwitch>
+                </Link>{" "}
+                or{" "}
+                <Link href="#home-try-heading" data-track="home-hero-try" className={textLink}>
+                  try it here first
+                </Link>
+                .
+              </p>
+              <ul className="mx-auto mt-4 flex max-w-[34rem] flex-wrap justify-center gap-x-5 gap-y-2 text-left text-[13px] text-[#d6ccba] lg:mx-0 lg:justify-start">
                 {trustPoints(fromPrice).map((point) => (
-                  <li key={point} className="flex items-start gap-2">
+                  <li key={point} className="flex items-start gap-1.5">
                     <Check aria-hidden="true" className="mt-0.5 h-4 w-4 shrink-0 text-[#c2a05a]" />
                     {point}
                   </li>
                 ))}
               </ul>
-              <p className="mt-5 text-[13px] text-[#8e826f]">
+              <p className="mt-4 text-[13px] text-[#8e826f]">
                 Already a customer?{" "}
                 <Link href="/login" className={textLink}>
                   Sign in
@@ -368,7 +391,7 @@ export function HomeLandingPage() {
           />
           <div className="mx-auto max-w-2xl">
             <h2 className="text-[1.6rem] font-semibold tracking-tight text-[#14120e] sm:text-[2.1rem]">
-              Try it on your own jobs for {trialDays} days.
+              Try it on your own jobs for <FreeLength>{trialDays} days</FreeLength>.
             </h2>
             <p className="mx-auto mt-3 max-w-xl text-sm leading-relaxed text-[#2a2416] sm:text-base">
               The whole system, no credit card. On the last day nothing is charged: pick a plan to keep going, or let
@@ -380,13 +403,15 @@ export function HomeLandingPage() {
               data-cta="home-closing"
               className="mt-7 inline-flex min-h-12 items-center justify-center rounded-lg bg-[#14120e] px-8 py-3.5 text-sm font-semibold text-[#fff9ea] shadow-[0_18px_40px_-18px_rgba(20,18,14,0.7)] transition-colors hover:bg-[#2a2620] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#14120e]/60 focus-visible:ring-offset-2 focus-visible:ring-offset-[#c9a65c]"
             >
-              Start Your {trialDays}-Day Free Trial
+              <TrialButtonLabel>Start Your {trialDays}-Day Free Trial</TrialButtonLabel>
             </Link>
+            <FoundingOfferNote className="mx-auto mt-6 max-w-md" />
           </div>
         </section>
       </main>
       <MarketingFooter />
       <HomeStickyTrialBar trialDays={trialDays} watchIds={STICKY_WATCH_IDS} />
     </div>
+    </FoundingOfferProvider>
   );
 }

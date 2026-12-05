@@ -1,0 +1,53 @@
+/**
+ * The 10-minute call: the pages it is on, the choices and the phone-number
+ * rules, shared by the form (shared/components/marketing/CallRequestForm.tsx)
+ * and the action that emails the request (app/actions/call-request.ts).
+ */
+
+/**
+ * The pages the form is on. The page's name rides along with the request so
+ * the owner knows what the caller was reading, and names the form in the
+ * analytics ("call-form-pricing"). Anything not listed is treated as "home".
+ */
+export const CALL_SOURCES = {
+  home: "the home page",
+  pricing: "the pricing page",
+  "how-it-works": "the how-it-works page",
+} as const;
+
+export type CallSource = keyof typeof CALL_SOURCES;
+
+/** Where the home page's form is, for "request a call" links on other pages. */
+export const CALL_FORM_HREF = "/#call";
+
+export type CallTime = {
+  readonly value: string;
+  /** On the button. */
+  readonly label: string;
+  /** In "Jeremiah will call you ...". */
+  readonly sentence: string;
+};
+
+export const CALL_TIMES: readonly CallTime[] = [
+  { value: "morning", label: "Morning", sentence: "in the morning" },
+  { value: "midday", label: "Midday", sentence: "around midday" },
+  { value: "after-5", label: "After 5", sentence: "after 5" },
+];
+
+/**
+ * The digits of a phone number someone could be called on, or null.
+ * Ten digits, or eleven starting with 1 (the US country code), which is
+ * dropped. The site is for US and Canadian shops; a number in any other shape
+ * is asked for again instead of being guessed at.
+ */
+export function callPhoneDigits(typed: string): string | null {
+  const digits = typed.replace(/\D/g, "");
+  const national = digits.length === 11 && digits.startsWith("1") ? digits.slice(1) : digits;
+  // An area code and an exchange never start with 0 or 1.
+  return /^[2-9]\d{2}[2-9]\d{6}$/.test(national) ? national : null;
+}
+
+/** "(801) 555-0142" from ten digits. */
+export function formatCallPhone(digits: string): string {
+  return `(${digits.slice(0, 3)}) ${digits.slice(3, 6)}-${digits.slice(6)}`;
+}

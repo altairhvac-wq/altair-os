@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { PUBLIC_SITE_ORIGIN } from "@/shared/lib/site/public-site";
 import { Suspense } from "react";
 import { getPublicNetworkInvitePreview } from "@/lib/database/queries/network-invites";
+import { getFoundingOffer } from "@/lib/offers/founding-offer";
 import { SignUpForm } from "@/shared/components/auth/SignUpForm";
 
 type SignUpPageProps = {
@@ -23,10 +24,14 @@ export default async function SignUpPage({ searchParams }: SignUpPageProps) {
   const invitePreview = inviteToken
     ? await getPublicNetworkInvitePreview(inviteToken)
     : null;
+  // Read fresh on every view: someone about to create an account sees the
+  // seats as they are now. An invited teammate joins a company that already
+  // exists, so the offer is not theirs to be shown.
+  const offer = inviteToken ? null : await getFoundingOffer({ fresh: true });
 
   return (
     <Suspense fallback={null}>
-      <SignUpForm inviteToken={inviteToken} invitePreview={invitePreview} />
+      <SignUpForm inviteToken={inviteToken} invitePreview={invitePreview} offer={offer} />
     </Suspense>
   );
 }

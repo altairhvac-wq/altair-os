@@ -5,6 +5,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { ArrowRight, ChevronDown, Menu, X } from "lucide-react";
 import { AltairLogo } from "@/shared/components/brand/AltairLogo";
+import { TrialButtonLabel } from "@/shared/components/offer/FoundingOfferContext";
 import {
   SITE_MENU,
   SITE_MENU_PRICING,
@@ -311,8 +312,12 @@ export function HomepageNav() {
             data-cta="nav"
             className={`inline-flex min-h-10 items-center justify-center rounded-lg bg-[#a4823a] px-4 py-2.5 text-[13px] font-semibold text-[#080907] transition-colors duration-200 hover:bg-[#c2a05a] motion-reduce:transition-none ${focusRing}`}
           >
-            <span className="xl:hidden">Free 14-Day Trial</span>
-            <span className="hidden xl:inline">Start Your 14-Day Free Trial</span>
+            <span className="xl:hidden">
+              <TrialButtonLabel size="short">Free 14-Day Trial</TrialButtonLabel>
+            </span>
+            <span className="hidden xl:inline">
+              <TrialButtonLabel>Start Your 14-Day Free Trial</TrialButtonLabel>
+            </span>
           </Link>
         </div>
 
@@ -364,7 +369,7 @@ export function HomepageNav() {
                 onClick={closeAll}
                 className={`inline-flex min-h-12 items-center justify-center rounded-lg bg-[#a4823a] px-3 text-sm font-semibold text-[#080907] hover:bg-[#c2a05a] ${focusRing}`}
               >
-                Free 14-Day Trial
+                <TrialButtonLabel size="short">Free 14-Day Trial</TrialButtonLabel>
               </Link>
               <Link
                 href="/login"

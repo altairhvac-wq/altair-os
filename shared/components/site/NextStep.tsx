@@ -3,6 +3,7 @@ import { swipeItem, swipeRowInPanel } from "@/shared/components/marketing/phone/
 import type { LucideIcon } from "lucide-react";
 import { ArrowRight, BookOpen, Calculator, LayoutGrid, MapPin, MonitorSmartphone, PlayCircle } from "lucide-react";
 import { SAAS_TRIAL_CONFIG } from "@/lib/saas-billing/catalog";
+import { CALL_FORM_HREF } from "@/shared/lib/site/call-request";
 import { NEXT_STEP_PREFIX } from "@/shared/lib/analytics/engagement";
 import type { NextStepItem, NextStepKind } from "@/shared/lib/site/next-steps";
 
@@ -157,6 +158,14 @@ export function NextStep({
             className={`whitespace-nowrap rounded-sm font-semibold underline-offset-4 hover:underline ${t.trialLink} ${focusRing} ${t.ring}`}
           >
             Start the free trial →
+          </Link>{" "}
+          Or talk it through first:{" "}
+          <Link
+            href={CALL_FORM_HREF}
+            data-track={`next-call-${placement}`.slice(0, 64)}
+            className={`whitespace-nowrap rounded-sm font-semibold underline-offset-4 hover:underline ${t.trialLink} ${focusRing} ${t.ring}`}
+          >
+            10 minutes on the phone with the founder →
           </Link>
         </p>
       ) : null}
