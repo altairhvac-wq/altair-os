@@ -10,6 +10,7 @@ import { AltairLogo } from "@/shared/components/brand/AltairLogo";
 import { HomepageNav } from "@/shared/components/homepage/HomepageNav";
 import { AuthLink } from "./AuthShell";
 import { GearMotif } from "./GearMotif";
+import { TrialButtonLabel } from "@/shared/components/marketing/FoundingOfferContext";
 
 type LoginPageShellProps = {
   children: ReactNode;
@@ -99,7 +100,7 @@ export function LoginPageShell({ children, heroPanel, variant = "login" }: Login
                 href="/signup"
                 className="mt-4 inline-flex min-h-12 w-full items-center justify-center rounded-lg bg-[#a4823a] px-5 py-3 text-sm font-semibold text-[#080907] transition-colors hover:bg-[#c2a05a] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#c2a05a]/55 focus-visible:ring-offset-2 focus-visible:ring-offset-[#0e100d]"
               >
-                Start Your 14-Day Free Trial
+                <TrialButtonLabel>Start Your 14-Day Free Trial</TrialButtonLabel>
               </Link>
             ) : null}
 
@@ -148,7 +149,7 @@ function PhoneIntro() {
         href="/signup"
         className="mt-5 inline-flex min-h-12 w-full items-center justify-center rounded-lg bg-[#a4823a] px-5 py-3 text-sm font-semibold text-[#080907] transition-colors hover:bg-[#c2a05a] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#c2a05a]/55 focus-visible:ring-offset-2 focus-visible:ring-offset-[#0e100d]"
       >
-        Start Your 14-Day Free Trial
+        <TrialButtonLabel>Start Your 14-Day Free Trial</TrialButtonLabel>
       </Link>
       <p className="mt-2 text-center text-xs text-slate-400">
         No credit card.{fromPrice !== null ? ` Plans from $${fromPrice}/month after the trial.` : ""}

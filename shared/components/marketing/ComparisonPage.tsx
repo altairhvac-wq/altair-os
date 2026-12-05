@@ -16,6 +16,7 @@ import {
   COMPETITOR_FACTS_CHECKED_ISO,
   type ComparisonPageContent,
 } from "@/shared/lib/site/comparison-pages";
+import { TrialButtonLabel } from "@/shared/components/marketing/FoundingOfferContext";
 
 const focusRing =
   "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#c2a05a]/55 focus-visible:ring-offset-2 focus-visible:ring-offset-[#080907]";
@@ -34,7 +35,7 @@ function TrialButtons({ trialDays, tone }: { trialDays: number; tone: "dark" | "
             : `inline-flex min-h-12 items-center justify-center rounded-lg bg-[#a4823a] px-8 py-3.5 text-sm font-semibold text-[#080907] transition-colors hover:bg-[#c2a05a] ${focusRing}`
         }
       >
-        Start Your {trialDays}-Day Free Trial
+        <TrialButtonLabel>Start Your {trialDays}-Day Free Trial</TrialButtonLabel>
       </Link>
       <Link
         href="/pricing"

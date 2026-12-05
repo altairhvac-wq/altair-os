@@ -17,6 +17,7 @@ import {
   type PlanQuote,
 } from "@/shared/lib/pricing/plan-calculator";
 import type { SaasBillingInterval, SaasPublicPlanKey } from "@/lib/saas-billing/types";
+import { FreeLength } from "@/shared/components/marketing/FoundingOfferContext";
 
 /**
  * "Which plan fits you" and "what it costs", in one tool on /pricing.
@@ -398,7 +399,7 @@ export function PlanFinder() {
 
           <div className="mt-6 flex flex-col gap-3 border-t border-stone-200 pt-5 sm:flex-row sm:items-center sm:justify-between">
             <p className="text-xs leading-relaxed text-stone-600 sm:max-w-xs">
-              Try it free for {PRICING_FACTS.trialDays} days first, no card. The trial includes up to {PRICING_FACTS.trialUsers} users,
+              Try it free for <FreeLength>{PRICING_FACTS.trialDays} days</FreeLength> first, no card. The trial includes up to {PRICING_FACTS.trialUsers} users,
               so the whole team can test it before you pick.
             </p>
             <Link

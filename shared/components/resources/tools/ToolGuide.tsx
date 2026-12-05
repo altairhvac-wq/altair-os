@@ -5,6 +5,7 @@ import { ArrowRight, Check, ClipboardList } from "lucide-react";
 import { HomepageNav } from "@/shared/components/homepage/HomepageNav";
 import { MarketingFooter } from "@/shared/components/marketing/MarketingFooter";
 import { VIDEO_PAGE_PATH } from "@/shared/lib/site/commercial-video";
+import { TrialButtonLabel } from "@/shared/components/marketing/FoundingOfferContext";
 
 /**
  * Server-rendered frame and content blocks for the two tool pages
@@ -441,7 +442,7 @@ export function ProductBand({
           href="/signup"
           className={`inline-flex min-h-11 items-center justify-center rounded-lg border border-[rgba(230,227,220,0.2)] px-6 text-sm font-semibold text-[#fbf7ef] transition-colors hover:border-[rgba(230,227,220,0.4)] ${focusRing} focus-visible:ring-offset-[#0d0f0c]`}
         >
-          Start a 14-day free trial
+          <TrialButtonLabel>Start a 14-day free trial</TrialButtonLabel>
         </Link>
         <Link
           href={VIDEO_PAGE_PATH}
