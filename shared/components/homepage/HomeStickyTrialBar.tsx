@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
-import { TrialButtonLabel } from "@/shared/components/offer/FoundingOfferContext";
+import { TrialButtonLabel } from "@/shared/components/marketing/FoundingOfferContext";
 
 /**
  * Phones only (2026-11-24, owner picked the film-first phone hero): once the

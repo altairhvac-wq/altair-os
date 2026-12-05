@@ -11,8 +11,8 @@ import { HomeTryItSection } from "@/shared/components/homepage/HomeTryItSection"
 import { CallRequestForm } from "@/shared/components/marketing/CallRequestForm";
 import { MarketingFaqSection } from "@/shared/components/marketing/MarketingFaqSection";
 import { MarketingFooter } from "@/shared/components/marketing/MarketingFooter";
-import { FoundingOfferNote, FoundingOfferRibbon } from "@/shared/components/offer/FoundingOfferBlocks";
-import { FoundingOfferProvider, FreeLength, OfferSwitch, TrialButtonLabel } from "@/shared/components/offer/FoundingOfferContext";
+import { FoundingOfferNote, FoundingOfferRibbon } from "@/shared/components/marketing/FoundingOfferBlocks";
+import { FoundingOfferProvider, FreeLength, OfferSwitch, TrialButtonLabel } from "@/shared/components/marketing/FoundingOfferContext";
 import { ToolStrip } from "@/shared/components/resources/hub/ToolCards";
 import { INTERACTIVE_TOOL_COUNT, hubTool } from "@/shared/lib/resources/tool-hub";
 import { ABOUT_PATH, FOUNDER } from "@/shared/lib/site/about";

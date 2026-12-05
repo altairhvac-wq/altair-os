@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { TrialButtonLabel } from "@/shared/components/offer/FoundingOfferContext";
+import { TrialButtonLabel } from "@/shared/components/marketing/FoundingOfferContext";
 import {
   CircleHelp,
   Lightbulb,

@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useFoundingOffer, useOfferClock } from "@/shared/components/offer/FoundingOfferContext";
+import { useFoundingOffer, useOfferClock } from "@/shared/components/marketing/FoundingOfferContext";
 import {
   FOUNDING_OFFER_ANCHOR,
   FOUNDING_OFFER_HREF,
