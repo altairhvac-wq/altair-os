@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { ClipboardCopy, ListChecks, Plus, Printer, RotateCcw, Save, Trash2, X } from "lucide-react";
 import {
@@ -20,7 +20,7 @@ import {
   useToast,
   writeStorage,
 } from "@/shared/components/resources/tools/ToolControls";
-import { useCarried } from "@/shared/components/resources/calc/carry";
+import { USE_MY_RATE_HASH, useCarried } from "@/shared/components/resources/calc/carry";
 import { calculatorPath } from "@/shared/lib/resources/catalog";
 import {
   FLAT_RATE_SAMPLE_AFTER_HOURS,
@@ -108,6 +108,18 @@ export function FlatRatePriceList() {
       setHasSaved(true);
     }
   }, []);
+
+  // Arrived from the labor rate answer ("Next: price your common repairs at
+  // $121"): that press asked for the rate here, so it is filled in once.
+  const usedCarried = useRef(false);
+  const showToast = toast.show;
+  useEffect(() => {
+    if (usedCarried.current || !carried || window.location.hash !== USE_MY_RATE_HASH) return;
+    usedCarried.current = true;
+    const rate = carried.billedRate;
+    setState((current) => ({ ...current, rate: String(rate) }));
+    showToast(`Using your ${money(rate, 0)} an hour from the labor rate calculator.`);
+  }, [carried, showToast]);
 
   const edit = (next: Partial<State>) => {
     setIsSample(false);

@@ -48,6 +48,7 @@ import {
 } from "@/shared/components/resources/labor/LaborCharts";
 import {
   BLANK,
+  GUIDE_BLANK,
   SAMPLE_CREW,
   SHARE_PARAM,
   STORAGE_KEY,
@@ -74,6 +75,7 @@ import {
 } from "@/shared/lib/resources/labor-workspace";
 import { CARRY_SOURCE_NAMES, useCarried, writeCarried } from "@/shared/components/resources/calc/carry";
 import { calculatorPath } from "@/shared/lib/resources/catalog";
+import { LaborGuide, type GuideView } from "@/shared/components/resources/labor/LaborGuide";
 import Link from "next/link";
 
 /**
@@ -108,9 +110,17 @@ const PROBLEM_TEXT: Record<string, string> = {
 /** Analytics label for this tool: a slug written here, never anything typed. */
 const TOOL_ID = "labor-workspace";
 
+/** Anchors that live inside the full workspace: a link to one opens it, not the guided start. */
+const FULL_VIEW_HASHES = new Set(["#analysis", "#results", "#ratecard-heading", "#flatrate-heading"]);
+
 export function LaborCostWorkspace() {
   const [state, setState] = useState<LaborState>(WORKED_EXAMPLE);
   const [step, setStep] = useState<StepId>("team");
+  // A first-time visitor gets the guided questions (LaborGuide.tsx); "full" is
+  // this workspace with every input, chart and table at once.
+  const [view, setView] = useState<GuideView | "full">("start");
+  // The guide's made-up example shop is showing, not the visitor's own numbers.
+  const [example, setExample] = useState(false);
   const [restored, setRestored] = useState<"link" | "saved" | null>(null);
   const [hasSaved, setHasSaved] = useState(false);
   const [presetsOpen, setPresetsOpen] = useState(false);
@@ -144,6 +154,9 @@ export function LaborCostWorkspace() {
       setState(saved);
       setRestored("saved");
     }
+    // Numbers that already exist skip the questions; a link to a part of the full workspace opens it.
+    if (FULL_VIEW_HASHES.has(window.location.hash)) setView("full");
+    else if (fromLink || saved) setView("answer");
     /* eslint-enable react-hooks/set-state-in-effect */
   }, []);
 
@@ -172,6 +185,9 @@ export function LaborCostWorkspace() {
   // never filled in there until they press "Use my labor rate").
   useEffect(() => {
     if (!interacted.current || !result || result.paidHoursPerYear <= 0) return;
+    // Not the guide's example shop, and not a half-answered set of questions:
+    // only a finished rate is offered to the other calculators.
+    if (example || view === "start" || view === "questions") return;
     writeCarried({
       source: "labor-workspace",
       billedRate: result.recommendedRateRounded,
@@ -181,13 +197,14 @@ export function LaborCostWorkspace() {
       monthlyOverhead: result.monthlyOverhead > 0 ? result.monthlyOverhead : null,
       techCount: result.techs.length,
     });
-  }, [result]);
+  }, [result, example, view]);
 
   const set = (key: NumericKey, value: string) => setState((s) => ({ ...s, [key]: value }));
   const patch = (next: Partial<LaborState>) => setState((s) => ({ ...s, ...next }));
 
   const loadPreset = (preset: LaborState, label: string) => {
     setState(preset);
+    setExample(false);
     setRestored(null);
     setPresetsOpen(false);
     setStep("team");
@@ -223,9 +240,66 @@ export function LaborCostWorkspace() {
   };
   const marginInvalid = num(state.marginPct) >= 100 || num(state.marginPct) < 0;
 
+  const guided = view !== "full";
+
   return (
     <div id="workspace" className="scroll-mt-24" onPointerDownCapture={markInteracted} onKeyDownCapture={markInteracted}>
+      {view !== "full" ? (
+        <LaborGuide
+          view={view}
+          onView={setView}
+          state={state}
+          setState={setState}
+          result={result}
+          problem={outcome.ok ? null : PROBLEM_TEXT[outcome.problem]}
+          example={example}
+          restored={restored}
+          reading={
+            result ? (
+              <RateReading
+                result={result}
+                currentRate={state.currentRate.trim() === "" ? null : num(state.currentRate)}
+                techCount={state.techs.length}
+                onAskCurrentRate={() => undefined}
+              />
+            ) : null
+          }
+          onStartMine={() => {
+            setState(GUIDE_BLANK);
+            setExample(false);
+            setRestored(null);
+            setStep("team");
+            if (window.location.search) window.history.replaceState(null, "", window.location.pathname + window.location.hash);
+          }}
+          onShowExample={() => {
+            setState(WORKED_EXAMPLE);
+            setExample(true);
+            setRestored(null);
+          }}
+          onOpenFull={() => setView("full")}
+          onPrint={print}
+          onSave={save}
+          onCopyLink={copyLink}
+          track={(action) => trackEngagement("cta_click", `tool-${TOOL_ID}-${action}`)}
+        />
+      ) : null}
+
+      {/* The full workspace stays mounted while the guide is showing: it is what "Print" prints. */}
+      <div className={guided ? "hidden print:block" : undefined}>
       <div className="overflow-hidden rounded-2xl border border-stone-200 bg-white shadow-[0_40px_100px_-60px_rgba(28,25,23,0.55)] print:overflow-visible print:rounded-none print:border-0 print:shadow-none">
+        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-stone-200 bg-amber-50/60 px-4 py-2 text-[13px] text-stone-700 sm:px-5 print:hidden">
+          <span>The full workspace: every number, chart and table at once.</span>
+          <button
+            type="button"
+            onClick={() => {
+              setView(result ? "answer" : "start");
+              document.getElementById("workspace")?.scrollIntoView({ block: "start" });
+            }}
+            className={`inline-flex min-h-8 items-center gap-1 rounded font-semibold text-[#77591B] hover:underline ${focusRing}`}
+          >
+            <ArrowLeft aria-hidden="true" className="h-3.5 w-3.5" /> Back to the simple version
+          </button>
+        </div>
         {/* ---------- toolbar ---------- */}
         {/* A phone shows one row: the name and "Load sample". Save, share and print sit beside the result there. */}
         <div className="flex items-center justify-between gap-3 bg-[#0d0f0c] px-4 py-2.5 sm:px-5 lg:py-3 print:hidden">
@@ -471,6 +545,7 @@ export function LaborCostWorkspace() {
             Results
           </a>
         </div>
+      </div>
       </div>
 
       <Toast message={toast.message} />
