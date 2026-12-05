@@ -1,6 +1,7 @@
 "use client";
 
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
+import { Play } from "lucide-react";
 import { COMMERCIAL_CHAPTERS, COMMERCIAL_VIDEO } from "@/shared/lib/site/commercial-video";
 
 /**
@@ -8,9 +9,17 @@ import { COMMERCIAL_CHAPTERS, COMMERCIAL_VIDEO } from "@/shared/lib/site/commerc
  * sound and controls (nothing autoplays), chapter buttons that seek, and
  * `?t=<seconds>` support so the chapter links in the page's VideoObject
  * (Google "key moments") land on the right moment.
+ *
+ * Until it has been started, a large play button sits over the poster
+ * (2026-12-05). Before, the only way to start it was the browser's own small
+ * triangle in the bottom corner, on a page whose whole point is to be
+ * watched; the home page's tour already had a button like this one. It plays
+ * from wherever the video is, so a `?t=` link still starts at its moment.
  */
 export function CommercialVideoPlayer() {
   const ref = useRef<HTMLVideoElement>(null);
+  // True from the first play on, however it was started (this button, a chapter, a step card, the native control).
+  const [started, setStarted] = useState(false);
 
   useEffect(() => {
     const t = Number(new URLSearchParams(window.location.search).get("t"));
@@ -51,7 +60,7 @@ export function CommercialVideoPlayer() {
 
   return (
     <div>
-      <div className="overflow-hidden rounded-2xl border border-[rgba(230,227,220,0.14)] bg-black shadow-[0_40px_100px_-40px_rgba(0,0,0,0.9)]">
+      <div className="relative overflow-hidden rounded-2xl border border-[rgba(230,227,220,0.14)] bg-black shadow-[0_40px_100px_-40px_rgba(0,0,0,0.9)]">
         <video
           ref={ref}
           className="block aspect-video w-full bg-black"
@@ -61,7 +70,23 @@ export function CommercialVideoPlayer() {
           playsInline
           preload="metadata"
           aria-label={COMMERCIAL_VIDEO.title}
+          onPlay={() => setStarted(true)}
         />
+        {!started ? (
+          <button
+            type="button"
+            onClick={() => ref.current?.play().catch(() => undefined)}
+            className="group absolute inset-0 flex flex-col items-center justify-center gap-3 bg-[#0a0b09]/35 text-white focus-visible:outline-none"
+          >
+            <span className="flex h-16 w-16 items-center justify-center rounded-full bg-gradient-to-b from-[#f5e6a3] to-[#c2a05a] text-[#0a0907] shadow-[0_0_0_10px_rgba(194,160,90,0.18),0_20px_50px_-10px_rgba(0,0,0,0.9)] transition group-hover:scale-105 group-focus-visible:ring-4 group-focus-visible:ring-[#c2a05a]/60 sm:h-20 sm:w-20">
+              <Play className="ml-1 h-7 w-7 fill-current sm:h-8 sm:w-8" aria-hidden="true" />
+            </span>
+            <span className="rounded-full bg-[#0a0b09]/75 px-4 py-1.5 text-center leading-tight backdrop-blur-sm">
+              <span className="block text-sm font-semibold sm:text-base">Watch one job, first call to paid</span>
+              <span className="block text-[11px] text-slate-300 sm:text-xs">2:27 · with sound</span>
+            </span>
+          </button>
+        ) : null}
       </div>
       <ol className="mt-4 flex flex-wrap gap-2" aria-label="Chapters">
         {COMMERCIAL_CHAPTERS.map((chapter) => (

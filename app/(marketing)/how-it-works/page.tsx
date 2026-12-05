@@ -88,12 +88,17 @@ export default async function HowItWorksPage() {
               <h1 className="ah-hero-display mt-3 text-[2rem] font-normal leading-[1.12] tracking-[-0.015em] text-[#fff9ea] sm:text-[2.8rem]">
                 One HVAC job, from first call to paid
               </h1>
-              <p className="mt-4 max-w-[660px] text-[0.95rem] leading-[1.75] text-[#c9bfae] sm:text-lg">
-                {COMMERCIAL_VIDEO.description} 2 minutes 27 seconds, with sound.
+              {/* One line, then the video: the page is here to be watched, and with the full paragraph
+                  above it the video started below the middle of a laptop screen (2026-12-05). The
+                  paragraph is still on the page, under the video. On a short screen the video is a
+                  little narrower so all of it, play button included, is on the first screen. */}
+              <p className="mt-3 max-w-[660px] text-[0.95rem] leading-[1.6] text-[#c9bfae] sm:text-lg">
+                One real job, start to finish. 2 minutes 27 seconds, with sound.
               </p>
-              <div className="mt-8">
+              <div className="mt-6 [@media(max-height:820px)]:lg:max-w-[46rem]">
                 <CommercialVideoPlayer />
               </div>
+              <p className="mt-6 max-w-[660px] text-[0.95rem] leading-[1.75] text-[#c9bfae]">{COMMERCIAL_VIDEO.description}</p>
               <div className="mt-8 flex flex-col items-stretch gap-3 sm:flex-row sm:items-center">
                 <Link
                   href="/signup"
