@@ -1,5 +1,7 @@
 import { ShowMore } from "@/shared/components/marketing/phone/PhoneLayout";
 import { showFirst } from "@/shared/components/marketing/phone/phone-classes";
+import { SAAS_TRIAL_CONFIG } from "@/lib/saas-billing/catalog";
+import { OfferWords } from "@/shared/components/marketing/FoundingOfferContext";
 import { SITE_FAQ } from "@/shared/lib/site/faq";
 
 type FaqEntry = { readonly id: string; readonly question: string; readonly answer: string };
@@ -77,7 +79,9 @@ export function MarketingFaqSection({
               <summary
                 className={`flex min-h-12 cursor-pointer list-none items-center justify-between gap-4 px-5 py-3.5 text-left text-[15px] font-semibold [&::-webkit-details-marker]:hidden ${question}`}
               >
-                <span>{entry.question}</span>
+                <span>
+                  <OfferWords text={entry.question} days={SAAS_TRIAL_CONFIG.durationDays} />
+                </span>
                 <span
                   className={`shrink-0 text-lg leading-none transition-transform group-open:rotate-45 ${marker}`}
                   aria-hidden="true"
@@ -86,7 +90,7 @@ export function MarketingFaqSection({
                 </span>
               </summary>
               <p className={`px-5 pb-4 text-sm leading-relaxed sm:text-[15px] ${answer}`}>
-                {entry.answer}
+                <OfferWords text={entry.answer} days={SAAS_TRIAL_CONFIG.durationDays} />
               </p>
             </details>
           ))}
