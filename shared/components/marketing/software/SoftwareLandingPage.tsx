@@ -5,6 +5,7 @@ import { ArrowRight, Check, CircleSlash, PlayCircle } from "lucide-react";
 import { HomepageNav } from "@/shared/components/homepage/HomepageNav";
 import { MarketingFaqSection } from "@/shared/components/marketing/MarketingFaqSection";
 import { MarketingFooter } from "@/shared/components/marketing/MarketingFooter";
+import { PhoneShot } from "@/shared/components/marketing/PhoneShot";
 import { ProductScreenshotPlaceholder } from "@/shared/components/marketing/ProductScreenshotPlaceholder";
 import { SHOWCASE_ITEMS } from "@/shared/components/marketing/SeeAltairInActionSection";
 import { NextStep } from "@/shared/components/site/NextStep";
@@ -206,6 +207,40 @@ export function SoftwareLandingPage({
 
         <div className={BAND.olive}>
           {afterDemo}
+          {content.phone ? (
+            <section id="on-your-phone" aria-labelledby="phone-heading" className={`${jumpTarget} px-5 pt-14 sm:px-8 sm:pt-20`}>
+              <div className="mx-auto grid max-w-6xl items-center gap-x-14 gap-y-9 lg:grid-cols-[minmax(0,1fr)_auto]">
+                <div>
+                  <p className={eyebrow("dark")}>{content.phone.eyebrow}</p>
+                  <h2 id="phone-heading" className={h2("dark")}>
+                    {content.phone.heading}
+                  </h2>
+                  <p className={`mt-3 max-w-2xl text-sm leading-relaxed sm:text-base ${TONE.dark.body}`}>{content.phone.text}</p>
+                  <ul className="mt-5 max-w-2xl space-y-2.5">
+                    {content.phone.points.map((point) => (
+                      <li key={point} className={`flex items-start gap-2.5 text-sm leading-relaxed sm:text-[15px] ${TONE.dark.body}`}>
+                        <Check aria-hidden="true" className="mt-1 h-4 w-4 shrink-0 text-[#c2a05a]" />
+                        {point}
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+                <ul className="flex justify-center gap-5 sm:gap-7">
+                  {content.phone.screens.map((screen) => (
+                    <li key={screen.src} className="w-[150px] sm:w-[210px]">
+                      <figure>
+                        <PhoneShot src={screen.src} alt={screen.alt} />
+                        <figcaption className="mt-3">
+                          <span className={`block text-sm font-semibold ${TONE.dark.heading}`}>{screen.title}</span>
+                          <span className={`mt-1 block text-[13px] leading-relaxed ${TONE.dark.body}`}>{screen.caption}</span>
+                        </figcaption>
+                      </figure>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            </section>
+          ) : null}
           <WorkflowRail current={content.path} />
         </div>
 

@@ -183,6 +183,47 @@ export function PricingPageView() {
           })}
         </div>
 
+        {/* ---------- what a five-person shop pays ---------- */}
+        {/* Owner, 2026-12-04: show the price comparison on this page, not only as a link under the
+            table. The names, prices, the date they were checked and each company's own pricing page
+            live in shared/lib/site/comparison-pages.ts and are read from there, never typed here. */}
+        <section aria-labelledby="five-person-heading" className="mx-auto mt-10 max-w-5xl rounded-2xl border border-stone-200 bg-white p-5 shadow-[0_1px_2px_rgba(20,18,14,0.04)] sm:mt-14 sm:p-7">
+          <div className="grid gap-6 lg:grid-cols-[minmax(0,0.95fr)_minmax(0,1.05fr)] lg:items-center">
+            <div>
+              <p className={eyebrow}>Against what you use now</p>
+              <h2 id="five-person-heading" className="mt-2 text-xl font-semibold tracking-tight text-[#0A0A0A] sm:text-2xl">
+                What a {FIVE_USER_PRICE_COMPARISON.users}-person shop pays each month
+              </h2>
+              <p className="mt-3 text-sm leading-relaxed text-stone-600">
+                Monthly list prices for {FIVE_USER_PRICE_COMPARISON.users} users, checked {FIVE_USER_PRICE_COMPARISON.checkedOn} on each
+                company&apos;s own pricing page. Plans differ in what they include.{" "}
+                <Link
+                  href={FIVE_USER_PRICE_COMPARISON.comparisonPath}
+                  className={`font-semibold text-[#77591B] underline underline-offset-2 ${ctaFocusClass}`}
+                >
+                  See the full comparison, with sources
+                </Link>
+              </p>
+            </div>
+            <ul className="space-y-1.5">
+              {FIVE_USER_PRICE_COMPARISON.rows.map((row) => (
+                <li
+                  key={row.name}
+                  className={`flex items-baseline justify-between gap-4 rounded-lg px-3.5 py-3 ${row.ours ? "bg-[#14120e] text-[#fff9ea]" : "bg-[#f7f2e8]"}`}
+                >
+                  <span className="min-w-0">
+                    <span className={`block text-[15px] font-semibold ${row.ours ? "text-[#fff9ea]" : "text-stone-700"}`}>{row.name}</span>
+                    <span className={`block text-xs ${row.ours ? "text-[#c9bfae]" : "text-stone-500"}`}>{row.plan} plan</span>
+                  </span>
+                  <span className={`shrink-0 text-lg font-semibold tabular-nums ${row.ours ? "text-[#e8d9ac]" : "text-stone-700"}`}>
+                    ${row.monthlyUsd}/mo
+                  </span>
+                </li>
+              ))}
+            </ul>
+          </div>
+        </section>
+
         {/* ---------- plan finder + calculator ---------- */}
         <section aria-labelledby="plan-finder-heading" className="mx-auto mt-16 max-w-5xl sm:mt-20">
           <div className="mb-6 max-w-3xl">
@@ -310,16 +351,6 @@ export function PricingPageView() {
               </tbody>
             </table>
           </div>
-          <p className="mt-4 text-sm leading-relaxed text-stone-600">
-            Comparing with the software you use now?{" "}
-            <Link
-              href={FIVE_USER_PRICE_COMPARISON.comparisonPath}
-              className={`font-semibold text-[#77591B] underline underline-offset-2 ${ctaFocusClass}`}
-            >
-              See what a {FIVE_USER_PRICE_COMPARISON.users}-person shop pays side by side
-            </Link>
-            , with published prices and sources.
-          </p>
         </section>
 
         {/* ---------- contract terms ---------- */}

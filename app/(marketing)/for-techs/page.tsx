@@ -1,5 +1,4 @@
 import type { Metadata } from "next";
-import Image from "next/image";
 import Link from "next/link";
 import { ArrowRight, Calculator, PlayCircle, RotateCcw, Smartphone } from "lucide-react";
 import { listPublicSaasCatalogPlans, SAAS_TRIAL_CONFIG } from "@/lib/saas-billing/catalog";
@@ -7,6 +6,7 @@ import { HomepageNav } from "@/shared/components/homepage/HomepageNav";
 import { BossShareButtons } from "@/shared/components/marketing/BossShareButtons";
 import { MarketingFaqSection } from "@/shared/components/marketing/MarketingFaqSection";
 import { MarketingFooter } from "@/shared/components/marketing/MarketingFooter";
+import { PhoneShot } from "@/shared/components/marketing/PhoneShot";
 import { JsonLdScript } from "@/shared/components/site/JsonLdScript";
 import { NextStep } from "@/shared/components/site/NextStep";
 import { BAND, TONE } from "@/shared/lib/site/bands";
@@ -41,25 +41,6 @@ const textLink = `font-semibold text-[#c2a05a] underline-offset-4 hover:text-[#e
 const lightEyebrow = `text-[11px] font-semibold uppercase tracking-[0.16em] ${TONE.light.eyebrow}`;
 const lightHeading = `mt-3 text-[1.5rem] font-semibold tracking-tight sm:text-[1.9rem] sm:leading-[1.2] ${TONE.light.heading}`;
 const lightLink = `${TONE.light.link} focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#a4823a]/60`;
-
-/** A phone-shaped frame around one real capture. */
-function PhoneShot({ src, alt, priority }: { src: string; alt: string; priority?: boolean }) {
-  return (
-    <div className="rounded-[2.1rem] border border-[rgba(230,227,220,0.16)] bg-[#141712] p-2 shadow-[0_30px_70px_-35px_rgba(0,0,0,0.95)]">
-      <div className="overflow-hidden rounded-[1.6rem] bg-[#f4f1ea]">
-        <Image
-          src={src}
-          alt={alt}
-          width={1179}
-          height={2097}
-          sizes="(min-width: 768px) 260px, 220px"
-          priority={priority}
-          className="block h-auto w-full"
-        />
-      </div>
-    </div>
-  );
-}
 
 /**
  * A page for the person in the truck (site audit 2026-11-12: most visitors

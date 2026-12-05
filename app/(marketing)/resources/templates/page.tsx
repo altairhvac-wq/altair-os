@@ -10,6 +10,7 @@ import { RESOURCES_PATH, RESOURCES_TEMPLATES_PATH } from "@/shared/lib/resources
 import { buildResourceCollectionStructuredData } from "@/shared/lib/resources/structured-data";
 import { INVOICE_BUILDER_PATH } from "@/shared/lib/resources/tool-hub";
 import { RESOURCE_TEMPLATES, templateFileName, templateFilePath } from "@/shared/lib/resources/templates";
+import { INVOICE_TEMPLATE_FILE_NAMES } from "@/shared/lib/resources/invoice-template";
 import { NEXT_STEPS } from "@/shared/lib/site/next-steps";
 import { buildPublicSocialMetadata } from "@/shared/lib/site/public-site";
 import { buildFaqPageStructuredData } from "@/shared/lib/site/structured-data";
@@ -62,6 +63,8 @@ export default function ResourceTemplatesPage() {
           path: RESOURCES_TEMPLATES_PATH,
           parts: [
             { name: "HVAC invoice template and builder", path: INVOICE_BUILDER_PATH },
+            { name: "HVAC invoice template (Word)", path: templateFilePath(INVOICE_TEMPLATE_FILE_NAMES.docx) },
+            { name: "HVAC invoice template (Excel)", path: templateFilePath(INVOICE_TEMPLATE_FILE_NAMES.xlsx) },
             ...RESOURCE_TEMPLATES.flatMap((template) => [
               { name: `${template.title} (${template.editable === "xlsx" ? "Excel" : "Word"})`, path: templateFilePath(templateFileName(template, "blank")) },
               { name: `${template.title}, filled-in example`, path: templateFilePath(templateFileName(template, "example")) },
@@ -115,6 +118,23 @@ export default function ResourceTemplatesPage() {
               Open the Invoice Builder <ArrowRight aria-hidden="true" className="h-4 w-4" />
             </span>
           </Link>
+          <p className="mt-3 px-1 text-sm leading-relaxed text-stone-600">
+            Want the invoice as a file instead?{" "}
+            {[
+              { name: INVOICE_TEMPLATE_FILE_NAMES.docx, label: "Word" },
+              { name: INVOICE_TEMPLATE_FILE_NAMES.xlsx, label: "Excel" },
+              { name: INVOICE_TEMPLATE_FILE_NAMES.docxExample, label: "filled-in example (Word)" },
+              { name: INVOICE_TEMPLATE_FILE_NAMES.xlsxExample, label: "filled-in example (Excel)" },
+            ].map((file, index) => (
+              <span key={file.name}>
+                {index > 0 ? ", " : ""}
+                <a href={templateFilePath(file.name)} download={file.name} className="rounded font-semibold text-[#77591B] underline underline-offset-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#C2A05A]/60 focus-visible:ring-offset-2">
+                  {file.label}
+                </a>
+              </span>
+            ))}
+            . No email.
+          </p>
         </section>
 
         <div id="templates" className="scroll-mt-28">

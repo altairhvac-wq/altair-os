@@ -28,9 +28,9 @@ export const CODE_ROUTED_ARTICLES: Readonly<Record<string, CodeRoutedArticle>> =
       "Work out your HVAC hourly labor rate for the whole crew: wages, burden, unbilled time, overhead and margin. Plus sourced average and commercial rates.",
   },
   "hvac-invoice-template": {
-    title: "HVAC invoice template and builder",
+    title: "HVAC invoice template: Word, Excel, PDF and a builder",
     description:
-      "Free HVAC invoice template and builder: equipment, refrigerant, labor and parts, a live invoice to print or save as PDF, and a filled-in example.",
+      "Free HVAC invoice template in Word, Excel and PDF, plus a builder: equipment, refrigerant, labor and parts, with a filled-in example. No email.",
   },
 };
 

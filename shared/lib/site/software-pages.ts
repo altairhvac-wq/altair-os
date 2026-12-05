@@ -2,6 +2,7 @@ import { SAAS_TRIAL_CONFIG } from "@/lib/saas-billing/catalog";
 import { formatUsd, pricedPlans } from "@/shared/lib/pricing/plan-calculator";
 import { calculatorPath } from "@/shared/lib/resources/catalog";
 import { INVOICE_BUILDER_PATH, LABOR_WORKSPACE_PATH } from "@/shared/lib/resources/tool-hub";
+import { TECH_SCREENS, type TechScreen } from "@/shared/lib/site/for-techs";
 import type { SoftwarePagePath } from "@/shared/lib/site/internal-links";
 import { ALTAIR_NOT_YET, type NotYetItem } from "@/shared/lib/site/not-yet";
 import { SUPPORT_EMAIL } from "@/shared/lib/site/support";
@@ -57,6 +58,17 @@ export type SoftwarePageContent = {
     readonly demoLabel: string;
   };
   readonly demo: { readonly eyebrow: string; readonly heading: string; readonly intro: string; readonly anchor: string };
+  /**
+   * "On your phone": real captures of the phone view, for a page whose
+   * searches are mostly "app" searches. The screens are for-techs.ts's own.
+   */
+  readonly phone?: {
+    readonly eyebrow: string;
+    readonly heading: string;
+    readonly text: string;
+    readonly points: readonly string[];
+    readonly screens: readonly TechScreen[];
+  };
   /** Anchor id for the steps section (keeps an address Google already shows). */
   readonly stepsId?: string;
   readonly stepsHeading: string;
@@ -190,6 +202,19 @@ const INVOICING: SoftwarePageContent = {
       "A sample service call, start to paid: complete the job, review the draft the estimate became, send it, then take the money from the link or record a check. Change any line and the invoice follows.",
     anchor: "invoicing-demo",
   },
+  // 2026-12-04: more than half of this page's Google showings are "hvac invoicing app",
+  // "hvac invoice app" and "hvac billing app" searches; the page showed only computer screens.
+  phone: {
+    eyebrow: "On your phone",
+    heading: "HVAC invoicing and billing from a phone, with nothing to install.",
+    text: PHONE_ANSWER,
+    points: [
+      "The technician marks the job complete on their phone, and that is what drafts the invoice for the office.",
+      "The customer opens the payment link on their own phone and pays by card, with no account and no app.",
+      "It is the same system on a phone, a tablet or a computer: sign in from the browser.",
+    ],
+    screens: [TECH_SCREENS[1], TECH_SCREENS[2]],
+  },
   stepsHeading: "From the finished job to the paid invoice, in five steps.",
   steps: [
     {
@@ -216,7 +241,7 @@ const INVOICING: SoftwarePageContent = {
       shot: "reporting",
     },
   ],
-  featuresHeading: "Every part of HVAC invoicing, feature by feature.",
+  featuresHeading: "Every part of HVAC invoicing and billing, feature by feature.",
   features: [
     { title: "Invoice from the job", text: "Completing a job with an approved estimate drafts the invoice from it, with the customer, address and job attached." },
     { title: "Invoice from an estimate", text: "Convert an approved estimate into its invoice, so the number the customer agreed to is the number they are billed." },
@@ -261,6 +286,12 @@ const INVOICING: SoftwarePageContent = {
         "Yes. Record a payment against the invoice as cash, check, card, ACH or other, in full or in part. The invoice shows what has been paid and what is still owed, and it is marked paid when the balance reaches zero.",
     },
     { id: "app", question: "Is there an HVAC invoicing app for my phone?", answer: PHONE_ANSWER },
+    {
+      id: "billing",
+      question: "Is this HVAC billing software too?",
+      answer:
+        "Yes. Billing and invoicing are the same job here: the finished job becomes the invoice, the customer pays by card from a link or you record cash and checks against it, and the reports show what is collected, outstanding and overdue.",
+    },
     {
       id: "reminders",
       question: "Does it send automatic payment reminders?",

@@ -202,7 +202,8 @@ export function HomeLandingPage() {
               >
                 Dispatch, estimates and invoices on one record.
               </h2>
-              <ul className={`mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-4 ${swipeRow}`}>
+              {/* Five pages: one row on a computer, so no card is left alone under the other four (2026-12-04). */}
+              <ul className={`mt-6 grid gap-4 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-5 ${swipeRow}`}>
                 {SOFTWARE_PAGE_ORDER.map((path) => {
                   const page = SOFTWARE_PAGES[path];
                   return (
@@ -254,14 +255,15 @@ export function HomeLandingPage() {
             >
               Priced for small shops. Set up with you. Built by one of you.
             </h2>
-            <div className={`mt-8 grid gap-4 lg:grid-cols-[minmax(0,1.25fr)_minmax(0,1fr)_minmax(0,1fr)] ${swipeRow}`}>
-              <div className={`flex flex-col p-5 sm:p-6 ${lightCard} ${swipeItem}`}>
+            {/* The price card on the left, the two short cards stacked beside it, so none sits half empty (2026-12-04). */}
+            <div className={`mt-8 grid gap-4 lg:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)] ${swipeRow}`}>
+              <div className={`flex flex-col p-5 sm:p-6 lg:row-span-2 ${lightCard} ${swipeItem}`}>
                 <p className="text-sm font-semibold text-[#14120e]">What a {comparison.users}-person shop pays each month</p>
                 <ul className="mt-3 space-y-1.5">
                   {comparison.rows.map((row) => (
                     <li
                       key={row.name}
-                      className={`flex items-baseline justify-between gap-4 rounded-lg px-3 py-2.5 ${
+                      className={`flex items-baseline justify-between gap-4 rounded-lg px-3 py-2.5 lg:py-3.5 ${
                         row.ours ? "bg-[#14120e] text-[#fff9ea]" : "bg-[#f7f2e8]"
                       }`}
                     >
@@ -296,7 +298,7 @@ export function HomeLandingPage() {
                   Every plan includes a free setup call on Zoom, booked at a time that suits you: setup, workflow
                   guidance and your questions. You book it from your workspace after you sign up.
                 </p>
-                <ul className="mt-4 space-y-2 text-sm text-stone-700">
+                <ul className="mt-4 flex flex-wrap gap-x-5 gap-y-2 text-sm text-stone-700">
                   {["Business setup", "Workflow guidance", "Your own questions"].map((item) => (
                     <li key={item} className="flex items-center gap-2">
                       <Check aria-hidden="true" className="h-4 w-4 shrink-0 text-[#a4823a]" />
@@ -339,8 +341,9 @@ export function HomeLandingPage() {
         {/* 6. LIGHT: questions, and where else to go. */}
         <div className={`${lightBand} pb-12 pt-4 sm:pt-8`}>
           <MarketingFaqSection variant="light" />
-          <nav aria-label="More for owners and technicians" className="px-5 pt-2 sm:px-8">
-            <p className="mx-auto flex max-w-3xl flex-wrap justify-center gap-x-6 text-sm">
+          <nav aria-label="More for owners and technicians" className="px-5 pt-6 sm:px-8">
+            <p className={`text-center ${lightEyebrow}`}>More on this site</p>
+            <p className="mx-auto mt-2 flex max-w-3xl flex-wrap justify-center gap-x-6 text-sm">
               <Link href="/resources" className={`inline-flex min-h-9 items-center ${lightLink}`}>
                 All free tools
               </Link>

@@ -42,6 +42,7 @@ import {
 } from "@/shared/components/resources/invoice/invoice-state";
 import { BLANK_BY_DOC, BLANK_TEXT_BY_DOC, DOC_WORDS, SAMPLE_BY_DOC, type DocKind } from "@/shared/components/resources/invoice/doc-words";
 import { InvoicePaper, computeInvoice } from "@/shared/components/resources/invoice/InvoicePaper";
+import { PRINT_BLANK_INVOICE_EVENT } from "@/shared/components/resources/invoice/InvoiceTemplateDownloads";
 import { formatCents, type InvoiceLine } from "@/shared/lib/resources/invoice-builder";
 
 /**
@@ -107,6 +108,17 @@ export function InvoiceBuilder({ doc = "invoice" }: { readonly doc?: DocKind } =
     if (saved) setRememberCompany(true);
     /* eslint-enable react-hooks/set-state-in-effect */
   }, []);
+
+  // The "PDF" button in the download box above the builder (InvoiceTemplateDownloads) asks for the blank paper.
+  const toolId = w.toolId;
+  useEffect(() => {
+    const onAsk = () => {
+      trackEngagement("cta_click", `tool-${toolId}-print-blank`, { repeat: true });
+      setBlankPrint(true);
+    };
+    window.addEventListener(PRINT_BLANK_INVOICE_EVENT, onAsk);
+    return () => window.removeEventListener(PRINT_BLANK_INVOICE_EVENT, onAsk);
+  }, [toolId]);
 
   // Blank-template printing: render the blank paper, print, then restore.
   useEffect(() => {
