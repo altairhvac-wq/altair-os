@@ -5,7 +5,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { ArrowRight, ChevronDown, Menu, X } from "lucide-react";
 import { AltairLogo } from "@/shared/components/brand/AltairLogo";
-import { TrialButtonLabel } from "@/shared/components/marketing/FoundingOfferContext";
+import { FoundingOfferLookup, TrialButtonLabel } from "@/shared/components/marketing/FoundingOfferContext";
 import {
   SITE_MENU,
   SITE_MENU_PRICING,
@@ -249,6 +249,8 @@ export function HomepageNav() {
         if (event.pointerType === "mouse") hover(null, 180);
       }}
     >
+      {/* Every public page has this header, so this is the one place that asks whether the offer is open. */}
+      <FoundingOfferLookup />
       <div className="relative mx-auto flex h-16 max-w-[90rem] items-center justify-between gap-4 px-5 sm:h-[4.25rem] sm:px-8 lg:px-10 xl:px-16">
         <Link href="/" className={`relative z-10 shrink-0 rounded-sm ${focusRing}`} aria-label="Altair home">
           <AltairLogo variant="white" size="md" showWordmark className="origin-left scale-[1.06]" />

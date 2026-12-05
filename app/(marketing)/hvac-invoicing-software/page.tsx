@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { getFoundingOffer } from "@/lib/offers/founding-offer";
 import { InvoiceDemo } from "@/shared/components/marketing/demos/InvoiceDemo";
 import { SoftwareLandingPage } from "@/shared/components/marketing/software/SoftwareLandingPage";
 import { softwarePageMetadata } from "@/shared/components/marketing/software/software-page-metadata";
@@ -14,18 +15,24 @@ const CONTENT = SOFTWARE_PAGE_CONTENT["/hvac-invoicing-software"];
 
 export const metadata: Metadata = softwarePageMetadata(CONTENT.path);
 
+// The founding offer on this page comes from the database, so the page is rebuilt at most every
+// five minutes (the same as the home and pricing pages). Stated here because a build with no
+// database settings makes no request, and the page would then never refresh.
+export const revalidate = 300;
+
 /**
  * HVAC invoicing software: the site's most-searched non-brand page. A
  * hands-on invoicing demo built from the Invoice Builder's parts, the
  * workflow with real sample-company screens, the feature breakdown and an
  * FAQ whose FAQPage JSON-LD is built from the same list the page renders.
  */
-export default function HvacInvoicingSoftwarePage() {
+export default async function HvacInvoicingSoftwarePage() {
+  const offer = await getFoundingOffer();
   return (
     <>
       <JsonLdScript data={buildSoftwareApplicationStructuredData()} />
       <JsonLdScript data={buildFaqPageStructuredData(CONTENT.faq)} />
-      <SoftwareLandingPage content={CONTENT} demo={<InvoiceDemo />} nextSteps={NEXT_STEPS.invoicingSoftware} />
+      <SoftwareLandingPage offer={offer} content={CONTENT} demo={<InvoiceDemo />} nextSteps={NEXT_STEPS.invoicingSoftware} />
     </>
   );
 }

@@ -2,9 +2,12 @@ import Link from "next/link";
 import { CalendarCheck, Check } from "lucide-react";
 import { SAAS_TRIAL_CONFIG } from "@/lib/saas-billing/catalog";
 import { HomepageNav } from "@/shared/components/homepage/HomepageNav";
+import { FoundingOfferRibbon } from "@/shared/components/marketing/FoundingOfferBlocks";
+import { FoundingOfferProvider, FreeLength, OfferSwitch, TrialButtonLabel } from "@/shared/components/marketing/FoundingOfferContext";
 import { MarketingFooter } from "@/shared/components/marketing/MarketingFooter";
 import { SwitchAppTabs } from "@/shared/components/marketing/switch/SwitchAppTabs";
 import { NextStep } from "@/shared/components/site/NextStep";
+import type { FoundingOffer } from "@/shared/lib/site/founding-offer";
 import { NEXT_STEPS } from "@/shared/lib/site/next-steps";
 import { BAND, GOLD_BUTTON, GOLD_SECONDARY_BUTTON, TONE } from "@/shared/lib/site/bands";
 import { SWITCH_FACTS_CHECKED, SWITCH_FACTS_CHECKED_ISO, SWITCH_FAQ, SWITCH_PAGE } from "@/shared/lib/site/switch-page";
@@ -31,16 +34,21 @@ const WHY_STAY = [
 /**
  * /switch: moving to Altair from another app, one tab per app.
  * Content and sources: shared/lib/site/switch-page.ts.
+ * `offer` is the open founding offer the page read, or null: with one open the
+ * ribbon shows and the trial buttons and sentences use its words.
  */
-export function SwitchPage({ bookingUrl }: { bookingUrl: string | null }) {
+export function SwitchPage({ bookingUrl, offer = null }: { bookingUrl: string | null; offer?: FoundingOffer | null }) {
   const trialDays = SAAS_TRIAL_CONFIG.durationDays;
 
   return (
+    <FoundingOfferProvider offer={offer}>
     <div className="mc-homepage relative min-h-dvh overflow-x-clip bg-[#080907] text-[#f3ebdd]">
       <HomepageNav />
       <main className="relative">
         {/* hero */}
         <section className={`${BAND.hero} px-5 pb-14 pt-28 sm:px-8 sm:pb-20 sm:pt-36`}>
+          {/* Takes back part of the top padding, so the headline stays put; nothing when no offer is open. */}
+          <FoundingOfferRibbon className="relative -mt-4 mb-7 max-w-5xl sm:-mt-12" />
           <div className="mx-auto max-w-5xl">
             <p className="inline-flex items-center rounded-full border border-[rgba(194,160,90,0.35)] bg-[rgba(164,130,58,0.12)] px-3.5 py-1.5 text-[11px] font-semibold uppercase tracking-[0.18em] text-[#e8d9ac]">
               {SWITCH_PAGE.eyebrow}
@@ -57,7 +65,7 @@ export function SwitchPage({ bookingUrl }: { bookingUrl: string | null }) {
                 data-track="switch-hero-trial"
                 className={`inline-flex min-h-12 items-center justify-center rounded-lg bg-[#a4823a] px-8 py-3.5 text-sm font-semibold text-[#080907] transition-colors hover:bg-[#c2a05a] ${focusRing}`}
               >
-                Start your {trialDays}-day trial
+                <TrialButtonLabel>Start your {trialDays}-day trial</TrialButtonLabel>
               </Link>
               {bookingUrl ? (
                 <a
@@ -71,7 +79,12 @@ export function SwitchPage({ bookingUrl }: { bookingUrl: string | null }) {
                 </a>
               ) : null}
             </div>
-            <p className="mt-4 text-[13px] text-[#8e826f] sm:text-sm">No credit card for the trial. Cancel anytime.</p>
+            <p className="mt-4 text-[13px] text-[#8e826f] sm:text-sm">
+              <OfferSwitch when="closed">No credit card for the trial. Cancel anytime.</OfferSwitch>
+              <OfferSwitch when="open">
+                Founding shops: <FreeLength>{trialDays} days</FreeLength> free, no credit card. Cancel anytime.
+              </OfferSwitch>
+            </p>
             <ul className="mt-8 flex flex-col gap-2.5 sm:flex-row sm:flex-wrap sm:gap-x-7">
               {SWITCH_PAGE.facts.map((fact) => (
                 <li key={fact} className="flex items-start gap-2 text-sm text-[#f3ebdd]">
@@ -170,12 +183,12 @@ export function SwitchPage({ bookingUrl }: { bookingUrl: string | null }) {
               Move over this week. Keep the old app until you’re sure.
             </h2>
             <p className="mx-auto mt-3 max-w-xl text-sm leading-relaxed text-[#2a2416] sm:text-base">
-              {trialDays} days with the whole system and no credit card. Bring your customers, prices and unpaid invoices,
+              <FreeLength>{trialDays} days</FreeLength> with the whole system and no credit card. Bring your customers, prices and unpaid invoices,
               run a real job, then decide.
             </p>
             <div className="mt-7 flex flex-col items-stretch justify-center gap-3 sm:flex-row sm:items-center">
               <Link href="/signup" data-track="switch-closing-trial" className={GOLD_BUTTON}>
-                Start your {trialDays}-day trial
+                <TrialButtonLabel>Start your {trialDays}-day trial</TrialButtonLabel>
               </Link>
               {bookingUrl ? (
                 <a
@@ -198,5 +211,6 @@ export function SwitchPage({ bookingUrl }: { bookingUrl: string | null }) {
       </main>
       <MarketingFooter />
     </div>
+    </FoundingOfferProvider>
   );
 }

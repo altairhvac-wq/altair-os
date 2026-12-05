@@ -1,10 +1,13 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { ArrowRight, Check, Play } from "lucide-react";
+import { getFoundingOffer } from "@/lib/offers/founding-offer";
 import { getLiveOnboardingInfo } from "@/lib/onboarding/live-onboarding";
 import { SAAS_TRIAL_CONFIG } from "@/lib/saas-billing/catalog";
 import { HomepageNav } from "@/shared/components/homepage/HomepageNav";
 import { CallRequestForm } from "@/shared/components/marketing/CallRequestForm";
+import { FoundingOfferRibbon } from "@/shared/components/marketing/FoundingOfferBlocks";
+import { FoundingOfferProvider, FreeLength, OfferSwitch, TrialButtonLabel } from "@/shared/components/marketing/FoundingOfferContext";
 import { CommercialVideoPlayer } from "@/shared/components/marketing/CommercialVideoPlayer";
 import { MarketingFooter } from "@/shared/components/marketing/MarketingFooter";
 import { ToolStrip } from "@/shared/components/resources/hub/ToolCards";
@@ -43,6 +46,10 @@ export const metadata: Metadata = {
   }),
 };
 
+// The founding offer comes from the database: rebuilt at most every five minutes, as the home page is.
+// Stated here because a build with no database settings makes no request and would never refresh.
+export const revalidate = 300;
+
 const focusRing =
   "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#c2a05a]/55 focus-visible:ring-offset-2 focus-visible:ring-offset-[#080907]";
 
@@ -52,14 +59,16 @@ const TOOLS = ["labor-workspace", "invoice-builder", "break-even", "technician-p
 /**
  * The commercial's watch page: the video is the main content (what Google's
  * video indexing looks for), with chapters, the full transcript as page text,
- * and a VideoObject. Static; no data reads.
+ * and a VideoObject. One data read: the open founding offer, if any.
  */
-export default function HowItWorksPage() {
+export default async function HowItWorksPage() {
   const trialDays = SAAS_TRIAL_CONFIG.durationDays;
+  // The founding offer, while one is open (owner, 2026-12-05: on every page). Null otherwise.
+  const offer = await getFoundingOffer();
   // 2026-11-24 (owner): anyone watching the demo can also talk to the founder. Same booking page as /contact.
   const bookingUrl = getLiveOnboardingInfo().joinUrl;
   return (
-    <>
+    <FoundingOfferProvider offer={offer}>
       <JsonLdScript
         data={buildCommercialVideoStructuredData({
           origin: PUBLIC_SITE_ORIGIN,
@@ -72,6 +81,8 @@ export default function HowItWorksPage() {
         <HomepageNav />
         <main className="relative">
           <section className={`${BAND.hero} px-5 pb-16 pt-28 sm:px-8 sm:pb-20 sm:pt-36`}>
+            {/* Takes back part of the top padding, so the headline stays put; nothing when no offer is open. */}
+            <FoundingOfferRibbon className="relative -mt-4 mb-7 max-w-4xl sm:-mt-12" />
             <div className="mx-auto max-w-4xl">
               <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-[#c2a05a]">How it works</p>
               <h1 className="ah-hero-display mt-3 text-[2rem] font-normal leading-[1.12] tracking-[-0.015em] text-[#fff9ea] sm:text-[2.8rem]">
@@ -88,7 +99,7 @@ export default function HowItWorksPage() {
                   href="/signup"
                   className={`inline-flex min-h-12 items-center justify-center rounded-lg bg-[#a4823a] px-8 py-3.5 text-sm font-semibold text-[#080907] transition-colors hover:bg-[#c2a05a] ${focusRing}`}
                 >
-                  Start Your {trialDays}-Day Free Trial
+                  <TrialButtonLabel>Start Your {trialDays}-Day Free Trial</TrialButtonLabel>
                 </Link>
                 <Link
                   href="/hvac-software"
@@ -110,17 +121,19 @@ export default function HowItWorksPage() {
                 )}
               </p>
               <ul className="mt-5 flex flex-wrap gap-x-5 gap-y-2 text-[13px] text-[#c9bfae]">
-                {[
-                  "The real product, with sample data",
-                  `${COMMERCIAL_JOB_STEPS.length} chapters you can jump to`,
-                  "Full transcript below",
-                  "No credit card to start",
-                ].map((line) => (
+                {["The real product, with sample data", `${COMMERCIAL_JOB_STEPS.length} chapters you can jump to`, "Full transcript below"].map((line) => (
                   <li key={line} className="inline-flex items-center gap-1.5">
                     <Check aria-hidden="true" className="h-3.5 w-3.5 text-[#c2a05a]" />
                     {line}
                   </li>
                 ))}
+                <li className="inline-flex items-center gap-1.5">
+                  <Check aria-hidden="true" className="h-3.5 w-3.5 text-[#c2a05a]" />
+                  <OfferSwitch when="closed">No credit card to start</OfferSwitch>
+                  <OfferSwitch when="open">
+                    <FreeLength>{trialDays} days</FreeLength> free, no credit card
+                  </OfferSwitch>
+                </li>
               </ul>
             </div>
           </section>
@@ -251,12 +264,12 @@ export default function HowItWorksPage() {
                 Run one of your own jobs through it
               </h2>
               <p className="mx-auto mt-3 max-w-xl text-sm leading-relaxed text-[#2a2416] sm:text-base">
-                The same steps as the video, with your customer, your price and your technician. {trialDays} days free, no
-                credit card.
+                The same steps as the video, with your customer, your price and your technician. Free for{" "}
+                <FreeLength>{trialDays} days</FreeLength>, no credit card.
               </p>
               <div className="mt-7 flex flex-col items-stretch justify-center gap-3 sm:flex-row sm:items-center">
                 <Link href="/signup" data-cta="how-it-works-end" className={GOLD_BUTTON}>
-                  Start Your {trialDays}-Day Free Trial
+                  <TrialButtonLabel>Start Your {trialDays}-Day Free Trial</TrialButtonLabel>
                 </Link>
                 <Link href="/pricing#plan-finder" className={GOLD_SECONDARY_BUTTON}>
                   Find your plan
@@ -267,6 +280,6 @@ export default function HowItWorksPage() {
         </main>
         <MarketingFooter />
       </div>
-    </>
+    </FoundingOfferProvider>
   );
 }

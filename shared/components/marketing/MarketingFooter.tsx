@@ -2,6 +2,7 @@ import Link from "next/link";
 import { AltairLogo } from "@/shared/components/brand/AltairLogo";
 import { FooterColumn } from "@/shared/components/marketing/phone/PhoneLayout";
 import { YOUTUBE_CHANNELS } from "@/shared/lib/resources/youtube-feed";
+import { TrialButtonLabel } from "@/shared/components/marketing/FoundingOfferContext";
 
 const focusRing =
   "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#c2a05a]/55 focus-visible:ring-offset-2 focus-visible:ring-offset-[#080907]";
@@ -135,7 +136,8 @@ export function MarketingFooter() {
                 {column.links.map((link) => (
                   <li key={link.href}>
                     <Link href={link.href} className={linkClass(link.accent)}>
-                      {link.label}
+                      {/* The trial link uses the founding offer's words while one is open. */}
+                      {link.href === "/signup" ? <TrialButtonLabel>{link.label}</TrialButtonLabel> : link.label}
                     </Link>
                   </li>
                 ))}

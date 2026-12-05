@@ -6,6 +6,7 @@ import { SAAS_TRIAL_CONFIG } from "@/lib/saas-billing/catalog";
 import { CALL_FORM_HREF } from "@/shared/lib/site/call-request";
 import { NEXT_STEP_PREFIX } from "@/shared/lib/analytics/engagement";
 import type { NextStepItem, NextStepKind } from "@/shared/lib/site/next-steps";
+import { FreeLength } from "@/shared/components/marketing/FoundingOfferContext";
 
 /**
  * The shared "Next step" module: two or three hand-chosen places to go from
@@ -151,7 +152,7 @@ export function NextStep({
 
       {trial ? (
         <p className={`mt-5 border-t pt-4 text-sm leading-relaxed ${t.rule} ${t.trialText}`}>
-          Ready to run it on your own jobs? Altair Operating System is free for {SAAS_TRIAL_CONFIG.durationDays} days, no credit card.{" "}
+          Ready to run it on your own jobs? Altair Operating System is free for <FreeLength>{SAAS_TRIAL_CONFIG.durationDays} days</FreeLength>, no credit card.{" "}
           <Link
             href="/signup"
             data-cta={`next-${placement}`.slice(0, 64)}

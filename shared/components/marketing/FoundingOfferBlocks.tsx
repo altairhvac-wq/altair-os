@@ -99,14 +99,18 @@ function Seats({ offer, tone }: { offer: FoundingOffer; tone: Tone }) {
   );
 }
 
-/** One line across the top of the home page: the offer, the time left, and where the terms are. */
-export function FoundingOfferRibbon() {
+/**
+ * One line across the top of a page's first screen: the offer, the time left,
+ * and where the terms are. `className` is the width and the space around it,
+ * which differ by page (the home page's is the default).
+ */
+export function FoundingOfferRibbon({ className = "mb-7 max-w-7xl" }: { className?: string }) {
   const offer = useFoundingOffer();
   if (!offer) return null;
   return (
     <aside
       aria-label="Founding offer"
-      className="mx-auto mb-7 flex max-w-7xl flex-wrap items-center justify-center gap-x-5 gap-y-2 rounded-2xl bg-[linear-gradient(90deg,#a4823a,#c9a85a)] px-4 py-2.5 text-center text-sm font-medium text-[#14120e]"
+      className={`mx-auto flex flex-wrap items-center justify-center gap-x-5 gap-y-2 rounded-2xl bg-[linear-gradient(90deg,#a4823a,#c9a85a)] px-4 py-2.5 text-center text-sm font-medium text-[#14120e] ${className}`}
     >
       <p>
         <strong className="font-extrabold">Founding shops:</strong> the first {offer.seatsTotal} get {offerLength(offer)} free, no card. Ends{" "}
