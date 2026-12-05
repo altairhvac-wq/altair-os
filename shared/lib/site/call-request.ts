@@ -13,6 +13,12 @@ export const CALL_SOURCES = {
   home: "the home page",
   pricing: "the pricing page",
   "how-it-works": "the how-it-works page",
+  // The five software pages (2026-12-05). Keys stay under 20 characters: the action cuts `from` there.
+  software: "the main software page",
+  invoicing: "the invoicing software page",
+  estimating: "the estimating software page",
+  dispatch: "the dispatch software page",
+  quickbooks: "the QuickBooks page",
 } as const;
 
 export type CallSource = keyof typeof CALL_SOURCES;

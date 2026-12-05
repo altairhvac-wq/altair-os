@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { getFoundingOffer } from "@/lib/offers/founding-offer";
 import { DispatchDemo } from "@/shared/components/marketing/demos/DispatchDemo";
 import { SoftwareLandingPage } from "@/shared/components/marketing/software/SoftwareLandingPage";
 import { softwarePageMetadata } from "@/shared/components/marketing/software/software-page-metadata";
@@ -14,18 +15,24 @@ const CONTENT = SOFTWARE_PAGE_CONTENT["/hvac-dispatch-software"];
 
 export const metadata: Metadata = softwarePageMetadata(CONTENT.path);
 
+// The founding offer on this page comes from the database, so the page is rebuilt at most every
+// five minutes (the same as the home and pricing pages). Stated here because a build with no
+// database settings makes no request, and the page would then never refresh.
+export const revalidate = 300;
+
 /**
  * HVAC dispatch software. The demo is a sample day board that assigns,
  * reassigns and unassigns by technician (the product does not drag) and
  * shows each technician's phone; the FAQPage JSON-LD is built from the
  * questions the page renders.
  */
-export default function HvacDispatchSoftwarePage() {
+export default async function HvacDispatchSoftwarePage() {
+  const offer = await getFoundingOffer();
   return (
     <>
       <JsonLdScript data={buildSoftwareApplicationStructuredData()} />
       <JsonLdScript data={buildFaqPageStructuredData(CONTENT.faq)} />
-      <SoftwareLandingPage content={CONTENT} demo={<DispatchDemo />} nextSteps={NEXT_STEPS.dispatchSoftware} />
+      <SoftwareLandingPage offer={offer} content={CONTENT} demo={<DispatchDemo />} nextSteps={NEXT_STEPS.dispatchSoftware} />
     </>
   );
 }

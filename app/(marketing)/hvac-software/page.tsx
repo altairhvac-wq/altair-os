@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { getFoundingOffer } from "@/lib/offers/founding-offer";
 import Link from "next/link";
 import { CommercialVideoPlayer } from "@/shared/components/marketing/CommercialVideoPlayer";
 import { JobJourney } from "@/shared/components/marketing/demos/JobJourney";
@@ -17,18 +18,25 @@ const CONTENT = SOFTWARE_PAGE_CONTENT["/hvac-software"];
 
 export const metadata: Metadata = softwarePageMetadata(CONTENT.path);
 
+// The founding offer on this page comes from the database, so the page is rebuilt at most every
+// five minutes (the same as the home and pricing pages). Stated here because a build with no
+// database settings makes no request, and the page would then never refresh.
+export const revalidate = 300;
+
 /**
  * HVAC business software: the overview. One job through the five stops of
  * the product with the sample-company screens, the 2:27 film of the same
  * job, then the shared software-page sections. The FAQPage JSON-LD is built
  * from the questions the page renders.
  */
-export default function HvacSoftwarePage() {
+export default async function HvacSoftwarePage() {
+  const offer = await getFoundingOffer();
   return (
     <>
       <JsonLdScript data={buildSoftwareApplicationStructuredData()} />
       <JsonLdScript data={buildFaqPageStructuredData(CONTENT.faq)} />
       <SoftwareLandingPage
+        offer={offer}
         content={CONTENT}
         demo={<JobJourney />}
         nextSteps={NEXT_STEPS.businessSoftware}

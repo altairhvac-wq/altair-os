@@ -3,6 +3,9 @@ import { PhoneJumpBar, ShowMore } from "@/shared/components/marketing/phone/Phon
 import { jumpTarget, showFirst, swipeItem, swipeRow } from "@/shared/components/marketing/phone/phone-classes";
 import { ArrowRight, Check, CircleSlash, PlayCircle } from "lucide-react";
 import { HomepageNav } from "@/shared/components/homepage/HomepageNav";
+import { CallRequestForm } from "@/shared/components/marketing/CallRequestForm";
+import { FoundingOfferRibbon } from "@/shared/components/marketing/FoundingOfferBlocks";
+import { FoundingOfferProvider, FreeLength, OfferSwitch, TrialButtonLabel } from "@/shared/components/marketing/FoundingOfferContext";
 import { MarketingFaqSection } from "@/shared/components/marketing/MarketingFaqSection";
 import { MarketingFooter } from "@/shared/components/marketing/MarketingFooter";
 import { PhoneShot } from "@/shared/components/marketing/PhoneShot";
@@ -11,6 +14,7 @@ import { SHOWCASE_ITEMS } from "@/shared/components/marketing/SeeAltairInActionS
 import { NextStep } from "@/shared/components/site/NextStep";
 import { PRICING_FACTS, formatUsd, pricedPlans } from "@/shared/lib/pricing/plan-calculator";
 import { VIDEO_PAGE_PATH } from "@/shared/lib/site/commercial-video";
+import type { FoundingOffer } from "@/shared/lib/site/founding-offer";
 import { SOFTWARE_PAGES, SOFTWARE_PAGE_ORDER, type SoftwarePagePath } from "@/shared/lib/site/internal-links";
 import type { NextStepItem } from "@/shared/lib/site/next-steps";
 import type { ShotId, SoftwarePageContent } from "@/shared/lib/site/software-pages";
@@ -111,16 +115,25 @@ function WorkflowRail({ current }: { readonly current: SoftwarePagePath }) {
  * what is not built yet, the plans, the FAQ (the page emits its FAQPage
  * JSON-LD from the same list), free tools and the next step.
  *
- * Server-rendered; only the demo (passed in) and the screenshot lightbox run
- * on the client. Copy lives in shared/lib/site/software-pages.ts.
+ * Server-rendered; only the demo (passed in), the screenshot lightbox, the
+ * call form and the offer's words run on the client. Copy lives in
+ * shared/lib/site/software-pages.ts.
+ *
+ * The founding offer (owner, 2026-12-05: on every page while it is open): the
+ * page reads it on the server and passes it in, so the ribbon is in the first
+ * HTML and nothing jumps. With no open offer every sentence and button reads
+ * as it did before: the 14-day trial.
  */
 export function SoftwareLandingPage({
   content,
   demo,
   afterDemo,
   nextSteps,
+  offer = null,
 }: {
   readonly content: SoftwarePageContent;
+  /** The open founding offer, read by the page (lib/offers/founding-offer.ts); null when none is open. */
+  readonly offer?: FoundingOffer | null;
   readonly demo: React.ReactNode;
   /** Optional section under the demo (the video on /hvac-software). */
   readonly afterDemo?: React.ReactNode;
@@ -133,11 +146,15 @@ export function SoftwareLandingPage({
   const slug = content.path.replace(/^\//, "");
 
   return (
+    <FoundingOfferProvider offer={offer}>
     <div className="mc-homepage relative min-h-dvh overflow-x-clip bg-[#080907] text-[#f3ebdd]">
       <HomepageNav />
       <main className="relative">
         {/* ---------------- hero ---------------- */}
         <section className={`${BAND.hero} px-5 pb-14 pt-28 sm:px-8 sm:pb-20 sm:pt-36`}>
+          {/* While the offer is open. The negative margin takes back part of the hero's top padding,
+              so the headline stays where it was; with no offer this renders nothing. */}
+          <FoundingOfferRibbon className="relative -mt-4 mb-7 max-w-6xl sm:-mt-12" />
           <div className="relative mx-auto grid max-w-6xl gap-10 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)] lg:items-center">
             <div className="text-center lg:text-left">
               <p className="inline-flex items-center rounded-full border border-[rgba(194,160,90,0.35)] bg-[rgba(164,130,58,0.12)] px-3.5 py-1.5 text-[11px] font-semibold uppercase tracking-[0.18em] text-[#e8d9ac]">
@@ -155,15 +172,18 @@ export function SoftwareLandingPage({
                   <ArrowRight aria-hidden="true" className="h-4 w-4" />
                 </a>
                 <Link href="/signup" data-cta={`${slug}-hero`} className={secondaryButton}>
-                  Start Your {trialDays}-Day Free Trial
+                  <TrialButtonLabel>Start Your {trialDays}-Day Free Trial</TrialButtonLabel>
                 </Link>
               </div>
               <ul className="mt-6 flex flex-wrap justify-center gap-x-5 gap-y-2 text-[13px] text-[#a89c88] lg:justify-start">
-                {[
-                  "No credit card to start",
-                  fromPrice !== null ? `Plans from ${formatUsd(fromPrice)}/month` : null,
-                  "One-on-one setup call included",
-                ]
+                <li className="flex items-center gap-1.5">
+                  <Check aria-hidden="true" className="h-3.5 w-3.5 text-[#c2a05a]" />
+                  <OfferSwitch when="closed">No credit card to start</OfferSwitch>
+                  <OfferSwitch when="open">
+                    <FreeLength>{trialDays} days</FreeLength> free, no credit card
+                  </OfferSwitch>
+                </li>
+                {[fromPrice !== null ? `Plans from ${formatUsd(fromPrice)}/month` : null, "One-on-one setup call included"]
                   .filter((fact): fact is string => Boolean(fact))
                   .map((fact) => (
                     <li key={fact} className="flex items-center gap-1.5">
@@ -351,7 +371,12 @@ export function SoftwareLandingPage({
                   </span>
                 </p>
                 <p className="mt-1 text-sm text-stone-600">
-                  Every feature on every plan · {trialDays}-day free trial with up to {PRICING_FACTS.trialUsers} users, no credit card.{" "}
+                  Every feature on every plan ·{" "}
+                  <OfferSwitch when="closed">{trialDays}-day free trial</OfferSwitch>
+                  <OfferSwitch when="open">
+                    founding shops get <FreeLength>{trialDays} days</FreeLength> free,
+                  </OfferSwitch>{" "}
+                  with up to {PRICING_FACTS.trialUsers} users, no credit card.{" "}
                   <Link href="/pricing#terms" className={link("light")}>
                     The terms in plain words
                   </Link>
@@ -422,14 +447,31 @@ export function SoftwareLandingPage({
         </div>
         </div>
 
+        {/* ---------------- the 10-minute call ----------------
+            The small step for the visitor who tried the demo and is not ready to sign up (owner,
+            2026-12-05). Flat #f2eadb: the colour the light band above ends on, so the two read as one. */}
+        <section aria-labelledby="page-call-heading" className="bg-[#f2eadb] px-5 pb-16 pt-2 text-[#14120e] sm:px-8 sm:pb-20">
+          <div className="mx-auto grid max-w-5xl items-center gap-8 lg:grid-cols-[minmax(0,1fr)_minmax(0,30rem)]">
+            <div>
+              <h2 id="page-call-heading" className="text-[1.5rem] font-semibold tracking-tight text-[#14120e] sm:text-[1.9rem]">
+                {content.call.heading}
+              </h2>
+              <p className="mt-3 max-w-md text-base leading-relaxed text-[#57534e]">{content.call.text}</p>
+            </div>
+            <CallRequestForm source={content.call.source} />
+          </div>
+        </section>
+
         {/* ---------------- closing ---------------- */}
         <section className={`${BAND.gold} px-5 py-16 sm:px-8 sm:py-20`}>
           <div className="mx-auto max-w-2xl text-center">
             <h2 className="text-[1.6rem] font-semibold tracking-tight text-[#14120e] sm:text-[2.1rem]">{content.closing.heading}</h2>
-            <p className="mx-auto mt-3 max-w-xl text-sm leading-relaxed text-[#2a2416] sm:text-base">{content.closing.text}</p>
+            <p className="mx-auto mt-3 max-w-xl text-sm leading-relaxed text-[#2a2416] sm:text-base">
+              {content.closing.text} Free for <FreeLength>{trialDays} days</FreeLength>, no card.
+            </p>
             <div className="mt-7 flex flex-col items-stretch justify-center gap-3 sm:flex-row sm:items-center">
               <Link href="/signup" data-cta={`${slug}-closing`} className={GOLD_BUTTON}>
-                Start Your {trialDays}-Day Free Trial
+                <TrialButtonLabel>Start Your {trialDays}-Day Free Trial</TrialButtonLabel>
               </Link>
               <Link href={VIDEO_PAGE_PATH} className={GOLD_SECONDARY_BUTTON}>
                 <PlayCircle aria-hidden="true" className="h-4 w-4" />
@@ -455,5 +497,6 @@ export function SoftwareLandingPage({
       </main>
       <MarketingFooter />
     </div>
+    </FoundingOfferProvider>
   );
 }

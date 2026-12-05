@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { getFoundingOffer } from "@/lib/offers/founding-offer";
 import { getLiveOnboardingInfo } from "@/lib/onboarding/live-onboarding";
 import { JsonLdScript } from "@/shared/components/site/JsonLdScript";
 import { SwitchPage } from "@/shared/components/marketing/switch/SwitchPage";
@@ -16,12 +17,16 @@ export const metadata: Metadata = {
   }),
 };
 
+// The founding offer comes from the database: rebuilt at most every five minutes, as the home page is.
+export const revalidate = 300;
+
 /** Moving from another app; content and sources live in shared/lib/site/switch-page.ts. */
-export default function Page() {
+export default async function Page() {
+  const offer = await getFoundingOffer();
   return (
     <>
       <JsonLdScript data={buildFaqPageStructuredData(SWITCH_FAQ)} />
-      <SwitchPage bookingUrl={getLiveOnboardingInfo().joinUrl} />
+      <SwitchPage bookingUrl={getLiveOnboardingInfo().joinUrl} offer={offer} />
     </>
   );
 }

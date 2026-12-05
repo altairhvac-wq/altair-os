@@ -1,6 +1,7 @@
 import { SAAS_TRIAL_CONFIG } from "@/lib/saas-billing/catalog";
 import { formatUsd, pricedPlans } from "@/shared/lib/pricing/plan-calculator";
 import { calculatorPath } from "@/shared/lib/resources/catalog";
+import type { CallSource } from "@/shared/lib/site/call-request";
 import { INVOICE_BUILDER_PATH, LABOR_WORKSPACE_PATH } from "@/shared/lib/resources/tool-hub";
 import { TECH_SCREENS, type TechScreen } from "@/shared/lib/site/for-techs";
 import type { SoftwarePagePath } from "@/shared/lib/site/internal-links";
@@ -81,6 +82,16 @@ export type SoftwarePageContent = {
   readonly faq: readonly SoftwareFaq[];
   readonly toolsHeading: string;
   readonly tools: readonly SoftwareLink[];
+  /**
+   * The 10-minute call, just above the closing section: the small step for a
+   * visitor who tried the demo and is not ready to sign up. The heading asks
+   * this page's own doubt. `source` names the page in the owner's email.
+   */
+  readonly call: { readonly source: CallSource; readonly heading: string; readonly text: string };
+  /**
+   * The last section. `text` does not say how long the trial is: the template
+   * adds that line, because it is 14 days or the open offer's months.
+   */
   readonly closing: { readonly heading: string; readonly text: string };
 };
 
@@ -320,9 +331,14 @@ const INVOICING: SoftwarePageContent = {
   ],
   toolsHeading: "Get the numbers on the invoice right.",
   tools: [TOOL.invoiceBuilder, TOOL.laborWorkspace, TOOL.whatOnInvoice, TOOL.invoiceGap, TOOL.jobProfit],
+  call: {
+    source: "invoicing",
+    heading: "Not sure it fits how you bill? Ask the person who built it.",
+    text: "Ten minutes on the phone. Describe how a finished job becomes an invoice at your shop today, and you will hear where this would save time and where it would not.",
+  },
   closing: {
     heading: "Bill your next finished job from it.",
-    text: `Invoice from the job, send the link, record the payment. If that took less time than today, you have your answer. ${TRIAL_DAYS} days free, no card.`,
+    text: "Invoice from the job, send the link, record the payment. If that took less time than today, you have your answer.",
   },
 };
 
@@ -430,9 +446,14 @@ const ESTIMATING: SoftwarePageContent = {
   ],
   toolsHeading: "Set prices worth sending.",
   tools: [TOOL.laborWorkspace, TOOL.serviceCall, TOOL.jobProfit, TOOL.agreement, TOOL.invoiceBuilder],
+  call: {
+    source: "estimating",
+    heading: "Not sure it fits how you quote? Ask the person who built it.",
+    text: "Ten minutes on the phone. Describe how a quote goes out and comes back approved at your shop today, and you will hear where this would help and where it would not.",
+  },
   closing: {
     heading: "Send your next estimate from it.",
-    text: `If the approval comes back faster, you have your answer. ${TRIAL_DAYS} days free, no card.`,
+    text: "If the approval comes back faster, you have your answer.",
   },
 };
 
@@ -530,9 +551,14 @@ const DISPATCH: SoftwarePageContent = {
   ],
   toolsHeading: "Plan the day around the numbers.",
   tools: [TOOL.breakEven, TOOL.callback, TOOL.techPay, TOOL.breakEvenGuide, TOOL.laborWorkspace],
+  call: {
+    source: "dispatch",
+    heading: "Not sure it fits how you run the day? Ask the person who built it.",
+    text: "Ten minutes on the phone. Describe a normal day: who takes the calls, who hands out the work and how the technicians hear about it. You will hear where this would help and where it would not.",
+  },
   closing: {
     heading: "Run tomorrow's board on it.",
-    text: `One day of real jobs tells you more than any demo. The trial is free for ${TRIAL_DAYS} days and needs no card.`,
+    text: "One day of real jobs tells you more than any demo.",
   },
 };
 
@@ -621,6 +647,11 @@ const BUSINESS: SoftwarePageContent = {
   ],
   toolsHeading: "Check your numbers before you decide anything.",
   tools: [TOOL.laborWorkspace, TOOL.invoiceBuilder, TOOL.breakEven, TOOL.jobProfit, TOOL.startAndGrow],
+  call: {
+    source: "software",
+    heading: "Not sure it fits your shop? Ask the person who built it.",
+    text: "Ten minutes on the phone. Describe one of your jobs from the first call to the payment, and you will hear where this would help and where it would not.",
+  },
   closing: {
     heading: "Run one real job through it this week.",
     text: "Estimate, approval, dispatch, invoice, payment. If it holds up on a real job, it will hold up on the rest.",
@@ -754,6 +785,11 @@ const QUICKBOOKS: SoftwarePageContent = {
   ],
   toolsHeading: "Get the numbers right before they reach the books.",
   tools: [TOOL.invoiceBuilder, TOOL.whatOnInvoice, TOOL.invoiceGap, TOOL.jobProfit, TOOL.breakEven],
+  call: {
+    source: "quickbooks",
+    heading: "Not sure it fits your books? Ask the person who built it.",
+    text: "Ten minutes on the phone. Describe how invoices and payments reach QuickBooks at your shop today, and you will hear what would come across on its own and what would not.",
+  },
   closing: {
     heading: "Send one real invoice to your books this week.",
     text: "Connect QuickBooks in the trial, choose From today only, and send one job. Check it in QuickBooks. If it lands right, the rest will too.",
