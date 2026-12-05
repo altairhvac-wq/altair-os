@@ -1,9 +1,10 @@
 "use client";
 
-import { useEffect, useId, useRef, useState } from "react";
+import { useContext, useEffect, useId, useRef, useState } from "react";
 import Link from "next/link";
 import {
   AlertTriangle,
+  ArrowLeft,
   ArrowRight,
   Calculator,
   Check,
@@ -18,11 +19,14 @@ import {
 import { ResultsEmailForm } from "@/shared/components/resources/ResultsEmailForm";
 import {
   Field,
+  FindHelp,
   NumberInput,
   Toast,
   ToolButton,
   focusRing,
 } from "@/shared/components/resources/tools/ToolControls";
+import { BigNumber, GuideFieldContext } from "@/shared/components/resources/tools/GuideParts";
+import { CalcGuide, type CalcGuideSpec } from "@/shared/components/resources/calc/CalcGuide";
 import { CALCULATOR_FIELD_KEYS } from "@/shared/lib/resources/calculator-summaries";
 import { LABOR_WORKSPACE_PATH } from "@/shared/lib/resources/tool-hub";
 import { calculatorPath } from "@/shared/lib/resources/catalog";
@@ -42,6 +46,11 @@ import { num, type CalculatorTool as Tool } from "@/shared/components/resources/
  * inputs beside a live results panel, an analysis area with a chart, a
  * what-if table and the formula worked with the visitor's own numbers, and a
  * results bar that stays in view on a phone.
+ *
+ * With a `guide`, a first-time visitor meets the guided screens instead
+ * (CalcGuide.tsx: start, one question at a time, the answer) and reaches this
+ * frame through "See the full breakdown". The frame stays mounted while the
+ * guide shows, because it is what "Print" prints.
  */
 
 export function CalculatorTool<K extends string>({
@@ -54,6 +63,7 @@ export function CalculatorTool<K extends string>({
   analysis,
   mobile,
   printInputs,
+  guide,
 }: {
   /** Toolbar name, e.g. "Technician Pay Calculator". */
   readonly name: string;
@@ -66,6 +76,8 @@ export function CalculatorTool<K extends string>({
   readonly mobile: { readonly label: string; readonly value: string; readonly note?: string };
   /** The inputs as label/value pairs, for the printed worksheet. */
   readonly printInputs: readonly { readonly label: string; readonly value: string }[];
+  /** The guided screens: questions built from this calculator's own fields, and the answer. */
+  readonly guide?: CalcGuideSpec<K>;
 }) {
   const [presetsOpen, setPresetsOpen] = useState(false);
   const presetsRef = useRef<HTMLDivElement>(null);
@@ -94,9 +106,29 @@ export function CalculatorTool<K extends string>({
     emailValues[key] = raw === "" || raw === "-" || raw === "." ? "0" : raw.replace(/\.$/, "");
   }
 
+  const guided = guide !== undefined && tool.view !== "full";
+
   return (
     <div id="calculator" className="scroll-mt-24" onPointerDownCapture={tool.markInteracted} onKeyDownCapture={tool.markInteracted}>
+      {guide && guided ? <CalcGuide name={name} tool={tool} guide={guide} emailValues={emailValues} /> : null}
+
+      <div className={guided ? "hidden print:block" : undefined}>
       <div className="overflow-hidden rounded-2xl border border-stone-200 bg-white shadow-[0_40px_100px_-60px_rgba(28,25,23,0.55)] print:overflow-visible print:rounded-none print:border-0 print:shadow-none">
+        {guide ? (
+          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-stone-200 bg-amber-50/60 px-4 py-2 text-[13px] text-stone-700 sm:px-5 print:hidden">
+            <span>The full calculator: every number, chart and table at once.</span>
+            <button
+              type="button"
+              onClick={() => {
+                tool.setView(guide.answer ? "answer" : "start");
+                document.getElementById("calculator")?.scrollIntoView({ block: "start" });
+              }}
+              className={`inline-flex min-h-8 items-center gap-1 rounded font-semibold text-[#77591B] hover:underline ${focusRing}`}
+            >
+              <ArrowLeft aria-hidden="true" className="h-3.5 w-3.5" /> Back to the simple version
+            </button>
+          </div>
+        ) : null}
         {/* ---------- toolbar ---------- */}
         {/* A phone shows one row: the name and "Load sample". Save, share and print sit beside the
             result there ("Keep this result"), so the first box is not pushed down by four buttons. */}
@@ -273,6 +305,7 @@ export function CalculatorTool<K extends string>({
           </a>
         </div>
       </div>
+      </div>
 
       <Toast message={tool.toast.message} />
     </div>
@@ -331,6 +364,37 @@ export function NumField<K extends string>({
   readonly invalid?: boolean;
   readonly placeholder?: string;
 }) {
+  const guideField = useContext(GuideFieldContext);
+  const id = useId();
+  const hintId = useId();
+  // On a guided question the same field is one large box, with the same label, hint and help.
+  if (guideField) {
+    const typed = (tool.values[k] ?? "").trim() !== "";
+    return (
+      <div>
+        <label htmlFor={id} className="mb-1.5 block text-[13px] font-medium text-stone-700">
+          {label}
+        </label>
+        <BigNumber
+          id={id}
+          describedBy={hint ? hintId : undefined}
+          value={tool.values[k]}
+          onChange={(value) => tool.set(k, value)}
+          prefix={prefix}
+          suffix={suffix}
+          invalid={guideField.missing.has(k) || (invalid === true && typed)}
+          placeholder="0"
+          first={guideField.firstKey === k}
+        />
+        {hint ? (
+          <p id={hintId} className="mt-2 text-sm leading-relaxed text-stone-600">
+            {hint}
+          </p>
+        ) : null}
+        {find ? <FindHelp className="mt-2">{find}</FindHelp> : null}
+      </div>
+    );
+  }
   return (
     <Field label={label} hint={hint} find={find} badge={badge}>
       {({ id, hintId }) => (

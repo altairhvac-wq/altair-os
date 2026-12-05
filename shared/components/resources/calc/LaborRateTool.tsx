@@ -4,7 +4,7 @@ import { useEffect } from "react";
 import Link from "next/link";
 import { ArrowRight, Check } from "lucide-react";
 import { focusRing } from "@/shared/components/resources/tools/ToolControls";
-import { writeCarried } from "@/shared/components/resources/calc/carry";
+import { USE_MY_RATE_HASH, writeCarried } from "@/shared/components/resources/calc/carry";
 import {
   AnalysisCard,
   AnalysisGrid,
@@ -26,10 +26,11 @@ import {
   pct,
 } from "@/shared/components/resources/calc/CalculatorTool";
 import { CHART, SplitBar } from "@/shared/components/resources/calc/charts";
+import { cash, recapOf, typed, type CalcGuideSpec } from "@/shared/components/resources/calc/CalcGuide";
 import { num, useCalculatorTool, type CalcPreset } from "@/shared/components/resources/calc/useCalculatorTool";
 import { CompactCalculator, CompactStat, withNumbers } from "@/shared/components/resources/calc/CompactCalculator";
 import { LABOR_RATE_DEFAULTS as D, calculateLaborRate, type LaborRateInput, type LaborRateResult } from "@/shared/lib/resources/labor-rate";
-import { calculatorPath } from "@/shared/lib/resources/catalog";
+import { calculatorPath, RESOURCES_FLAT_RATE_PATH } from "@/shared/lib/resources/catalog";
 import { LABOR_WORKSPACE_PATH } from "@/shared/lib/resources/tool-hub";
 
 const KEYS = ["hourlyWage", "burdenPercent", "billableHoursPerWeek", "nonBillableHoursPerWeek", "monthlyOverhead", "targetMarginPercent", "currentRate"] as const;
@@ -91,10 +92,12 @@ export function LaborRateTool({ compact = false }: { readonly compact?: boolean 
   const loadedLaborCost = result?.loadedHourlyCost ?? 0;
   const wage = input.hourlyWage;
   const { interacted } = tool;
+  // On the full page, not while the guided questions are half answered and not from the example shop.
+  const notReady = !compact && (tool.view === "start" || tool.view === "questions" || tool.isExample);
   useEffect(() => {
-    if (!interacted.current || billedRate <= 0 || wage <= 0) return;
+    if (!interacted.current || notReady || billedRate <= 0 || wage <= 0) return;
     writeCarried({ source: "labor-rate", billedRate, costPerBilledHour, loadedLaborCost, averageWage: wage, monthlyOverhead: null, techCount: null });
-  }, [billedRate, costPerBilledHour, loadedLaborCost, wage, interacted]);
+  }, [billedRate, costPerBilledHour, loadedLaborCost, wage, interacted, notReady]);
 
   if (compact) {
     return (
@@ -152,10 +155,120 @@ export function LaborRateTool({ compact = false }: { readonly compact?: boolean 
     );
   }
 
+
+  // Each field once: the full calculator and the guided questions draw the same element.
+  const f = {
+    hourlyWage: <NumField tool={tool} k="hourlyWage" label="Technician wage" prefix="$" suffix="/hr" hint="Base hourly pay from the pay stub." find={FIND.hourlyWage} />,
+    burdenPercent: <NumField tool={tool} k="burdenPercent" label="Payroll costs (labor burden)" suffix="% of wage" hint="Payroll taxes, workers' comp, insurance and benefits, as a share of the wage." find={FIND.burdenPercent} />,
+    billableHoursPerWeek: <NumField tool={tool} k="billableHoursPerWeek" label="Hours billed to customers" suffix="hrs/wk" invalid={input.billableHoursPerWeek <= 0 && tool.values.billableHoursPerWeek !== ""} hint="Hours that end up on an invoice. The input that moves the rate most." find={FIND.billableHoursPerWeek} />,
+    nonBillableHoursPerWeek: <NumField tool={tool} k="nonBillableHoursPerWeek" label="Paid hours you can't bill" suffix="hrs/wk" hint="Drive, shop, training, free callbacks." find={FIND.nonBillableHoursPerWeek} />,
+    monthlyOverhead: <NumField tool={tool} k="monthlyOverhead" label="Shop costs for this technician (overhead)" prefix="$" suffix="/mo" hint="Your monthly overhead divided by the number of field technicians." find={FIND.monthlyOverhead} />,
+    targetMarginPercent: <NumField tool={tool} k="targetMarginPercent" label="Profit to keep (net margin)" suffix="%" invalid={marginBad} hint="Profit as a share of the billed rate, after every cost." find={FIND.targetMarginPercent} />,
+    currentRate: <NumField tool={tool} k="currentRate" label="Your hourly rate now" prefix="$" suffix="/hr" placeholder="Leave blank to skip" hint="What you charge per hour today, to see if it's enough." find={FIND.currentRate} />,
+  };
+
+  // The result and what it means: the top of the results panel, and the guided answer.
+  const head = result ? (
+    <>
+      <ResultHero
+        label="Billable hourly rate"
+        value={money(result.billableHourlyRate)}
+        unit="per billed hour"
+        note={
+          <>
+            Quote <span className="font-semibold text-[#e8d9ac]">{money(result.billableHourlyRateRounded, 0)}</span> rounded up, at a {pct(input.targetNetMargin)} net margin.
+          </>
+        }
+      />
+      <Reading input={input} result={result} currentRate={currentRate} />
+    </>
+  ) : null;
+
+  const gv = tool.values;
+  const guide: CalcGuideSpec<K> = {
+    headline: "What should one technician's hour bill for?",
+    get: ["The hourly rate that covers the technician, the shop and your profit", "The break-even rate below it", "Whether the rate you charge today is enough"],
+    answer: head,
+    problem: marginBad ? "Profit has to be from 0% to 99%." : "Type more than 0 billed hours a week to see a rate.",
+    next: {
+      href: `${RESOURCES_FLAT_RATE_PATH}${USE_MY_RATE_HASH}`,
+      label: `Next: price your common repairs at ${money(billedRate, 0)}`,
+      note: `Your ${money(billedRate, 0)} is filled in when you get there. It stays in this browser.`,
+    },
+    questions: [
+      {
+        label: "Technician pay",
+        title: "What do you pay your technician per hour?",
+        keys: ["hourlyWage"],
+        body: f.hourlyWage,
+        check: () => (wage > 0 ? null : "The wage has to be more than $0."),
+        recap: () => recapOf(typed(gv.hourlyWage) && `Wage ${cash(wage)} an hour`),
+      },
+      {
+        label: "Payroll costs",
+        title: "On top of the wage, what do payroll taxes, workers' comp and benefits add?",
+        keys: ["burdenPercent"],
+        body: f.burdenPercent,
+        forNow: { label: `Use ${tool.example.burdenPercent}% for now`, values: { burdenPercent: tool.example.burdenPercent }, note: "and come back to it when you have the payroll report." },
+        recap: () => recapOf(typed(gv.burdenPercent) && `Payroll costs ${gv.burdenPercent}% of the wage`),
+      },
+      {
+        label: "The week",
+        title: "In a normal week, how many hours get billed to customers, and how many paid hours can't be billed?",
+        keys: ["billableHoursPerWeek", "nonBillableHoursPerWeek"],
+        body: (
+          <>
+            {f.billableHoursPerWeek}
+            {f.nonBillableHoursPerWeek}
+          </>
+        ),
+        check: () => (input.billableHoursPerWeek > 0 ? null : "Billed hours have to be more than 0."),
+        forNow: {
+          label: `Use ${tool.example.billableHoursPerWeek} billed and ${tool.example.nonBillableHoursPerWeek} unbilled for now`,
+          values: { billableHoursPerWeek: tool.example.billableHoursPerWeek, nonBillableHoursPerWeek: tool.example.nonBillableHoursPerWeek },
+          note: "It is the example on this page.",
+        },
+        recap: () => recapOf(typed(gv.billableHoursPerWeek) && `${gv.billableHoursPerWeek} billed hours a week`, typed(gv.nonBillableHoursPerWeek) && `${gv.nonBillableHoursPerWeek} unbilled`),
+      },
+      {
+        label: "Shop costs",
+        title: "What does the shop cost each month for this one technician?",
+        help: "Your monthly shop costs divided by the number of technicians in the field.",
+        keys: ["monthlyOverhead"],
+        body: f.monthlyOverhead,
+        recap: () => recapOf(typed(gv.monthlyOverhead) && `Shop costs ${money(input.monthlyOverhead, 0)} a month`),
+      },
+      {
+        label: "Profit",
+        title: "How much of every dollar you bill do you want to keep as profit?",
+        keys: ["targetMarginPercent"],
+        body: (
+          <>
+            <Chips tool={tool} k="targetMarginPercent" options={["10", "15", "20", "25", "30"]} suffix="%" />
+            {f.targetMarginPercent}
+          </>
+        ),
+        check: () => (marginBad ? "Profit has to be from 0% to 99%." : null),
+        forNow: { label: `Use ${tool.example.targetMarginPercent}% for now`, values: { targetMarginPercent: tool.example.targetMarginPercent }, note: "You can change it on the next screen." },
+        recap: () => recapOf(typed(gv.targetMarginPercent) && `${gv.targetMarginPercent}% profit`),
+      },
+      {
+        label: "Compare with today",
+        title: "What do you charge per hour today?",
+        help: "To see whether it is enough. Skip it if you would rather not say.",
+        optional: true,
+        keys: ["currentRate"],
+        body: f.currentRate,
+        recap: () => recapOf(currentRate !== null && `You charge ${money(currentRate, 0)} an hour today`),
+      },
+    ],
+  };
+
   return (
     <CalculatorTool
       name="Quick Labor Rate Calculator"
       tool={tool}
+      guide={guide}
       printTitle="Labor rate for one technician"
       mobile={{
         label: "Billable rate",
@@ -185,39 +298,29 @@ export function LaborRateTool({ compact = false }: { readonly compact?: boolean 
       inputs={
         <>
           <InputGroup title="The technician">
-            <NumField tool={tool} k="hourlyWage" label="Technician wage" prefix="$" suffix="/hr" hint="Base hourly pay from the pay stub." find={FIND.hourlyWage} />
-            <NumField tool={tool} k="burdenPercent" label="Payroll costs (labor burden)" suffix="% of wage" hint="Payroll taxes, workers' comp, insurance and benefits, as a share of the wage." find={FIND.burdenPercent} />
+            {f.hourlyWage}
+            {f.burdenPercent}
           </InputGroup>
           <InputGroup title="The week">
-            <NumField tool={tool} k="billableHoursPerWeek" label="Hours billed to customers" suffix="hrs/wk" invalid={input.billableHoursPerWeek <= 0 && tool.values.billableHoursPerWeek !== ""} hint="Hours that end up on an invoice. The input that moves the rate most." find={FIND.billableHoursPerWeek} />
-            <NumField tool={tool} k="nonBillableHoursPerWeek" label="Paid hours you can't bill" suffix="hrs/wk" hint="Drive, shop, training, free callbacks." find={FIND.nonBillableHoursPerWeek} />
+            {f.billableHoursPerWeek}
+            {f.nonBillableHoursPerWeek}
           </InputGroup>
           <InputGroup title="Overhead and margin">
-            <NumField tool={tool} k="monthlyOverhead" label="Shop costs for this technician (overhead)" prefix="$" suffix="/mo" hint="Your monthly overhead divided by the number of field technicians." find={FIND.monthlyOverhead} />
-            <NumField tool={tool} k="targetMarginPercent" label="Profit to keep (net margin)" suffix="%" invalid={marginBad} hint="Profit as a share of the billed rate, after every cost." find={FIND.targetMarginPercent} />
+            {f.monthlyOverhead}
+            {f.targetMarginPercent}
             <div className="sm:col-span-2">
               <Chips tool={tool} k="targetMarginPercent" options={["10", "15", "20", "25", "30"]} suffix="%" />
             </div>
           </InputGroup>
           <InputGroup title="Compare with today" badge={<OptionalBadge />}>
-            <NumField tool={tool} k="currentRate" label="Your hourly rate now" prefix="$" suffix="/hr" placeholder="Leave blank to skip" hint="What you charge per hour today, to see if it's enough." find={FIND.currentRate} />
+            {f.currentRate}
           </InputGroup>
         </>
       }
       results={
         result ? (
           <>
-            <ResultHero
-              label="Billable hourly rate"
-              value={money(result.billableHourlyRate)}
-              unit="per billed hour"
-              note={
-                <>
-                  Quote <span className="font-semibold text-[#e8d9ac]">{money(result.billableHourlyRateRounded, 0)}</span> rounded up, at a {pct(input.targetNetMargin)} net margin.
-                </>
-              }
-            />
-            <Reading input={input} result={result} currentRate={currentRate} />
+            {head}
             <ResultTiles>
               <ResultTile label="Break-even rate" value={money(result.costPerBillableHour)} note="cost per billed hour" strong />
               <ResultTile label="Loaded hourly cost" value={money(result.loadedHourlyCost)} note="wage plus burden, per paid hour" />

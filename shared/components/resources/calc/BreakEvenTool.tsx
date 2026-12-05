@@ -22,6 +22,7 @@ import {
   pct,
 } from "@/shared/components/resources/calc/CalculatorTool";
 import { CHART, LineChart } from "@/shared/components/resources/calc/charts";
+import { recapOf, typed, type CalcGuideSpec, type GuideCarryField } from "@/shared/components/resources/calc/CalcGuide";
 import { num, useCalculatorTool, type CalcPreset } from "@/shared/components/resources/calc/useCalculatorTool";
 import { CompactCalculator, CompactStat, withNumbers } from "@/shared/components/resources/calc/CompactCalculator";
 import { calculatorPath } from "@/shared/lib/resources/catalog";
@@ -138,10 +139,178 @@ export function BreakEvenTool({ compact = false }: { readonly compact?: boolean 
     );
   }
 
+
+  // Each field once: the full calculator and the guided questions draw the same element.
+  const f = {
+    fixedMonthlyCosts: (
+      <NumField
+        tool={tool}
+        k="fixedMonthlyCosts"
+        label="Fixed monthly costs"
+        prefix="$"
+        suffix="/mo"
+        hint="Rent, insurance, office pay, truck and loan payments, software, and technicians you pay by the hour however busy it is."
+        find={
+          <>
+            Your Profit and Loss report for the last 12 months (in QuickBooks: Reports, then Profit and Loss). Add every expense that doesn&apos;t
+            change with the number of jobs: rent, insurance, office wages, truck and loan payments, phones, software, advertising, and hourly
+            technicians&apos; wages if they get paid on slow days too. Divide by 12. Loan payments are on your bank statement.
+          </>
+        }
+    />
+    ),
+    averageJobRevenue: (
+      <NumField
+        tool={tool}
+        k="averageJobRevenue"
+        label="Average job revenue"
+        prefix="$"
+        invalid={avg <= 0}
+        hint="Revenue divided by jobs over the last three to six months."
+        find={
+          <>
+            Total income for the last three to six months from your Profit and Loss report, divided by the number of jobs you finished in the same
+            months (your job software&apos;s job list or the number of invoices).
+            <WorkItOut
+              tool={tool}
+              k="averageJobRevenue"
+              unit="$"
+              a={{ label: "Income for those months", prefix: "$" }}
+              b={{ label: "Jobs finished", suffix: "jobs" }}
+              compute={(income, jobs) => (jobs > 0 ? income / jobs : null)}
+            />
+          </>
+        }
+    />
+    ),
+    variableCostPercent: (
+      <NumField
+        tool={tool}
+        k="variableCostPercent"
+        label="Variable costs"
+        suffix="% of revenue"
+        invalid={variableRate >= 1 || variableRate < 0}
+        hint="Parts, permits, card fees, and pay that comes per job (commission, flat rate). A $1,000 job that uses $350 of these is 35%."
+        find={
+          <>
+            On the same Profit and Loss report: add the cost of goods sold (parts and materials), subcontractors, card processing fees, and
+            commission or flat-rate pay. Divide by total income for the same months.
+            <WorkItOut
+              tool={tool}
+              k="variableCostPercent"
+              unit="%"
+              a={{ label: "Variable costs for those months", prefix: "$" }}
+              b={{ label: "Income for the same months", prefix: "$" }}
+              compute={(costs, income) => (income > 0 ? (costs / income) * 100 : null)}
+            />
+          </>
+        }
+    />
+    ),
+    targetProfit: <NumField tool={tool} k="targetProfit" label="Monthly profit you want" prefix="$" hint="After every fixed cost, including your own pay if it is in fixed costs." find="Your choice. Think of what the business should leave you each month on top of any salary you already put in fixed costs." />,
+    currentJobs: <NumField tool={tool} k="currentJobs" label="Jobs you run a month now" suffix="jobs" placeholder="Leave blank to skip" hint="To see how far above or below break-even you are." find="Your job software's list of finished jobs, or the number of invoices you sent last month. Use a normal month, not your busiest." />,
+    techs: <NumField tool={tool} k="techs" label="Technicians running calls" suffix="techs" find="Count the people who run service calls on a normal day, owner included if you do." />,
+    jobsPerTechPerDay: <NumField tool={tool} k="jobsPerTechPerDay" label="Jobs per technician per day" suffix="jobs" hint="A realistic average, not your best day." find="Last month's finished jobs divided by working days, then by technicians. Installs that take all day count as one." />,
+    workDays: <NumField tool={tool} k="workDays" label="Working days in the month" suffix="days" find="Weekdays in the month, about 21 or 22, plus any Saturdays you run calls." />,
+  };
+
+  // The result and what it means: the top of the results panel, and the guided answer.
+  const head = result ? (
+    <>
+      <ResultHero
+        label="Break-even point"
+        value={String(result.breakEvenJobs)}
+        unit="jobs a month"
+        note={
+          <>
+            {result.breakEvenJobsExact.toFixed(1)} exactly, rounded up · about {result.breakEvenJobsPerWeek.toFixed(1)} a week ·{" "}
+            <span className="font-semibold text-[#e8d9ac]">{money(result.breakEvenRevenue, 0)}</span> of revenue.
+          </>
+        }
+      />
+      <Reading result={result} capacity={capacity} currentJobs={currentJobs} avg={avg} />
+    </>
+  ) : null;
+
+  // The labor tools' saved numbers that fit a field here: offered in the banner and on the matching question.
+  const carryFields: readonly GuideCarryField<K>[] = [
+    { key: "fixedMonthlyCosts", from: "monthlyOverhead", label: "Monthly overhead", format: (n) => money(n, 0) },
+    { key: "techs", from: "techCount", label: "Technicians", format: (n) => String(n) },
+  ];
+
+  const gv = tool.values;
+  const guide: CalcGuideSpec<K> = {
+    headline: "How many jobs a month before the shop stops losing money?",
+    get: ["The number of jobs a month that covers your costs", "How many more reach the profit you want", "Whether your crew can run that many"],
+    answer: head,
+    problem,
+    carry: { carried, fields: carryFields },
+    questions: [
+      {
+        label: "Fixed costs",
+        title: "What does the shop cost each month, whether or not a truck rolls?",
+        keys: ["fixedMonthlyCosts"],
+        body: f.fixedMonthlyCosts,
+        recap: () => recapOf(typed(gv.fixedMonthlyCosts) && `Fixed costs ${money(fixed, 0)} a month`),
+      },
+      {
+        label: "Average job",
+        title: "What does an average job bring in?",
+        keys: ["averageJobRevenue"],
+        body: f.averageJobRevenue,
+        check: () => (avg > 0 ? null : "An average job has to bring in more than $0."),
+        recap: () => recapOf(typed(gv.averageJobRevenue) && `Average job ${money(avg, 0)}`),
+      },
+      {
+        label: "Job costs",
+        title: "Out of each job's price, what share goes to parts and per-job pay?",
+        keys: ["variableCostPercent"],
+        body: f.variableCostPercent,
+        check: () => (variableRate >= 0 && variableRate < 1 ? null : "This has to be from 0% to 99% of the job's price."),
+        forNow: {
+          label: `Use ${tool.example.variableCostPercent}% for now`,
+          values: { variableCostPercent: tool.example.variableCostPercent },
+          note: "and come back to it with your Profit and Loss report.",
+        },
+        recap: () => recapOf(typed(gv.variableCostPercent) && `${gv.variableCostPercent}% of each job goes to parts and per-job pay`),
+      },
+      {
+        label: "Your goal",
+        title: "How much profit should the shop leave each month, and how many jobs do you run now?",
+        help: "Fill in either one, both, or skip.",
+        optional: true,
+        keys: ["targetProfit", "currentJobs"],
+        body: (
+          <>
+            {f.targetProfit}
+            {f.currentJobs}
+          </>
+        ),
+        recap: () => recapOf(typed(gv.targetProfit) && `Profit goal ${money(target, 0)} a month`, currentJobs !== null && `${int(currentJobs)} jobs a month now`),
+      },
+      {
+        label: "Your crew",
+        title: "How many jobs can your crew run in a month?",
+        help: "Three numbers. They show whether break-even is within reach.",
+        optional: true,
+        keys: ["techs", "jobsPerTechPerDay", "workDays"],
+        body: (
+          <>
+            {f.techs}
+            {f.jobsPerTechPerDay}
+            {f.workDays}
+          </>
+        ),
+        recap: () => recapOf(capacity > 0 && `Crew can run ${int(capacity)} jobs a month`),
+      },
+    ],
+  };
+
   return (
     <CalculatorTool
       name="Break-Even Calculator"
       tool={tool}
+      guide={guide}
       printTitle="Break-even: jobs a month to cover the costs"
       mobile={{
         label: "Break-even",
@@ -161,100 +330,30 @@ export function BreakEvenTool({ compact = false }: { readonly compact?: boolean 
           tool={tool}
           carried={carried}
           buttonLabel="Use my overhead and crew from the"
-          fields={[
-            { key: "fixedMonthlyCosts", from: "monthlyOverhead", label: "Monthly overhead", format: (n) => money(n, 0) },
-            { key: "techs", from: "techCount", label: "Technicians", format: (n) => String(n) },
-          ]}
+          fields={carryFields}
           emptyText="Fixed costs are your monthly overhead. If you have built your rate in the Labor Cost Workspace, it can fill in your overhead and crew size here."
         />
       }
       inputs={
         <>
           <InputGroup title="The month" text="Fixed costs arrive whether or not a truck rolls. Variable costs come with each job.">
-            <NumField
-              tool={tool}
-              k="fixedMonthlyCosts"
-              label="Fixed monthly costs"
-              prefix="$"
-              suffix="/mo"
-              hint="Rent, insurance, office pay, truck and loan payments, software, and technicians you pay by the hour however busy it is."
-              find={
-                <>
-                  Your Profit and Loss report for the last 12 months (in QuickBooks: Reports, then Profit and Loss). Add every expense that doesn&apos;t
-                  change with the number of jobs: rent, insurance, office wages, truck and loan payments, phones, software, advertising, and hourly
-                  technicians&apos; wages if they get paid on slow days too. Divide by 12. Loan payments are on your bank statement.
-                </>
-              }
-            />
-            <NumField
-              tool={tool}
-              k="averageJobRevenue"
-              label="Average job revenue"
-              prefix="$"
-              invalid={avg <= 0}
-              hint="Revenue divided by jobs over the last three to six months."
-              find={
-                <>
-                  Total income for the last three to six months from your Profit and Loss report, divided by the number of jobs you finished in the same
-                  months (your job software&apos;s job list or the number of invoices).
-                  <WorkItOut
-                    tool={tool}
-                    k="averageJobRevenue"
-                    unit="$"
-                    a={{ label: "Income for those months", prefix: "$" }}
-                    b={{ label: "Jobs finished", suffix: "jobs" }}
-                    compute={(income, jobs) => (jobs > 0 ? income / jobs : null)}
-                  />
-                </>
-              }
-            />
-            <NumField
-              tool={tool}
-              k="variableCostPercent"
-              label="Variable costs"
-              suffix="% of revenue"
-              invalid={variableRate >= 1 || variableRate < 0}
-              hint="Parts, permits, card fees, and pay that comes per job (commission, flat rate). A $1,000 job that uses $350 of these is 35%."
-              find={
-                <>
-                  On the same Profit and Loss report: add the cost of goods sold (parts and materials), subcontractors, card processing fees, and
-                  commission or flat-rate pay. Divide by total income for the same months.
-                  <WorkItOut
-                    tool={tool}
-                    k="variableCostPercent"
-                    unit="%"
-                    a={{ label: "Variable costs for those months", prefix: "$" }}
-                    b={{ label: "Income for the same months", prefix: "$" }}
-                    compute={(costs, income) => (income > 0 ? (costs / income) * 100 : null)}
-                  />
-                </>
-              }
-            />
+            {f.fixedMonthlyCosts}
+            {f.averageJobRevenue}
+            {f.variableCostPercent}
           </InputGroup>
           <InputGroup title="Goal and capacity" text="Optional. How far past break-even you want to be, and how many jobs your crew can run." badge={<SampleTag />}>
-            <NumField tool={tool} k="targetProfit" label="Monthly profit you want" prefix="$" hint="After every fixed cost, including your own pay if it is in fixed costs." find="Your choice. Think of what the business should leave you each month on top of any salary you already put in fixed costs." />
-            <NumField tool={tool} k="currentJobs" label="Jobs you run a month now" suffix="jobs" placeholder="Leave blank to skip" hint="To see how far above or below break-even you are." find="Your job software's list of finished jobs, or the number of invoices you sent last month. Use a normal month, not your busiest." />
-            <NumField tool={tool} k="techs" label="Technicians running calls" suffix="techs" find="Count the people who run service calls on a normal day, owner included if you do." />
-            <NumField tool={tool} k="jobsPerTechPerDay" label="Jobs per technician per day" suffix="jobs" hint="A realistic average, not your best day." find="Last month's finished jobs divided by working days, then by technicians. Installs that take all day count as one." />
-            <NumField tool={tool} k="workDays" label="Working days in the month" suffix="days" find="Weekdays in the month, about 21 or 22, plus any Saturdays you run calls." />
+            {f.targetProfit}
+            {f.currentJobs}
+            {f.techs}
+            {f.jobsPerTechPerDay}
+            {f.workDays}
           </InputGroup>
         </>
       }
       results={
         result ? (
           <>
-            <ResultHero
-              label="Break-even point"
-              value={String(result.breakEvenJobs)}
-              unit="jobs a month"
-              note={
-                <>
-                  {result.breakEvenJobsExact.toFixed(1)} exactly, rounded up · about {result.breakEvenJobsPerWeek.toFixed(1)} a week ·{" "}
-                  <span className="font-semibold text-[#e8d9ac]">{money(result.breakEvenRevenue, 0)}</span> of revenue.
-                </>
-              }
-            />
-            <Reading result={result} capacity={capacity} currentJobs={currentJobs} avg={avg} />
+            {head}
             <ResultTiles>
               <ResultTile label="Each job leaves" value={money(result.contributionPerJob)} note="toward fixed costs" strong />
               <ResultTile label="Left from each dollar" value={pct(result.contributionMarginRate)} note="after the job's own costs (contribution margin)" />

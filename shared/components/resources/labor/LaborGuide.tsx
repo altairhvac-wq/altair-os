@@ -4,6 +4,17 @@ import { useEffect, useId, useRef, useState } from "react";
 import Link from "next/link";
 import { ArrowLeft, ArrowRight, BarChart3, Check, Link2, Pencil, Plus, Printer, RotateCcw, Save, Trash2 } from "lucide-react";
 import { FindHelp, ToolButton, focusRing, rowId } from "@/shared/components/resources/tools/ToolControls";
+import {
+  BigNumber,
+  UseForNow,
+  guideBigButton,
+  guideBody,
+  guideCard,
+  guideEyebrow,
+  guideHeading,
+  guideHelp,
+  settleGuideScreen,
+} from "@/shared/components/resources/tools/GuideParts";
 import { formatMoney } from "@/shared/components/resources/labor/LaborCharts";
 import { num, toWorkspaceInput, type LaborState, type NumericKey } from "@/shared/components/resources/labor/labor-state";
 import {
@@ -161,19 +172,10 @@ export function LaborGuide({
   const headingRef = useRef<HTMLHeadingElement>(null);
   const moved = useRef(false);
 
-  // After the visitor moves (never on first load): bring the top of the tool
-  // back into view and put focus on the new screen's heading.
+  // After the visitor moves (never on first load).
   useEffect(() => {
     if (!moved.current) return;
-    const card = cardRef.current;
-    if (card) {
-      const top = card.getBoundingClientRect().top;
-      if (top < 0 || top > window.innerHeight * 0.4) card.scrollIntoView({ block: "start" });
-    }
-    // A computer goes straight to the box to type in. A phone keeps the
-    // keyboard closed until the box is tapped, so the question stays readable.
-    const box = window.matchMedia("(pointer: fine)").matches ? card?.querySelector<HTMLInputElement>("input[data-first]") : null;
-    (box ?? headingRef.current)?.focus({ preventScroll: true });
+    settleGuideScreen(cardRef.current, headingRef.current);
   }, [view, index]);
 
   const go = (nextView: GuideView, nextIndex = index) => {
@@ -225,7 +227,7 @@ export function LaborGuide({
   return (
     <div
       ref={cardRef}
-      className="scroll-mt-24 overflow-hidden rounded-2xl border border-stone-200 bg-white shadow-[0_40px_100px_-60px_rgba(28,25,23,0.55)] print:hidden"
+      className={guideCard}
     >
       <div className="flex items-center justify-between gap-3 bg-[#0d0f0c] px-4 py-3 sm:px-6">
         <p className="truncate text-sm font-semibold text-[#fff9ea]">Labor Cost Workspace</p>
@@ -244,7 +246,7 @@ export function LaborGuide({
         </div>
       ) : null}
 
-      <div className="mx-auto w-full max-w-2xl px-4 py-7 sm:px-8 sm:py-10">
+      <div className={guideBody}>
         {view === "start" ? <StartScreen headingRef={headingRef} onStart={start} onExample={showExample} /> : null}
         {view === "questions" ? (
           <Question
@@ -289,10 +291,6 @@ export function LaborGuide({
 
 /* ====================== start ====================== */
 
-const eyebrowClass = "text-[11px] font-semibold uppercase tracking-[0.16em] text-[#77591B]";
-const headingClass = "mt-2 text-[1.6rem] font-semibold leading-[1.15] tracking-tight text-[#0A0A0A] outline-none sm:text-[2rem]";
-const helpClass = "mt-3 text-[15px] leading-relaxed text-stone-600 sm:text-base";
-const bigButton = "min-h-12 w-full px-5 text-[15px] sm:w-auto";
 
 function StartScreen({
   headingRef,
@@ -305,11 +303,11 @@ function StartScreen({
 }) {
   return (
     <div>
-      <p className={eyebrowClass}>5 questions</p>
-      <h2 ref={headingRef} tabIndex={-1} className={headingClass}>
+      <p className={guideEyebrow}>5 questions</p>
+      <h2 ref={headingRef} tabIndex={-1} className={guideHeading}>
         What should you charge for an hour of labor?
       </h2>
-      <p className={helpClass}>Answer five questions about your shop. You get:</p>
+      <p className={guideHelp}>Answer five questions about your shop. You get:</p>
       <ul className="mt-4 divide-y divide-stone-200 border-y border-stone-200">
         {[
           "The hourly rate that covers every cost and your profit",
@@ -326,11 +324,11 @@ function StartScreen({
         A good guess is fine: you can change any answer later. Nothing you type is sent anywhere.
       </p>
       <div className="mt-6 flex flex-col gap-3 sm:flex-row">
-        <ToolButton variant="primary" onClick={onStart} className={bigButton}>
+        <ToolButton variant="primary" onClick={onStart} className={guideBigButton}>
           Start with my numbers
           <ArrowRight aria-hidden="true" className="h-4 w-4" />
         </ToolButton>
-        <ToolButton onClick={onExample} className={bigButton}>
+        <ToolButton onClick={onExample} className={guideBigButton}>
           Show me an example first
         </ToolButton>
       </div>
@@ -347,79 +345,6 @@ function StartScreen({
 }
 
 /* ====================== questions ====================== */
-
-function BigNumber({
-  id,
-  value,
-  onChange,
-  prefix,
-  suffix,
-  labelledBy,
-  ariaLabel,
-  describedBy,
-  placeholder,
-  invalid,
-  first,
-}: {
-  readonly id?: string;
-  readonly value: string;
-  readonly onChange: (value: string) => void;
-  readonly prefix?: string;
-  readonly suffix?: string;
-  readonly labelledBy?: string;
-  readonly ariaLabel?: string;
-  readonly describedBy?: string;
-  readonly placeholder?: string;
-  readonly invalid?: boolean;
-  /** The box a keyboard user lands in when this question opens. */
-  readonly first?: boolean;
-}) {
-  return (
-    <div
-      className={`flex items-center rounded-xl border-2 bg-white transition-colors focus-within:border-[#A4823A] focus-within:ring-2 focus-within:ring-[#C2A05A]/30 ${
-        invalid ? "border-red-400" : "border-stone-800"
-      }`}
-    >
-      {prefix ? (
-        <span className="pl-4 text-xl font-semibold text-stone-500" aria-hidden="true">
-          {prefix}
-        </span>
-      ) : null}
-      <input
-        id={id}
-        type="text"
-        inputMode="decimal"
-        autoComplete="off"
-        data-first={first ? "" : undefined}
-        value={value}
-        placeholder={placeholder}
-        aria-labelledby={labelledBy}
-        aria-label={ariaLabel}
-        aria-describedby={describedBy}
-        aria-invalid={invalid || undefined}
-        onChange={(event) => onChange(event.target.value.replace(/[^0-9.]/g, ""))}
-        className="min-h-14 w-full min-w-0 bg-transparent px-3 py-2 text-2xl font-semibold tabular-nums text-stone-900 outline-none placeholder:font-normal placeholder:text-stone-300"
-      />
-      {suffix ? (
-        <span className="whitespace-nowrap pr-4 text-sm text-stone-500" aria-hidden="true">
-          {suffix}
-        </span>
-      ) : null}
-    </div>
-  );
-}
-
-function UseForNow({ label, onClick, note }: { readonly label: string; readonly onClick: () => void; readonly note?: string }) {
-  return (
-    <p className="mt-3 text-sm leading-relaxed text-stone-600">
-      Not sure?{" "}
-      <button type="button" onClick={onClick} className={`rounded font-semibold text-[#77591B] underline underline-offset-2 ${focusRing}`}>
-        {label}
-      </button>
-      {note ? <> {note}</> : null}
-    </p>
-  );
-}
 
 function Question({
   id,
@@ -776,11 +701,11 @@ function Question({
   const last = index === QUESTIONS.length - 1;
   return (
     <form onSubmit={submit} noValidate>
-      <p className={eyebrowClass}>{QUESTIONS[index].label}</p>
-      <h2 id={headingId} ref={headingRef} tabIndex={-1} className={headingClass}>
+      <p className={guideEyebrow}>{QUESTIONS[index].label}</p>
+      <h2 id={headingId} ref={headingRef} tabIndex={-1} className={guideHeading}>
         {title}
       </h2>
-      <p id={helpId} className={helpClass}>
+      <p id={helpId} className={guideHelp}>
         {help}
       </p>
       <div className="mt-6">{body}</div>
@@ -849,13 +774,13 @@ function AnswerScreen({
   if (!result) {
     return (
       <div>
-        <p className={eyebrowClass}>Almost there</p>
-        <h2 ref={headingRef} tabIndex={-1} className={headingClass}>
+        <p className={guideEyebrow}>Almost there</p>
+        <h2 ref={headingRef} tabIndex={-1} className={guideHeading}>
           One answer is still missing.
         </h2>
-        <p className={helpClass}>{problem}</p>
+        <p className={guideHelp}>{problem}</p>
         <div className="mt-6">
-          <ToolButton variant="primary" onClick={() => onChange(0)} className={bigButton}>
+          <ToolButton variant="primary" onClick={() => onChange(0)} className={guideBigButton}>
             Go through the questions
             <ArrowRight aria-hidden="true" className="h-4 w-4" />
           </ToolButton>
@@ -879,7 +804,7 @@ function AnswerScreen({
         </p>
       ) : null}
 
-      <p className={eyebrowClass}>{example ? "The example's rate" : "Your rate"}</p>
+      <p className={guideEyebrow}>{example ? "The example's rate" : "Your rate"}</p>
       <h2 ref={headingRef} tabIndex={-1} className="sr-only">
         {example ? "The example shop should charge" : "You should charge"} {rounded} an hour
       </h2>
@@ -914,7 +839,7 @@ function AnswerScreen({
 
       {example ? (
         <div className="mt-6">
-          <ToolButton variant="primary" onClick={onStart} className={`${bigButton} sm:w-full`}>
+          <ToolButton variant="primary" onClick={onStart} className={`${guideBigButton} sm:w-full`}>
             Now work out mine
             <ArrowRight aria-hidden="true" className="h-4 w-4" />
           </ToolButton>

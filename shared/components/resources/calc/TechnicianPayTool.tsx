@@ -23,6 +23,7 @@ import {
   pct,
 } from "@/shared/components/resources/calc/CalculatorTool";
 import { CHART, HBars, LineChart } from "@/shared/components/resources/calc/charts";
+import { cash, recapOf, typed, type CalcGuideSpec, type GuideCarryField } from "@/shared/components/resources/calc/CalcGuide";
 import { num, useCalculatorTool, type CalcPreset } from "@/shared/components/resources/calc/useCalculatorTool";
 import {
   OVERTIME_THRESHOLD_HOURS,
@@ -102,10 +103,162 @@ export function TechnicianPayTool() {
 
   const plans: PayPlan[] = ["hourly", "flat-rate", "commission"];
 
+
+  // Each field once: the full calculator and the guided questions draw the same element.
+  const f = {
+    hoursOnClock: (
+      <NumField
+        tool={tool}
+        k="hoursOnClock"
+        label="Hours on the clock"
+        suffix="hrs"
+        invalid={input.hoursOnClock > 168}
+        hint={`All paid time: jobs, driving, shop time. Hours past ${OVERTIME_THRESHOLD_HOURS} are overtime on the hourly plan.`}
+        find="The technician's timesheet for the week, or the hours on their pay stub, overtime included."
+    />
+    ),
+    revenueProduced: (
+      <NumField
+        tool={tool}
+        k="revenueProduced"
+        label="Revenue produced"
+        prefix="$"
+        hint="What the technician's completed jobs billed, before sales tax."
+        find="In your job software, total the invoices for jobs this technician finished that week, before sales tax. Most have a sales-by-technician report."
+    />
+    ),
+    burdenPercent: (
+      <NumField
+        tool={tool}
+        k="burdenPercent"
+        label="Payroll costs (labor burden)"
+        suffix="% of pay"
+        hint="Payroll taxes, workers' comp and benefits on top of pay, for the full cost to you."
+        find="Social Security and Medicare are 7.65% of pay. Add unemployment insurance, your workers' comp rate (on the policy, per $100 of payroll) and benefits you pay, as a percent of pay. Your payroll provider's employer-cost report adds most of it up."
+    />
+    ),
+    hourlyWage: <NumField tool={tool} k="hourlyWage" label="Hourly wage" prefix="$" suffix="/hr" hint="Time and a half past 40 hours." find="The technician's regular hourly rate from the pay stub or your payroll provider." />,
+    bookHours: <NumField tool={tool} k="bookHours" label="Book hours turned" suffix="hrs" hint="From your price book, whatever the jobs took." find="Each flat-rate task in your price book has set hours. Add them up for every job the technician finished that week, however long the jobs really took." />,
+    payPerBookHour: <NumField tool={tool} k="payPerBookHour" label="Pay per book hour" prefix="$" hint="What the technician earns for each book hour." find="Your flat-rate pay plan, or the rate on a flat-rate technician's pay stub. Leave the flat-rate fields blank if you don't pay this way." />,
+    commissionPercent: (
+      <NumField
+        tool={tool}
+        k="commissionPercent"
+        label="Commission"
+        suffix="% of revenue"
+        invalid={input.commissionRate < 0 || input.commissionRate > 1}
+        hint="Paid on the revenue produced above."
+        find="Your commission pay plan. If you pay commission after parts, enter the rate that gives the same dollars on total revenue."
+    />
+    ),
+  };
+
+  // The result and what it means: the top of the results panel, and the guided answer.
+  const head = result ? (
+    <>
+      <ResultHero
+        label="Highest pay this week"
+        value={money(payOf(result, result.highest))}
+        unit={`on ${PLAN_NAME[result.highest].toLowerCase()}`}
+        note={
+          <>
+            {plans
+              .filter((plan) => plan !== result.highest)
+              .map((plan) => `${PLAN_NAME[plan]} pays ${money(payOf(result, result.highest) - payOf(result, plan))} less`)
+              .join(" · ")}
+            .
+          </>
+        }
+      />
+      <Panel title="The same week, paid three ways">
+        <HBars
+          ariaLabel="Pay for this week on each plan"
+          rows={plans.map((plan) => ({
+            key: plan,
+            label: PLAN_NAME[plan],
+            value: payOf(result, plan),
+            display: money(payOf(result, plan)),
+            sub: result.effectiveHourly[plan] === null ? undefined : `${money(result.effectiveHourly[plan] ?? 0)}/clock hr`,
+            highlight: plan === result.highest,
+            color: PLAN_COLOR[plan],
+          }))}
+        />
+      </Panel>
+      <Reading result={result} revenue={input.revenueProduced} burden={burden} />
+    </>
+  ) : null;
+
+  // The labor tools' saved numbers that fit a field here: offered in the banner and on the matching question.
+  const carryFields: readonly GuideCarryField<K>[] = [{ key: "hourlyWage", from: "averageWage", label: "Average wage", format: (n) => `${money(n)}/hr` }];
+
+  const gv = tool.values;
+  const guide: CalcGuideSpec<K> = {
+    headline: "Hourly, flat rate or commission: which pays more for the same week?",
+    get: ["One real week paid three ways, side by side", "Where flat rate and commission start paying more than hourly", "What each plan costs the shop"],
+    answer: head,
+    problem,
+    carry: { carried, fields: carryFields },
+    questions: [
+      {
+        label: "The week",
+        title: "Pick one real week. How many hours was the technician on the clock?",
+        keys: ["hoursOnClock"],
+        body: f.hoursOnClock,
+        check: () => (input.hoursOnClock > 168 ? "A week has 168 hours." : input.hoursOnClock > 0 ? null : "Type the hours on the clock for that week."),
+        recap: () => recapOf(typed(gv.hoursOnClock) && `${gv.hoursOnClock} hours on the clock`),
+      },
+      {
+        label: "Hourly pay",
+        title: "What is their hourly wage?",
+        keys: ["hourlyWage"],
+        body: f.hourlyWage,
+        recap: () => recapOf(typed(gv.hourlyWage) && `${cash(input.hourlyWage)} an hour`),
+      },
+      {
+        label: "Flat rate",
+        title: "On flat rate: how many book hours did they turn that week, and what would you pay per book hour?",
+        help: "Skip this if you would never pay flat rate.",
+        optional: true,
+        keys: ["bookHours", "payPerBookHour"],
+        body: (
+          <>
+            {f.bookHours}
+            {f.payPerBookHour}
+          </>
+        ),
+        recap: () => recapOf(typed(gv.bookHours) && `${gv.bookHours} book hours`, typed(gv.payPerBookHour) && `${cash(input.payPerBookHour)} per book hour`),
+      },
+      {
+        label: "Commission",
+        title: "On commission: what did their jobs bill that week, and what share would you pay?",
+        help: "Skip this if you would never pay commission.",
+        optional: true,
+        keys: ["revenueProduced", "commissionPercent"],
+        body: (
+          <>
+            {f.revenueProduced}
+            {f.commissionPercent}
+          </>
+        ),
+        check: () => (input.commissionRate < 0 || input.commissionRate > 1 ? "Commission has to be from 0% to 100%." : null),
+        recap: () => recapOf(typed(gv.revenueProduced) && `${money(input.revenueProduced, 0)} billed`, typed(gv.commissionPercent) && `${gv.commissionPercent}% commission`),
+      },
+      {
+        label: "Payroll costs",
+        title: "On top of pay, what do payroll taxes, workers' comp and benefits add?",
+        keys: ["burdenPercent"],
+        body: f.burdenPercent,
+        forNow: { label: `Use ${tool.example.burdenPercent}% for now`, values: { burdenPercent: tool.example.burdenPercent }, note: "and come back to it when you have the payroll report." },
+        recap: () => recapOf(typed(gv.burdenPercent) && `Payroll costs ${gv.burdenPercent}% of pay`),
+      },
+    ],
+  };
+
   return (
     <CalculatorTool
       name="Technician Pay Calculator"
       tool={tool}
+      guide={guide}
       printTitle="Technician pay: one week, three ways"
       mobile={{
         label: "Highest pay this week",
@@ -124,57 +277,27 @@ export function TechnicianPayTool() {
           tool={tool}
           carried={carried}
           buttonLabel="Use my average wage from the"
-          fields={[{ key: "hourlyWage", from: "averageWage", label: "Average wage", format: (n) => `${money(n)}/hr` }]}
+          fields={carryFields}
           emptyText="Paying a crew? The Labor Cost Workspace works out your average wage and what each billed hour costs; this calculator can then use the wage."
         />
       }
       inputs={
         <>
           <InputGroup title="The week" text="Pick one real week. A slow week and a busy week give very different answers, so try both." badge={<SampleTag>sample week · use your own</SampleTag>}>
-            <NumField
-              tool={tool}
-              k="hoursOnClock"
-              label="Hours on the clock"
-              suffix="hrs"
-              invalid={input.hoursOnClock > 168}
-              hint={`All paid time: jobs, driving, shop time. Hours past ${OVERTIME_THRESHOLD_HOURS} are overtime on the hourly plan.`}
-              find="The technician's timesheet for the week, or the hours on their pay stub, overtime included."
-            />
-            <NumField
-              tool={tool}
-              k="revenueProduced"
-              label="Revenue produced"
-              prefix="$"
-              hint="What the technician's completed jobs billed, before sales tax."
-              find="In your job software, total the invoices for jobs this technician finished that week, before sales tax. Most have a sales-by-technician report."
-            />
-            <NumField
-              tool={tool}
-              k="burdenPercent"
-              label="Payroll costs (labor burden)"
-              suffix="% of pay"
-              hint="Payroll taxes, workers' comp and benefits on top of pay, for the full cost to you."
-              find="Social Security and Medicare are 7.65% of pay. Add unemployment insurance, your workers' comp rate (on the policy, per $100 of payroll) and benefits you pay, as a percent of pay. Your payroll provider's employer-cost report adds most of it up."
-            />
+            {f.hoursOnClock}
+            {f.revenueProduced}
+            {f.burdenPercent}
           </InputGroup>
           <div className="grid gap-3 xl:grid-cols-3">
             <PlanCard plan="hourly" pay={result ? money(result.hourlyPay, 0) : "–"}>
-              <NumField tool={tool} k="hourlyWage" label="Hourly wage" prefix="$" suffix="/hr" hint="Time and a half past 40 hours." find="The technician's regular hourly rate from the pay stub or your payroll provider." />
+              {f.hourlyWage}
             </PlanCard>
             <PlanCard plan="flat-rate" pay={result ? money(result.flatRatePay, 0) : "–"}>
-              <NumField tool={tool} k="bookHours" label="Book hours turned" suffix="hrs" hint="From your price book, whatever the jobs took." find="Each flat-rate task in your price book has set hours. Add them up for every job the technician finished that week, however long the jobs really took." />
-              <NumField tool={tool} k="payPerBookHour" label="Pay per book hour" prefix="$" hint="What the technician earns for each book hour." find="Your flat-rate pay plan, or the rate on a flat-rate technician's pay stub. Leave the flat-rate fields blank if you don't pay this way." />
+              {f.bookHours}
+              {f.payPerBookHour}
             </PlanCard>
             <PlanCard plan="commission" pay={result ? money(result.commissionPay, 0) : "–"}>
-              <NumField
-                tool={tool}
-                k="commissionPercent"
-                label="Commission"
-                suffix="% of revenue"
-                invalid={input.commissionRate < 0 || input.commissionRate > 1}
-                hint="Paid on the revenue produced above."
-                find="Your commission pay plan. If you pay commission after parts, enter the rate that gives the same dollars on total revenue."
-              />
+              {f.commissionPercent}
             </PlanCard>
           </div>
         </>
@@ -182,35 +305,7 @@ export function TechnicianPayTool() {
       results={
         result ? (
           <>
-            <ResultHero
-              label="Highest pay this week"
-              value={money(payOf(result, result.highest))}
-              unit={`on ${PLAN_NAME[result.highest].toLowerCase()}`}
-              note={
-                <>
-                  {plans
-                    .filter((plan) => plan !== result.highest)
-                    .map((plan) => `${PLAN_NAME[plan]} pays ${money(payOf(result, result.highest) - payOf(result, plan))} less`)
-                    .join(" · ")}
-                  .
-                </>
-              }
-            />
-            <Panel title="The same week, paid three ways">
-              <HBars
-                ariaLabel="Pay for this week on each plan"
-                rows={plans.map((plan) => ({
-                  key: plan,
-                  label: PLAN_NAME[plan],
-                  value: payOf(result, plan),
-                  display: money(payOf(result, plan)),
-                  sub: result.effectiveHourly[plan] === null ? undefined : `${money(result.effectiveHourly[plan] ?? 0)}/clock hr`,
-                  highlight: plan === result.highest,
-                  color: PLAN_COLOR[plan],
-                }))}
-              />
-            </Panel>
-            <Reading result={result} revenue={input.revenueProduced} burden={burden} />
+            {head}
             <ResultTiles>
               <ResultTile label="Flat rate matches hourly at" value={result.bookHoursToMatchHourly === null ? "–" : hours(result.bookHoursToMatchHourly)} note="book hours this week" strong />
               <ResultTile label="Commission matches hourly at" value={result.revenueToMatchHourly === null ? "–" : money(result.revenueToMatchHourly, 0)} note="revenue produced" strong />

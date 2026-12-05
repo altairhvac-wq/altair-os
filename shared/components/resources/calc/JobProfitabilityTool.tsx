@@ -24,6 +24,7 @@ import {
   pct,
 } from "@/shared/components/resources/calc/CalculatorTool";
 import { Waterfall } from "@/shared/components/resources/calc/charts";
+import { cash, recapOf, typed, type CalcGuideSpec, type GuideCarryField } from "@/shared/components/resources/calc/CalcGuide";
 import { num, useCalculatorTool, type CalcPreset } from "@/shared/components/resources/calc/useCalculatorTool";
 import { CompactCalculator, CompactStat, withNumbers } from "@/shared/components/resources/calc/CompactCalculator";
 import { calculatorPath } from "@/shared/lib/resources/catalog";
@@ -154,10 +155,160 @@ export function JobProfitabilityTool({ compact = false }: { readonly compact?: b
     );
   }
 
+
+  // Each field once: the full calculator and the guided questions draw the same element.
+  const f = {
+    revenue: <NumField tool={tool} k="revenue" label="Job revenue" prefix="$" invalid={input.revenue <= 0 && v.revenue !== ""} hint="What the customer paid, before sales tax." find="The invoice for the job. Use the total before sales tax, and leave out any tax line." />,
+    laborHours: <NumField tool={tool} k="laborHours" label="Labor hours" suffix="hrs" hint="Every paid hour on the job: drive time and return trips included." find="The technicians' timesheets or the job's clock-in and clock-out times. Add every technician on the job, the drive there, and any trip back to finish it." />,
+    loadedLaborRate: (
+      <NumField
+        tool={tool}
+        k="loadedLaborRate"
+        label="Loaded labor cost"
+        prefix="$"
+        suffix="/hr"
+        hint="Wage plus payroll taxes, insurance and benefits: your cost, not your billed rate."
+        find="The technician's hourly wage plus labor burden. A $30 wage with 25% burden is $37.50. The labor rate calculator works it out as “Loaded hourly cost”."
+    />
+    ),
+    materialsCost: <NumField tool={tool} k="materialsCost" label="Materials" prefix="$" hint="Parts and supplies at what you paid." find="Your supply house invoices or purchase orders for this job, at what you paid, not what you charged." />,
+    subcontractCost: <NumField tool={tool} k="subcontractCost" label="Subcontract" prefix="$" hint="Anything you paid someone else to do on this job." find="The bill from the electrician, crane, duct shop or anyone else you paid on this job. Leave 0 if none." />,
+    overheadPercent: (
+      <NumField
+        tool={tool}
+        k="overheadPercent"
+        label="Overhead allocation"
+        suffix="% of revenue"
+        hint="Last year's overhead divided by last year's revenue."
+        find={
+          <>
+            From your Profit and Loss report for last year (in QuickBooks: Reports, then Profit and Loss). Overhead is total expenses minus technician
+            wages, materials and subcontractors: rent, trucks, fuel, insurance, office pay, software. Divide it by total income.
+            <WorkItOut
+              tool={tool}
+              k="overheadPercent"
+              unit="%"
+              a={{ label: "Overhead last year", prefix: "$" }}
+              b={{ label: "Total income last year", prefix: "$" }}
+              compute={(over, income) => (income > 0 ? (over / income) * 100 : null)}
+            />
+          </>
+        }
+    />
+    ),
+    targetMarginPercent: <NumField tool={tool} k="targetMarginPercent" label="Profit to keep (net margin)" suffix="%" hint="The net margin you want on every job." find="Your choice. 20% means $20 of every $100 the customer pays is profit after labor, materials and overhead." />,
+    billedRate: <NumField tool={tool} k="billedRate" label="Your labor rate" prefix="$" suffix="/hr" hint="What you bill per hour, to compare with this job." find="The hourly labor rate in your price book, or the result of the labor rate calculator." />,
+  };
+
+  // The result and what it means: the top of the results panel, and the guided answer.
+  const head = result ? (
+    <>
+      <ResultHero
+        label="Net profit on this job"
+        value={money(result.netProfit)}
+        note={
+          <>
+            {pct(result.netMargin)} net margin · {pct(result.grossMargin)} gross margin
+            {result.netProfit < 0 ? <span className="mt-1 block font-semibold text-[#f0a58f]">This job lost money once overhead is counted.</span> : null}
+          </>
+        }
+      />
+      <Panel title="From revenue to profit">
+        <Waterfall
+          ariaLabel="Job revenue stepping down to net profit"
+          steps={[
+            { key: "rev", label: "Revenue", kind: "total", value: input.revenue, display: money(input.revenue, 0) },
+            { key: "labor", label: "Labor", kind: "less", value: result.laborCost, display: money(result.laborCost, 0) },
+            { key: "mat", label: "Materials", kind: "less", value: input.materialsCost, display: money(input.materialsCost, 0) },
+            ...(input.subcontractCost > 0 ? [{ key: "sub", label: "Subcontract", kind: "less" as const, value: input.subcontractCost, display: money(input.subcontractCost, 0) }] : []),
+            { key: "gross", label: "Gross profit", kind: "total", value: result.grossProfit, display: money(result.grossProfit, 0) },
+            { key: "ovh", label: "Overhead share", kind: "less", value: result.overheadAllocated, display: money(result.overheadAllocated, 0) },
+            { key: "net", label: "Net profit", kind: "total", value: result.netProfit, display: money(result.netProfit, 0) },
+          ]}
+        />
+      </Panel>
+      <Reading input={input} result={result} target={target} targetPrice={targetPrice} />
+    </>
+  ) : null;
+
+  // The labor tools' saved numbers that fit a field here: offered in the banner and on the matching question.
+  const carryFields: readonly GuideCarryField<K>[] = [
+    { key: "loadedLaborRate", from: "loadedLaborCost", label: "Loaded labor cost", format: (n) => `${money(n)}/paid hr` },
+    { key: "billedRate", from: "billedRate", label: "Labor rate", format: (n) => `${money(n, 0)}/hr` },
+  ];
+
+  const gv = tool.values;
+  const guide: CalcGuideSpec<K> = {
+    headline: "Did that job really make money?",
+    get: ["What one finished job made after labor, parts and shop costs", "Where the money went, step by step", "The price it needed to hit your target"],
+    answer: head,
+    problem: "Type what the customer paid to see the job's profit.",
+    carry: { carried, fields: carryFields },
+    questions: [
+      {
+        label: "The job",
+        title: "Pick one finished job. What did the customer pay?",
+        keys: ["revenue"],
+        body: f.revenue,
+        check: () => (input.revenue > 0 ? null : "The job has to have brought in more than $0."),
+        recap: () => recapOf(typed(gv.revenue) && `The customer paid ${money(input.revenue, 0)}`),
+      },
+      {
+        label: "Labor",
+        title: "How many paid hours went into it, and what does an hour of that labor cost you?",
+        keys: ["laborHours", "loadedLaborRate"],
+        body: (
+          <>
+            {f.laborHours}
+            {f.loadedLaborRate}
+          </>
+        ),
+        recap: () => recapOf(typed(gv.laborHours) && `${gv.laborHours} labor hours`, typed(gv.loadedLaborRate) && `${cash(input.loadedLaborRate)} an hour`),
+      },
+      {
+        label: "Parts and subs",
+        title: "What did the parts cost you, and did you pay anyone else to work on it?",
+        help: "Type 0 for parts if the job used none. Leave the subcontract box empty if there was none.",
+        keys: ["materialsCost", "subcontractCost"],
+        optionalKeys: ["subcontractCost"],
+        body: (
+          <>
+            {f.materialsCost}
+            {f.subcontractCost}
+          </>
+        ),
+        recap: () => recapOf(typed(gv.materialsCost) && `${money(input.materialsCost, 0)} of materials`, input.subcontractCost > 0 && `${money(input.subcontractCost, 0)} subcontracted`),
+      },
+      {
+        label: "Shop costs",
+        title: "What share of every dollar you bill goes to running the shop?",
+        keys: ["overheadPercent"],
+        body: f.overheadPercent,
+        forNow: { label: `Use ${tool.example.overheadPercent}% for now`, values: { overheadPercent: tool.example.overheadPercent }, note: "and come back to it with your Profit and Loss report." },
+        recap: () => recapOf(typed(gv.overheadPercent) && `Shop costs take ${gv.overheadPercent}% of revenue`),
+      },
+      {
+        label: "Your targets",
+        title: "What profit do you want on every job, and what do you bill an hour?",
+        help: "For the price check. Fill in what you know, or skip.",
+        optional: true,
+        keys: ["targetMarginPercent", "billedRate"],
+        body: (
+          <>
+            {f.targetMarginPercent}
+            {f.billedRate}
+          </>
+        ),
+        recap: () => recapOf(typed(gv.targetMarginPercent) && `Target ${gv.targetMarginPercent}% profit`, typed(gv.billedRate) && `you bill ${money(billedRate, 0)} an hour`),
+      },
+    ],
+  };
+
   return (
     <CalculatorTool
       name="Job Profitability Calculator"
       tool={tool}
+      guide={guide}
       printTitle="Job profitability worksheet"
       mobile={{
         label: "Net profit on this job",
@@ -176,85 +327,30 @@ export function JobProfitabilityTool({ compact = false }: { readonly compact?: b
         <CarryBanner
           tool={tool}
           carried={carried}
-          fields={[
-            { key: "loadedLaborRate", from: "loadedLaborCost", label: "Loaded labor cost", format: (n) => `${money(n)}/paid hr` },
-            { key: "billedRate", from: "billedRate", label: "Labor rate", format: (n) => `${money(n, 0)}/hr` },
-          ]}
+          fields={carryFields}
           emptyText="Labor here is your cost (wage plus burden), not the rate you bill. The Labor Cost Workspace works out both and hands them to this calculator."
         />
       }
       inputs={
         <>
           <InputGroup title="The job" text="Pick a recent, finished job so the numbers are real, not estimated.">
-            <NumField tool={tool} k="revenue" label="Job revenue" prefix="$" invalid={input.revenue <= 0 && v.revenue !== ""} hint="What the customer paid, before sales tax." find="The invoice for the job. Use the total before sales tax, and leave out any tax line." />
-            <NumField tool={tool} k="laborHours" label="Labor hours" suffix="hrs" hint="Every paid hour on the job: drive time and return trips included." find="The technicians' timesheets or the job's clock-in and clock-out times. Add every technician on the job, the drive there, and any trip back to finish it." />
-            <NumField
-              tool={tool}
-              k="loadedLaborRate"
-              label="Loaded labor cost"
-              prefix="$"
-              suffix="/hr"
-              hint="Wage plus payroll taxes, insurance and benefits: your cost, not your billed rate."
-              find="The technician's hourly wage plus labor burden. A $30 wage with 25% burden is $37.50. The labor rate calculator works it out as “Loaded hourly cost”."
-            />
-            <NumField tool={tool} k="materialsCost" label="Materials" prefix="$" hint="Parts and supplies at what you paid." find="Your supply house invoices or purchase orders for this job, at what you paid, not what you charged." />
-            <NumField tool={tool} k="subcontractCost" label="Subcontract" prefix="$" hint="Anything you paid someone else to do on this job." find="The bill from the electrician, crane, duct shop or anyone else you paid on this job. Leave 0 if none." />
-            <NumField
-              tool={tool}
-              k="overheadPercent"
-              label="Overhead allocation"
-              suffix="% of revenue"
-              hint="Last year's overhead divided by last year's revenue."
-              find={
-                <>
-                  From your Profit and Loss report for last year (in QuickBooks: Reports, then Profit and Loss). Overhead is total expenses minus technician
-                  wages, materials and subcontractors: rent, trucks, fuel, insurance, office pay, software. Divide it by total income.
-                  <WorkItOut
-                    tool={tool}
-                    k="overheadPercent"
-                    unit="%"
-                    a={{ label: "Overhead last year", prefix: "$" }}
-                    b={{ label: "Total income last year", prefix: "$" }}
-                    compute={(over, income) => (income > 0 ? (over / income) * 100 : null)}
-                  />
-                </>
-              }
-            />
+            {f.revenue}
+            {f.laborHours}
+            {f.loadedLaborRate}
+            {f.materialsCost}
+            {f.subcontractCost}
+            {f.overheadPercent}
           </InputGroup>
           <InputGroup title="Your targets" text="Optional. For the price check below." badge={<SampleTag />}>
-            <NumField tool={tool} k="targetMarginPercent" label="Profit to keep (net margin)" suffix="%" hint="The net margin you want on every job." find="Your choice. 20% means $20 of every $100 the customer pays is profit after labor, materials and overhead." />
-            <NumField tool={tool} k="billedRate" label="Your labor rate" prefix="$" suffix="/hr" hint="What you bill per hour, to compare with this job." find="The hourly labor rate in your price book, or the result of the labor rate calculator." />
+            {f.targetMarginPercent}
+            {f.billedRate}
           </InputGroup>
         </>
       }
       results={
         result ? (
           <>
-            <ResultHero
-              label="Net profit on this job"
-              value={money(result.netProfit)}
-              note={
-                <>
-                  {pct(result.netMargin)} net margin · {pct(result.grossMargin)} gross margin
-                  {result.netProfit < 0 ? <span className="mt-1 block font-semibold text-[#f0a58f]">This job lost money once overhead is counted.</span> : null}
-                </>
-              }
-            />
-            <Panel title="From revenue to profit">
-              <Waterfall
-                ariaLabel="Job revenue stepping down to net profit"
-                steps={[
-                  { key: "rev", label: "Revenue", kind: "total", value: input.revenue, display: money(input.revenue, 0) },
-                  { key: "labor", label: "Labor", kind: "less", value: result.laborCost, display: money(result.laborCost, 0) },
-                  { key: "mat", label: "Materials", kind: "less", value: input.materialsCost, display: money(input.materialsCost, 0) },
-                  ...(input.subcontractCost > 0 ? [{ key: "sub", label: "Subcontract", kind: "less" as const, value: input.subcontractCost, display: money(input.subcontractCost, 0) }] : []),
-                  { key: "gross", label: "Gross profit", kind: "total", value: result.grossProfit, display: money(result.grossProfit, 0) },
-                  { key: "ovh", label: "Overhead share", kind: "less", value: result.overheadAllocated, display: money(result.overheadAllocated, 0) },
-                  { key: "net", label: "Net profit", kind: "total", value: result.netProfit, display: money(result.netProfit, 0) },
-                ]}
-              />
-            </Panel>
-            <Reading input={input} result={result} target={target} targetPrice={targetPrice} />
+            {head}
             <ResultTiles>
               <ResultTile label="Gross profit" value={money(result.grossProfit)} note={`${pct(result.grossMargin)} of revenue`} tone={result.grossProfit < 0 ? "negative" : "neutral"} />
               <ResultTile label="Direct cost" value={money(result.directCost)} note="labor, materials, subcontract" />
