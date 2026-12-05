@@ -27,6 +27,8 @@ export type DocWords = {
   readonly toolId: string;
   readonly toolName: string;
   readonly noun: string;
+  /** Under "Open the full builder": what the whole form has that the guided steps leave out. */
+  readonly fullNote: string;
   readonly detailsTitle: string;
   readonly numberLabel: string;
   readonly dateLabel: string;
@@ -69,6 +71,7 @@ export const DOC_WORDS: Record<DocKind, DocWords> = {
     toolId: "invoice-builder",
     toolName: "Invoice Builder",
     noun: "invoice",
+    fullNote: "Deposit and progress invoices, discounts, permits and every section on one screen.",
     detailsTitle: "Invoice details",
     numberLabel: "Invoice number",
     dateLabel: "Invoice date",
@@ -111,6 +114,7 @@ export const DOC_WORDS: Record<DocKind, DocWords> = {
     toolId: "estimate-builder",
     toolName: "Estimate Builder",
     noun: "estimate",
+    fullNote: "Deposits to start, discounts, permits and every section on one screen.",
     detailsTitle: "Estimate details",
     numberLabel: "Estimate number",
     dateLabel: "Estimate date",
