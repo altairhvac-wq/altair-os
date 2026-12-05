@@ -19,6 +19,7 @@ import { AltairLogo } from "@/shared/components/brand/AltairLogo";
 import { GearMotif } from "./GearMotif";
 import { HeroCommercialVideo } from "./HeroCommercialVideo";
 import { LoginProductPreviews } from "./LoginProductPreviews";
+import { FreeLength } from "@/shared/components/marketing/FoundingOfferContext";
 
 export const LOGIN_HERO_TITLE =
   "Run your HVAC or field service business from one system.";
@@ -69,6 +70,8 @@ const BENEFITS = [
   },
 ] as const;
 
+const TRIAL_TRUST_TITLE = "14 days free";
+
 const TRUST_ITEMS = [
   {
     title: "Built for HVAC & field service",
@@ -86,7 +89,7 @@ const TRUST_ITEMS = [
     icon: MonitorSmartphone,
   },
   {
-    title: "14 days free",
+    title: TRIAL_TRUST_TITLE,
     detail: "No credit card required",
     icon: LockKeyhole,
   },
@@ -160,7 +163,16 @@ function TrustBar() {
             <item.icon className="h-4 w-4" aria-hidden="true" />
           </span>
           <span className="min-w-0">
-            <span className="block text-xs font-semibold text-slate-100">{item.title}</span>
+            <span className="block text-xs font-semibold text-slate-100">
+              {/* The trial's length is the founding offer's months while one is open. */}
+              {item.title === TRIAL_TRUST_TITLE ? (
+                <>
+                  <FreeLength>14 days</FreeLength> free
+                </>
+              ) : (
+                item.title
+              )}
+            </span>
             <span className="mt-0.5 block text-[10px] leading-4 text-slate-400">{item.detail}</span>
           </span>
         </div>
