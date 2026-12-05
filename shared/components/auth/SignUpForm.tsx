@@ -16,6 +16,7 @@ import { MIN_PASSWORD_LENGTH } from "@/lib/auth/constants";
 import { sanitizeNextPath } from "@/lib/auth/redirects";
 import {
   AuthField,
+  AuthHeroPanel,
   AuthInput,
   AuthMessage,
   AuthShell,
@@ -28,10 +29,63 @@ import { isCaptchaConfigured } from "@/shared/lib/auth/captcha";
 import type { PublicNetworkInvitePreview } from "@/shared/types/network-invite";
 import { FoundingOfferNote } from "@/shared/components/marketing/FoundingOfferBlocks";
 import { FoundingOfferProvider } from "@/shared/components/marketing/FoundingOfferContext";
+import { SAAS_TRIAL_CONFIG } from "@/lib/saas-billing/catalog";
+import { PRICING_FACTS } from "@/shared/lib/pricing/plan-calculator";
+import { FOUNDER } from "@/shared/lib/site/about";
 import { CALL_FORM_HREF } from "@/shared/lib/site/call-request";
-import { offerLength, type FoundingOffer } from "@/shared/lib/site/founding-offer";
+import { offerLastDay, offerLength, type FoundingOffer } from "@/shared/lib/site/founding-offer";
 
 const initialState: AuthActionState = {};
+
+/** The same three steps the computer's left panel shows; a phone has no left panel. */
+const AFTER_THE_FORM = [
+  "Confirm your email: one link in your inbox opens your workspace.",
+  "Load sample jobs to look around, or add your first customer.",
+] as const;
+
+const panelCard =
+  "rounded-2xl border border-[#C2A05A]/22 bg-gradient-to-b from-[#FDF9F0] via-[#FAF7F0] to-[#F4EFE4] p-4 shadow-[0_14px_44px_rgba(0,0,0,0.42),0_5px_14px_rgba(0,0,0,0.24),inset_0_1px_0_rgba(255,255,255,0.96)]";
+
+/**
+ * The left panel for someone starting a company account (2026-12-05). It used
+ * to open with "Run field operations with precision" and three boxes of
+ * features, and said nothing about what the trial is. Now: what you get and
+ * for how long, what happens next, and one card with who built it and the
+ * call for a visitor who would rather talk first. No sentence here is written in the owner's
+ * voice; the "who built this" line is the home page's own byline.
+ */
+function SignUpPanel({ offer }: { offer: FoundingOffer | null }) {
+  const users = PRICING_FACTS.trialUsers;
+  const days = SAAS_TRIAL_CONFIG.durationDays;
+  return (
+    <AuthHeroPanel
+      eyebrow={offer ? `Founding shops · until ${offerLastDay(offer)}` : `${days}-day free trial`}
+      heading={offer ? `Your first ${offerLength(offer)} are free.` : `Run it on your own jobs for ${days} days.`}
+      text={`Every feature, up to ${users} users, no credit card. After ${offer ? offerLength(offer) : `${days} days`} you pick a plan or you stop. Nothing is charged on its own.`}
+      below={
+        // One card, so it is whole on a 768-pixel-tall laptop: two cards ran off the bottom of the panel.
+        <div className={`${panelCard} flex items-center justify-between gap-4`}>
+          <div className="min-w-0">
+            <p className="text-[10px] font-semibold uppercase tracking-[0.14em] text-[#77591B]">Who built this</p>
+            <p className="mt-1.5 text-sm font-semibold text-[#0A0A0A]">
+              {FOUNDER.name}: {FOUNDER.yearsInTrade} years in HVAC, passed on to small shops.
+            </p>
+            <p className="mt-1 text-xs leading-relaxed text-stone-600">
+              Rather talk first? Ten minutes on the phone with {FOUNDER.name.split(" ")[0]}. Free, no pitch.
+            </p>
+          </div>
+          <a
+            href={CALL_FORM_HREF}
+            data-track="signup-panel-call"
+            className="shrink-0 rounded-lg border border-[#c9b88f] bg-white px-3.5 py-2 text-[13px] font-semibold text-[#14120e] transition-colors hover:border-[#a4823a] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#C2A05A]/50"
+          >
+            Request a call
+          </a>
+        </div>
+      }
+    />
+  );
+}
 
 type SignUpFormProps = {
   inviteToken?: string | null;
@@ -56,6 +110,8 @@ export function SignUpForm({
   const [trade, setTrade] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  // A long password typed blind, on a phone especially, is where sign-up forms lose people.
+  const [showPassword, setShowPassword] = useState(false);
   const [captchaToken, setCaptchaToken] = useState<string | null>(null);
   // First-party analytics: the visitor id and first-touch attribution travel
   // with the signup so the server can credit the right campaign. Read after
@@ -80,8 +136,25 @@ export function SignUpForm({
       ? invitePreview.invitedContactName
       : undefined;
 
+  // An invited teammate joins a company that exists: the trial panel is not theirs.
+  const startingCompany = !isValidInvite && !setupInviteFlow;
+
   return (
     <AuthShell
+      size="wide"
+      heroPanel={startingCompany ? <SignUpPanel offer={offer} /> : undefined}
+      belowFooter={
+        startingCompany ? (
+          <div className="mt-6 rounded-xl border border-stone-200/80 bg-white/60 px-4 py-3.5 lg:hidden">
+            <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-[#77591B]">What happens next</p>
+            <ol className="mt-2 list-decimal space-y-1.5 pl-4 text-[13px] leading-relaxed text-stone-600">
+              {AFTER_THE_FORM.map((line) => (
+                <li key={line}>{line}</li>
+              ))}
+            </ol>
+          </div>
+        ) : undefined
+      }
       title={
         isValidInvite && invitePreview?.sourceCompanyName
           ? `Join Altair with ${invitePreview.sourceCompanyName}`
@@ -95,8 +168,8 @@ export function SignUpForm({
           : setupInviteFlow
             ? "Create your login with the email address your invitation was sent to. You'll accept the invite right after."
             : offer && !isValidInvite
-              ? `Free for ${offerLength(offer)} as a founding shop, no credit card needed, cancel anytime. Set up your service business in minutes.`
-              : "Free for 14 days, no credit card needed, cancel anytime. Set up your service business in minutes."
+              ? `Free for ${offerLength(offer)} as a founding shop. No credit card, cancel anytime.`
+              : `Free for ${SAAS_TRIAL_CONFIG.durationDays} days. No credit card, cancel anytime.`
       }
       footer={
         <p>
@@ -109,7 +182,7 @@ export function SignUpForm({
     >
       <form
         action={formAction}
-        className="space-y-5"
+        className="space-y-4"
         onFocusCapture={trackSignupStarted}
       >
         <input type="hidden" name="analyticsVisitorId" value={analytics.visitorId} />
@@ -151,46 +224,52 @@ export function SignUpForm({
           </div>
         ) : null}
 
-        <AuthField label="Full name" id="fullName">
-          <AuthInput
-            id="fullName"
-            name="fullName"
-            type="text"
-            autoComplete="name"
-            placeholder="Jordan Smith"
-            value={fullName || defaultFullName || ""}
-            onChange={(event) => setFullName(event.target.value)}
-            required
-          />
-        </AuthField>
-
         {/*
-          Never `required` in the browser. A founder names their workspace; a
-          person joining one has nothing to name, and the server knows which
-          is which (an open invite for the email makes it optional). A
-          browser-level requirement would force every invitee who typed
-          /signup on their own to invent a company before being told they
-          already have one.
+          Two short boxes side by side on anything wider than a phone, so the
+          button is on the first screen of a laptop. The company box's hint
+          sits under the row: inside one column it would push that box down
+          and the two would not line up.
+
+          The company name is never `required` in the browser. A founder names
+          their workspace; a person joining one has nothing to name, and the
+          server knows which is which (an open invite for the email makes it
+          optional). A browser-level requirement would force every invitee who
+          typed /signup on their own to invent a company before being told
+          they already have one.
         */}
-        <AuthField
-          label={setupInviteFlow ? "Company name (optional)" : "Company name"}
-          id="companyName"
-          hint={
-            setupInviteFlow
-              ? "Leave this blank. Sign up with the email your invitation was sent to and you'll accept it after confirming your account."
-              : "Joining a company that invited you? Leave this blank."
-          }
-        >
-          <AuthInput
-            id="companyName"
-            name="companyName"
-            type="text"
-            autoComplete="organization"
-            placeholder="Smith HVAC & Plumbing"
-            value={companyName || defaultCompanyName || ""}
-            onChange={(event) => setCompanyName(event.target.value)}
-          />
-        </AuthField>
+        <div>
+          <div className="grid gap-4 sm:grid-cols-2 sm:gap-3.5">
+            <AuthField label="Full name" id="fullName">
+              <AuthInput
+                id="fullName"
+                name="fullName"
+                type="text"
+                autoComplete="name"
+                placeholder="Jordan Smith"
+                value={fullName || defaultFullName || ""}
+                onChange={(event) => setFullName(event.target.value)}
+                required
+              />
+            </AuthField>
+            <AuthField label={setupInviteFlow ? "Company name (optional)" : "Company name"} id="companyName">
+              <AuthInput
+                id="companyName"
+                name="companyName"
+                type="text"
+                autoComplete="organization"
+                placeholder="Smith HVAC & Plumbing"
+                aria-describedby="companyName-hint"
+                value={companyName || defaultCompanyName || ""}
+                onChange={(event) => setCompanyName(event.target.value)}
+              />
+            </AuthField>
+          </div>
+          <p id="companyName-hint" className="mt-1.5 text-xs text-stone-400">
+            {setupInviteFlow
+              ? "Leave the company name blank. Sign up with the email your invitation was sent to and you'll accept it after confirming your account."
+              : "Joining a company that invited you? Leave the company name blank."}
+          </p>
+        </div>
 
         {!setupInviteFlow ? (
           <TradeSelectField
@@ -201,45 +280,59 @@ export function SignUpForm({
           />
         ) : null}
 
-        <AuthField
-          label="Work email"
-          id="email"
-          hint={
-            defaultEmail
-              ? "This email is locked to your invitation and cannot be changed."
-              : undefined
-          }
-        >
-          <AuthInput
-            id="email"
-            name="email"
-            type="email"
-            autoComplete="email"
-            placeholder="you@company.com"
-            value={defaultEmail || email}
-            onChange={(event) => setEmail(event.target.value)}
-            readOnly={Boolean(defaultEmail)}
-            required
-          />
-        </AuthField>
-
-        <AuthField
-          label="Password"
-          id="password"
-          hint={`At least ${MIN_PASSWORD_LENGTH} characters.`}
-        >
-          <AuthInput
-            id="password"
-            name="password"
-            type="password"
-            autoComplete="new-password"
-            placeholder="Create a secure password"
-            value={password}
-            onChange={(event) => setPassword(event.target.value)}
-            minLength={MIN_PASSWORD_LENGTH}
-            required
-          />
-        </AuthField>
+        <div>
+          <div className="grid gap-4 sm:grid-cols-2 sm:gap-3.5">
+            <AuthField label="Work email" id="email">
+              <AuthInput
+                id="email"
+                name="email"
+                type="email"
+                autoComplete="email"
+                placeholder="you@company.com"
+                aria-describedby={defaultEmail ? "email-hint" : undefined}
+                value={defaultEmail || email}
+                onChange={(event) => setEmail(event.target.value)}
+                readOnly={Boolean(defaultEmail)}
+                required
+              />
+            </AuthField>
+            <AuthField label="Password" id="password">
+              <div className="relative">
+                <AuthInput
+                  id="password"
+                  name="password"
+                  type={showPassword ? "text" : "password"}
+                  autoComplete="new-password"
+                  placeholder={`At least ${MIN_PASSWORD_LENGTH} characters`}
+                  aria-describedby="password-hint"
+                  className="pr-16"
+                  value={password}
+                  onChange={(event) => setPassword(event.target.value)}
+                  minLength={MIN_PASSWORD_LENGTH}
+                  required
+                />
+                <button
+                  type="button"
+                  onClick={() => setShowPassword((shown) => !shown)}
+                  aria-pressed={showPassword}
+                  aria-label={showPassword ? "Hide the password" : "Show the password"}
+                  className="absolute inset-y-0 right-0 flex min-w-14 items-center justify-center rounded-r-lg px-3 text-[13px] font-semibold text-[#77591B] hover:text-[#5b4413] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#C2A05A]/50"
+                >
+                  {showPassword ? "Hide" : "Show"}
+                </button>
+              </div>
+            </AuthField>
+          </div>
+          {/* The placeholder disappears on the first key; this line stays for screen readers. */}
+          <p id="password-hint" className="sr-only">
+            At least {MIN_PASSWORD_LENGTH} characters.
+          </p>
+          {defaultEmail ? (
+            <p id="email-hint" className="mt-1.5 text-xs text-stone-400">
+              This email is locked to your invitation and cannot be changed.
+            </p>
+          ) : null}
+        </div>
 
         <TurnstileField
           action="signup"
@@ -249,7 +342,7 @@ export function SignUpForm({
 
         <div className="pt-1">
           <AuthSubmitButton pending={pending} disabled={captchaPending}>
-            {state.needsEmailConfirmation ? "Account created" : "Create account"}
+            {state.needsEmailConfirmation ? "Account created" : "Create my account"}
           </AuthSubmitButton>
           <p className="mt-3 text-center text-xs leading-relaxed text-stone-500">
             By creating an account you agree to the{" "}

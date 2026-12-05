@@ -112,6 +112,13 @@ type AuthShellProps = {
   heroPanel?: ReactNode;
   formAnchorId?: string;
   variant?: "default" | "onboarding";
+  /**
+   * "wide" is the sign-up page: a wider card so two short boxes fit side by
+   * side, and less empty space above the title. Measured 2026-12-05: with the
+   * default column the Create account button sat about 190 px below the first
+   * screen of a 1366 x 768 laptop.
+   */
+  size?: "default" | "wide";
   onboardingStep?: {
     current: number;
     total: number;
@@ -119,7 +126,24 @@ type AuthShellProps = {
   };
 };
 
-function AuthHeroPanel() {
+/**
+ * The dark panel beside the form on a computer. With no props it is the
+ * general one (sign in, password pages, company setup). The sign-up page
+ * passes its own words and its own lower half; "What happens next" stays for
+ * both, because it is the part a new visitor needs.
+ */
+export function AuthHeroPanel({
+  eyebrow = "Software for field service businesses",
+  heading = "Run field operations with precision.",
+  text = "Dispatch crews, manage jobs, and keep every technician connected — from the office to the job site.",
+  below,
+}: {
+  eyebrow?: string;
+  heading?: string;
+  text?: string;
+  /** Replaces the three "what you can use on day one" cards. */
+  below?: ReactNode;
+} = {}) {
   return (
     <div className="relative flex h-full min-h-0 flex-col overflow-hidden bg-[#0A0A0A]">
       <div className="auth-grid pointer-events-none absolute inset-0 opacity-70" />
@@ -142,16 +166,11 @@ function AuthHeroPanel() {
           />
 
           <div className="mt-8 max-w-lg xl:mt-10">
-            <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-[#C2A05A]/90">
-              Software for field service businesses
-            </p>
+            <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-[#C2A05A]/90">{eyebrow}</p>
             <h2 className="mt-3 text-[1.75rem] font-semibold leading-[1.15] tracking-tight text-white xl:text-[2rem]">
-              Run field operations with precision.
+              {heading}
             </h2>
-            <p className="mt-3 text-[15px] leading-relaxed text-neutral-400">
-              Dispatch crews, manage jobs, and keep every technician connected —
-              from the office to the job site.
-            </p>
+            <p className="mt-3 text-[15px] leading-relaxed text-neutral-400">{text}</p>
           </div>
         </div>
 
@@ -183,7 +202,7 @@ function AuthHeroPanel() {
         </div>
 
         <div className="mt-6 flex min-h-0 flex-1 flex-col gap-2.5 overflow-y-auto pb-1 xl:mt-7">
-          {PLATFORM_TIERS.map((platform) => (
+          {below ?? PLATFORM_TIERS.map((platform) => (
             <div
               key={platform.tier}
               className={`auth-tier auth-feature group rounded-2xl border border-[#C2A05A]/22 bg-gradient-to-b from-[#FDF9F0] via-[#FAF7F0] to-[#F4EFE4] p-3.5 shadow-[0_14px_44px_rgba(0,0,0,0.42),0_5px_14px_rgba(0,0,0,0.24),0_0_0_1px_rgba(194,160,90,0.07),inset_0_1px_0_rgba(255,255,255,0.96)] transition-[border-color,box-shadow] duration-200 hover:border-[#C2A05A]/32 hover:shadow-[0_18px_50px_rgba(0,0,0,0.46),0_6px_16px_rgba(0,0,0,0.26),0_0_0_1px_rgba(194,160,90,0.1),inset_0_1px_0_rgba(255,255,255,0.98)] ${platform.accent}`}
@@ -324,6 +343,7 @@ export function AuthShell({
   formAnchorId,
   variant = "default",
   onboardingStep,
+  size = "default",
 }: AuthShellProps) {
   return (
     <div className="flex min-h-dvh flex-col bg-stone-50 lg:h-dvh lg:flex-row lg:overflow-hidden">
@@ -336,8 +356,12 @@ export function AuthShell({
         <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_70%_50%_at_10%_90%,rgba(119,89,27,0.05)_0%,transparent_50%)]" />
         <div className="pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-[#C2A05A]/25 to-transparent lg:hidden" />
 
-        <div className="relative flex min-h-full flex-1 flex-col justify-center px-4 pb-[max(1.75rem,env(safe-area-inset-bottom))] pt-[max(1.5rem,env(safe-area-inset-top,0px))] sm:px-8 sm:pb-8 sm:pt-8 lg:justify-start lg:px-10 lg:pb-10 lg:pt-[clamp(2.5rem,11vh,5.5rem)] xl:px-14">
-          <div className="mx-auto w-full min-w-0 max-w-[420px]">
+        <div
+          className={`relative flex min-h-full flex-1 flex-col justify-center px-4 pb-[max(1.75rem,env(safe-area-inset-bottom))] pt-[max(1.5rem,env(safe-area-inset-top,0px))] sm:px-8 sm:pb-8 sm:pt-8 lg:justify-start lg:px-10 lg:pb-10 xl:px-14 ${
+            size === "wide" ? "lg:pt-[clamp(1.5rem,5vh,3.5rem)]" : "lg:pt-[clamp(2.5rem,11vh,5.5rem)]"
+          }`}
+        >
+          <div className={`mx-auto w-full min-w-0 ${size === "wide" ? "max-w-[500px]" : "max-w-[420px]"}`}>
             <AuthMobileBrand />
 
             {variant === "onboarding" && onboardingStep ? (
