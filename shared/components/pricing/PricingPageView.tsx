@@ -3,8 +3,11 @@ import { PhoneJumpBar, ShowMore } from "@/shared/components/marketing/phone/Phon
 import { jumpTarget, showFirst, swipeItem, swipeRow } from "@/shared/components/marketing/phone/phone-classes";
 import { ArrowRight, Calculator, Check, FileText, Minus, ShieldCheck, Sparkles } from "lucide-react";
 import { HomepageNav } from "@/shared/components/homepage/HomepageNav";
+import { CallRequestForm } from "@/shared/components/marketing/CallRequestForm";
 import { MarketingFaqSection } from "@/shared/components/marketing/MarketingFaqSection";
 import { MarketingFooter } from "@/shared/components/marketing/MarketingFooter";
+import { FoundingOfferPanel } from "@/shared/components/offer/FoundingOfferBlocks";
+import { FoundingOfferProvider, FreeLength, OfferSwitch, TrialButtonLabel } from "@/shared/components/offer/FoundingOfferContext";
 import { NextStep } from "@/shared/components/site/NextStep";
 import { NEXT_STEPS } from "@/shared/lib/site/next-steps";
 import { SeeAltairInActionSection } from "@/shared/components/marketing/SeeAltairInActionSection";
@@ -13,6 +16,7 @@ import { SAAS_PLAN_DESCRIPTIONS } from "@/shared/components/pricing/plan-descrip
 import { PRICING_FACTS, formatUsd, pricedPlans } from "@/shared/lib/pricing/plan-calculator";
 import { CONTRACT_TERMS, PRICING_FAQ, planComparisonRows, type ComparisonCell } from "@/shared/lib/pricing/pricing-page";
 import { FIVE_USER_PRICE_COMPARISON } from "@/shared/lib/site/comparison-pages";
+import type { FoundingOffer } from "@/shared/lib/site/founding-offer";
 import { ALTAIR_NOT_YET } from "@/shared/lib/site/not-yet";
 
 const ctaFocusClass =
@@ -49,13 +53,20 @@ function Cell({ value, featured }: { readonly value: ComparisonCell; readonly fe
  * (shared/lib/pricing/pricing-page.ts). The plan finder is the one client
  * component; everything else is server-rendered.
  */
-export function PricingPageView() {
+/**
+ * `offer` is the open sign-up offer, read by the page (migration 228). While
+ * one is open its panel sits between the headline and the plans, and the
+ * trial buttons and the "free for" lines carry its words; with none open the
+ * page reads exactly as it did.
+ */
+export function PricingPageView({ offer = null }: { offer?: FoundingOffer | null }) {
   const plans = pricedPlans();
   const rows = planComparisonRows();
   const growth = plans.find((plan) => plan.planKey === "growth");
   const trialDays = PRICING_FACTS.trialDays;
 
   return (
+    <FoundingOfferProvider offer={offer}>
     <div className="relative min-h-dvh overflow-x-clip bg-gradient-to-b from-stone-50 via-white to-stone-100/80">
       <div className="pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-[#C2A05A]/30 to-transparent" />
 
@@ -75,7 +86,11 @@ export function PricingPageView() {
                 {plan.label} <strong className="font-semibold text-stone-900">{formatUsd(plan.monthlyPriceUsd)}</strong>
               </span>
             ))}{" "}
-            a month. Start with a {trialDays}-day free trial, no credit card, and a one-on-one setup call.
+            a month.{" "}
+            <OfferSwitch when="closed">Start with a {trialDays}-day free trial, no credit card, and a one-on-one setup call.</OfferSwitch>
+            <OfferSwitch when="open">
+              Founding shops start with <FreeLength>{trialDays} days</FreeLength> free, no credit card, and a one-on-one setup call.
+            </OfferSwitch>
           </p>
           <nav aria-label="On this page" className="mt-6 hidden flex-wrap justify-center gap-2 sm:flex">
             {[
@@ -94,6 +109,8 @@ export function PricingPageView() {
             ))}
           </nav>
         </header>
+
+        <FoundingOfferPanel standardTrialDays={trialDays} trialUsers={PRICING_FACTS.trialUsers} />
 
         <PhoneJumpBar
             className="-mx-4 mt-6"
@@ -153,7 +170,11 @@ export function PricingPageView() {
                           : `Up to ${plan.includedUsers} users`}
                     </p>
                     <p className="mt-2 text-xs font-medium text-[#77591B]">
-                      {trialDays}-day free trial · No credit card required to start
+                      <OfferSwitch when="closed">{trialDays}-day free trial</OfferSwitch>
+                      <OfferSwitch when="open">
+                        <FreeLength>{trialDays} days</FreeLength> free for founding shops
+                      </OfferSwitch>{" "}
+                      · No credit card required to start
                     </p>
                   </div>
 
@@ -168,7 +189,7 @@ export function PricingPageView() {
                         : "border border-stone-300/80 bg-white text-[#0A0A0A] shadow-sm hover:border-[#C2A05A]/40 hover:bg-[#FFFCF8]",
                     ].join(" ")}
                   >
-                    Start Your {trialDays}-Day Free Trial
+                    <TrialButtonLabel>Start Your {trialDays}-Day Free Trial</TrialButtonLabel>
                   </Link>
                   <a
                     href="#plan-finder"
@@ -383,6 +404,20 @@ export function PricingPageView() {
           </ul>
         </section>
 
+        {/* ---------- the call: for the visitor who has read the prices and is still not sure (2026-12-04) ---------- */}
+        <section aria-labelledby="pricing-call-heading" className="mx-auto mt-16 grid max-w-5xl items-center gap-8 sm:mt-20 lg:grid-cols-[minmax(0,1fr)_minmax(0,30rem)]">
+          <div>
+            <p className={eyebrow}>Not sure which plan fits?</p>
+            <h2 id="pricing-call-heading" className="mt-2 text-[1.5rem] font-semibold tracking-tight text-[#0A0A0A] sm:text-[1.9rem]">
+              Ask the person who built it.
+            </h2>
+            <p className="mt-3 max-w-md text-base leading-relaxed text-stone-600">
+              Ten minutes on the phone. Say how many people you have and what your day looks like, and you will get a straight answer on the plan, or on whether this is the wrong software for your shop.
+            </p>
+          </div>
+          <CallRequestForm source="pricing" />
+        </section>
+
         {/* ---------- the honest list (shared/lib/site/not-yet.ts) ---------- */}
         <section
           id="not-yet"
@@ -427,7 +462,7 @@ export function PricingPageView() {
             Start with the complete operating system
           </p>
           <p className="mt-3 text-base leading-relaxed text-stone-700">
-            Try Altair free for {trialDays} days with up to {PRICING_FACTS.trialUsers} users and a one-on-one setup call,
+            Try Altair free for <FreeLength>{trialDays} days</FreeLength> with up to {PRICING_FACTS.trialUsers} users and a one-on-one setup call,
             then continue on the plan that fits your team.
           </p>
           <p className="mt-3 text-sm font-medium text-stone-600">No credit card required to start. Cancel anytime.</p>
@@ -436,7 +471,7 @@ export function PricingPageView() {
             data-cta="pricing-closing"
             className={`mt-6 inline-flex items-center justify-center gap-2 rounded-lg border border-[#C2A05A]/35 bg-white px-6 py-2.5 text-sm font-semibold text-[#77591B] shadow-sm transition-colors hover:border-[#C2A05A]/55 hover:bg-[#FFFCF8] ${ctaFocusClass}`}
           >
-            Start Your {trialDays}-Day Free Trial
+            <TrialButtonLabel>Start Your {trialDays}-Day Free Trial</TrialButtonLabel>
             <ArrowRight aria-hidden="true" className="h-4 w-4" />
           </Link>
         </section>
@@ -453,5 +488,6 @@ export function PricingPageView() {
 
       <MarketingFooter />
     </div>
+    </FoundingOfferProvider>
   );
 }

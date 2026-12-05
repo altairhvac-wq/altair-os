@@ -25,6 +25,8 @@ export type WelcomeEmailInput = {
   onboarding: LiveOnboardingInfo;
   /** True when the company started on the card-free trial (not withheld). */
   trialStarted: boolean;
+  /** When the free time ends, so the email states the real length (14 days, or a sign-up offer's months). */
+  trialEndsAt?: string | null;
 };
 
 type FirstStep = { label: string; path: string };
@@ -34,6 +36,19 @@ const FIRST_STEPS: FirstStep[] = [
   { label: "Add the services you sell most to your price book", path: "/price-book" },
   { label: "Invite your technicians so they see their jobs on their phones", path: "/settings/users" },
 ];
+
+/**
+ * How long the free time runs, from the trial's end date. A trial longer than
+ * six weeks is a sign-up offer's (the standard trial is 14 days), and is
+ * described in whole months with the date it ends.
+ */
+export function welcomeTrialLength(trialEndsAt: string, nowMs: number): { months: number | null; endDate: string } | null {
+  const endMs = Date.parse(trialEndsAt);
+  if (!Number.isFinite(endMs) || endMs <= nowMs) return null;
+  const days = (endMs - nowMs) / 86_400_000;
+  const endDate = new Intl.DateTimeFormat("en-US", { month: "long", day: "numeric", year: "numeric", timeZone: "America/Denver" }).format(new Date(endMs));
+  return { months: days > 42 ? Math.round(days / 30.44) : null, endDate };
+}
 
 export function buildWelcomeEmail(
   input: Omit<WelcomeEmailInput, "to"> & { appBaseUrl: string },
@@ -53,9 +68,14 @@ export function buildWelcomeEmail(
     : "Reply to this email and we'll set up a time.";
 
   const subject = `Your Altair workspace for ${input.companyName} is ready`;
-  const readyLine = input.trialStarted
-    ? `Your workspace for ${input.companyName} is ready, and your 14-day free trial has started. No card is needed until you decide to keep it.`
-    : `Your workspace for ${input.companyName} is ready.`;
+  // The trial's real end date decides the wording: a founding shop (migration
+  // 228) is told its months and the day they end, never "14 days".
+  const freeUntil = input.trialEndsAt ? welcomeTrialLength(input.trialEndsAt, Date.now()) : null;
+  const readyLine = !input.trialStarted
+    ? `Your workspace for ${input.companyName} is ready.`
+    : freeUntil?.months
+      ? `Your workspace for ${input.companyName} is ready. You are one of our founding shops: your first ${freeUntil.months} months are free, until ${freeUntil.endDate}. No card is needed, and nothing is charged on its own when they end.`
+      : `Your workspace for ${input.companyName} is ready, and your 14-day free trial has started. No card is needed until you decide to keep it.`;
 
   const text = [
     greeting,

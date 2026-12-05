@@ -208,6 +208,11 @@ const PLATFORM_ONLY_TABLES = new Set([
   // pages read only through the directory_* functions: service role only.
   "directory_listings",
   "directory_listing_reports",
+  // Migration 228: sign-up offers (the founding offer). One row per offer,
+  // belonging to no company. Read only by the two SECURITY DEFINER functions
+  // in the same migration (the bootstrap, and the status the public pages
+  // show), never directly by a visitor or a signed-in user: service role only.
+  "signup_offers",
   // Migration 213: applications to the affiliate program. An applicant has
   // no account and no workspace, and every column is private: service role
   // only, read by the Platform review page after a platform admin check.
@@ -518,6 +523,16 @@ const MIGRATIONS_WITH_REVIEWED_FUNCTIONS = new Map([
   [
     "227_web_analytics_honest_counts.sql",
     new Set(["platform_web_analytics_summary", "platform_web_analytics_engagement", "web_analytics_left_out"]),
+  ],
+  // 228 is the founding offer: it redefines the bootstrap a third time so a
+  // new company gets the offer's months while a seat is left (the body is
+  // 201's with that one branch added, built by copying it), and adds the
+  // read-only status function the public pages show. Both are security
+  // definer with a pinned search_path; the status function returns one row
+  // of counts and dates and is the only one of the two granted to anon.
+  [
+    "228_founding_offer.sql",
+    new Set(["bootstrap_company_for_new_user", "signup_offer_status"]),
   ],
   // 220 gives the 170 per-day series a fourth argument, the time zone a
   // timestamp is turned into a calendar day in (default 'UTC', so a

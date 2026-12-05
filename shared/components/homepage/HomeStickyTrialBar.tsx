@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
+import { TrialButtonLabel } from "@/shared/components/offer/FoundingOfferContext";
 
 /**
  * Phones only (2026-11-24, owner picked the film-first phone hero): once the
@@ -50,7 +51,7 @@ export function HomeStickyTrialBar({ trialDays, watchIds }: { trialDays: number;
         tabIndex={show ? 0 : -1}
         className="flex min-h-12 w-full items-center justify-center rounded-lg bg-[#a4823a] px-6 text-sm font-semibold text-[#080907] transition-colors hover:bg-[#c2a05a] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#e8d9ac]"
       >
-        Start Your {trialDays}-Day Free Trial
+        <TrialButtonLabel>Start Your {trialDays}-Day Free Trial</TrialButtonLabel>
       </Link>
       <p className="mt-1.5 text-center text-[11px] text-[#8e826f]">No credit card to start</p>
     </div>
