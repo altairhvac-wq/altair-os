@@ -124,6 +124,14 @@ export function forgetCarried(): void {
 }
 
 /** The carried numbers, read after mount and kept current across tabs. */
+/**
+ * On a link from a finished calculator to the next tool: "use my number
+ * there". The press is the visitor asking for it, and the number itself is
+ * read from this browser's carried copy, never from the address, so a link
+ * someone else wrote cannot put a number of their choosing into a tool.
+ */
+export const USE_MY_RATE_HASH = "#use-my-rate";
+
 export function useCarried(): CarriedNumbers | null {
   const [carried, setCarried] = useState<CarriedNumbers | null>(null);
   useEffect(() => {

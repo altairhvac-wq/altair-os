@@ -135,6 +135,20 @@ export const BLANK: LaborState = {
   tasks: [{ id: "k1", task: "", bookHours: "", partCost: "", markupPct: "100" }],
 };
 
+/**
+ * Where the guided questions start: every answer empty, payroll costs as one
+ * percentage and billed hours as a share of paid hours (the two things the
+ * guide asks as a single number). The sample price-book tasks stay, so the
+ * full breakdown has something to price.
+ */
+export const GUIDE_BLANK: LaborState = {
+  ...BLANK,
+  burdenMode: "simple",
+  billableMode: "efficiency",
+  efficiencyPct: "",
+  tasks: SAMPLE_TASKS,
+};
+
 export function num(raw: string): number {
   const value = Number.parseFloat(raw.replace(/[$,%\s]/g, ""));
   return Number.isFinite(value) ? value : 0;

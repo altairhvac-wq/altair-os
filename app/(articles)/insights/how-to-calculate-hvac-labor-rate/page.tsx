@@ -220,7 +220,7 @@ export default function LaborCostWorkspacePage() {
         crumb="HVAC labor rate calculator"
         eyebrow="Free tool · Labor Cost Workspace"
         title={H1}
-        question="What does a billed hour have to cover for your whole crew? Five short steps, about 10 minutes."
+        question="What does a billed hour have to cover for your whole crew? Five questions, then your rate."
         needs="A pay stub for each technician and last year's Profit and Loss report."
         lead={
           <p>
