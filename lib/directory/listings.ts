@@ -543,7 +543,11 @@ export async function createListingWithPermission(
           source: "added_with_permission",
           permission_given_by: permission.givenBy,
           permission_given_at: permission.givenAt,
-          permission_note: permission.note,
+          // No column says how the yes was given, so a written yes is recorded in the private note.
+          permission_note:
+            permission.via === "post" && permission.where
+              ? `Replied to ${permission.where}.${permission.note ? ` ${permission.note}` : ""}`.slice(0, 500)
+              : permission.note,
           added_by: adminId,
           ...(publishNow ? { status: "published" as const, published_at: now, reviewed_at: now, reviewed_by: adminId } : {}),
         })

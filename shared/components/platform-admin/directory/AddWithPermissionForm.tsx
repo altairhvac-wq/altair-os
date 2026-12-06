@@ -6,7 +6,9 @@ import { addListingWithPermissionAction, type AddWithPermissionResult } from "@/
 import {
   DIRECTORY_LIMITS,
   DIRECTORY_PERMISSION_LIMITS,
+  DIRECTORY_PERMISSION_VIA,
   DIRECTORY_TRADES,
+  type DirectoryPermissionVia,
   US_STATES,
   servicesForTrade,
 } from "@/shared/types/directory";
@@ -74,6 +76,7 @@ export function AddWithPermissionForm({
   const [pending, startTransition] = useTransition();
   const [trade, setTrade] = useState("");
   const [publish, setPublish] = useState<"wait" | "now">("wait");
+  const [via, setVia] = useState<DirectoryPermissionVia>("spoken");
   const [formKey, setFormKey] = useState(0);
   const errors = result?.errors ?? {};
   const values = result?.values ?? {};
@@ -88,7 +91,7 @@ export function AddWithPermissionForm({
           </span>
           <div>
             <h2 className="text-base font-semibold text-[#0A0A0A]">Add a business with permission</h2>
-            <p className="mt-0.5 text-sm text-stone-600">For a business you spoke with that said yes. It is emailed straight away and can confirm, edit or remove it.</p>
+            <p className="mt-0.5 text-sm text-stone-600">For a business that said yes, on a call or in a reply to your post. It is emailed straight away and can confirm, edit or remove it.</p>
           </div>
         </div>
         {available ? (
@@ -128,6 +131,7 @@ export function AddWithPermissionForm({
                 setOpen(false);
                 setTrade("");
                 setPublish("wait");
+                setVia("spoken");
                 setFormKey((key) => key + 1);
               }
             });
@@ -143,6 +147,28 @@ export function AddWithPermissionForm({
           <fieldset>
             <legend className="float-left w-full text-sm font-semibold text-stone-900">The permission</legend>
             <div className="clear-both grid gap-4 pt-3 sm:grid-cols-[minmax(0,1fr)_12rem]">
+              <Field name="permissionVia" text="How they said yes" error={errors.via} hint="Their email opens with this, so they know why they are hearing from you." className="sm:col-span-2">
+                {(props) => (
+                  <select {...props} value={via} onChange={(event) => setVia(event.target.value === "post" ? "post" : "spoken")} className={input}>
+                    {DIRECTORY_PERMISSION_VIA.map((item) => (
+                      <option key={item.value} value={item.value}>
+                        {item.label}
+                      </option>
+                    ))}
+                  </select>
+                )}
+              </Field>
+              {via === "post" ? (
+                <Field
+                  name="permissionWhere"
+                  text="Where they commented (shown in their email)"
+                  error={errors.where}
+                  hint="Finishes the sentence “… commented on …”. For example: my Utah Business Networking post on Facebook"
+                  className="sm:col-span-2"
+                >
+                  {(props) => <input {...props} type="text" maxLength={DIRECTORY_PERMISSION_LIMITS.where.max} defaultValue={v("permissionWhere")} className={input} />}
+                </Field>
+              ) : null}
               <Field name="permissionGivenBy" text="Who said yes (name and role)" error={errors.givenBy} hint="For example: Dana Ruiz (owner)">
                 {(props) => <input {...props} type="text" maxLength={DIRECTORY_PERMISSION_LIMITS.givenBy.max} defaultValue={v("permissionGivenBy")} className={input} />}
               </Field>
