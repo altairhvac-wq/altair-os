@@ -33,8 +33,15 @@ export const DIRECTORY_STATS_EMAIL_PATH = "/directory/manage/monthly-email";
  */
 export const DIRECTORY_EMAIL_FROM = "directory@mail.altair-op.com";
 
+/**
+ * The name beside that address. A person, not a product: a lister who has
+ * never heard of the product opens an email from a named person and leaves
+ * one from a company name in Junk (owner, 2026-12-06).
+ */
+export const DIRECTORY_EMAIL_SENDER_NAME = "Jeremiah at Altair";
+
 /** One line for every screen that says an email is on its way. */
-export const DIRECTORY_JUNK_HINT = `Not in your inbox within a minute? Check your Junk or Spam folder for an email from ${DIRECTORY_EMAIL_FROM}, and mark it "Not junk" so the next ones arrive.`;
+export const DIRECTORY_JUNK_HINT = `Not in your inbox within a minute? Check your Junk or Spam folder for an email from ${DIRECTORY_EMAIL_SENDER_NAME} (${DIRECTORY_EMAIL_FROM}), and mark it "Not junk" so the next ones arrive.`;
 
 export function directoryListingPath(slug: string): string {
   return `${DIRECTORY_PATH}/${slug}`;
@@ -162,6 +169,8 @@ export type DirectoryListingSource = "self_listed" | "added_with_permission";
 export const DIRECTORY_PERMISSION_LIMITS = {
   givenBy: { min: 2, max: 120 },
   note: { max: 500 },
+  /** Where a written yes was given, as the business will read it in its email. */
+  where: { min: 3, max: 80 },
   /** How far back the permission date may be. A listing is added soon after the call. */
   maxAgeDays: 365,
 } as const;
@@ -169,7 +178,18 @@ export const DIRECTORY_PERMISSION_LIMITS = {
 /** The owner's choice when adding a business. Waiting for the business is the default. */
 export type DirectoryPermissionPublish = "wait" | "now";
 
+/** How the yes was given: spoken (a call or in person) or written under something the owner posted. */
+export type DirectoryPermissionVia = "spoken" | "post";
+
+export const DIRECTORY_PERMISSION_VIA: readonly { value: DirectoryPermissionVia; label: string }[] = [
+  { value: "spoken", label: "We spoke (phone or in person)" },
+  { value: "post", label: "They replied to something I posted" },
+];
+
 export type DirectoryPermission = {
+  via: DirectoryPermissionVia;
+  /** Only for "post": where they replied, e.g. "my Utah Business Networking post on Facebook". */
+  where: string | null;
   givenBy: string;
   /** YYYY-MM-DD */
   givenAt: string;
@@ -177,7 +197,7 @@ export type DirectoryPermission = {
   publish: DirectoryPermissionPublish;
 };
 
-export type DirectoryPermissionErrors = Partial<Record<"givenBy" | "givenAt" | "note" | "publish", string>>;
+export type DirectoryPermissionErrors = Partial<Record<"givenBy" | "givenAt" | "note" | "publish" | "via" | "where", string>>;
 
 /** "2026-11-20" -> "November 20, 2026". */
 export function formatPermissionDate(value: string): string {
@@ -198,6 +218,16 @@ export function validatePermissionInput(
 ): { ok: true; permission: DirectoryPermission } | { ok: false; errors: DirectoryPermissionErrors } {
   const errors: DirectoryPermissionErrors = {};
   const P = DIRECTORY_PERMISSION_LIMITS;
+  const viaRaw = source.permissionVia;
+  const via: DirectoryPermissionVia = viaRaw === "post" ? "post" : "spoken";
+  if (viaRaw !== undefined && viaRaw !== "" && viaRaw !== "post" && viaRaw !== "spoken") errors.via = "Choose how they said yes.";
+  const where = via === "post" ? clean(source.permissionWhere) : "";
+  if (via === "post") {
+    if (where.length < P.where.min) errors.where = "Say where they replied, for example: my Utah Business Networking post on Facebook.";
+    else if (where.length > P.where.max) errors.where = `Keep this to ${P.where.max} characters.`;
+    else if (/https?:\/\/|www\.|@/.test(where)) errors.where = "Describe the post in words, without a link.";
+  }
+
   const givenBy = clean(source.permissionGivenBy);
   if (givenBy.length < P.givenBy.min) errors.givenBy = "Enter the name of the person who said yes.";
   else if (givenBy.length > P.givenBy.max) errors.givenBy = `Keep the name to ${P.givenBy.max} characters.`;
@@ -220,11 +250,14 @@ export function validatePermissionInput(
   if (publishRaw !== undefined && publishRaw !== "now" && publishRaw !== "wait" && publishRaw !== "") errors.publish = "Choose when the listing goes live.";
 
   if (Object.keys(errors).length > 0) return { ok: false, errors };
-  return { ok: true, permission: { givenBy, givenAt, note: note || null, publish } };
+  return { ok: true, permission: { via, where: where || null, givenBy, givenAt, note: note || null, publish } };
 }
 
 /** The sentence stored as the listing's consent record for an added listing. */
-export function permissionConsentText(permission: Pick<DirectoryPermission, "givenBy" | "givenAt">): string {
+export function permissionConsentText(permission: Pick<DirectoryPermission, "givenBy" | "givenAt"> & Partial<Pick<DirectoryPermission, "via" | "where">>): string {
+  if (permission.via === "post" && permission.where) {
+    return `Added by Altair Operating System after ${permission.givenBy} shared the business in a reply to ${permission.where}, ${permission.givenAt}. The business confirms, edits or removes it with the emailed link.`.slice(0, 400);
+  }
   return `Added by Altair Operating System with the spoken permission of ${permission.givenBy}, given ${permission.givenAt}. The business confirms, edits or removes it with the emailed link.`.slice(0, 400);
 }
 

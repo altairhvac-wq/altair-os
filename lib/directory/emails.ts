@@ -4,14 +4,17 @@ import { escapeBillingEmailHtml, wrapBillingEmailHtml } from "@/lib/email/billin
 import { sendViaResend, type ResendSendResult } from "@/lib/email/resend";
 import { buildManageUrl, buildPublicListingUrl, buildReviewUrl, buildStatsStopUrl } from "@/lib/directory/links";
 import { resolveResourceLinkOrigin } from "@/lib/resources/subscribers";
+import { FOUNDER } from "@/shared/lib/site/about";
 import { SUPPORT_EMAIL } from "@/shared/lib/site/support";
 import {
+  DIRECTORY_EMAIL_SENDER_NAME,
   DIRECTORY_MEMBER_LABEL,
   DIRECTORY_STATS_LABELS,
   DIRECTORY_STATUS_LABELS,
   formatPermissionDate,
   type DirectoryListingStats,
   type DirectoryListingStatus,
+  type DirectoryPermissionVia,
 } from "@/shared/types/directory";
 
 /**
@@ -50,6 +53,38 @@ function button(href: string, label: string): string {
   return `<p style="margin:0 0 16px;"><a href="${esc(href)}" style="display:inline-block;padding:11px 20px;border-radius:8px;background:#0A0A0A;color:#FFFFFF;text-decoration:none;font-weight:600;font-size:15px;">${esc(label)}</a></p>`;
 }
 
+/**
+ * What makes a directory email read as sent by a person rather than a system
+ * (owner, 2026-12-06: listers were finding these in Junk). A small logo and
+ * the product name on top, the founder's name underneath, and one hidden line
+ * that inbox lists show beside the subject. The logo is the site's own app
+ * icon, served from the public site, so nothing new is hosted.
+ */
+const LOGO_PATH = "/icons/icon-192.png";
+const SIGN_OFF = `${FOUNDER.name}\nFounder, Altair Operating System`;
+const REPLY_LINE = "Reply to this email and it comes straight to me.";
+
+function header(): string {
+  const origin = resolveResourceLinkOrigin();
+  return `<table role="presentation" cellpadding="0" cellspacing="0" style="border-collapse:collapse;margin:0 0 18px;"><tr><td style="padding:0 10px 0 0;vertical-align:middle;"><img src="${esc(`${origin}${LOGO_PATH}`)}" width="36" height="36" alt="Altair" style="display:block;border:0;border-radius:8px;" /></td><td style="vertical-align:middle;color:#18181b;font-size:15px;font-weight:700;line-height:1.2;">Altair Operating System<br /><span style="font-weight:400;color:#71717a;font-size:12px;">Contractor directory</span></td></tr></table>`;
+}
+
+/** The line an inbox shows after the subject. Hidden in the opened email. */
+function preview(text: string): string {
+  return text ? `<div style="display:none;max-height:0;overflow:hidden;opacity:0;color:transparent;">${esc(text)}</div>` : "";
+}
+
+function signature(): string {
+  return `<p style="margin:4px 0 0;color:#18181b;font-size:15px;line-height:1.5;"><strong>${esc(FOUNDER.name)}</strong><br /><span style="color:#52525b;font-size:13px;">Founder, Altair Operating System</span></p><p style="margin:6px 0 0;color:#52525b;font-size:13px;line-height:1.5;">${esc(REPLY_LINE)}</p>`;
+}
+
+/** Logo, the words, the founder's name. Every email a lister reads goes through this. */
+function frame(body: string, previewText: string, footHtml: string, signed = true): string {
+  return wrapBillingEmailHtml(
+    `${preview(previewText)}${header()}${body}${signed ? signature() : ""}<div style="margin-top:18px;border-top:1px solid #e4e4e7;padding-top:14px;">${footHtml}</div>`,
+  );
+}
+
 function footer(manageUrl: string | null): { text: string[]; html: string } {
   const origin = resolveResourceLinkOrigin();
   const manageText = manageUrl ? [`Edit or remove your listing any time: ${manageUrl}`, ""] : [];
@@ -62,19 +97,22 @@ function footer(manageUrl: string | null): { text: string[]; html: string } {
   };
 }
 
-function compose(subject: string, lines: string[], action: { url: string; label: string } | null, manageUrl: string | null): Message {
+/**
+ * `signed` is false for the one email whose replies do not come back to the
+ * founder (a quote request: replies go to the visitor who asked).
+ */
+function compose(subject: string, lines: string[], action: { url: string; label: string } | null, manageUrl: string | null, signed = true): Message {
   const foot = footer(manageUrl);
-  const text = [lines.filter(Boolean).join("\n\n"), "", ...(action ? [`${action.label}: ${action.url}`, ""] : []), ...foot.text].join("\n");
-  const html = wrapBillingEmailHtml(
-    `${lines.filter(Boolean).map(paragraph).join("")}${action ? button(action.url, action.label) : ""}<div style="margin-top:18px;border-top:1px solid #e4e4e7;padding-top:14px;">${foot.html}</div>`,
-  );
+  const shown = lines.filter(Boolean);
+  const text = [shown.join("\n\n"), "", ...(action ? [`${action.label}: ${action.url}`, ""] : []), ...(signed ? [SIGN_OFF, REPLY_LINE, ""] : []), ...foot.text].join("\n");
+  const html = frame(`${shown.map(paragraph).join("")}${action ? button(action.url, action.label) : ""}`, shown[0] ?? "", foot.html, signed);
   return { subject, text, html };
 }
 
 /** Sent right after the form: nothing is public, and nothing reaches the owner, until this is pressed. */
 export function buildConfirmEmail(input: { businessName: string; manageUrl: string }): Message {
   return compose(
-    `Confirm your listing for ${input.businessName}`,
+    `Confirm your ${input.businessName} listing (one click)`,
     [
       `Thanks for listing ${input.businessName} in the contractor directory.`,
       "One step left: press the button to confirm this is your email address. We then check the listing, and it goes live once it is approved, usually within one business day.",
@@ -95,13 +133,35 @@ export function buildPermissionAddedEmail(input: {
   businessName: string;
   givenBy: string;
   givenAt: string;
+  /** How the yes was given. A written yes names where, so the business recognises it. */
+  via?: DirectoryPermissionVia;
+  where?: string | null;
   published: boolean;
   manageUrl: string;
 }): Message {
+  const date = formatPermissionDate(input.givenAt);
+  // A written yes (a reply under something the owner posted). The business
+  // has never had an email from us, so the first lines say who is writing,
+  // what they asked for and where, and that one confirmation is all we want.
+  if (input.via === "post" && input.where) {
+    return compose(
+      `You asked to add ${input.businessName} to our directory: please confirm`,
+      [
+        `Hi, this is ${FOUNDER.name.split(" ")[0]}. On ${date}, ${input.givenBy} commented on ${input.where} to have ${input.businessName} added to our local contractor directory.`,
+        "I went ahead and added it for you, using what was in the comment and on your own website. All I need now is a final confirmation from you that everything is right.",
+        input.published
+          ? "Press the button to see your listing. You can confirm it, fix anything I got wrong, and add your own description and photos."
+          : "It is not public yet. Press the button to confirm it, and it goes live after a quick check, usually within one business day.",
+        "Changed your mind? No problem: open the same page and press Remove. It comes down straight away.",
+      ],
+      { url: input.manageUrl, label: "Confirm my listing" },
+      null,
+    );
+  }
   return compose(
-    `${input.businessName} is in the contractor directory: please check it`,
+    `Your ${input.businessName} listing is ready to check`,
     [
-      `We spoke with ${input.givenBy} on ${formatPermissionDate(input.givenAt)} and added your listing with the information you agreed to. Please check it, add your own description and photos, or remove it.`,
+      `We spoke with ${input.givenBy} on ${date} and added your listing with the information you agreed to. Please check it, add your own description and photos, or remove it.`,
       input.published
         ? "It is already showing in the directory, marked as waiting for you to confirm it. Press the button to confirm or change anything."
         : "It is not public yet. Press the button to confirm it; a person then checks it and it goes live, usually within one business day.",
@@ -115,7 +175,7 @@ export function buildPermissionAddedEmail(input: {
 export function sendPermissionAddedEmail(
   to: string,
   listing: { id: string; businessName: string },
-  permission: { givenBy: string; givenAt: string },
+  permission: { givenBy: string; givenAt: string; via?: DirectoryPermissionVia; where?: string | null },
   published: boolean,
 ): Promise<ResendSendResult> {
   return send(
@@ -124,6 +184,8 @@ export function sendPermissionAddedEmail(
       businessName: listing.businessName,
       givenBy: permission.givenBy,
       givenAt: permission.givenAt,
+      via: permission.via,
+      where: permission.where,
       published,
       manageUrl: buildManageUrl(listing.id),
     }),
@@ -187,6 +249,9 @@ export function buildManageLinkEmail(input: { listings: { businessName: string; 
     ...input.listings.flatMap((listing) => [`${listing.businessName} (${DIRECTORY_STATUS_LABELS[listing.status]})`, listing.manageUrl, ""]),
     "If you did not ask for this, ignore this email. Nothing has changed.",
     "",
+    SIGN_OFF,
+    REPLY_LINE,
+    "",
     ...foot.text,
   ].join("\n");
   const items = input.listings
@@ -195,9 +260,7 @@ export function buildManageLinkEmail(input: { listings: { businessName: string; 
         `<p style="margin:0 0 6px;color:#18181b;font-size:15px;font-weight:700;">${esc(listing.businessName)} <span style="font-weight:400;color:#71717a;">(${esc(DIRECTORY_STATUS_LABELS[listing.status])})</span></p>${button(listing.manageUrl, "Manage this listing")}`,
     )
     .join("");
-  const html = wrapBillingEmailHtml(
-    `${paragraph(intro)}${items}${paragraph("If you did not ask for this, ignore this email. Nothing has changed.")}<div style="margin-top:18px;border-top:1px solid #e4e4e7;padding-top:14px;">${foot.html}</div>`,
-  );
+  const html = frame(`${paragraph(intro)}${items}${paragraph("If you did not ask for this, ignore this email. Nothing has changed.")}`, intro, foot.html);
   return { subject, text, html };
 }
 
@@ -247,6 +310,9 @@ export function buildMonthlyStatsEmail(input: {
     "",
     `${stopLine}: ${input.stopUrl}`,
     "",
+    SIGN_OFF,
+    REPLY_LINE,
+    "",
     ...foot.text,
   ].join("\n");
 
@@ -256,8 +322,10 @@ export function buildMonthlyStatsEmail(input: {
         `<tr><td style="padding:8px 0;border-bottom:1px solid #f4f4f5;color:#52525b;font-size:14px;">${esc(label)}</td><td style="padding:8px 0;border-bottom:1px solid #f4f4f5;color:#18181b;font-size:16px;font-weight:700;text-align:right;">${value}</td></tr>`,
     )
     .join("")}</table>`;
-  const html = wrapBillingEmailHtml(
-    `${paragraph(intro)}${paragraph(summary)}${table}${paragraph(tip)}${button(input.publicUrl, "See my listing")}<div style="margin-top:18px;border-top:1px solid #e4e4e7;padding-top:14px;">${foot.html}<p style="margin:10px 0 0;color:#71717a;font-size:12px;line-height:1.5;">${esc(stopLine)}: <a href="${esc(input.stopUrl)}" style="color:#71717a;">stop these emails</a>.</p></div>`,
+  const html = frame(
+    `${paragraph(intro)}${paragraph(summary)}${table}${paragraph(tip)}${button(input.publicUrl, "See my listing")}`,
+    summary,
+    `${foot.html}<p style="margin:10px 0 0;color:#71717a;font-size:12px;line-height:1.5;">${esc(stopLine)}: <a href="${esc(input.stopUrl)}" style="color:#71717a;">stop these emails</a>.</p>`,
   );
   return { subject, text, html };
 }
@@ -280,7 +348,7 @@ export function sendMonthlyStatsEmail(
       stopUrl,
     }),
     logContext: "directory/monthly-stats",
-    fromDisplayName: "Altair Operating System",
+    fromDisplayName: DIRECTORY_EMAIL_SENDER_NAME,
     fromLocalPart: DIRECTORY_SENDER,
     replyTo: SUPPORT_EMAIL,
     headers: { "List-Unsubscribe": `<${stopUrl}>` },
@@ -313,7 +381,7 @@ function send(to: string, message: Message, logContext: string): Promise<ResendS
     to,
     ...message,
     logContext,
-    fromDisplayName: "Altair Operating System",
+    fromDisplayName: DIRECTORY_EMAIL_SENDER_NAME,
     fromLocalPart: DIRECTORY_SENDER,
     replyTo: SUPPORT_EMAIL,
   });
@@ -416,6 +484,7 @@ export function buildQuoteRequestEmail(input: {
     ],
     { url: `tel:+1${input.phoneDigits}`, label: `Call ${input.name.split(/\s+/)[0]}` },
     input.manageUrl,
+    false,
   );
 }
 

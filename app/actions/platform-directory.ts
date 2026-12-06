@@ -190,6 +190,8 @@ const PERMISSION_FIELDS = [
   "permissionGivenBy",
   "permissionGivenAt",
   "permissionNote",
+  "permissionVia",
+  "permissionWhere",
   "publish",
 ] as const;
 
