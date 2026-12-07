@@ -72,7 +72,7 @@ const CONTACT_ROUTE = "/contact";
 const COMPANY_PAGE_ROUTES: readonly string[] = COMPANY_PAGE_PATHS;
 /** The Utah pages (shared/lib/site/utah-pages.ts): static, sourced figures, no data reads. */
 const UTAH_PAGE_ROUTES: readonly string[] = UTAH_PAGE_PATHS;
-/** The HVAC School (shared/lib/resources/school.ts): one static page of links to YouTube, no data reads. */
+/** The HVAC School (shared/lib/resources/school.ts): the course list and one static page per written lesson, no data reads. */
 const SCHOOL_ROUTE = SCHOOL_PATH;
 /** Search landing pages: static marketing, one per way an owner searches. */
 const LANDING_ROUTES: readonly string[] = LANDING_PAGE_PATHS;
@@ -363,7 +363,8 @@ function isUtahPageRoute(pathname: string) {
 }
 
 function isSchoolRoute(pathname: string) {
-  return pathname === SCHOOL_ROUTE;
+  // The written lesson pages (/school/<lesson>) are static; unknown ones 404 in the page.
+  return pathname === SCHOOL_ROUTE || pathname.startsWith(`${SCHOOL_ROUTE}/`);
 }
 
 function isLandingRoute(pathname: string) {
