@@ -95,7 +95,7 @@ const EPA_608: ReferenceSource = {
 
 const SBA_LICENSES: ReferenceSource = {
   label: "U.S. Small Business Administration, Apply for licenses and permits",
-  detail: "Licence and permit requirements depend on the business activity and location, and vary by state, county and city.",
+  detail: "License and permit requirements depend on the business activity and location, and vary by state, county and city.",
   href: "https://www.sba.gov/business-guide/launch-your-business/apply-licenses-permits",
 };
 
