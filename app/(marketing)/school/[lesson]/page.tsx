@@ -186,8 +186,10 @@ export default async function SchoolLessonRoute({ params }: { params: Promise<{ 
             href={youtubeWatchUrl(youtubeId)}
             label={`lesson-${slug}`}
             ariaLabel={`Watch ${lesson.title} on YouTube, ${lessonMinutes(seconds)} (opens in a new tab)`}
-            className={`group relative block bg-stone-900 ${focusRing}`}
+            className={`group relative block overflow-hidden bg-[#0d0f0c] ${focusRing}`}
           >
+            {/* Holds the cell at 16:9 or taller; the cover below fills whatever height the row ends up with. */}
+            <span aria-hidden="true" className="block aspect-video w-full" />
             {/* eslint-disable-next-line @next/next/no-img-element -- YouTube's own cover, already sized and cached */}
             <img
               src={youtubeThumbnail(youtubeId, "hq")}
@@ -197,7 +199,10 @@ export default async function SchoolLessonRoute({ params }: { params: Promise<{ 
               width={480}
               height={360}
               alt=""
-              className="aspect-video h-full w-full object-cover opacity-90 transition-opacity group-hover:opacity-100"
+              // YouTube's 4:3 covers carry black bars above and below the picture (the picture is the middle 75%).
+              // Drawn at 133.34% of the cell's height and centred, the picture itself always covers the cell, so
+              // the bars are cropped however tall the chapter list makes the row.
+              className="absolute left-1/2 top-1/2 h-[133.34%] w-auto min-w-full max-w-none -translate-x-1/2 -translate-y-1/2 object-cover opacity-90 transition-opacity group-hover:opacity-100"
             />
             <span className="absolute inset-0 flex items-center justify-center">
               <span className="flex h-16 w-16 items-center justify-center rounded-full bg-[#C2A05A] text-[#0d0f0c] shadow-lg transition-transform group-hover:scale-105 sm:h-20 sm:w-20">
