@@ -9,6 +9,7 @@ import {
   GuideLayout,
   GuideSection,
   MathTable,
+  SourceList,
   ToolHero,
   ToolPageShell,
   ToolStage,
@@ -23,7 +24,9 @@ import { FLAT_RATE_SAVED_NUMBERS_NOTE } from "@/shared/lib/resources/saved-numbe
 import { LABOR_WORKSPACE_PATH } from "@/shared/lib/resources/tool-hub";
 import { NEXT_STEPS } from "@/shared/lib/site/next-steps";
 import { buildPublicSocialMetadata, PUBLIC_SITE_NAME, PUBLIC_SITE_ORIGIN } from "@/shared/lib/site/public-site";
-import { buildFaqPageStructuredData } from "@/shared/lib/site/structured-data";
+import { ARTICLE_AUTHOR } from "@/shared/lib/site/about";
+import { BUILDER_SOURCES, SOURCES_INTRO } from "@/shared/lib/site/reference-sources";
+import { buildArticleAuthorStructuredData, buildFaqPageStructuredData } from "@/shared/lib/site/structured-data";
 
 /**
  * /resources/flat-rate-price-list: the flat-rate price list builder.
@@ -38,7 +41,8 @@ const TITLE = "HVAC Flat-Rate Price List Builder: Price Book from Your Rate";
 const H1 = "HVAC flat-rate price list builder";
 const DESCRIPTION =
   "Build an HVAC flat-rate price list from your own labor rate: book hours, part cost and markup per task, with after-hours prices. Print it or copy it out.";
-const MODIFIED = "2026-11-27T00:00:00.000Z";
+const MODIFIED = "2026-12-06T00:00:00.000Z";
+const SOURCES = BUILDER_SOURCES["flat-rate-price-list"];
 
 export const metadata: Metadata = {
   title: { absolute: TITLE },
@@ -87,6 +91,7 @@ const NAV = [
   { id: "parts", label: "Markup and margin on parts" },
   { id: "after-hours", label: "After-hours prices" },
   { id: "faq", label: "Questions owners ask" },
+  { id: "sources", label: "Sources" },
 ];
 
 export default function FlatRatePriceListPage() {
@@ -103,6 +108,8 @@ export default function FlatRatePriceListPage() {
               description: DESCRIPTION,
               url,
               dateModified: MODIFIED,
+              author: buildArticleAuthorStructuredData(),
+              citation: SOURCES.map((source) => source.href),
               publisher: { "@type": "Organization", name: PUBLIC_SITE_NAME, url: PUBLIC_SITE_ORIGIN },
             },
             {
@@ -127,6 +134,7 @@ export default function FlatRatePriceListPage() {
       <JsonLdScript data={buildFaqPageStructuredData(FAQ)} />
 
       <ToolHero
+        author={{ name: ARTICLE_AUTHOR.name, href: ARTICLE_AUTHOR.href }}
         crumb="Flat-rate price list"
         eyebrow="Free tool · Price list builder"
         title={H1}
@@ -140,7 +148,7 @@ export default function FlatRatePriceListPage() {
             sheet for the truck.
           </p>
         }
-        updated={{ iso: MODIFIED, label: "November 27, 2026" }}
+        updated={{ iso: MODIFIED, label: "December 6, 2026" }}
         facts={["No sign-up", "Standard and after-hours prices", "Print, save or copy to a spreadsheet"]}
         jumpLinks={[
           { href: "#price-list", label: "Open the builder" },
@@ -256,6 +264,11 @@ export default function FlatRatePriceListPage() {
 
         <GuideSection id="faq" n={5} title="Questions owners ask">
           <FaqList items={FAQ} />
+        </GuideSection>
+
+        <GuideSection id="sources" n={6} title="Sources">
+          <p>{SOURCES_INTRO}</p>
+          <SourceList sources={SOURCES} />
         </GuideSection>
       </GuideLayout>
     </ToolPageShell>

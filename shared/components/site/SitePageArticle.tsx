@@ -1,11 +1,12 @@
 import Link from "next/link";
 import { ArrowRight, BookOpen, Calculator, CalendarClock, Check, ChevronDown, Clock3, ListChecks, Mail } from "lucide-react";
-import { ProductBand, ToolPageShell } from "@/shared/components/resources/tools/ToolGuide";
+import { ProductBand, SourceList, ToolPageShell } from "@/shared/components/resources/tools/ToolGuide";
 import { NextStep } from "@/shared/components/site/NextStep";
 import { ArticleBlocks, ArticleFaq, InlineRuns, type LinkCheck } from "@/shared/components/site/article/ArticleBody";
 import { ArticleToc, ReadingProgress } from "@/shared/components/site/article/ArticleToc";
 import { ArticleTool } from "@/shared/components/site/article/ArticleTool";
 import { ABOUT_PATH, ARTICLE_AUTHOR, FOUNDER } from "@/shared/lib/site/about";
+import { ARTICLE_SOURCES, SOURCES_CHECKED } from "@/shared/lib/site/reference-sources";
 import { SUPPORT_EMAIL } from "@/shared/lib/site/support";
 import { SOFTWARE_PAGES, articleLinksFor } from "@/shared/lib/site/internal-links";
 import { ARTICLE_NEXT_STEPS, NEXT_STEPS } from "@/shared/lib/site/next-steps";
@@ -87,6 +88,8 @@ export function SitePageArticle({
   const toolName = view.tool ? ARTICLE_TOOL_NAMES[view.tool] : null;
   const ToolIcon = view.tool && view.tool in TOOL_ICON ? TOOL_ICON[view.tool as keyof typeof TOOL_ICON] : Calculator;
   const related = relatedFor(slug, others);
+  // Outside sources for this guide, kept in code so each one is reviewed (reference-sources.ts).
+  const sources = ARTICLE_SOURCES[slug] ?? [];
   const software = SOFTWARE_PAGES[articleLinksFor(slug).software];
   const steps = ARTICLE_NEXT_STEPS[slug];
   const sections = view.toc.filter((item) => !item.tool).length;
@@ -247,6 +250,19 @@ export function SitePageArticle({
               return <ArticleBlocks key={`blocks-${index}`} blocks={segment.blocks} lead={segment.lead} continues={segment.continues} isLive={isLive} />;
             })}
           </div>
+
+          {sources.length > 0 ? (
+            <section aria-labelledby="sources" className="mt-12 max-w-[44rem] border-t border-stone-200 pt-8">
+              <h2 id="sources" className="scroll-mt-28 text-[1.45rem] font-semibold tracking-tight text-[#0A0A0A]">
+                Sources
+              </h2>
+              <p className="mb-4 mt-2 text-[15px] leading-relaxed text-stone-600">
+                The method in this guide is ours. These public sources are where the rules and benchmark figures behind it come
+                from. Each was opened and read on <time dateTime={SOURCES_CHECKED.iso}>{SOURCES_CHECKED.label}</time>.
+              </p>
+              <SourceList sources={sources} />
+            </section>
+          ) : null}
 
           <aside aria-label="Who writes these guides" className="mt-14 max-w-[44rem] rounded-2xl border border-stone-200 bg-white p-5 shadow-sm sm:p-6">
             <div className="flex items-start gap-4">

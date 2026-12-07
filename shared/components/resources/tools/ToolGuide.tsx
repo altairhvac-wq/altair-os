@@ -47,7 +47,7 @@ export function ToolHero({
   author,
   trail = [{ label: "Free tools", href: "/resources" }],
 }: {
-  /** The writer, for guides (not calculators): shown as "By {name}", linked to their page. */
+  /** The writer, shown as "By {name}" and linked to their page. */
   readonly author?: { readonly name: string; readonly href: string };
   /**
    * The question the tool answers, in the owner's words. When given, a phone

@@ -10,6 +10,7 @@ import {
   GuideLayout,
   GuideSection,
   StepList,
+  SourceList,
   ToolHero,
   ToolPageShell,
   ToolStage,
@@ -22,7 +23,9 @@ import { formatCents, formatQty, parseCents } from "@/shared/lib/resources/invoi
 import { INVOICE_BUILDER_PATH } from "@/shared/lib/resources/tool-hub";
 import { NEXT_STEPS } from "@/shared/lib/site/next-steps";
 import { buildPublicSocialMetadata, PUBLIC_SITE_NAME, PUBLIC_SITE_ORIGIN } from "@/shared/lib/site/public-site";
-import { buildFaqPageStructuredData } from "@/shared/lib/site/structured-data";
+import { ARTICLE_AUTHOR } from "@/shared/lib/site/about";
+import { BUILDER_SOURCES, SOURCES_INTRO } from "@/shared/lib/site/reference-sources";
+import { buildArticleAuthorStructuredData, buildFaqPageStructuredData } from "@/shared/lib/site/structured-data";
 
 /**
  * /resources/estimate-builder: the HVAC Estimate Builder.
@@ -38,7 +41,8 @@ const TITLE = "HVAC Estimate Template: Free Builder, Example and PDF";
 const H1 = "HVAC estimate template and builder";
 const DESCRIPTION =
   "Free HVAC estimate template and builder: scope of work, equipment, labor and parts, tax, a deposit and a valid-until date. Print it or save it as a PDF.";
-const MODIFIED = "2026-11-27T00:00:00.000Z";
+const MODIFIED = "2026-12-06T00:00:00.000Z";
+const SOURCES = BUILDER_SOURCES["estimate-builder"];
 
 export const metadata: Metadata = {
   title: { absolute: TITLE },
@@ -89,6 +93,7 @@ const NAV = [
   { id: "how-to", label: "How to write one" },
   { id: "approved", label: "Getting it approved" },
   { id: "faq", label: "Questions owners ask" },
+  { id: "sources", label: "Sources" },
 ];
 
 export default function EstimateBuilderPage() {
@@ -105,6 +110,8 @@ export default function EstimateBuilderPage() {
               description: DESCRIPTION,
               url,
               dateModified: MODIFIED,
+              author: buildArticleAuthorStructuredData(),
+              citation: SOURCES.map((source) => source.href),
               publisher: { "@type": "Organization", name: PUBLIC_SITE_NAME, url: PUBLIC_SITE_ORIGIN },
             },
             {
@@ -129,6 +136,7 @@ export default function EstimateBuilderPage() {
       <JsonLdScript data={buildFaqPageStructuredData(FAQ)} />
 
       <ToolHero
+        author={{ name: ARTICLE_AUTHOR.name, href: ARTICLE_AUTHOR.href }}
         crumb="HVAC estimate template"
         eyebrow="Free tool · Estimate Builder"
         title={H1}
@@ -141,7 +149,7 @@ export default function EstimateBuilderPage() {
             until. Print it, save it as a PDF, or print a blank copy for the truck.
           </p>
         }
-        updated={{ iso: MODIFIED, label: "November 27, 2026" }}
+        updated={{ iso: MODIFIED, label: "December 6, 2026" }}
         facts={["No sign-up, no email", "Customer details stay on your device", "Print or save as PDF"]}
         jumpLinks={[
           { href: "#estimate-builder", label: "Open the builder" },
@@ -258,6 +266,11 @@ export default function EstimateBuilderPage() {
 
         <GuideSection id="faq" n={5} title="Questions owners ask">
           <FaqList items={FAQ} />
+        </GuideSection>
+
+        <GuideSection id="sources" n={6} title="Sources">
+          <p>{SOURCES_INTRO}</p>
+          <SourceList sources={SOURCES} />
         </GuideSection>
       </GuideLayout>
     </ToolPageShell>

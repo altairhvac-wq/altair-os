@@ -16,6 +16,8 @@ import { EXAM_BLUEPRINTS, practiceTopicPath, type ExamId } from "@/shared/lib/re
 import { questionsFor } from "@/shared/lib/resources/exam-prep/questions";
 import { HELP_NOTES } from "@/shared/lib/help/all-notes";
 import { HOW_TO_PATH, howToNotePath } from "@/shared/lib/help/paths";
+import { ARTICLE_SOURCES, SOURCES_CHECKED } from "@/shared/lib/site/reference-sources";
+import PAGE_DATES from "@/shared/lib/site/page-dates.json";
 
 /**
  * The sitemap — the only place a published page announces itself.
@@ -47,6 +49,34 @@ function resolveSitemapOrigin(): string {
   // https only, host only — the same shape the page publisher accepts.
   if (explicit && /^https:\/\/[a-z0-9.-]+$/i.test(explicit)) return explicit;
   return PUBLIC_SITE_ORIGIN;
+}
+
+/**
+ * The day a code-built page last changed, from shared/lib/site/page-dates.json
+ * (written by scripts/generate-page-dates.mjs from the commit history). A page
+ * the file does not know gets no date rather than a guessed one.
+ */
+const KNOWN_DATES: Readonly<Record<string, string>> = PAGE_DATES;
+
+function lastModifiedFor(path: string): Date | undefined {
+  const exact = KNOWN_DATES[path === "" ? "/" : path];
+  const date = exact ?? (path.startsWith("/utah/practice-exam/") ? KNOWN_DATES["/utah/practice-exam/*"] : undefined);
+  return date ? new Date(`${date}T00:00:00.000Z`) : undefined;
+}
+
+/**
+ * A database-stored guide changes when its row does, or when the source list
+ * the template adds under it was last checked, whichever is later. The two
+ * guides built as code routes take their date from the page-dates file.
+ */
+function articleLastModified(canonicalUrl: string, updatedAt: string): Date {
+  const row = new Date(updatedAt);
+  const path = new URL(canonicalUrl).pathname;
+  const code = lastModifiedFor(path);
+  if (code && code > row) return code;
+  const slug = path.split("/").pop() ?? "";
+  const checked = new Date(`${SOURCES_CHECKED.iso}T00:00:00.000Z`);
+  return ARTICLE_SOURCES[slug] && checked > row ? checked : row;
 }
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
@@ -113,6 +143,12 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     { url: `${origin}/terms`, changeFrequency: "yearly", priority: 0.2 },
   ];
 
+  // Each static entry gets its real last-changed date when one is known.
+  const datedStaticEntries: MetadataRoute.Sitemap = staticEntries.map((entry) => {
+    const lastModified = lastModifiedFor(entry.url.slice(origin.length));
+    return lastModified ? { ...entry, lastModified } : entry;
+  });
+
   const pages = await listPublishedSitePages();
 
   const pageEntries: MetadataRoute.Sitemap = pages
@@ -122,7 +158,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     .filter((page) => Boolean(page.canonicalUrl))
     .map((page) => ({
       url: page.canonicalUrl as string,
-      lastModified: new Date(page.updatedAt),
+      lastModified: articleLastModified(page.canonicalUrl as string, page.updatedAt),
       changeFrequency: "monthly" as const,
       priority: 0.6,
     }));
@@ -145,5 +181,5 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     priority: 0.6,
   }));
 
-  return [...staticEntries, ...pageEntries, ...listingEntries, ...hubEntries];
+  return [...datedStaticEntries, ...pageEntries, ...listingEntries, ...hubEntries];
 }
