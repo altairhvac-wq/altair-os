@@ -191,6 +191,9 @@ export default async function SchoolLessonRoute({ params }: { params: Promise<{ 
             {/* eslint-disable-next-line @next/next/no-img-element -- YouTube's own cover, already sized and cached */}
             <img
               src={youtubeThumbnail(youtubeId, "hq")}
+              // The 640-wide cover exists for all five lessons (checked 2026-12-06); a browser falls back to src.
+              srcSet={`${youtubeThumbnail(youtubeId, "hq")} 480w, https://i.ytimg.com/vi/${youtubeId}/sddefault.jpg 640w`}
+              sizes="(min-width: 1024px) 55vw, 100vw"
               width={480}
               height={360}
               alt=""
