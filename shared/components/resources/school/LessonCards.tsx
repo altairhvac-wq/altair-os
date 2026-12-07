@@ -1,4 +1,5 @@
-import { ArrowUpRight, Clapperboard } from "lucide-react";
+import Link from "next/link";
+import { ArrowRight, ArrowUpRight, Clapperboard } from "lucide-react";
 import {
   PLACEHOLDER_LABEL,
   lessonMinutes,
@@ -7,6 +8,7 @@ import {
   type SchoolLesson,
   type SchoolPlaceholder,
 } from "@/shared/lib/resources/school";
+import { schoolLessonPage, schoolLessonPath } from "@/shared/lib/resources/school-lesson-pages";
 import { TrackedLessonLink } from "./TrackedLessonLink";
 
 /**
@@ -37,13 +39,12 @@ export function LessonCard({
   readonly trackPrefix?: "school" | "library";
 }) {
   const { youtubeId, seconds } = lesson.video;
-  return (
-    <TrackedLessonLink
-      href={youtubeWatchUrl(youtubeId)}
-      label={`${trackPrefix}-${lesson.slug}`}
-      ariaLabel={`Lesson ${number}: ${lesson.title}, ${lessonMinutes(seconds)} (opens YouTube in a new tab)`}
-      className={`group flex h-full flex-col overflow-hidden rounded-2xl border border-stone-200/80 bg-white shadow-sm transition-colors hover:border-[#C2A05A] ${focusRing}`}
-    >
+  // A lesson that is written out on the site opens its own page (the video is
+  // the first thing on it); the others still open YouTube.
+  const hasPage = Boolean(schoolLessonPage(lesson.slug));
+  const cardClass = `group flex h-full flex-col overflow-hidden rounded-2xl border border-stone-200/80 bg-white shadow-sm transition-colors hover:border-[#C2A05A] ${focusRing}`;
+  const body = (
+    <>
       <span className="relative block aspect-video overflow-hidden bg-stone-900">
         {/* eslint-disable-next-line @next/next/no-img-element -- YouTube's own small cover; see the note above */}
         <img
@@ -68,10 +69,32 @@ export function LessonCard({
         </span>
         <span className="mt-1.5 text-[13px] leading-relaxed text-stone-600">{lesson.learn}</span>
         <span className="mt-auto inline-flex items-center gap-1 pt-3 text-[13px] font-semibold text-[#77591B]">
-          Watch on YouTube
-          <ArrowUpRight aria-hidden="true" className="h-3.5 w-3.5" />
+          {hasPage ? "Watch and read the lesson" : "Watch on YouTube"}
+          {hasPage ? <ArrowRight aria-hidden="true" className="h-3.5 w-3.5" /> : <ArrowUpRight aria-hidden="true" className="h-3.5 w-3.5" />}
         </span>
       </span>
+    </>
+  );
+  if (hasPage) {
+    return (
+      <Link
+        href={schoolLessonPath(lesson.slug)}
+        data-track={`${trackPrefix}-page-${lesson.slug}`.slice(0, 64)}
+        aria-label={`Lesson ${number}: ${lesson.title}, ${lessonMinutes(seconds)}: watch and read the lesson`}
+        className={cardClass}
+      >
+        {body}
+      </Link>
+    );
+  }
+  return (
+    <TrackedLessonLink
+      href={youtubeWatchUrl(youtubeId)}
+      label={`${trackPrefix}-${lesson.slug}`}
+      ariaLabel={`Lesson ${number}: ${lesson.title}, ${lessonMinutes(seconds)} (opens YouTube in a new tab)`}
+      className={cardClass}
+    >
+      {body}
     </TrackedLessonLink>
   );
 }

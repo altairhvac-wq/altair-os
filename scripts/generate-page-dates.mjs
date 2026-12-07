@@ -90,6 +90,10 @@ for (const file of readdirSync(NOTES_DIR).filter((name) => name.endsWith(".ts"))
 const topics = lastCommitDate(["shared/lib/resources/exam-prep", "app/(marketing)/utah/practice-exam"]);
 if (topics) dates["/utah/practice-exam/*"] = topics;
 
+// The written School lessons share one data file and one template.
+const lessons = lastCommitDate(["shared/lib/resources/school-lesson-pages.ts", "app/(marketing)/school/[lesson]"]);
+if (lessons) dates["/school/*"] = lessons;
+
 const sorted = Object.fromEntries(Object.entries(dates).sort(([a], [b]) => a.localeCompare(b)));
 writeFileSync(OUT, `${JSON.stringify(sorted, null, 2)}\n`);
 console.log(`${OUT}: ${Object.keys(sorted).length} pages dated`);
