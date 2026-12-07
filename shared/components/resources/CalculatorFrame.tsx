@@ -8,6 +8,7 @@ import {
   FaqList,
   GuideLayout,
   GuideSection,
+  SourceList,
   MathTable,
   ProductBand,
   RelatedGrid,
@@ -31,7 +32,9 @@ import { HUB_TOOLS } from "@/shared/lib/resources/tool-hub";
 import { CALCULATOR_SOFTWARE, SOFTWARE_PAGES } from "@/shared/lib/site/internal-links";
 import { CALCULATOR_NEXT_STEPS } from "@/shared/lib/site/next-steps";
 import { PUBLIC_SITE_NAME, PUBLIC_SITE_ORIGIN } from "@/shared/lib/site/public-site";
-import { buildFaqPageStructuredData } from "@/shared/lib/site/structured-data";
+import { ARTICLE_AUTHOR } from "@/shared/lib/site/about";
+import { CALCULATOR_SOURCES, SOURCES_INTRO } from "@/shared/lib/site/reference-sources";
+import { buildArticleAuthorStructuredData, buildFaqPageStructuredData } from "@/shared/lib/site/structured-data";
 
 /** The two full workspaces, listed with the other calculators. */
 const WORKSPACES = HUB_TOOLS.filter((tool) => tool.workspace);
@@ -49,7 +52,7 @@ export type CalculatorWorkedExample = {
 export type CalculatorGuideSection = { readonly id: string; readonly label: string; readonly title: string; readonly body: React.ReactNode };
 
 /** When the calculator pages were last reviewed against their math and copy. */
-export const CALCULATORS_UPDATED = { iso: "2026-11-27", label: "November 27, 2026" } as const;
+export const CALCULATORS_UPDATED = { iso: "2026-12-06", label: "December 6, 2026" } as const;
 
 /**
  * The calculator page, built like the Labor Cost Workspace page: a hero with
@@ -95,6 +98,7 @@ export function CalculatorFrame({
   const entry = RESOURCE_CALCULATORS.find((calculator) => calculator.slug === slug);
   if (!entry) return null;
   const path = calculatorPath(slug);
+  const sources = CALCULATOR_SOURCES[slug] ?? [];
   const url = `${PUBLIC_SITE_ORIGIN}${path}`;
   const others = RESOURCE_CALCULATORS.filter((calculator) => calculator.slug !== slug);
   const software = CALCULATOR_SOFTWARE[slug].map((softwarePath) => SOFTWARE_PAGES[softwarePath]);
@@ -109,12 +113,21 @@ export function CalculatorFrame({
     ...guide.map((section) => ({ id: section.id, label: section.label })),
     { id: "formula", label: "The formula and assumptions" },
     { id: "faq", label: "Questions owners ask" },
+    ...(sources.length > 0 ? [{ id: "sources", label: "Sources" }] : []),
   ];
   const numberOf = (id: string) => nav.findIndex((item) => item.id === id) + 1;
 
   return (
     <>
-      <JsonLdScript data={buildResourceWebPageStructuredData({ name: entry.title, description: entry.description, path })} />
+      <JsonLdScript
+        data={{
+          ...buildResourceWebPageStructuredData({ name: entry.title, description: entry.description, path }),
+          // The page shows the byline and the date, so the data may name them.
+          author: buildArticleAuthorStructuredData(),
+          dateModified: CALCULATORS_UPDATED.iso,
+          ...(sources.length > 0 ? { citation: sources.map((source) => source.href) } : {}),
+        }}
+      />
       <JsonLdScript
         data={{
           "@context": "https://schema.org",
@@ -153,6 +166,7 @@ export function CalculatorFrame({
         needs={entry.needs}
         lead={lead}
         updated={CALCULATORS_UPDATED}
+        author={{ name: ARTICLE_AUTHOR.name, href: ARTICLE_AUTHOR.href }}
         facts={facts}
         jumpLinks={[
           { href: "#calculator", label: "Open the calculator" },
@@ -240,6 +254,13 @@ export function CalculatorFrame({
         <GuideSection id="faq" n={numberOf("faq")} title="Questions owners ask">
           <FaqList items={faq} />
         </GuideSection>
+
+        {sources.length > 0 ? (
+          <GuideSection id="sources" n={numberOf("sources")} title="Sources">
+            <p>{SOURCES_INTRO}</p>
+            <SourceList sources={sources} />
+          </GuideSection>
+        ) : null}
 
         <RelatedGrid
           title="Other free tools"
