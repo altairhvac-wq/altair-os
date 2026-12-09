@@ -26,6 +26,8 @@ type OperationalDashboardViewProps = {
   /** Live onboarding invitation; null outside a company's first weeks. */
   liveOnboarding?: LiveOnboardingInfo | null;
   companyTimeZone?: string;
+  /** The guided shop setup is still to do, so a first-run dashboard points at it before the other steps. */
+  shopSetupPending?: boolean;
   /** Enables the mobile-only launcher home; desktop always renders the overview. */
   companyContext?: ActiveCompanyContext | null;
 };
@@ -39,6 +41,7 @@ export function OperationalDashboardView({
   demoDataStatus,
   liveOnboarding = null,
   companyTimeZone,
+  shopSetupPending = false,
   companyContext,
 }: OperationalDashboardViewProps) {
   return (
@@ -68,6 +71,7 @@ export function OperationalDashboardView({
               onboardingChecklist={onboardingChecklist}
               demoDataStatus={demoDataStatus}
               liveOnboarding={liveOnboarding}
+              shopSetupPending={shopSetupPending}
             />
           </MasterPageCanvas>
         </MasterShellPage>

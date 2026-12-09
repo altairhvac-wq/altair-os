@@ -33,6 +33,8 @@ export type DashboardOverviewViewProps = {
   demoDataStatus?: DemoDataStatus | null;
   /** Live onboarding invitation; null outside a company's first weeks. */
   liveOnboarding?: LiveOnboardingInfo | null;
+  /** The guided shop setup card is showing above this view and has not been finished. */
+  shopSetupPending?: boolean;
 };
 
 /** One sentence under the heading, built from the same numbers as the cards. */
@@ -73,6 +75,7 @@ export function DashboardOverviewView({
   onboardingChecklist,
   demoDataStatus,
   liveOnboarding = null,
+  shopSetupPending = false,
 }: DashboardOverviewViewProps) {
   const actions = buildDashboardActionRows(data);
   const showSampleDataDiscovery = Boolean(
@@ -84,11 +87,16 @@ export function DashboardOverviewView({
   const showPerformance = Boolean(
     data.access.canViewOperationalReports && extras.performance,
   );
+  // A company with no customer and no job yet: one next step, no rows of
+  // zeros and no four ways to start (walk-through, 2026-12-09). Everything
+  // returns the moment there is a customer or a job to show.
+  const stepDone = (id: string) => Boolean(onboardingChecklist?.items.find((item) => item.id === id)?.completed);
+  const firstRun = showNextRecommended && !stepDone("add-customer") && !stepDone("create-job");
 
   return (
     <div className="mc-dashboard-olive-canvas flex min-w-0 flex-col">
       <div className="mc-dashboard-content-well flex flex-col gap-4 bg-[var(--north-star-content-well)] px-4 py-4 sm:px-5">
-        {showSampleDataDiscovery ? (
+        {showSampleDataDiscovery && !firstRun ? (
           <p className="rounded-[var(--radius-control)] border border-altair-border/40 bg-altair-paper px-4 py-2.5 text-sm text-altair-ink-on-paper-secondary">
             Need example data?{" "}
             <Link
@@ -104,13 +112,17 @@ export function DashboardOverviewView({
         <header className="flex flex-wrap items-end justify-between gap-3">
           <div className="min-w-0">
             <h1 className="text-xl font-bold tracking-tight text-altair-ink-on-paper sm:text-2xl">
-              Today
+              {firstRun ? "Welcome. Start here." : "Today"}
             </h1>
             <p className="mt-0.5 text-sm text-altair-ink-on-paper-secondary">
-              {buildSummaryLine(data, actions.totalCount)}
+              {firstRun
+                ? shopSetupPending
+                  ? "First, set up your shop above. It takes about ten minutes. Then add a customer, book a job and send the invoice."
+                  : "Three steps to your first invoice: add a customer, book a job, send the invoice."
+                : buildSummaryLine(data, actions.totalCount)}
             </p>
           </div>
-          <nav aria-label="Create" className="flex flex-wrap gap-2">
+          <nav aria-label="Create" className={firstRun ? "hidden" : "flex flex-wrap gap-2"}>
             {DASHBOARD_QUICK_ACTIONS.map((action, index) => (
               <Link
                 key={action.id}
@@ -140,6 +152,21 @@ export function DashboardOverviewView({
           </div>
         ) : null}
 
+        {firstRun && showSampleDataDiscovery ? (
+          <p className="text-sm text-altair-ink-on-paper-secondary">
+            Want to look around first?{" "}
+            <Link
+              href="/settings/company#workspace-data"
+              className="font-semibold text-[var(--brand-metal-text)] underline-offset-2 hover:underline"
+            >
+              Load sample data
+            </Link>{" "}
+            and remove it when you are ready to start.
+          </p>
+        ) : null}
+
+        {firstRun ? null : (
+          <>
         <OverviewStatCards
           data={data}
           extras={extras}
@@ -177,6 +204,8 @@ export function DashboardOverviewView({
             />
           ) : null}
         </div>
+          </>
+        )}
 
         {/* An empty chart under an unfinished setup is noise; it appears once
             there is a payment or a completed job to plot. */}
