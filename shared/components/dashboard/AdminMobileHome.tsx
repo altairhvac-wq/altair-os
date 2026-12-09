@@ -1,17 +1,5 @@
 import Link from "next/link";
-import {
-  CalendarDays,
-  CheckCircle2,
-  ChevronRight,
-  Clock,
-  FileText,
-  Plus,
-  Receipt,
-  Truck,
-  UserPlus,
-  Users,
-  type LucideIcon,
-} from "lucide-react";
+import { CalendarDays, CheckCircle2, ChevronRight, Clock, FileText, Plus, Receipt, Truck, UserPlus, Users, Wrench, type LucideIcon } from "lucide-react";
 import type { ActiveCompanyContext } from "@/lib/database/types";
 import type { DashboardData } from "@/shared/types/dashboard";
 import { formatDateInTimeZone } from "@/shared/lib/datetime";
@@ -348,6 +336,17 @@ export function AdminMobileHome({
       </Link>
 
       <Link
+        href="/tech/time"
+        className={`${CARD_CLASS} flex touch-manipulation items-center justify-between gap-3 px-4 py-3.5 transition-colors active:bg-altair-paper-subtle`}
+      >
+        <span className="min-w-0">
+          <span className="block text-sm font-semibold text-altair-ink-on-paper">My time clock</span>
+          <span className="block text-xs text-altair-ink-on-paper-secondary">Clock in and out, and see your hours today.</span>
+        </span>
+        <Clock className="h-5 w-5 shrink-0 text-altair-ink-on-paper-secondary" aria-hidden />
+      </Link>
+
+      <Link
         href="/tech/tools"
         className={`${CARD_CLASS} flex touch-manipulation items-center justify-between gap-3 px-4 py-3.5 transition-colors active:bg-altair-paper-subtle`}
       >
@@ -355,7 +354,7 @@ export function AdminMobileHome({
           <span className="block text-sm font-semibold text-altair-ink-on-paper">Tools</span>
           <span className="block text-xs text-altair-ink-on-paper-secondary">Superheat and subcooling, leak rate, PT charts.</span>
         </span>
-        <Truck className="h-5 w-5 shrink-0 text-altair-ink-on-paper-secondary" aria-hidden />
+        <Wrench className="h-5 w-5 shrink-0 text-altair-ink-on-paper-secondary" aria-hidden />
       </Link>
 
       {liveOnboarding ? <LiveOnboardingBanner info={liveOnboarding} /> : null}

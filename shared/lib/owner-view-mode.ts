@@ -83,8 +83,12 @@ export function getNavigationContextForOwnerViewMode(
   };
 }
 
-/** Technician-app screens an owner can use in owner view. Keep to screens with no technician-only data. */
-const OWNER_OPEN_TECHNICIAN_ROUTES: readonly string[] = ["/tech/tools"];
+/**
+ * Technician-app screens an owner can use in owner view: the calculators, and
+ * his own time clock (an owner who runs calls clocks in like anyone else;
+ * the screen shows only the signed-in person's own time).
+ */
+const OWNER_OPEN_TECHNICIAN_ROUTES: readonly string[] = ["/tech/tools", "/tech/time"];
 
 export function isTechnicianAppRoute(pathname: string): boolean {
   return pathname === "/technician" || pathname.startsWith("/tech/");

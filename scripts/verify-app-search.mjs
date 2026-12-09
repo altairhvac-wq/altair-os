@@ -91,9 +91,20 @@ console.log("\nSearch box: the company's own records");
   check("the company comes from the session, never from the caller", /searchCompanyRecords\(context\.company\.id, query, kinds\)/.test(action) && !/companyId: string/.test(action));
   const queries = readFileSync("lib/database/queries/record-search.ts", "utf8");
   const count = (pattern) => (queries.match(pattern) ?? []).length;
-  check("every query is scoped to the company and capped at five", count(/\.from\(/g) === 3 && count(/\.eq\("company_id", companyId\)/g) === 3 && count(/\.limit\(RECORD_SEARCH_LIMIT\)/g) === 3 && /RECORD_SEARCH_LIMIT = 5/.test(queries));
+  check("every query is scoped to the company and capped: five shown per kind, twenty customers at most to widen by", count(/\.from\(/g) === 3 && count(/\.eq\("company_id", companyId\)/g) === 3 && count(/\.limit\(RECORD_SEARCH_LIMIT\)/g) === 2 && count(/\.limit\(CUSTOMER_WIDEN_LIMIT\)/g) === 1 && /customerHits\.slice\(0, RECORD_SEARCH_LIMIT\)/.test(queries) && /RECORD_SEARCH_LIMIT = 5/.test(queries) && /CUSTOMER_WIDEN_LIMIT = 20/.test(queries));
+  check("customer rows are shown only to people who may see customers, though their ids widen the other kinds", /const customers = \(\): RecordSearchRow\[\] => \{\s*if \(!kinds\.customers\) return \[\];/.test(queries));
+  check("only well-formed ids are put into the request line", /filter\(\(id\) => \/\^\[0-9a-f-\]\{36\}\$\/i\.test\(id\)\)/.test(queries));
   check("it runs on the person's own session, so row-level security applies, never the service role", /import "server-only"/.test(queries) && /from "@\/lib\/supabase\/server"/.test(queries) && !/supabase\/service|createServiceRoleClient/.test(queries));
-  check("deleted and archived records are left out, and the typed text goes through the shared escaping", count(/\.is\("deleted_at", null\)/g) === 3 && count(/\.is\("archived_at", null\)/g) === 3 && /normalizeSearchTerm\(search\)/.test(queries) && count(/\.or\(buildSearchFilter\(/g) === 3);
+  check("deleted and archived records are left out, and the typed text goes through the shared escaping", count(/\.is\("deleted_at", null\)/g) === 3 && count(/\.is\("archived_at", null\)/g) === 3 && /normalizeSearchTerm\(search\)/.test(queries) && count(/\.or\(orCustomer\(buildSearchFilter\(/g) === 2 && /\.or\(customerFilter\)/.test(queries) && /phone\.ilike\.\$\{escapeFilterValue\(phone\)\}/.test(queries));
+}
+
+{
+  // The query module imports the server client, so it cannot be loaded here; the pattern is checked from its source instead.
+  const source = readFileSync("lib/database/queries/record-search.ts", "utf8");
+  const body = source.slice(source.indexOf("export function phoneDigitsPattern"), source.indexOf("const words"));
+  const phoneDigitsPattern = new Function(`${body.replace("export function", "function").replace("(term: string): string | null", "(term)")}; return phoneDigitsPattern;`)();
+  check("a ten digit phone number matches one saved with punctuation", phoneDigitsPattern("8015550177") === "%801%555%0177%" && phoneDigitsPattern("(801) 555-0177") === "%801%555%0177%" && phoneDigitsPattern("1 801 555 0177") === "%801%555%0177%" && phoneDigitsPattern("5550177") === "%555%0177%", phoneDigitsPattern("8015550177"));
+  check("anything that is not a phone number is left alone", phoneDigitsPattern("lopez") === null && phoneDigitsPattern("801") === null && phoneDigitsPattern("JOB-1051") === null && phoneDigitsPattern("84401") === null);
 }
 
 console.log(`\n${checks - failures}/${checks} checks passed`);

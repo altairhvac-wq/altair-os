@@ -1286,6 +1286,7 @@ export function JobsPageView({
         createError={createError}
         isSubmitting={isPending}
         createInitialData={createInitialData}
+        technicians={technicians}
       />
     </MasterListPageLayout>
   );

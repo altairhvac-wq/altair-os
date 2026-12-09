@@ -78,7 +78,7 @@ export const GETTING_STARTED_NOTES: readonly HelpNote[] = [
     ],
     goodToKnow: [
       "It finds screens, customers, jobs, invoices, estimates, how-to notes and the calculators and forms on our website. You see only what your role can open.",
-      "A customer is found by name, phone number or email. A job is found by its number, address or type. An invoice or estimate is found by its number.",
+      "A customer is found by name, phone number or email. A job is found by its number, address or type. An invoice or estimate is found by its number. A customer's name or phone number also brings up their jobs, invoices and estimates.",
       "It shows the five newest matches of each kind. For a longer list, use the search box on the Customers, Work or Sales screen.",
       "A calculator or form opens in a new tab, so you do not lose your place.",
     ],

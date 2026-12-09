@@ -70,6 +70,8 @@ export type JobFormData = {
   priority: JobPriority;
   description: string;
   notes: string;
+  /** New jobs only: who to assign it to. Empty or missing means "assign later". */
+  assignedTechnicianId?: string;
 };
 
 export const JOB_STATUS_OPTIONS: {
