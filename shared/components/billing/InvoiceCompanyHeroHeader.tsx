@@ -43,7 +43,7 @@ export function InvoiceCompanyHeroHeader({
 
           <div className="min-w-0 flex-1 border-l-2 border-slate-900 pl-3 sm:border-l-4 sm:pl-4 md:pl-5 print:border-slate-800">
             <p className="text-[9px] font-semibold uppercase tracking-[0.14em] text-slate-500 sm:text-[10px] sm:tracking-[0.16em] print:text-slate-600">
-              Service provider
+              From
             </p>
             <h1 className="mt-1 break-words text-xl font-bold tracking-tight text-slate-900 sm:mt-1.5 sm:text-3xl md:text-4xl print:mt-1 print:text-2xl">
               {company.name}

@@ -212,7 +212,7 @@ export type NavGroupWithItems = {
 export const ADMIN_NAV_GROUP_DEFINITIONS: NavGroup[] = [
   {
     id: "command",
-    label: "Command",
+    label: "Home",
     hrefs: ["/", "/reports"],
   },
   {
@@ -232,7 +232,7 @@ export const ADMIN_NAV_GROUP_DEFINITIONS: NavGroup[] = [
   },
   {
     id: "relationships",
-    label: "Relationships",
+    label: "Customers",
     hrefs: ["/customers", "/marketing", "/community"],
   },
   {

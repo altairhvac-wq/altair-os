@@ -81,7 +81,7 @@ export function JobDetailSummaryCard({
           <p className="mt-1.5 text-sm font-semibold tabular-nums text-altair-ink-on-paper">
             {hasClosedLabor
               ? formatJobProfitabilityLaborHours(closedHours)
-              : "No closed labor yet"}
+              : "No hours logged yet"}
           </p>
           {laborCostDollars != null ? (
             <p className="mt-1 text-sm tabular-nums text-altair-ink-on-paper-secondary">

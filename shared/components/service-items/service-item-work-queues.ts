@@ -19,7 +19,7 @@ export const SERVICE_ITEM_WORK_QUEUE_LABELS: Record<
   string
 > = {
   active: "Active",
-  "needs-cleanup": "Needs cleanup",
+  "needs-cleanup": "Missing info",
   inactive: "Inactive",
   past: "Past",
 };

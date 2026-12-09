@@ -64,7 +64,7 @@ export function JobsEmptyState({
             ? `Nothing is scheduled for today. You have ${otherJobsCount} ${otherJobsCount === 1 ? "job" : "jobs"} on other days.`
             : "Nothing is scheduled for today."
           : onCreateJob
-            ? "Put work on the board — then you can estimate, dispatch, and invoice from it."
+            ? "Book a job, then assign it, do it and bill it from here."
             : "Assigned and scheduled jobs will appear here once dispatch adds work to the board.";
 
   const Icon = icon;
