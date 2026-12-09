@@ -357,6 +357,21 @@ export function ReportsOverviewView({
   const leads = data.leadPipeline;
   const showSummaryCard = summary != null || isSummaryPending || summaryError != null;
 
+  /* A shop that has not billed, collected, quoted or spent anything yet. The
+   * page used to answer with a full screen of $0 and 0 tiles, which reads as
+   * a broken report. One sentence says what will fill it in instead. Any
+   * money ever collected, any open balance or anything in this period brings
+   * the full report back. */
+  const nothingToReportYet =
+    data.customerHealth.lifetimeRevenueTotal === 0 &&
+    ledger.outstandingBalance === 0 &&
+    ledger.totalInvoiceValue === 0 &&
+    ledger.totalPaymentsCollected === 0 &&
+    ledger.expensesRecorded === 0 &&
+    data.salesFunnel.every((entry) => entry.count === 0) &&
+    data.operationsSnapshot.workCompleted.every((row) => rowAmount(row) === 0) &&
+    !showSummaryCard;
+
   return (
     <MasterShellPage density="compact" data-testid="page-reports">
       <MasterPageCanvas width="wide">
@@ -415,6 +430,24 @@ export function ReportsOverviewView({
             </div>
           </header>
 
+          {nothingToReportYet ? (
+            <section aria-label="Nothing to report yet" className={`${CARD_CLASS} px-5 py-8 text-center sm:py-10`}>
+              <h2 className="text-[17px] font-bold tracking-tight text-altair-ink-on-paper">Nothing to report yet</h2>
+              <p className={`mx-auto mt-1.5 max-w-md text-sm leading-relaxed ${MUTED}`}>
+                This page fills in on its own as you finish jobs, send invoices and record payments. There is nothing
+                to set up here.
+              </p>
+              <div className="mt-4 flex flex-wrap items-center justify-center gap-2">
+                <Link href="/work" className={SECONDARY_BUTTON_CLASS}>
+                  Open Work
+                </Link>
+                <Link href="/sales" className={SECONDARY_BUTTON_CLASS}>
+                  Open Sales
+                </Link>
+              </div>
+            </section>
+          ) : (
+          <>
           {/* Headline figures. Each appears here and nowhere else on the page. */}
           <section aria-label="Headline figures" className="grid min-w-0 grid-cols-2 gap-2.5 sm:gap-3 xl:grid-cols-4">
             <StatCard icon={CircleDollarSign} tone="success" label="Collected" value={kpi("revenue")?.value ?? formatCurrency(ledger.totalPaymentsCollected)}>
@@ -776,6 +809,8 @@ export function ReportsOverviewView({
               </ul>
             </section>
           ) : null}
+          </>
+          )}
         </MasterContentStack>
       </MasterPageCanvas>
     </MasterShellPage>

@@ -1,4 +1,5 @@
 import { notFound, redirect } from "next/navigation";
+import { isUuid } from "@/shared/lib/uuid";
 import { canViewBilling } from "@/lib/database/access-control";
 import { getActiveCompanyContext } from "@/lib/database/company-context";
 import { listPaymentsForInvoice } from "@/lib/database/queries/invoice-payments";
@@ -13,6 +14,11 @@ type InvoiceEditPageProps = {
 
 export default async function InvoiceEditPage({ params }: InvoiceEditPageProps) {
   const { invoiceId } = await params;
+
+  // A cut-short or mistyped link is "not found", not a database error.
+  if (!isUuid(invoiceId)) {
+    notFound();
+  }
   const companyContext = await getActiveCompanyContext();
 
   if (!companyContext) {

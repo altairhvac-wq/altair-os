@@ -29,6 +29,8 @@ export type TechnicianJob = {
   priority: DispatchJobPriority;
   description?: string;
   notes?: string;
+  /** What the technician wrote when completing the work. */
+  completionNotes?: string;
   completedAt?: string;
 };
 

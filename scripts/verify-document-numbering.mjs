@@ -233,6 +233,31 @@ console.log("\nPART A1b — migration 149 allocator hardening");
 
 const sql149 = loadSql(HARDENING_MIGRATION);
 
+// Migration 229 lowers the starting number for a company with nothing yet.
+const sql229 = loadSql(
+  "supabase/migrations/229_document_numbers_start_at_1001.sql",
+);
+
+check(
+  "229 starts every document type at 1001",
+  ["job", "estimate", "invoice", "expense"].every((type) =>
+    new RegExp(`when\\s+'${type}'\\s+then\\s+1001::bigint`).test(sql229),
+  ),
+);
+
+check(
+  "229 replaces the base function only and keeps it away from signed-in users",
+  /revoke\s+all\s+on\s+function\s+public\.document_number_base\(text\)\s+from\s+authenticated/.test(
+    sql229,
+  ) &&
+    !/grant\s+execute[^;]*\b(authenticated|anon|public)\b/i.test(
+      sql229.replace(/--.*$/gm, "").replace(/function\s+public\./g, "function "),
+    ) &&
+    !/allocate_company_document_number\s*\(/.test(
+      sql229.replace(/--.*$/gm, "").replace(/comment on[\s\S]*?;/g, ""),
+    ),
+);
+
 check(
   "149 revokes EXECUTE on the RLS-bypassing seed helper from authenticated",
   /revoke\s+execute\s+on\s+function\s+public\.max_existing_document_number\s*\(\s*uuid\s*,\s*text\s*\)\s*from\s+authenticated/.test(

@@ -16,6 +16,8 @@ export type CompanyAccessScope = {
   canViewTechnicianRoster: boolean;
   canManageCustomers: boolean;
   canManageTeamMembers: boolean;
+  /** Opens Settings (company, plan and billing). */
+  canManageCompany: boolean;
   /** Connect / disconnect / re-probe publishing integrations. */
   canManageIntegrations: boolean;
   /** See connection status without being able to change it. */
@@ -45,6 +47,7 @@ export function getCompanyAccessScope(
       permissions.dispatchJobs || permissions.manageCompany,
     canManageCustomers: permissions.manageCustomers,
     canManageTeamMembers: permissions.manageUsers,
+    canManageCompany: permissions.manageCompany,
     canManageIntegrations: permissions.manageIntegrations,
     // Reading is deliberately wider than managing, and matches the
     // dispatcher-read RLS policy migration 089 already put on

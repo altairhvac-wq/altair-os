@@ -1,4 +1,5 @@
 import { notFound, redirect } from "next/navigation";
+import { isUuid } from "@/shared/lib/uuid";
 import { getCompanyAccessScope, canAccessOperationalJobsArea, canViewBilling } from "@/lib/database/access-control";
 import { getActiveCompanyContext } from "@/lib/database/company-context";
 import { getCustomerById, getCustomerDeleteDependencies, getCustomerOperationalStats } from "@/lib/database/queries/customers";
@@ -26,6 +27,11 @@ export default async function CustomerDetailPage({
   params,
 }: CustomerDetailPageProps) {
   const { customerId } = await params;
+
+  // A cut-short or mistyped link is "not found", not a database error.
+  if (!isUuid(customerId)) {
+    notFound();
+  }
   const companyContext = await getActiveCompanyContext();
 
   if (!companyContext) {

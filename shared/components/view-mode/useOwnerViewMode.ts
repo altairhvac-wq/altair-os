@@ -46,6 +46,23 @@ function useStoredOwnerViewMode(
   );
 }
 
+/**
+ * Start a preview from a screen outside the shell (Settings, Users). The shell
+ * reads the same store, so it follows as soon as the listeners are told.
+ */
+export function useStartOwnerViewPreview(companyId: string) {
+  const router = useRouter();
+
+  return useCallback(
+    (mode: OwnerViewMode) => {
+      persistOwnerViewMode(companyId, mode);
+      notifyOwnerViewModeListeners();
+      router.push(OWNER_VIEW_MODE_LANDING[mode]);
+    },
+    [companyId, router],
+  );
+}
+
 export function useOwnerViewMode(companyContext: ActiveCompanyContext) {
   const router = useRouter();
   const pathname = usePathname();

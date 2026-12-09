@@ -11,6 +11,7 @@ import {
 import { SettingsAlertBanner } from "@/shared/components/settings/SettingsAlertBanner";
 import { TeamSettingsView } from "@/shared/components/settings/TeamSettingsView";
 import { resolveCompanyAccountAllowance } from "@/lib/saas-billing/accounts";
+import { isOwnerViewModeEligible } from "@/shared/lib/owner-view-mode";
 
 /**
  * One sentence for the invite form when the next seat will be billed. Null
@@ -95,6 +96,11 @@ export default async function UsersSettingsPage() {
         initialMembers={members}
         currentUserId={companyContext.user.id}
         currentUserRole={companyContext.role}
+        ownerPreviewCompanyId={
+          isOwnerViewModeEligible(companyContext.role)
+            ? companyContext.company.id
+            : null
+        }
         canManageTeam={canManageTeamMembers(companyContext)}
         pendingInvites={pendingInvites}
         membersLoadError={membersError}

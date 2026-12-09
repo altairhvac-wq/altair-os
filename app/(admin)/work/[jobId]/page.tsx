@@ -1,4 +1,5 @@
 import { notFound, redirect } from "next/navigation";
+import { isUuid } from "@/shared/lib/uuid";
 import { isAiFeaturesEnabled } from "@/lib/ai/env";
 import {
   canManageBusinessNumbers,
@@ -36,6 +37,11 @@ type JobDetailPageProps = {
 
 export default async function WorkJobDetailPage({ params }: JobDetailPageProps) {
   const { jobId } = await params;
+
+  // A cut-short or mistyped link is "not found", not a database error.
+  if (!isUuid(jobId)) {
+    notFound();
+  }
   const companyContext = await getActiveCompanyContext();
 
   if (!companyContext) {
