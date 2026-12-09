@@ -32,9 +32,9 @@ import { SITE_PAGE_PATH_PREFIX } from "@/shared/types/site-page";
  * whose article is not published falls back to its tool, or is left out.
  */
 
-const TITLE = "Learning Path for New HVAC Owners";
+const TITLE = "Build Your HVAC Business: A Step-by-Step Path";
 const DESCRIPTION =
-  "The guides and free tools a new HVAC owner needs, in order: labor rate, service call price, agreements, break-even, job profit, invoicing, first hire.";
+  "Build an HVAC business step by step: pricing, break-even, proposals, invoicing, trucks, hiring and marketing. A free tool or guide for every step.";
 
 export const metadata: Metadata = {
   title: TITLE,
@@ -106,12 +106,13 @@ export default async function LearningPathPage() {
       <ResourceMain width="wide">
         <ResourcePageHeader
           eyebrow="For new owners"
-          title="New HVAC owner? Start here."
-          crumbs={[{ label: "New owner? Start here" }]}
+          title="Build your HVAC business, step by step."
+          crumbs={[{ label: "Build your business" }]}
           intro={
             <p>
-              {steps.length} steps, in the order you will need them: the basics, then pricing, then the month, then getting paid, then
-              your first hire. Each step is a guide or a free tool, and every guide here has a tool built in. Every article, by topic, is on{" "}
+              {steps.length} steps, in the order you will need them: the basics, pricing, the month, selling the job, getting paid, the
+              trucks, the team and the marketing. Each step is a guide or a free tool. Tick each one off as you finish it; your progress
+              is kept in this browser. Every article, by topic, is on{" "}
               <Link href={SITE_PAGE_PATH_PREFIX} className="rounded-sm font-medium text-[#77591B] underline-offset-4 hover:underline">
                 Insights
               </Link>

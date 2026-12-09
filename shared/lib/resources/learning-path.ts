@@ -1,4 +1,5 @@
-import { calculatorPath } from "@/shared/lib/resources/catalog";
+import { RESOURCES_ESTIMATE_PATH, RESOURCES_PROPOSAL_PATH, calculatorPath } from "@/shared/lib/resources/catalog";
+import { formPath } from "@/shared/lib/resources/forms";
 import { INVOICE_BUILDER_PATH, LABOR_WORKSPACE_PATH } from "@/shared/lib/resources/tool-hub";
 
 /**
@@ -14,11 +15,23 @@ import { INVOICE_BUILDER_PATH, LABOR_WORKSPACE_PATH } from "@/shared/lib/resourc
  * minutes for a tool are the hub's own "about" estimate (tool-hub.ts).
  *
  * The order follows the start-and-grow guide: the basics, then pricing
- * (rate, service call, agreements), then the month (break-even, job profit),
- * then billing, then the first hire.
+ * (rate, service call, agreements, markup), then the month (break-even, job
+ * profit), then selling the job, billing, the trucks, the team and the
+ * marketing.
+ *
+ * The page presents it as "Build your HVAC business, step by step" (owner,
+ * 2026-12-08: one page that walks through each of the tools in order).
  */
 
-export type PathStage = "Set up" | "Price your work" | "Know your numbers" | "Get paid" | "Grow the team";
+export type PathStage =
+  | "Set up"
+  | "Price your work"
+  | "Know your numbers"
+  | "Sell the job"
+  | "Get paid"
+  | "Run the trucks"
+  | "Grow the team"
+  | "Fill the schedule";
 
 export type PathLink =
   | { readonly kind: "guide"; readonly slug: string }
@@ -34,7 +47,16 @@ export type PathStep = {
   readonly secondary?: PathLink;
 };
 
-export const LEARNING_PATH_STAGES: readonly PathStage[] = ["Set up", "Price your work", "Know your numbers", "Get paid", "Grow the team"];
+export const LEARNING_PATH_STAGES: readonly PathStage[] = [
+  "Set up",
+  "Price your work",
+  "Know your numbers",
+  "Sell the job",
+  "Get paid",
+  "Run the trucks",
+  "Grow the team",
+  "Fill the schedule",
+];
 
 export const LEARNING_PATH: readonly PathStep[] = [
   {
@@ -67,6 +89,13 @@ export const LEARNING_PATH: readonly PathStep[] = [
     primary: { kind: "tool", href: calculatorPath("maintenance-agreement"), title: "Maintenance agreement pricing calculator", hubId: "maintenance-agreement" },
   },
   {
+    id: "markup",
+    stage: "Price your work",
+    title: "Check that your markup keeps the margin you need",
+    outcome: "The margin your markup really keeps, and the markup that reaches the margin you want.",
+    primary: { kind: "tool", href: calculatorPath("markup-margin"), title: "Markup vs margin calculator", hubId: "markup-margin" },
+  },
+  {
     id: "break-even",
     stage: "Know your numbers",
     title: "Find how many jobs cover the month",
@@ -81,6 +110,14 @@ export const LEARNING_PATH: readonly PathStep[] = [
     outcome: "Gross and net profit on one job, and how one callback can turn it into a loss.",
     primary: { kind: "guide", slug: "job-profitability-per-job" },
     secondary: { kind: "tool", href: calculatorPath("job-profitability"), title: "Job profitability calculator", hubId: "job-profitability" },
+  },
+  {
+    id: "proposal",
+    stage: "Sell the job",
+    title: "Offer three options on the bigger jobs",
+    outcome: "A one-page proposal with good, better and best side by side, your recommendation and a line to sign.",
+    primary: { kind: "tool", href: RESOURCES_PROPOSAL_PATH, title: "Good-better-best proposal builder", hubId: "good-better-best-proposal" },
+    secondary: { kind: "tool", href: RESOURCES_ESTIMATE_PATH, title: "HVAC Estimate Builder", hubId: "estimate-builder" },
   },
   {
     id: "invoice",
@@ -98,11 +135,60 @@ export const LEARNING_PATH: readonly PathStep[] = [
     primary: { kind: "guide", slug: "job-completion-to-invoice-gap" },
   },
   {
+    id: "truck",
+    stage: "Run the trucks",
+    title: "Know what each truck costs you",
+    outcome: "The cost per working day, per billed hour and per job, and what a parked day still costs.",
+    primary: { kind: "tool", href: calculatorPath("truck-cost"), title: "Service truck cost calculator", hubId: "truck-cost" },
+  },
+  {
+    id: "van-stock",
+    stage: "Run the trucks",
+    title: "Stock every truck the same way",
+    outcome: "A stock list by category with how many to carry, and a weekly count that keeps techs out of the supply house.",
+    primary: { kind: "tool", href: formPath("hvac-service-van-stocking-list"), title: "HVAC service van stocking list", hubId: "forms" },
+  },
+  {
+    id: "tune-up",
+    stage: "Run the trucks",
+    title: "Leave a written report on every tune-up",
+    outcome: "A one-page visit report with what was checked, the readings and what you recommend.",
+    primary: { kind: "tool", href: formPath("hvac-tune-up-checklist"), title: "HVAC tune-up checklist", hubId: "forms" },
+  },
+  {
+    id: "recovery",
+    stage: "Run the trucks",
+    title: "Log the refrigerant you recover",
+    outcome: "The monthly record of refrigerant recovered from equipment you remove, with the items the federal rule names.",
+    primary: { kind: "tool", href: formPath("refrigerant-recovery-log"), title: "Refrigerant recovery log", hubId: "forms" },
+  },
+  {
+    id: "afford-hire",
+    stage: "Grow the team",
+    title: "See whether you can afford the next technician",
+    outcome: "What the hire costs a month, the billed hours a week that pay for them, and the cash the first weeks take.",
+    primary: { kind: "tool", href: calculatorPath("hiring-a-technician"), title: "Hiring calculator", hubId: "hiring-a-technician" },
+  },
+  {
+    id: "interview",
+    stage: "Grow the team",
+    title: "Interview every candidate the same way",
+    outcome: "Eight questions with what to listen for, a hands-on check and a score to compare candidates.",
+    primary: { kind: "tool", href: formPath("hvac-technician-interview-questions"), title: "HVAC technician interview questions and scorecard", hubId: "forms" },
+  },
+  {
     id: "first-hire",
     stage: "Grow the team",
     title: "Compare pay plans before your first hire",
     outcome: "One real week paid hourly, flat rate and commission, side by side.",
     primary: { kind: "tool", href: calculatorPath("technician-pay"), title: "Technician pay calculator", hubId: "technician-pay" },
     secondary: { kind: "tool", href: calculatorPath("callback-cost"), title: "Callback cost calculator", hubId: "callback-cost" },
+  },
+  {
+    id: "calendar",
+    stage: "Fill the schedule",
+    title: "Plan the year's marketing a season ahead",
+    outcome: "What to promote each month, one job to do, and a short checklist to repeat every month.",
+    primary: { kind: "tool", href: formPath("hvac-marketing-calendar"), title: "HVAC marketing calendar", hubId: "forms" },
   },
 ];
