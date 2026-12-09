@@ -18,6 +18,7 @@ type JobDetailsPanelProps = {
   createError?: string | null;
   isSubmitting?: boolean;
   createInitialData?: Partial<JobFormData>;
+  technicians?: readonly { readonly id: string; readonly name: string }[];
 };
 
 export function JobDetailsPanel({
@@ -29,6 +30,7 @@ export function JobDetailsPanel({
   createError,
   isSubmitting = false,
   createInitialData,
+  technicians,
 }: JobDetailsPanelProps) {
   const isOpen = mode === "create";
   const isBelowLg = useIsBelowLg();
@@ -41,6 +43,7 @@ export function JobDetailsPanel({
       onCancel={onCreateCancel}
       error={createError}
       isSubmitting={isSubmitting}
+      technicians={technicians}
     />
   );
 

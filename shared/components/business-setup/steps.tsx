@@ -815,7 +815,7 @@ export function TargetStep({ companyId, number, numbers, onSaved, onBack, onSkip
     >
       <div ref={body}>
         <div className="grid gap-3 sm:grid-cols-3">
-          {box("monthlyOverhead", { prefix: "$", suffix: "a month", hint: "Rent, trucks, insurance, software, office.", placeholder: String(LABOR_RATE_DEFAULTS.monthlyOverhead) })}
+          {box("monthlyOverhead", { prefix: "$", suffix: "a month", hint: numbers.monthlyOverhead !== null && numbers.monthlyOverhead !== undefined ? "The number you gave for your hourly rate. Change it here if it is off." : "Rent, trucks, insurance, software, office.", placeholder: String(LABOR_RATE_DEFAULTS.monthlyOverhead) })}
           {box("averageJobRevenue", { prefix: "$", hint: "What a typical job brings in, before tax.", placeholder: String(BREAK_EVEN_DEFAULTS.averageJobRevenue) })}
           {box("jobVariableCostPercent", { suffix: "%", hint: "The share of that price its own parts and labor use up.", placeholder: String(BREAK_EVEN_DEFAULTS.variableCostRate * 100) })}
         </div>

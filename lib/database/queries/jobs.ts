@@ -1268,9 +1268,11 @@ export type JobOptionsResult = {
 
 export const JOB_OPTION_LIMIT = 25;
 
+// `title` was listed here, but jobs has no such column: any search passed to
+// listJobOptions failed the whole query and came back empty.
 const JOB_OPTION_SEARCH_COLUMNS = [
   "job_number",
-  "title",
+  "job_type",
   "service_address",
   "city",
 ] as const;

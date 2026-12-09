@@ -33,6 +33,12 @@ type JobFormProps = {
   error?: string | null;
   isSubmitting?: boolean;
   lockStatus?: boolean;
+  /**
+   * People a new job can be assigned to. Passed only by the new-job panel;
+   * an existing job is reassigned from its own page, where the assignment
+   * rules and history live.
+   */
+  technicians?: readonly { readonly id: string; readonly name: string }[];
 };
 
 const emptyForm: JobFormData = {
@@ -80,6 +86,7 @@ export function JobForm({
   error,
   isSubmitting = false,
   lockStatus = false,
+  technicians,
 }: JobFormProps) {
   const defaults = { ...emptyForm, ...initialData };
   const [customerId, setCustomerId] = useState(defaults.customerId);
@@ -138,6 +145,7 @@ export function JobForm({
       priority: String(form.get("priority") ?? "normal") as JobPriority,
       description: String(form.get("description") ?? ""),
       notes: String(form.get("notes") ?? ""),
+      assignedTechnicianId: String(form.get("assignedTechnicianId") ?? "") || undefined,
     });
   }
 
@@ -243,6 +251,27 @@ export function JobForm({
             )}
           </select>
         </div>
+
+        {technicians && technicians.length > 0 ? (
+          <div className="sm:col-span-2">
+            <label htmlFor="assignedTechnicianId" className={adminFormLabelClass}>
+              Technician
+            </label>
+            <select
+              id="assignedTechnicianId"
+              name="assignedTechnicianId"
+              defaultValue={defaults.assignedTechnicianId ?? ""}
+              className={adminFormInputClass}
+            >
+              <option value="">Assign later</option>
+              {technicians.map((technician) => (
+                <option key={technician.id} value={technician.id}>
+                  {technician.name}
+                </option>
+              ))}
+            </select>
+          </div>
+        ) : null}
       </div>
 
       <div className="grid gap-2">

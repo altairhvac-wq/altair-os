@@ -11,6 +11,7 @@ import {
   updateJob,
   updateJobWorkflowStatus,
 } from "@/lib/database/queries/jobs";
+import { assignJobToTechnician } from "@/lib/database/queries/dispatch";
 import { listInvoicesForJob } from "@/lib/database/queries/invoices";
 import type { JobDetail } from "@/shared/types/job";
 import { maybeAutoCreateDraftInvoiceForCompletedJob } from "@/lib/database/services/completion-draft-invoice";
@@ -71,9 +72,26 @@ export async function createJobAction(
     customerId: job.customerId,
   });
 
+  // The new-job form can name the technician. The assignment goes through
+  // the same database function as the dispatch board, which checks the
+  // person belongs to this company and can be assigned work. If it fails the
+  // job still exists, unassigned, and can be assigned from its own page.
+  const technicianId = typeof data.assignedTechnicianId === "string" ? data.assignedTechnicianId.trim() : "";
+  let created: Job = job;
+  if (technicianId) {
+    const assigned = await assignJobToTechnician(context.company.id, job.id, technicianId, context.user.id);
+    if (assigned.error) {
+      console.error("[createJobAction] job created but not assigned:", { jobId: job.id, message: assigned.error });
+    } else {
+      created = (await getJobById(context.company.id, job.id)) ?? job;
+      revalidatePath("/technician");
+      revalidatePath("/dispatch");
+    }
+  }
+
   scheduleGoogleCalendarSync(context.company.id);
   revalidatePath("/work");
-  return { job };
+  return { job: created };
 }
 
 export type UpdateJobActionResult = {

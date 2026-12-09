@@ -1,12 +1,12 @@
 import "server-only";
 
 import { createClient } from "@/lib/supabase/server";
-import { buildSearchFilter, normalizeSearchTerm } from "@/lib/database/queries/pagination";
+import { buildSearchFilter, escapeFilterValue, normalizeSearchTerm } from "@/lib/database/queries/pagination";
 
 /**
  * The top bar's search box, looking through a company's own records.
  *
- * A few best matches per kind, never a list page: each query is capped at
+ * A few best matches per kind, never a list page: each kind shows at most
  * RECORD_SEARCH_LIMIT rows and selects only what one result line shows. The
  * caller (app/actions/record-search.ts) decides which kinds the signed-in
  * person may see; this module only runs the kinds it is asked for.
@@ -37,6 +37,24 @@ type DocumentHit = { id: string; number: string; status: string | null; total: n
 const CUSTOMER_COLUMNS = ["name", "company_name", "phone", "email"] as const;
 const JOB_COLUMNS = ["job_number", "service_address", "job_type"] as const;
 
+/** How many customers matching by name widen the job, invoice and estimate results. Their ids go into the request line. */
+const CUSTOMER_WIDEN_LIMIT = 20;
+
+/**
+ * A phone number typed as digits only ("8015550177") matched against numbers
+ * saved with punctuation ("(801) 555-0177"): the digits in their usual groups
+ * with anything between. Null when what was typed is not a 7, 10 or 11 digit
+ * number.
+ */
+export function phoneDigitsPattern(term: string): string | null {
+  if (!/^[\d\s().+-]+$/.test(term)) return null;
+  let digits = term.replace(/\D/g, "");
+  if (digits.length === 11 && digits.startsWith("1")) digits = digits.slice(1);
+  if (digits.length === 10) return `%${digits.slice(0, 3)}%${digits.slice(3, 6)}%${digits.slice(6)}%`;
+  if (digits.length === 7) return `%${digits.slice(0, 3)}%${digits.slice(3)}%`;
+  return null;
+}
+
 const words = (value: string | null | undefined) => (value ?? "").replace(/_/g, " ").trim();
 const joined = (parts: (string | null | undefined)[]) => parts.map((part) => (part ?? "").trim()).filter(Boolean).join(" · ");
 const money = (value: number | null) =>
@@ -49,22 +67,28 @@ export async function searchCompanyRecords(companyId: string, search: string, ki
   const supabase = await createClient();
   const failed = (what: string, error: { code?: string; message: string }) => console.error(`[searchCompanyRecords] ${what} query failed:`, { companyId, code: error.code, message: error.message });
 
-  const customers = async (): Promise<RecordSearchRow[]> => {
+  // Customers are looked up first, for everyone: their ids widen the job and
+  // document results ("lopez" finds Maria Lopez's invoices), and the rows
+  // themselves are shown only to people who may see customers.
+  const phone = phoneDigitsPattern(term);
+  const customerFilter = phone ? `${buildSearchFilter(CUSTOMER_COLUMNS, term)},phone.ilike.${escapeFilterValue(phone)}` : buildSearchFilter(CUSTOMER_COLUMNS, term);
+  const { data: customerData, error: customerError } = await supabase
+    .from("customers")
+    .select("id, name, phone, email, city, state")
+    .eq("company_id", companyId)
+    .is("deleted_at", null)
+    .is("archived_at", null)
+    .or(customerFilter)
+    .order("created_at", { ascending: false })
+    .limit(CUSTOMER_WIDEN_LIMIT);
+  if (customerError) failed("customers", customerError);
+  const customerHits = (customerData ?? []) as unknown as CustomerHit[];
+  const customerIds = customerHits.map((row) => row.id).filter((id) => /^[0-9a-f-]{36}$/i.test(id));
+  const orCustomer = (filter: string) => (customerIds.length > 0 ? `${filter},customer_id.in.(${customerIds.join(",")})` : filter);
+
+  const customers = (): RecordSearchRow[] => {
     if (!kinds.customers) return [];
-    const { data, error } = await supabase
-      .from("customers")
-      .select("id, name, phone, email, city, state")
-      .eq("company_id", companyId)
-      .is("deleted_at", null)
-      .is("archived_at", null)
-      .or(buildSearchFilter(CUSTOMER_COLUMNS, term))
-      .order("created_at", { ascending: false })
-      .limit(RECORD_SEARCH_LIMIT);
-    if (error) {
-      failed("customers", error);
-      return [];
-    }
-    return ((data ?? []) as unknown as CustomerHit[]).map((row) => ({
+    return customerHits.slice(0, RECORD_SEARCH_LIMIT).map((row) => ({
       kind: "customer",
       id: row.id,
       label: row.name?.trim() || "Customer",
@@ -80,7 +104,7 @@ export async function searchCompanyRecords(companyId: string, search: string, ki
       .eq("company_id", companyId)
       .is("deleted_at", null)
       .is("archived_at", null)
-      .or(buildSearchFilter(JOB_COLUMNS, term))
+      .or(orCustomer(buildSearchFilter(JOB_COLUMNS, term)))
       .order("scheduled_at", { ascending: false })
       .limit(RECORD_SEARCH_LIMIT);
     if (error) {
@@ -103,7 +127,7 @@ export async function searchCompanyRecords(companyId: string, search: string, ki
       .eq("company_id", companyId)
       .is("deleted_at", null)
       .is("archived_at", null)
-      .or(buildSearchFilter([column], term))
+      .or(orCustomer(buildSearchFilter([column], term)))
       .order("created_at", { ascending: false })
       .limit(RECORD_SEARCH_LIMIT);
     if (error) {
@@ -118,8 +142,8 @@ export async function searchCompanyRecords(companyId: string, search: string, ki
     }));
   };
 
-  const [customerRows, jobRows, invoiceRows, estimateRows] = await Promise.all([
-    customers(),
+  const customerRows = customers();
+  const [jobRows, invoiceRows, estimateRows] = await Promise.all([
     jobs(),
     documents("invoices", "invoice_number", "invoice"),
     documents("estimates", "estimate_number", "estimate"),
