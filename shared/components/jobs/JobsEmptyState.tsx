@@ -11,6 +11,10 @@ type JobsEmptyStateProps = {
     | "no-company-customers";
   onCreateJob?: () => void;
   canAddCustomer?: boolean;
+  /** For "no-jobs-today": how many jobs the company has on other days, so the screen never reads as "your job is gone". */
+  otherJobsCount?: number;
+  /** For "no-jobs-today": switches the list to every job. */
+  onShowAllJobs?: () => void;
   /** @deprecated Mission Control unifies presentation; retained for call-site compatibility. */
   northStar?: boolean;
 };
@@ -22,6 +26,8 @@ export function JobsEmptyState({
   variant,
   onCreateJob,
   canAddCustomer = false,
+  otherJobsCount = 0,
+  onShowAllJobs,
 }: JobsEmptyStateProps) {
   const isNoResults = variant === "no-results";
   const isNoJobsToday = variant === "no-jobs-today";
@@ -42,7 +48,7 @@ export function JobsEmptyState({
       : isNoResults
         ? "No jobs found"
         : isNoJobsToday
-          ? "No jobs scheduled for today"
+          ? "No jobs today"
           : "Let's schedule your first job";
 
   const description = isNoCompanyCustomers
@@ -54,7 +60,9 @@ export function JobsEmptyState({
       : isNoResults
         ? "Try adjusting your search or filters to find the work you need."
         : isNoJobsToday
-          ? "Nothing is on today's board. Create a job or check All Jobs for upcoming work."
+          ? otherJobsCount > 0
+            ? `Nothing is scheduled for today. You have ${otherJobsCount} ${otherJobsCount === 1 ? "job" : "jobs"} on other days.`
+            : "Nothing is scheduled for today."
           : onCreateJob
             ? "Put work on the board — then you can estimate, dispatch, and invoice from it."
             : "Assigned and scheduled jobs will appear here once dispatch adds work to the board.";
@@ -88,8 +96,14 @@ export function JobsEmptyState({
           </div>
         ) : null}
 
-        {(variant === "no-jobs" || variant === "no-jobs-today") && onCreateJob ? (
-          <div className="mt-4 flex justify-center">
+        {(variant === "no-jobs" || variant === "no-jobs-today") && (onCreateJob || (isNoJobsToday && otherJobsCount > 0 && onShowAllJobs)) ? (
+          <div className="mt-4 flex flex-wrap justify-center gap-2">
+            {isNoJobsToday && otherJobsCount > 0 && onShowAllJobs ? (
+              <Button size="sm" onClick={onShowAllJobs} leadingIcon={<Calendar className="h-3.5 w-3.5" />}>
+                See all jobs
+              </Button>
+            ) : null}
+            {onCreateJob ? (
             <Button
               size="sm"
               onClick={onCreateJob}
@@ -97,6 +111,7 @@ export function JobsEmptyState({
             >
               {variant === "no-jobs-today" ? "New Job" : "Create your first job"}
             </Button>
+            ) : null}
           </div>
         ) : null}
       </div>

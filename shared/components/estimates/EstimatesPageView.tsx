@@ -19,6 +19,7 @@ import {
   useTransition,
 } from "react";
 import { useRouter } from "next/navigation";
+import { SavedHandOff } from "@/shared/components/admin/SavedHandOff";
 import { Plus } from "lucide-react";
 import {
   batchSendEstimatesAction,
@@ -264,6 +265,8 @@ export function EstimatesPageView({
     useState<EstimateLifecycleState>("active");
   const [panelMode, setPanelMode] = useState<PanelMode>(initialPanelMode);
   const [createError, setCreateError] = useState<string | null>(null);
+  // Set once a new record is saved, until its own page replaces this one (SavedHandOff).
+  const [openingLabel, setOpeningLabel] = useState<string | null>(null);
   const [batchSendMessage, setBatchSendMessage] = useState<string | null>(null);
   const [batchSendFailureDetails, setBatchSendFailureDetails] = useState<
     string[] | null
@@ -744,6 +747,7 @@ export function EstimatesPageView({
 
       setEstimates((previous) => [result.estimate!, ...previous]);
       setPanelMode("empty");
+      setOpeningLabel(`estimate ${result.estimate.estimateNumber}`);
       router.push(`/estimates/${result.estimate.id}`);
     });
   }
@@ -1120,6 +1124,10 @@ export function EstimatesPageView({
         {panelBody}
       </>
     );
+  }
+
+  if (openingLabel) {
+    return <SavedHandOff label={openingLabel} />;
   }
 
   return (
