@@ -99,6 +99,10 @@ export const JOB_PRIORITY_OPTIONS: {
 export const JOB_TYPE_OPTIONS = [
   "HVAC Maintenance",
   "AC Repair",
+  "Furnace Repair",
+  "Heat Pump Repair",
+  "System Replacement",
+  "New Install",
   "Plumbing Repair",
   "Water Heater Replacement",
   "Electrical Install",

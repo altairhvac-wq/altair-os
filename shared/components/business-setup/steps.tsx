@@ -817,7 +817,7 @@ export function TargetStep({ companyId, number, numbers, onSaved, onBack, onSkip
         <div className="grid gap-3 sm:grid-cols-3">
           {box("monthlyOverhead", { prefix: "$", suffix: "a month", hint: "Rent, trucks, insurance, software, office.", placeholder: String(LABOR_RATE_DEFAULTS.monthlyOverhead) })}
           {box("averageJobRevenue", { prefix: "$", hint: "What a typical job brings in, before tax.", placeholder: String(BREAK_EVEN_DEFAULTS.averageJobRevenue) })}
-          {box("jobVariableCostPercent", { suffix: "%", hint: "The share of that price its own parts and labor use up. 35 to 45 is common.", placeholder: String(BREAK_EVEN_DEFAULTS.variableCostRate * 100) })}
+          {box("jobVariableCostPercent", { suffix: "%", hint: "The share of that price its own parts and labor use up.", placeholder: String(BREAK_EVEN_DEFAULTS.variableCostRate * 100) })}
         </div>
         <div className="mt-3">
           <ReadingLine reading={readMonthlyTarget(live, derived)} />

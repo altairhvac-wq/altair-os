@@ -22,7 +22,14 @@ export function BillingCompanyContactBlock({
     : [];
 
   const lines = showAddress
-    ? [...addressLines, ...contactLines.filter((line) => !addressLines.includes(line))]
+    ? [
+        ...addressLines,
+        // The address already ends "City, ST 84401", so the contact block's
+        // own "City, ST" line would print the city twice.
+        ...contactLines.filter(
+          (line) => !addressLines.some((address) => address === line || address.startsWith(`${line} `)),
+        ),
+      ]
     : contactLines;
 
   if (lines.length === 0) {

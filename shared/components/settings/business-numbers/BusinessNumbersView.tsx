@@ -291,7 +291,7 @@ export function BusinessNumbersView({ companyId, initialNumbers, loadError, guid
         <SettingsWorkspaceSection id="target" title="Your monthly target" description="How many jobs it takes to cover the shop before you make a dollar. It uses the shop costs above.">
           <div className="grid gap-3 sm:grid-cols-2">
             {box("averageJobRevenue", { prefix: "$", hint: "What a typical job brings in, before tax." })}
-            {box("jobVariableCostPercent", { suffix: "%", hint: "The share of that price its own parts and labor use up. 35 to 45 is common." })}
+            {box("jobVariableCostPercent", { suffix: "%", hint: "The share of that price its own parts and labor use up." })}
           </div>
           <div className="mt-3">
             <ReadingLine reading={readMonthlyTarget(numbers, derived)} />
