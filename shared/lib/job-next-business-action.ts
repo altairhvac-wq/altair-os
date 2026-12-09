@@ -80,6 +80,12 @@ export type JobBusinessActionOptions = {
   canCreateEstimate?: boolean;
   canViewBilling?: boolean;
   canApproveOnSite?: boolean;
+  /**
+   * The office job page sets this: a job with no estimate is offered one,
+   * but it is not put ahead of doing the work. Without it (the technician's
+   * job sheet) "Create Estimate" stays the emphasized next step, as before.
+   */
+  estimateIsOptional?: boolean;
 };
 
 const EXCLUDED_ESTIMATE_STATUSES = new Set<EstimateStatus>([
@@ -122,7 +128,7 @@ function buildInvoiceHref(invoiceId: string): string | null {
   return safeBuildQueueActionHref(`/invoices/${encodeURIComponent(invoiceId)}`);
 }
 
-function buildCreateInvoiceHref(
+export function buildCreateInvoiceHref(
   jobId: string,
   customerId: string | undefined,
 ): string | null {
@@ -143,6 +149,58 @@ function buildCreateInvoiceHref(
 }
 
 /**
+ * What an existing invoice asks for next: send the draft, wait for payment,
+ * or nothing once it is paid. Shared by a finished job and, on the office
+ * job page, by a job billed before anyone pressed Complete work.
+ */
+function describeInvoiceStep(
+  activeInvoice: JobInvoiceSummary,
+  canViewBilling: boolean,
+): JobBusinessAction | null {
+  if (activeInvoice.status === "draft") {
+    const href = buildInvoiceHref(activeInvoice.id);
+
+    return {
+      id: "view_invoice",
+      label: "View Invoice",
+      kind: "cta",
+      emphasize: true,
+      invoiceId: activeInvoice.id,
+      href: href ?? undefined,
+      hint: "Draft invoice is ready for office review before sending.",
+    };
+  }
+
+  if (hasInvoiceUnpaidBalance(activeInvoice)) {
+    const href = buildInvoiceHref(activeInvoice.id);
+    const secondaryHref = canResendInvoiceEmail(activeInvoice.status)
+      ? href
+      : null;
+
+    return {
+      id: "awaiting_payment",
+      label: "Awaiting Payment",
+      kind: "status",
+      emphasize: true,
+      invoiceId: activeInvoice.id,
+      href: href ?? undefined,
+      hint: "Invoice sent — payment is still outstanding.",
+      secondary:
+        secondaryHref && canViewBilling
+          ? {
+              id: "resend_invoice",
+              label: "Resend Invoice",
+              invoiceId: activeInvoice.id,
+              href: secondaryHref,
+            }
+          : undefined,
+    };
+  }
+
+  return null;
+}
+
+/**
  * Pure, deterministic next business action for a job from estimate/invoice summaries.
  * Does not change job lifecycle — labels and prioritizes billing guidance only.
  */
@@ -154,6 +212,7 @@ export function getJobNextBusinessAction(
   const canCreateEstimate = options.canCreateEstimate ?? false;
   const canViewBilling = options.canViewBilling ?? false;
   const canApproveOnSite = options.canApproveOnSite ?? false;
+  const estimateIsOptional = options.estimateIsOptional ?? false;
 
   if (jobStatus === "cancelled") {
     return null;
@@ -191,47 +250,34 @@ export function getJobNextBusinessAction(
       };
     }
 
-    if (activeInvoice.status === "draft") {
-      const href = buildInvoiceHref(activeInvoice.id);
+    return describeInvoiceStep(activeInvoice, canViewBilling);
+  }
 
-      return {
-        id: "view_invoice",
-        label: "View Invoice",
-        kind: "cta",
-        emphasize: true,
-        invoiceId: activeInvoice.id,
-        href: href ?? undefined,
-        hint: "Draft invoice is ready for office review before sending.",
-      };
+  // The office job page: bill the job from the job. An invoice that already
+  // exists is followed up whatever the job's status says, and a job with no
+  // invoice and no estimate offers the invoice first (the estimate stays one
+  // click away under the job's Billing tab).
+  if (estimateIsOptional && canViewBilling) {
+    const existingInvoice = selectNewestActiveInvoice(invoices);
+
+    if (existingInvoice) {
+      return describeInvoiceStep(existingInvoice, canViewBilling);
     }
 
-    if (hasInvoiceUnpaidBalance(activeInvoice)) {
-      const href = buildInvoiceHref(activeInvoice.id);
-      const secondaryHref = canResendInvoiceEmail(activeInvoice.status)
-        ? href
-        : null;
+    if (!selectActiveEstimate(estimates)) {
+      const href = buildCreateInvoiceHref(jobId, customerId);
 
-      return {
-        id: "awaiting_payment",
-        label: "Awaiting Payment",
-        kind: "status",
-        emphasize: true,
-        invoiceId: activeInvoice.id,
-        href: href ?? undefined,
-        hint: "Invoice sent — payment is still outstanding.",
-        secondary:
-          secondaryHref && canViewBilling
-            ? {
-                id: "resend_invoice",
-                label: "Resend Invoice",
-                invoiceId: activeInvoice.id,
-                href: secondaryHref,
-              }
-            : undefined,
-      };
+      if (href) {
+        return {
+          id: "create_invoice",
+          label: "Create Invoice",
+          kind: "cta",
+          emphasize: true,
+          href,
+          hint: "Bill this job when the work is done. If the customer wants a price first, write an estimate from the Billing tab.",
+        };
+      }
     }
-
-    return null;
   }
 
   const estimate = selectActiveEstimate(estimates);
@@ -245,8 +291,10 @@ export function getJobNextBusinessAction(
       id: "create_estimate",
       label: "Create Estimate",
       kind: "cta",
-      emphasize: true,
-      hint: "No estimate yet — quote repair or install work before finishing the job.",
+      emphasize: !estimateIsOptional,
+      hint: estimateIsOptional
+        ? "Optional. Write an estimate if the customer wants a price before you start."
+        : "No estimate yet — quote repair or install work before finishing the job.",
     };
   }
 

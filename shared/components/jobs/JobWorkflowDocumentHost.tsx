@@ -756,6 +756,7 @@ export function JobWorkflowDocumentHost({
         {!loadError &&
         document.kind === "estimate-create" &&
         estimateCreateInitial ? (
+          <div className="rounded-xl bg-altair-paper text-altair-ink-on-paper">
           <EstimateForm
             customers={formCustomers}
             jobs={formJobs}
@@ -768,6 +769,7 @@ export function JobWorkflowDocumentHost({
             aiFeaturesEnabled={aiFeaturesEnabled}
             canDraftDescription={canViewBilling}
           />
+          </div>
         ) : null}
 
         {!loadError &&
@@ -791,7 +793,8 @@ export function JobWorkflowDocumentHost({
         {!loadError &&
         document.kind === "invoice-create" &&
         invoiceCreateInitial ? (
-          <div>
+          // A light surface: the form's own labels are dark ink and were unreadable on the overlay's dark body.
+          <div className="rounded-xl bg-altair-paper text-altair-ink-on-paper">
             {invoicePrefillNote ? (
               <p
                 className="border-b border-amber-100 bg-amber-50 px-4 py-2 text-xs text-amber-950"

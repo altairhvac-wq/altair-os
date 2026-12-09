@@ -283,10 +283,8 @@ export async function loadJobWorkflowInvoiceCreateDefaultsAction(input: {
     } else {
       estimatePrefillNote = `Prefilling from estimate ${estimate.estimateNumber} (${estimate.status}). The invoice will not be linked until the estimate is approved and converted.`;
     }
-  } else {
-    estimatePrefillNote =
-      "No estimate selected — creating a job-linked invoice without estimate line items.";
   }
+  // No estimate: nothing to explain. The form opens with the customer and the job filled in.
 
   return {
     initialData: getInvoiceCreateInitialData(

@@ -5,6 +5,8 @@ import type {
   JobEstimateSummary,
   JobInvoiceSummary,
 } from "@/shared/lib/job-next-business-action";
+import { buildCreateInvoiceHref } from "@/shared/lib/job-next-business-action";
+import { buildSalesHubHref } from "@/shared/lib/sales/sales-hub";
 import { buildJobMoneyPathModel } from "@/shared/lib/jobs/job-money-path-presentation";
 import { JOB_DETAIL_BILLING_ANCHOR } from "@/shared/lib/jobs/job-detail-anchors";
 import {
@@ -23,6 +25,9 @@ type JobDetailMoneyPathProps = {
   invoices: JobInvoiceSummary[];
   profitability: JobProfitabilitySnapshot | null;
   canViewBilling: boolean;
+  /** With these, a job that has no invoice yet gets a "Create invoice" button right here. */
+  jobId?: string;
+  customerId?: string;
 };
 
 function StageMeta({ children }: { children: ReactNode }) {
@@ -68,7 +73,11 @@ export function JobDetailMoneyPath({
   invoices,
   profitability,
   canViewBilling,
+  jobId,
+  customerId,
 }: JobDetailMoneyPathProps) {
+  const createInvoiceHref = canViewBilling && jobId ? buildCreateInvoiceHref(jobId, customerId) : null;
+  const createEstimateHref = canViewBilling && customerId ? buildSalesHubHref("estimates", { create: "1", customerId }) : null;
   const model = buildJobMoneyPathModel({
     estimates,
     invoices,
@@ -98,7 +107,7 @@ export function JobDetailMoneyPath({
             id="job-detail-money-path-heading"
             className="text-sm font-bold tracking-tight text-altair-ink-on-paper"
           >
-            Money path
+            Getting paid
           </h2>
           <p className="mt-0.5 text-xs text-altair-ink-on-paper-muted">
             Estimate → Invoice → Payment
@@ -135,8 +144,11 @@ export function JobDetailMoneyPath({
                 Not created
               </p>
               <StageMeta>
-                Optional — jobs may invoice without an estimate.
+                Optional. You can invoice a job without one.
               </StageMeta>
+              {createEstimateHref ? (
+                <ViewLink href={createEstimateHref} label="Write an estimate" />
+              ) : null}
             </>
           )}
         </div>
@@ -170,7 +182,15 @@ export function JobDetailMoneyPath({
               <p className="mt-1 text-sm font-semibold text-altair-ink-on-paper">
                 Not created
               </p>
-              <StageMeta>No invoice linked to this job yet.</StageMeta>
+              <StageMeta>No invoice for this job yet.</StageMeta>
+              {createInvoiceHref ? (
+                <Link
+                  href={createInvoiceHref}
+                  className="mt-2 inline-flex min-h-9 items-center justify-center rounded-lg bg-altair-ink-on-paper px-3 text-xs font-semibold text-altair-paper hover:opacity-90"
+                >
+                  Create invoice
+                </Link>
+              ) : null}
             </>
           )}
         </div>

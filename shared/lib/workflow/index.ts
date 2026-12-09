@@ -19,6 +19,8 @@ export {
   type CanonicalWorkflowStageState,
 } from "@/shared/lib/workflow/stages";
 
+export { buildSimpleJobSteps, type SimpleJobSteps } from "@/shared/lib/workflow/simple-steps";
+
 export {
   canAdvance,
   getAvailableActions,
