@@ -571,7 +571,7 @@ const catalog = await loadPureModule(FILES.catalog, "res-cat");
   check("robots allows /resources", /"\/resources"/.test(read(FILES.robots)));
   const sm = read(FILES.sitemap);
   check("sitemap lists the Resource Center paths", sm.includes("RESOURCE_STATIC_PATHS"));
-  check("catalog lists hub, index, 10 calculators, templates, the price list, the estimate builder, the embed page, guides, library, the forms index and each form", catalog.RESOURCE_STATIC_PATHS.length === 19 + catalog.RESOURCE_FORM_SLUGS.length, catalog.RESOURCE_STATIC_PATHS);
+  check("catalog lists hub, index, 10 calculators, templates, the price list, the estimate builder, the embed page, guides, library, the forms index and each form", catalog.RESOURCE_STATIC_PATHS.length === 20 + catalog.RESOURCE_FORM_SLUGS.length, catalog.RESOURCE_STATIC_PATHS);
   for (const path of catalog.RESOURCE_STATIC_PATHS) {
     // Each printable form is served by the one [slug] page.
     const file = catalog.RESOURCE_FORM_SLUGS.some((slug) => path === `${catalog.RESOURCES_FORMS_PATH}/${slug}`) ? "app/(marketing)/resources/forms/[slug]/page.tsx" : `app/(marketing)${path}/page.tsx`;
@@ -672,6 +672,29 @@ console.log("\nEditable template files (site upgrade batch 2)");
   check("file route sets nosniff and an attachment name from the list", /X-Content-Type-Options/.test(route) && /filename="\$\{file\.name\}"/.test(route));
   const ex = tpl.ESTIMATE_EXAMPLE;
   check("estimate example subtotal is 607.00", near(tpl.estimateTotals(ex).subtotal, 607));
+}
+
+console.log("\nGood-better-best proposal builder");
+{
+  const prop = await loadPureModule(`${LIB}/proposal.ts`, "res-proposal");
+  const sample = prop.PROPOSAL_SAMPLE;
+  check("three tiers, three options in the sample and the blank", prop.PROPOSAL_TIERS.length === 3 && sample.options.length === 3 && prop.PROPOSAL_BLANK.options.length === 3);
+  check("prices read with $ and commas; blank, zero and words are no price", prop.proposalPrice("$8,400") === 8400 && prop.proposalPrice(" 10900 ") === 10900 && prop.proposalPrice("") === null && prop.proposalPrice("0") === null && prop.proposalPrice("call us") === null);
+  check("sample steps: Better is 2,500 and Best 5,800 over Good; Good has none", JSON.stringify(prop.proposalSteps(sample)) === JSON.stringify([null, 2500, 5800]));
+  const flat = { ...sample, options: [sample.options[0], { ...sample.options[1], price: "8400" }, { ...sample.options[2], price: "" }] };
+  check("an option priced at or under Good, or unpriced, shows no step", JSON.stringify(prop.proposalSteps(flat)) === JSON.stringify([null, null, null]));
+  check("prices hold 30 days from April 14 -> May 14; across a year end too", prop.proposalValidUntil("2026-04-14", "30") === "2026-05-14" && prop.proposalValidUntil("2026-12-08", "30") === "2027-01-07");
+  check("no date, no days, zero or more than a year -> no valid-until date", [["", "30"], ["2026-04-14", ""], ["2026-04-14", "0"], ["2026-04-14", "400"], ["April 14", "30"]].every(([d, n]) => prop.proposalValidUntil(d, n) === null));
+  check("dates read as words", prop.proposalDateLabel("2026-04-14") === "April 14, 2026" && prop.proposalDateLabel("soon") === "soon");
+  check("a text box becomes a list, blanks dropped", JSON.stringify(prop.proposalLines(" a \n\n b\r\nc ")) === JSON.stringify(["a", "b", "c"]));
+  check("ready needs a job and two priced options", prop.proposalReady(sample) && !prop.proposalReady(prop.PROPOSAL_BLANK) && !prop.proposalReady({ ...sample, job: " " }) && !prop.proposalReady(flat) === false);
+  check("the sample marks itself as made up and never says \"Altair OS\"", /\(sample\)/.test(sample.company) && /\(sample\)/.test(sample.customer) && sample.options.every((o) => /\(sample\)/.test(o.equipment)) && !/Altair OS\b/.test(JSON.stringify(sample)));
+  const builder = read("shared/components/resources/proposal/ProposalBuilder.tsx");
+  check("the proposal stays in the browser (no fetch, no beacon)", !/fetch\(|sendBeacon|XMLHttpRequest/.test(builder) && /writeStorage\(/.test(builder));
+  const page = read("app/(marketing)/resources/good-better-best-proposal/page.tsx");
+  const title = page.match(/const TITLE = "([^"]+)"/)?.[1] ?? "";
+  const description = (page.match(/const DESCRIPTION =\s*"([^"]+)"/)?.[1] ?? "").trim();
+  check(`title <= 60 (${title.length}), description <= 155 (${description.length}), one FAQPage`, title.length > 0 && title.length <= 60 && description.length > 0 && description.length <= 155 && (page.match(/buildFaqPageStructuredData\(/g) ?? []).length === 1);
 }
 
 console.log("\nPrintable forms");
