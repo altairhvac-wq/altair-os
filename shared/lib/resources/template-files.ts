@@ -8,6 +8,7 @@
  * Pure: relative imports only.
  */
 import { XS, buildDocx, buildXlsx, colName, type DocxBlock, type DocxCell, type XlsxCell, type XlsxSheet } from "./ooxml";
+import { RESOURCE_FORMS, formFileName, type ResourceForm } from "./forms";
 import {
   INVOICE_TEMPLATE_BLANK,
   INVOICE_TEMPLATE_EXAMPLE,
@@ -495,8 +496,68 @@ const LIBRARY_FILES: readonly TemplateFile[] = RESOURCE_TEMPLATES.flatMap((templ
   })),
 );
 
+/* -------------------------------------------------------------- forms */
+
+/** A letter page between this file's margins, in twentieths of a point. */
+const DOCX_PAGE_WIDTH = 10080;
+
+/** One printable form (forms.ts) as a Word document: the same fields, steps, tables and lines as its printed sheet. */
+export function formBlocks(form: ResourceForm, example: boolean): DocxBlock[] {
+  const blocks: DocxBlock[] = [
+    { kind: "title", text: example ? `${form.title}: filled-in example` : form.title },
+    { kind: "subtitle", text: example ? form.exampleKicker : "Free form · Altair Operating System" },
+  ];
+  if (example) {
+    blocks.push({ kind: "note", text: "The business, customer and entries below are made up to show how a finished sheet reads. Replace every one with your own." });
+  } else {
+    blocks.push({ kind: "field", label: "Company and phone" });
+  }
+  for (const field of form.fields) blocks.push({ kind: "field", label: field.label, value: example ? field.example : undefined });
+
+  for (const section of form.sections) {
+    blocks.push({ kind: "heading", text: section.title });
+    if (section.note) blocks.push({ kind: "note", text: section.note });
+    if (section.kind === "checks") {
+      for (const item of section.items) {
+        const done = example && section.exampleDone !== false;
+        blocks.push({ kind: "check", text: item.text, checked: done, detail: done ? item.example : undefined });
+      }
+    } else if (section.kind === "table") {
+      const total = section.widths.reduce((sum, width) => sum + width, 0);
+      const widths = section.widths.map((width) => Math.round((width / total) * DOCX_PAGE_WIDTH));
+      const header: DocxCell[] = section.columns.map((column) => ({ text: column, bold: true, shade: true, small: true }));
+      const rows: DocxCell[][] = section.rows.map((row) => {
+        let next = 0;
+        return row.cells.map((cell) => (cell === "" ? (example ? (row.example?.[next++] ?? "") : "") : cell));
+      });
+      blocks.push({ kind: "table", widths, rows: [header, ...rows], header: true, borders: "grid", rowHeight: 320 });
+    } else {
+      for (let index = 0; index < section.count; index++) {
+        const text = example ? section.example?.[index] : undefined;
+        blocks.push(text ? { kind: "para", text } : { kind: "line" });
+      }
+    }
+  }
+
+  for (const who of form.signatures) blocks.push({ kind: "field", label: who });
+  blocks.push({ kind: "note", text: `${form.sheetNote} Free form from altair-op.com/resources/forms.` });
+  return blocks;
+}
+
+/** A blank and an example Word file for each printable form. */
+export const FORM_FILES: readonly TemplateFile[] = RESOURCE_FORMS.flatMap((form) =>
+  (["blank", "example"] as const).map((variant) => ({
+    name: formFileName(form, variant),
+    templateId: form.slug,
+    variant,
+    ext: "docx" as const,
+    contentType: OFFICE_CONTENT_TYPES.docx,
+    build: () => buildDocx(formBlocks(form, variant === "example"), variant === "example" ? `${form.title}: filled-in example` : form.title),
+  })),
+);
+
 /** Every file the download route serves. */
-export const TEMPLATE_FILES: readonly TemplateFile[] = [...LIBRARY_FILES, ...INVOICE_TEMPLATE_FILES];
+export const TEMPLATE_FILES: readonly TemplateFile[] = [...LIBRARY_FILES, ...INVOICE_TEMPLATE_FILES, ...FORM_FILES];
 
 export function findTemplateFile(name: string): TemplateFile | null {
   return TEMPLATE_FILES.find((file) => file.name === name) ?? null;

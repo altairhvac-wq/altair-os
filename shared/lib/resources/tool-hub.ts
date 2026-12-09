@@ -424,6 +424,12 @@ export const TOOL_UPDATES: readonly { readonly iso: string; readonly label: stri
   {
     iso: "2026-12-08",
     label: "Dec 8",
+    text: "New: printable forms. A tune-up checklist, a van stocking list, an interview scorecard and a marketing calendar, with your company name on them.",
+    href: "/resources/forms",
+  },
+  {
+    iso: "2026-12-08",
+    label: "Dec 8",
     text: "New: the markup vs margin calculator. The margin your markup really keeps, and the markup that reaches the margin you want.",
     href: "/resources/calculators/markup-margin",
   },
