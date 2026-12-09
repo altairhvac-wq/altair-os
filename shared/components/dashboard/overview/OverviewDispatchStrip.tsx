@@ -54,7 +54,7 @@ export function OverviewDispatchStrip({
       />
       {lanes.length === 0 ? (
         <p className="px-4 pb-4 text-xs text-altair-ink-on-paper-muted">
-          No technicians on the roster yet. Invite your crew from Team.
+          No technicians yet. You can assign jobs to yourself; invite your crew from Team when you hire.
         </p>
       ) : (
         <div className="grid gap-2.5 px-4 pb-3">

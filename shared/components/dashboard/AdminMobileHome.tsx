@@ -5,6 +5,7 @@ import {
   ChevronRight,
   Clock,
   FileText,
+  Plus,
   Receipt,
   Truck,
   UserPlus,
@@ -30,6 +31,13 @@ import type { LiveOnboardingInfo } from "@/shared/types/live-onboarding";
  *
  * Every number comes straight from DashboardData. Nothing is invented.
  */
+
+/** Short labels: three across on a phone. The addresses are the desktop dashboard's own create links. */
+const MOBILE_QUICK_ACTIONS = [
+  { label: "Job", href: "/work?create=1" },
+  { label: "Customer", href: "/customers?create=1" },
+  { label: "Invoice", href: "/sales?tab=invoices&create=1" },
+] as const;
 
 const CARD_CLASS =
   "overflow-hidden rounded-2xl border border-altair-border/40 bg-altair-paper shadow-[var(--elev-hairline),var(--elev-2)]";
@@ -198,7 +206,7 @@ export function AdminMobileHome({
   const { operations, money } = data;
   const boardLine =
     operations.totalJobsToday === 0
-      ? "No jobs on the board"
+      ? "No jobs today"
       : `${operations.inProgress} in progress · ${operations.completedToday} done`;
 
   const hasOverdue = money.overdueCount > 0;
@@ -221,6 +229,21 @@ export function AdminMobileHome({
           <CalendarDays className="h-5 w-5" aria-hidden />
         </Link>
       </header>
+
+      {/* The things an owner does from the truck: book a job, add a customer, bill. The
+          phone home had no way to start any of them (walk-through, 2026-12-09). */}
+      <nav aria-label="Create" className="grid grid-cols-3 gap-2">
+        {MOBILE_QUICK_ACTIONS.map((action) => (
+          <Link
+            key={action.href}
+            href={action.href}
+            className={`${CARD_CLASS} flex min-h-12 touch-manipulation items-center justify-center gap-1 px-2 py-2.5 text-[13px] font-bold text-altair-ink-on-paper transition-colors active:bg-altair-paper-subtle`}
+          >
+            <Plus className="h-3.5 w-3.5 shrink-0" aria-hidden />
+            {action.label}
+          </Link>
+        ))}
+      </nav>
 
       {/* Needs attention: only buckets with real work surface here */}
       <section aria-label="Needs attention">
@@ -275,7 +298,7 @@ export function AdminMobileHome({
           href="/dispatch"
           className={`${CARD_CLASS} flex min-h-[8.5rem] touch-manipulation flex-col p-4 transition-colors active:bg-altair-paper-subtle`}
         >
-          <p className={EYEBROW_CLASS}>Today&apos;s board</p>
+          <p className={EYEBROW_CLASS}>Today&apos;s jobs</p>
           <p className="mt-2 text-4xl font-bold tabular-nums leading-none text-altair-ink-on-paper">
             {operations.totalJobsToday}
           </p>
@@ -311,6 +334,18 @@ export function AdminMobileHome({
           </div>
         </Link>
       </div>
+
+      {/* An owner who runs calls: the jobs assigned to him, in the same view his technicians get. */}
+      <Link
+        href="/technician/schedule"
+        className={`${CARD_CLASS} flex touch-manipulation items-center justify-between gap-3 px-4 py-3.5 transition-colors active:bg-altair-paper-subtle`}
+      >
+        <span className="min-w-0">
+          <span className="block text-sm font-semibold text-altair-ink-on-paper">My jobs</span>
+          <span className="block text-xs text-altair-ink-on-paper-secondary">The jobs assigned to you, day by day.</span>
+        </span>
+        <CalendarDays className="h-5 w-5 shrink-0 text-altair-ink-on-paper-secondary" aria-hidden />
+      </Link>
 
       {liveOnboarding ? <LiveOnboardingBanner info={liveOnboarding} /> : null}
     </div>

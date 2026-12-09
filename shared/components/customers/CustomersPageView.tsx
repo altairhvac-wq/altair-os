@@ -200,7 +200,13 @@ export function CustomersPageView({
   const [pastLifecycleFilter, setPastLifecycleFilter] = useState<
     "archived" | "deleted"
   >("archived");
-  const [panelMode, setPanelMode] = useState<PanelMode>("empty");
+  // /customers?create=1 opens the new-customer form (the phone home's "Customer" button).
+  // The Lead Pipeline tab keeps its own meaning of create=1.
+  const [panelMode, setPanelMode] = useState<PanelMode>(() =>
+    canManageCustomers && !isArchivedScope && searchParams.get("create") === "1" && searchParams.get("tab") !== "pipeline"
+      ? "create"
+      : "empty",
+  );
   const router = useRouter();
   const [createError, setCreateError] = useState<string | null>(null);
   // Set once a new record is saved, until its own page replaces this one (SavedHandOff).
