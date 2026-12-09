@@ -14,6 +14,7 @@ import {
   adminPanelActionAccentClass,
   adminPanelActionClass,
 } from "@/shared/design-system/shell";
+import { OwnerViewPreviewRow } from "./OwnerViewPreviewRow";
 import { PendingInvitesCard } from "./PendingInvitesCard";
 import { SettingsAlertBanner } from "./SettingsAlertBanner";
 import { SettingsWorkspacePage } from "./SettingsWorkspacePage";
@@ -31,6 +32,9 @@ type TeamSettingsViewProps = {
   membersLoadError?: string;
   /** Billing note for the invite form when the next seat costs money. */
   inviteSeatNotice?: string | null;
+  /** The owner only: lets them open the app the way a technician or the
+   *  dispatcher sees it. Absent for every other role. */
+  ownerPreviewCompanyId?: string | null;
   /** @deprecated MC v2 is the settings surface; kept for call-site compatibility. */
   northStar?: boolean;
 };
@@ -48,6 +52,7 @@ export function TeamSettingsView({
   pendingInvites = [],
   membersLoadError,
   inviteSeatNotice = null,
+  ownerPreviewCompanyId = null,
 }: TeamSettingsViewProps) {
   const [members, setMembers] = useState(initialMembers);
   const [search, setSearch] = useState("");
@@ -148,6 +153,10 @@ export function TeamSettingsView({
             className={`${fieldSearchClass} ml-auto w-full sm:w-auto sm:max-w-xs`}
           />
         </div>
+
+        {ownerPreviewCompanyId ? (
+          <OwnerViewPreviewRow companyId={ownerPreviewCompanyId} />
+        ) : null}
 
         {canInviteMembers ? (
           <TeamInviteForm

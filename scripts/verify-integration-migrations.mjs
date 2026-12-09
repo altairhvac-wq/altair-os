@@ -574,6 +574,15 @@ const MIGRATIONS_WITH_REVIEWED_FUNCTIONS = new Map([
     "226_google_calendar_sync.sql",
     new Set(["google_calendar_enqueue_on_change"]),
   ],
+  // 229 redefines document_number_base (migration 148) so a new company's
+  // first job, estimate, invoice and expense are numbered 1001. Same
+  // signature, immutable SQL, pinned search_path with pg_temp last, and it
+  // restates the migration 149 grants: not executable by public, anon or
+  // authenticated. scripts/verify-document-numbering.mjs holds it to that.
+  [
+    "229_document_numbers_start_at_1001.sql",
+    new Set(["document_number_base"]),
+  ],
 ]);
 
 for (const file of files) {

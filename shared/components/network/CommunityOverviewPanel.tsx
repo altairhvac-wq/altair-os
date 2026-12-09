@@ -295,7 +295,12 @@ export function CommunityOverviewPanel({
         )}
       </section>
 
-      {pulseMetrics.length > 0 ? (
+      {/* A row of 0 tiles on a company with no partners, referrals or invites
+        * yet repeated what the sections below already say in words. The row
+        * appears once one of those counts is above zero. */}
+      {pulseMetrics.some(
+        (metric) => metric.id !== "directory" && metric.value > 0,
+      ) ? (
         <section
           className={`${st.sectionSurface} p-4 sm:p-5`}
           aria-labelledby="community-pulse-heading"

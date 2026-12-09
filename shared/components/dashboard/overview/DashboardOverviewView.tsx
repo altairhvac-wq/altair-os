@@ -81,6 +81,10 @@ export function DashboardOverviewView({
   const showSampleDataDiscovery = Boolean(
     demoDataStatus?.canSetupDemoData && !demoDataStatus.hasDemoData,
   );
+  /* The plan card links into Settings, which only owners and admins can
+   * open. A dispatcher was shown it and the link went nowhere they could go. */
+  const planCardAccess =
+    billingAccess && data.access.canManageCompany ? billingAccess : null;
   const showNextRecommended = Boolean(
     onboardingChecklist && !onboardingChecklist.isComplete,
   );
@@ -123,7 +127,13 @@ export function DashboardOverviewView({
             </p>
           </div>
           <nav aria-label="Create" className={firstRun ? "hidden" : "flex flex-wrap gap-2"}>
-            {DASHBOARD_QUICK_ACTIONS.map((action, index) => (
+            {/* Estimates and invoices are billing screens. A dispatcher was
+              * shown both buttons and each one opened "Access restricted". */}
+            {DASHBOARD_QUICK_ACTIONS.filter(
+              (action) =>
+                data.access.canViewBilling ||
+                (action.id !== "estimate" && action.id !== "invoice"),
+            ).map((action, index) => (
               <Link
                 key={action.id}
                 href={action.href}
@@ -148,7 +158,7 @@ export function DashboardOverviewView({
         {showNextRecommended ? (
           <div className="grid gap-4 md:grid-cols-2">
             <MissionControlV2NextRecommendedCard checklist={onboardingChecklist} />
-            {billingAccess ? <OverviewPlanCard access={billingAccess} /> : null}
+            {planCardAccess ? <OverviewPlanCard access={planCardAccess} /> : null}
           </div>
         ) : null}
 
@@ -217,9 +227,9 @@ export function DashboardOverviewView({
           <OverviewPerformanceCard performance={extras.performance} />
         ) : null}
 
-        {!showNextRecommended && billingAccess ? (
+        {!showNextRecommended && planCardAccess ? (
           <div className="grid gap-4 md:grid-cols-2">
-            <OverviewPlanCard access={billingAccess} />
+            <OverviewPlanCard access={planCardAccess} />
           </div>
         ) : null}
       </div>

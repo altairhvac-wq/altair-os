@@ -177,6 +177,15 @@ export function JobForm({
             defaultValue={defaults.jobType}
             className={adminFormInputClass}
           >
+            {/* A job saved with a type this list no longer offers keeps it:
+              * without this option the select would fall back to the first
+              * type and saving any other edit would silently change it. */}
+            {defaults.jobType &&
+            !(JOB_TYPE_OPTIONS as readonly string[]).includes(
+              defaults.jobType,
+            ) ? (
+              <option value={defaults.jobType}>{defaults.jobType}</option>
+            ) : null}
             {JOB_TYPE_OPTIONS.map((type) => (
               <option key={type} value={type}>
                 {type}

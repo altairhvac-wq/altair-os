@@ -336,6 +336,14 @@ function LegacyJobDetailBody({
           </p>
         </ContentSection>
 
+        {job.completionNotes?.trim() ? (
+          <ContentSection title="Completion notes">
+            <p className="whitespace-pre-line text-sm leading-relaxed text-slate-600">
+              {job.completionNotes.trim()}
+            </p>
+          </ContentSection>
+        ) : null}
+
         <ContentSection title="Schedule">
           <div className="space-y-3 text-sm text-slate-700">
             <div className="flex items-start gap-2.5">

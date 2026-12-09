@@ -260,6 +260,19 @@ export function JobDetailTabbedWorkspace({
               </p>
             </JobDetailNorthStarContentSection>
 
+            {/* What the technician wrote when they finished. It was saved
+              * but only shown inside the "Completed" stage panel, so an owner
+              * reading the job never saw it. */}
+            {job.completionNotes?.trim() ? (
+              <JobDetailNorthStarContentSection title="Completion notes">
+                <p
+                  className={`${jobDetailBodyTextClass(true)} whitespace-pre-line`}
+                >
+                  {job.completionNotes.trim()}
+                </p>
+              </JobDetailNorthStarContentSection>
+            ) : null}
+
             <JobSummaryAiAssistant
               jobId={job.id}
               aiFeaturesEnabled={aiFeaturesEnabled}

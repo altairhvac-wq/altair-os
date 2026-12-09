@@ -1,4 +1,5 @@
 import { notFound, redirect } from "next/navigation";
+import { isUuid } from "@/shared/lib/uuid";
 import { canAccessAppRedirectPath } from "@/lib/database/access-control";
 import { getActiveCompanyContext } from "@/lib/database/company-context";
 import { getTeamMemberProfilePageData } from "@/lib/database/queries/team-member-profile";
@@ -12,6 +13,11 @@ export default async function TeamMemberProfilePage({
   params,
 }: TeamMemberProfilePageProps) {
   const { membershipId } = await params;
+
+  // A cut-short or mistyped link is "not found", not a database error.
+  if (!isUuid(membershipId)) {
+    notFound();
+  }
   const normalizedMembershipId = membershipId.trim();
 
   if (!normalizedMembershipId) {

@@ -1,4 +1,5 @@
-import { redirect } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
+import { isUuid } from "@/shared/lib/uuid";
 import { canViewBilling } from "@/lib/database/access-control";
 import { shouldShowAlphaComingSoon } from "@/lib/beta/alpha-hardening";
 import { getActiveCompanyContext } from "@/lib/database/company-context";
@@ -14,6 +15,11 @@ export default async function InterceptedEstimateDetailPage({
   params,
 }: InterceptedEstimateDetailPageProps) {
   const { estimateId } = await params;
+
+  // A cut-short or mistyped link is "not found", not a database error.
+  if (!isUuid(estimateId)) {
+    notFound();
+  }
   const companyContext = await getActiveCompanyContext();
 
   if (!companyContext) {

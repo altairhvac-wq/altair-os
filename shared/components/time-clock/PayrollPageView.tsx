@@ -189,11 +189,15 @@ export function PayrollPageView({
           />
         ) : null}
 
-        <PayrollStatStrip
-          counts={queueCounts}
-          activeQueue={workQueue}
-          onQueueChange={setWorkQueue}
-        />
+        {/* Four tiles of 0 say nothing to a shop with no shifts yet; the
+          * sentence below does. The tiles come back with the first entry. */}
+        {hasNoEntries && !initialJobId ? null : (
+          <PayrollStatStrip
+            counts={queueCounts}
+            activeQueue={workQueue}
+            onQueueChange={setWorkQueue}
+          />
+        )}
 
         <MasterPageSurface
           variant={northStar ? "northStarList" : "workspace"}
@@ -220,11 +224,21 @@ export function PayrollPageView({
 
             <div className={masterListPageScrollRegionClass}>
               {hasNoEntries ? (
-                <p className="px-4 py-8 text-center text-sm text-altair-ink-on-paper-muted sm:px-5">
-                  {initialJobId
-                    ? "No time entries for this job yet."
-                    : "No time entries yet."}
-                </p>
+                initialJobId ? (
+                  <p className="px-4 py-8 text-center text-sm text-altair-ink-on-paper-muted sm:px-5">
+                    No time entries for this job yet.
+                  </p>
+                ) : (
+                  <div className="px-4 py-10 text-center sm:px-5">
+                    <p className="text-[15px] font-bold text-altair-ink-on-paper">
+                      No time entries yet
+                    </p>
+                    <p className="mx-auto mt-1.5 max-w-md text-sm leading-relaxed text-altair-ink-on-paper-muted">
+                      Shifts show up here when someone clocks in and out.
+                      You review and approve them here before payroll.
+                    </p>
+                  </div>
+                )
               ) : hasNoQueueEntries || hasNoResults ? (
                 <p className="px-4 py-8 text-center text-sm text-altair-ink-on-paper-muted sm:px-5">
                   {hasNoResults && !hasNoQueueEntries

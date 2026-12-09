@@ -33,12 +33,14 @@ type TechnicianJobWorkHistoryProps = {
   jobId: string;
   notes?: string;
   description?: string;
+  completionNotes?: string;
 };
 
 export function TechnicianJobWorkHistory({
   jobId,
   notes,
   description,
+  completionNotes,
 }: TechnicianJobWorkHistoryProps) {
   const [attachments, setAttachments] = useState<JobAttachment[]>([]);
   const [materials, setMaterials] = useState<JobMaterial[]>([]);
@@ -49,6 +51,7 @@ export function TechnicianJobWorkHistory({
 
   const trimmedNotes = notes?.trim() ?? "";
   const trimmedDescription = description?.trim() ?? "";
+  const trimmedCompletionNotes = completionNotes?.trim() ?? "";
 
   useEffect(() => {
     let cancelled = false;
@@ -100,10 +103,24 @@ export function TechnicianJobWorkHistory({
   );
   const hasLoggedWork =
     attachments.length > 0 || materials.length > 0 || receiptExpenses.length > 0;
-  const hasNotes = Boolean(trimmedNotes || trimmedDescription);
+  const hasNotes = Boolean(
+    trimmedNotes || trimmedDescription || trimmedCompletionNotes,
+  );
 
   if (!isLoading && !error && !hasLoggedWork && !hasNotes) {
-    return null;
+    /* The Notes button on the job scrolls here. With nothing rendered the
+       button did nothing at all on a job with no office notes, which reads
+       as broken. Say there is nothing, and where a technician's own notes go. */
+    return (
+      <section className="space-y-2">
+        <h3 className={technicianFieldSectionLabelClass}>On this job</h3>
+        <p className="px-0.5 text-sm leading-relaxed text-slate-500">
+          No notes from the office, and nothing logged yet. Photos,
+          materials and receipts you add show up here, and so do the notes
+          you write when you complete the work.
+        </p>
+      </section>
+    );
   }
 
   return (
@@ -242,6 +259,17 @@ export function TechnicianJobWorkHistory({
 
       {hasNotes ? (
         <div className="space-y-2">
+          {trimmedCompletionNotes ? (
+            <details className={technicianFieldJobDetailsClass} open>
+              <summary className={technicianFieldJobDetailsSummaryClass}>
+                <StickyNote className="h-3.5 w-3.5 shrink-0 text-slate-400" />
+                Completion notes
+              </summary>
+              <p className="whitespace-pre-line px-3 pb-3 text-sm leading-snug text-slate-800">
+                {trimmedCompletionNotes}
+              </p>
+            </details>
+          ) : null}
           {trimmedNotes ? (
             <details className={technicianFieldJobDetailsClass} open>
               <summary className={technicianFieldJobDetailsSummaryClass}>

@@ -125,7 +125,7 @@ export function Header({
         {/* Phone: the company name, so the bar says whose workspace this is.
           * There is no menu button here any more. Navigation on a phone is
           * the tab bar at the bottom of the screen (AdminBottomNav). */}
-        <p className="north-star-header-company min-w-0 truncate text-[15px] font-semibold leading-tight lg:hidden">
+        <p className="north-star-header-company line-clamp-2 min-w-0 text-[14px] font-semibold leading-[1.15] [overflow-wrap:anywhere] lg:hidden">
           {companyContext.company.name}
         </p>
 
@@ -224,7 +224,11 @@ export function Header({
               userCompanies.length > 1 ? "block" : "hidden md:block"
             } ${northStarChrome ? "north-star-company-switcher" : ""}`}
           />
-          {showViewSwitcher && onViewModeChange ? (
+          {/* Only while a preview is on, where it is the way back. In the
+            * owner's own view it was a permanent control most owners never
+            * use, and on a phone it squeezed the company name. The preview is
+            * started from Settings, Users. */}
+          {showViewSwitcher && onViewModeChange && viewMode !== "owner_admin" ? (
             <OwnerViewSwitcher
               viewMode={viewMode}
               onViewModeChange={onViewModeChange}

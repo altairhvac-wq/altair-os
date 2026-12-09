@@ -15,6 +15,7 @@ const FOUNDER_ACCESS: DashboardData["access"] = {
   canViewTechnicianRoster: true,
   canManageCustomers: true,
   canManageTeamMembers: true,
+    canManageCompany: true,
   canManageIntegrations: true,
   canViewIntegrations: true,
 };

@@ -374,6 +374,7 @@ export function TechnicianJobFieldDetail({
             jobId={job.id}
             notes={job.notes}
             description={job.description}
+            completionNotes={job.completionNotes}
           />
         </div>
 

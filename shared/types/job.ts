@@ -105,11 +105,12 @@ export const JOB_TYPE_OPTIONS = [
   "Heat Pump Repair",
   "System Replacement",
   "New Install",
-  "Plumbing Repair",
-  "Water Heater Replacement",
-  "Electrical Install",
-  "Drain Cleaning",
+  "Mini Split Install",
+  "Thermostat Install",
   "Duct Cleaning",
+  "Ductwork",
+  "Diagnostic",
+  "Water Heater Replacement",
   "Emergency Service",
 ] as const;
 
