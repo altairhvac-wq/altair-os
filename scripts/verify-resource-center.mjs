@@ -571,7 +571,7 @@ const catalog = await loadPureModule(FILES.catalog, "res-cat");
   check("robots allows /resources", /"\/resources"/.test(read(FILES.robots)));
   const sm = read(FILES.sitemap);
   check("sitemap lists the Resource Center paths", sm.includes("RESOURCE_STATIC_PATHS"));
-  check("catalog lists hub, index, 10 calculators, templates, the price list, the estimate builder, the proposal builder, the business plan, the leak rate calculator, the embed page, guides, library, the forms index and each form", catalog.RESOURCE_STATIC_PATHS.length === 22 + catalog.RESOURCE_FORM_SLUGS.length, catalog.RESOURCE_STATIC_PATHS);
+  check("catalog lists hub, index, 10 calculators, templates, the price list, the estimate builder, the proposal builder, the business plan, the leak rate calculator, the SEER2 calculator, the embed page, guides, library, the forms index and each form", catalog.RESOURCE_STATIC_PATHS.length === 23 + catalog.RESOURCE_FORM_SLUGS.length, catalog.RESOURCE_STATIC_PATHS);
   for (const path of catalog.RESOURCE_STATIC_PATHS) {
     // Each printable form is served by the one [slug] page.
     const file = catalog.RESOURCE_FORM_SLUGS.some((slug) => path === `${catalog.RESOURCES_FORMS_PATH}/${slug}`) ? "app/(marketing)/resources/forms/[slug]/page.tsx" : `app/(marketing)${path}/page.tsx`;
@@ -761,6 +761,33 @@ console.log("\nRefrigerant leak rate calculator");
   const description = (page.match(/const DESCRIPTION =\s*"([^"]+)"/)?.[1] ?? "").trim();
   check(`title <= 60 (${title.length}), description <= 155 (${description.length}), one FAQPage`, title.length > 0 && title.length <= 60 && description.length > 0 && description.length <= 155 && (page.match(/buildFaqPageStructuredData\(/g) ?? []).length === 1);
   check("the page cites the four CFR sections on govinfo.gov, EPA's page, the date read and the edition", ["sectionnum=102", "sectionnum=106", "sectionnum=152", "sectionnum=157"].every((s) => page.includes(s)) && /epa\.gov\/hfcs/.test(page) && /SOURCES_CHECKED = "December 8, 2026"/.test(page) && /July 1, 2025/.test(page) && /not legal advice/i.test(page));
+}
+
+console.log("\nSEER to SEER2");
+{
+  const s = await loadPureModule(`${LIB}/seer2.ts`, "res-seer2");
+  const pair = (metric, old) => s.SEER2_PAIRS.filter((p) => p.metric === metric && p.old === old).map((p) => p.next);
+  check("DOE's SEER pairs (82 FR 1786, Tables V-29 and V-30): 14 -> 13.4, 15 -> 14.3, 14.5 -> 13.8, 12 -> 11.7 / 11.9 / 12", JSON.stringify([pair("SEER", 14), pair("SEER", 15), pair("SEER", 14.5), pair("SEER", 12)]) === JSON.stringify([[13.4], [14.3], [13.8], [11.7, 11.9, 12]]));
+  check("DOE's HSPF and EER pairs: 8.8 -> 7.5, 8.0 -> 6.7, 7.4 -> 6.3, 7.2 -> 6.1; 12.2 -> 11.7, 10.2 -> 9.8, 11.0 -> 10.6", JSON.stringify([pair("HSPF", 8.8), pair("HSPF", 8.0), pair("HSPF", 7.4), pair("HSPF", 7.2), pair("EER", 12.2), pair("EER", 10.2), pair("EER", 11.0)]) === JSON.stringify([[7.5], [6.7], [6.3], [6.1], [11.7], [9.8], [10.6]]));
+  const e = (eq, m, x, d = "to-new") => s.estimateSeer2(eq, m, x, d);
+  check("a rating that is one of DOE's pairs returns DOE's figure, both ways", e("split-ac", "SEER", 14).official === 13.4 && e("split-ac", "SEER", 15).official === 14.3 && e("split-ac", "SEER", 14.5).official === 13.8 && e("split-hp", "HSPF", 8.8).official === 7.5 && e("split-ac", "SEER", 13.4, "to-old").official === 14 && e("package-hp", "HSPF", 6.7, "to-old").official === 8);
+  const sixteen = e("split-ac", "SEER", 16);
+  check("16 SEER split AC is an estimate of 15.2 to 15.3 SEER2 (16 x 13.8/14.5 to 16 x 13.4/14), never marked official", sixteen.official === null && near(sixteen.low, 16 * 13.8 / 14.5) && near(sixteen.high, 16 * 13.4 / 14) && s.ratingRange(sixteen) === "15.2 to 15.3");
+  check("a split heat pump has one ratio, so its estimate is one number: 16 SEER -> 15.3", s.ratingRange(e("split-hp", "SEER", 16)) === "15.3");
+  check("the estimate runs backwards: its own answer converts back to the start", near(e("split-hp", "SEER", e("split-hp", "SEER", 18).low, "to-old").low, 18));
+  check("no rating, a negative rating, or a metric DOE gave no pair for -> no estimate", e("split-ac", "SEER", 0) === null && e("split-ac", "SEER", -3) === null && e("split-ac", "HSPF", 8.8) === null && e("split-hp", "EER", 12) === null);
+  check("regions (10 CFR 430.32(c)(6)): Texas and Florida southeast, Arizona and California southwest, Utah and Ohio north; 50 states plus DC, Puerto Rico and the territories", s.seer2Region("Texas") === "southeast" && s.seer2Region("Florida") === "southeast" && s.seer2Region("Arizona") === "southwest" && s.seer2Region("California") === "southwest" && s.seer2Region("Utah") === "north" && s.seer2Region("Ohio") === "north" && s.SEER2_PLACES.length === 53 && new Set(s.SEER2_PLACES).size === 53);
+  const m = (eq, region, big = false) => s.seer2Minimum(eq, region, big);
+  check("split AC minimums: 13.4 north; 14.3 / 13.8 southeast by size; southwest adds EER2 11.7 / 11.2, 9.8 at the higher level", m("split-ac", "north").seer2 === 13.4 && m("split-ac", "north", true).seer2 === 13.4 && m("split-ac", "southeast").seer2 === 14.3 && m("split-ac", "southeast", true).seer2 === 13.8 && m("split-ac", "southeast").eer2 === null && m("split-ac", "southwest").eer2 === 11.7 && m("split-ac", "southwest", true).eer2 === 11.2 && m("split-ac", "southwest").eer2High === 9.8);
+  check("heat pump and package minimums: split HP 14.3 / 7.5 everywhere; package HP 13.4 / 6.7; package AC 13.4, EER2 10.6 only in the southwest", m("split-hp", "north").seer2 === 14.3 && m("split-hp", "southwest").hspf2 === 7.5 && m("package-hp", "southeast").hspf2 === 6.7 && m("package-ac", "north").eer2 === null && m("package-ac", "southwest").eer2 === 10.6 && m("package-ac", "southeast").seer2 === 13.4);
+  check("the national table has the eight product classes of 430.32(c)(5)", s.SEER2_NATIONAL_TABLE.length === 8 && s.SEER2_NATIONAL_TABLE.map((r) => r.seer2).join() === "13.4,13.4,14.3,13.4,13.4,12,11.7,11.9");
+  const page = read("app/(marketing)/resources/seer-to-seer2-calculator/page.tsx");
+  const title = page.match(/const TITLE = "([^"]+)"/)?.[1] ?? "";
+  const description = (page.match(/const DESCRIPTION =\s*"([^"]+)"/)?.[1] ?? "").trim();
+  check(`title <= 60 (${title.length}), description <= 155 (${description.length}), one FAQPage`, title.length > 0 && title.length <= 60 && description.length > 0 && description.length <= 155 && (page.match(/buildFaqPageStructuredData\(/g) ?? []).length === 1);
+  check("the page says there is no official formula, labels estimates, and cites the CFR and both Federal Register rules", /no official formula/i.test(page) && /estimate/i.test(page) && /sectionnum=32/.test(page) && /2016-29992/.test(page) && /2016-30004/.test(page));
+  const tool = read("shared/components/resources/field/Seer2Converter.tsx");
+  check("the converter sends nothing typed and tells the reader to use the certified rating", !/fetch\(|sendBeacon|XMLHttpRequest/.test(tool) && /AHRI certificate/.test(tool));
 }
 
 console.log("\nPrintable forms");

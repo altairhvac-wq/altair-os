@@ -8,6 +8,7 @@ import {
   RESOURCES_FORMS_PATH,
   RESOURCES_LEAK_RATE_PATH,
   RESOURCES_PROPOSAL_PATH,
+  RESOURCES_SEER2_PATH,
   RESOURCES_TEMPLATES_PATH,
   calculatorPath,
 } from "@/shared/lib/resources/catalog";
@@ -376,6 +377,24 @@ export const HUB_TOOLS: readonly HubTool[] = [
     },
   },
   {
+    id: "seer-to-seer2",
+    title: "SEER to SEER2 conversion calculator",
+    shortTitle: "SEER to SEER2",
+    href: RESOURCES_SEER2_PATH,
+    job: "field",
+    solves: "What is this SEER rating in SEER2, and does it meet the minimum here?",
+    youGet: "The Department of Energy's own pairs, an estimate for any other rating, and the federal minimum for the state.",
+    minutes: 1,
+    inputs: 3,
+    workspace: false,
+    preview: {
+      kind: "figure",
+      figure: "13.4",
+      unit: "SEER2 is DOE's figure for 14 SEER",
+      detail: "15 SEER is 14.3 SEER2; 8.8 HSPF is 7.5 HSPF2",
+    },
+  },
+  {
     id: "forms",
     title: "Printable forms",
     shortTitle: "Printable forms",
@@ -503,6 +522,12 @@ export function toolsForJob(job: ToolJob): readonly HubTool[] {
  * here before it is live.
  */
 export const TOOL_UPDATES: readonly { readonly iso: string; readonly label: string; readonly text: string; readonly href: string }[] = [
+  {
+    iso: "2026-12-08",
+    label: "Dec 8",
+    text: "New: the SEER to SEER2 calculator. The Department of Energy's own pairs, an estimate for any rating, and the minimum for your state.",
+    href: "/resources/seer-to-seer2-calculator",
+  },
   {
     iso: "2026-12-08",
     label: "Dec 8",

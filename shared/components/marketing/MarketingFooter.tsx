@@ -53,6 +53,7 @@ const FOOTER_COLUMNS: readonly { readonly title: string; readonly links: readonl
       { href: "/resources/good-better-best-proposal", label: "Proposal Builder" },
       { href: "/resources/hvac-business-plan", label: "Business Plan Template" },
       { href: "/resources/refrigerant-leak-rate-calculator", label: "Refrigerant Leak Rate Calculator" },
+      { href: "/resources/seer-to-seer2-calculator", label: "SEER to SEER2 Calculator" },
       { href: "/resources/templates", label: "Templates" },
       { href: "/resources/forms", label: "Printable Forms" },
       { href: "/resources/embed", label: "Embed a Calculator" },
