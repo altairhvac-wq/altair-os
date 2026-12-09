@@ -93,7 +93,7 @@ export function TechniciansPageView({
 
       <section className="space-y-2">
         <SectionHeader
-          title="Roster"
+          title="Your technicians"
           action={
             technicians.length > 0
               ? { label: `${technicians.length} technicians` }
@@ -104,7 +104,7 @@ export function TechniciansPageView({
         {technicians.length === 0 && !loadError ? (
           <EmptyState
             title="No technicians yet"
-            description="Invite teammates with the Technician role from Settings → Users."
+            description="Run the calls yourself? You can already assign jobs to yourself from any job. When you hire, invite them here with the Technician role."
             action={{ label: "Open team settings", href: "/settings/users" }}
           />
         ) : (
