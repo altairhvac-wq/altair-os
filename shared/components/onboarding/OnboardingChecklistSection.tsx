@@ -62,7 +62,7 @@ export function OnboardingChecklistSection({
   }
 
   const title =
-    variant === "settings" ? "Workspace setup" : "Setup checklist";
+    variant === "settings" ? "Getting started" : "Getting started checklist";
   const description =
     variant === "settings"
       ? "Complete the required steps to get operational. Optional steps can wait."

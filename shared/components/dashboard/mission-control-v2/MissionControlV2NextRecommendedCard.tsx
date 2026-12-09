@@ -67,7 +67,7 @@ function NextRecommendedCaughtUp() {
             You&apos;re all caught up!
           </p>
           <p className="mt-0.5 text-xs leading-relaxed text-[var(--north-star-section-secondary)]">
-            Required setup is done — nothing waiting in the onboarding path.
+            The getting-started steps are done.
           </p>
         </div>
       </div>
@@ -115,7 +115,7 @@ export function MissionControlV2NextRecommendedCard({
 
   return (
     <section className="flex h-auto min-w-0 flex-col gap-3 self-start">
-      <SectionHeader title="Next recommended" />
+      <SectionHeader title="Your next step" />
       {showCaughtUp ? (
         <NextRecommendedCaughtUp />
       ) : (
@@ -134,14 +134,17 @@ export function MissionControlV2NextRecommendedCard({
               <p className="mt-0.5 text-xs leading-relaxed text-altair-ink-on-paper-secondary">
                 {nextStep.description}
               </p>
+              <span className="mt-2 inline-flex min-h-9 items-center rounded-[var(--radius-control)] bg-altair-brass px-3 text-xs font-bold text-[#1C1913]">
+                {nextStep.title}
+              </span>
             </div>
           </Link>
 
           <div className="mt-3">
             <div className="flex items-center justify-between gap-2 text-[11px] font-semibold text-altair-ink-on-paper-muted">
-              <span>{progressPercent}% ready</span>
+              <span>Getting started</span>
               <span>
-                {checklist.completedCount}/{checklist.totalCount}
+                {checklist.completedCount} of {checklist.totalCount} done
               </span>
             </div>
             <div
@@ -150,7 +153,7 @@ export function MissionControlV2NextRecommendedCard({
               aria-valuenow={progressPercent}
               aria-valuemin={0}
               aria-valuemax={100}
-              aria-label="Workspace setup progress"
+              aria-label="Getting started progress"
             >
               <div
                 className="h-full rounded-full bg-altair-brass transition-[width] duration-300 ease-out"
@@ -167,7 +170,7 @@ export function MissionControlV2NextRecommendedCard({
                 aria-expanded={remainingStepsOpen}
                 className="flex w-full items-center justify-between gap-2 rounded-md px-0.5 py-1 text-left text-[11px] font-semibold text-altair-ink-on-paper-muted transition hover:text-altair-ink-on-paper"
               >
-                <span>View remaining steps</span>
+                <span>See the other steps</span>
                 <ChevronDown
                   className={`h-3.5 w-3.5 shrink-0 transition-transform ${
                     remainingStepsOpen ? "rotate-180" : ""

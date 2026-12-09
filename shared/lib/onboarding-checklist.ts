@@ -32,8 +32,8 @@ export function buildOnboardingChecklist(
   const items: OnboardingChecklistItem[] = [
     {
       id: "workspace-ready",
-      title: "Create workspace",
-      description: "Your company workspace is live — Altair is ready to guide the rest.",
+      title: "Create your company",
+      description: "Done. Your company is set up.",
       href: "/",
       completed: true,
     },
@@ -41,10 +41,10 @@ export function buildOnboardingChecklist(
       id: "add-customer",
       title: "Add your first customer",
       description:
-        "Start here — customers unlock jobs, estimates, and service history.",
+        "Jobs, estimates and invoices all start from a customer.",
       href: "/customers",
       completed: snapshot.customerCount > 0,
-      tip: "Use a real account you dispatch for this week.",
+      tip: "Use a real customer you will see this week.",
     },
     {
       id: "invite-team",
@@ -58,18 +58,18 @@ export function buildOnboardingChecklist(
     },
     {
       id: "create-job",
-      title: "Schedule your first job",
+      title: "Book your first job",
       description:
-        "Book a job, then do it and bill it from that job.",
+        "Pick the customer and a time. You do the work and bill it from that job.",
       href: "/work",
       completed: snapshot.jobCount > 0,
-      tip: "A simple job is enough to walk dispatch and the money path.",
+      tip: "A simple repair is enough to see how it works.",
     },
     {
       id: "setup-price-book",
       title: "Build your price book",
       description:
-        "Add common services so estimates and invoices use consistent pricing.",
+        "Your common repairs with a price on each, ready to pick on an estimate or invoice.",
       href: "/price-book",
       completed: snapshot.serviceItemCount > 0,
       tip: "Three to five frequent services is a good starting set.",
@@ -78,7 +78,7 @@ export function buildOnboardingChecklist(
       id: "add-lead",
       title: "Add your first lead",
       description:
-        "Track prospects in the Lead Pipeline before they become customers.",
+        "Keep track of people who asked for a price before they become customers.",
       href: "/customers?tab=pipeline",
       completed: snapshot.leadCount > 0,
       optional: true,
@@ -86,19 +86,19 @@ export function buildOnboardingChecklist(
     },
     {
       id: "money-path",
-      title: "Create your first invoice",
+      title: "Send your first invoice",
       description:
-        "Send an estimate, turn it into an invoice, and record a payment.",
+        "Open a job and press Create Invoice. An estimate first is optional.",
       href: buildSalesHubHref("invoices"),
-      completed: snapshot.estimateCount > 0 && snapshot.invoiceCount > 0,
-      optional: true,
-      tip: "Open any job to create an estimate, then invoice when ready.",
+      // An invoice is the step; it used to need an estimate too, which a plain repair never has.
+      completed: snapshot.invoiceCount > 0,
+      tip: "Record the payment on the invoice when the customer pays.",
     },
     {
       id: "billing-defaults",
-      title: "Review billing defaults",
+      title: "Check your invoice settings",
       description:
-        "Set tax rate, payment terms, and default notes once.",
+        "Your tax rate, when payment is due, and the note printed on every invoice.",
       href: "/settings/company#documents",
       completed: snapshot.hasBillingDefaultsConfigured,
       optional: true,

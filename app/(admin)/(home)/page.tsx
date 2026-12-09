@@ -181,6 +181,7 @@ export default async function DashboardPage() {
         demoDataStatus={demoDataStatus}
         liveOnboarding={liveOnboarding}
         companyTimeZone={companyContext.company.timezone}
+        shopSetupPending={Boolean(setupCard?.setup && setupCard.setup.done < BUSINESS_SETUP_STEPS.length)}
         companyContext={companyContext}
       />
     </>
