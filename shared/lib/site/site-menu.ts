@@ -78,6 +78,7 @@ export const SITE_MENU: readonly SiteMenuGroup[] = [
       { section: "Pay your team", href: "/resources/calculators/hiring-a-technician", label: "Hiring a technician", text: "What another tech costs a month, and the billed hours that pay for them." },
       { section: "Pay your team", href: "/resources/calculators/callback-cost", label: "Callback cost", text: "What free return trips are costing you every month." },
       { section: "Get paid", href: "/insights/hvac-invoice-template", label: "Invoice builder", text: "A complete HVAC invoice you can print or save as a PDF." },
+      { section: "Get paid", href: "/resources/good-better-best-proposal", label: "Proposal builder", text: "Three options on one page, with a line to sign." },
       { section: "Get paid", href: "/resources/estimate-builder", label: "Estimate builder", text: "A complete HVAC estimate with a scope of work, a deposit and a valid-until date." },
       { section: "Get paid", href: "/resources/forms", label: "Printable forms", text: "Tune-up checklist, van stocking list, interview scorecard, marketing calendar." },
       { section: "Get paid", href: "/resources/templates", label: "Templates", text: "Estimate, pricing worksheet, agreement and checklist: PDF, Excel, Word." },

@@ -1,7 +1,14 @@
 import { SAMPLE_INVOICE } from "@/shared/components/resources/invoice/invoice-state";
 import { BREAK_EVEN_DEFAULTS, calculateBreakEven } from "@/shared/lib/resources/break-even";
 import { CALLBACK_COST_DEFAULTS, calculateCallbackCost } from "@/shared/lib/resources/callback-cost";
-import { calculatorPath, RESOURCES_ESTIMATE_PATH, RESOURCES_FLAT_RATE_PATH, RESOURCES_TEMPLATES_PATH } from "@/shared/lib/resources/catalog";
+import {
+  RESOURCES_ESTIMATE_PATH,
+  RESOURCES_FLAT_RATE_PATH,
+  RESOURCES_FORMS_PATH,
+  RESOURCES_PROPOSAL_PATH,
+  RESOURCES_TEMPLATES_PATH,
+  calculatorPath,
+} from "@/shared/lib/resources/catalog";
 import { FLAT_RATE_SAMPLE_AFTER_HOURS, FLAT_RATE_SAMPLE_RATE, FLAT_RATE_SAMPLE_TASKS, priceListLine } from "@/shared/lib/resources/flat-rate-list";
 import { calculateInvoiceTotals, formatCents } from "@/shared/lib/resources/invoice-builder";
 import {
@@ -310,6 +317,38 @@ export const HUB_TOOLS: readonly HubTool[] = [
     },
   },
   {
+    id: "good-better-best-proposal",
+    title: "Good-better-best proposal builder",
+    shortTitle: "Proposal builder",
+    href: RESOURCES_PROPOSAL_PATH,
+    job: "paid",
+    solves: "How do I show a customer three options instead of one price?",
+    youGet: "A one-page proposal with three options side by side, your recommendation and a line to sign.",
+    minutes: 5,
+    inputs: null,
+    workspace: true,
+    preview: {
+      kind: "files",
+      files: ["Good, better, best", "What each includes", "Your recommendation", "A line to sign"],
+    },
+  },
+  {
+    id: "forms",
+    title: "Printable forms",
+    shortTitle: "Printable forms",
+    href: RESOURCES_FORMS_PATH,
+    job: "team",
+    solves: "What do my technicians fill in on the truck and leave with the customer?",
+    youGet: "A tune-up checklist, a van stocking list, an interview scorecard and a marketing calendar, with your company name on them.",
+    minutes: 2,
+    inputs: null,
+    workspace: false,
+    preview: {
+      kind: "files",
+      files: ["Tune-up checklist", "Van stocking list", "Interview scorecard", "Marketing calendar"],
+    },
+  },
+  {
     id: "templates",
     title: "Free templates",
     shortTitle: "Templates",
@@ -421,6 +460,12 @@ export function toolsForJob(job: ToolJob): readonly HubTool[] {
  * here before it is live.
  */
 export const TOOL_UPDATES: readonly { readonly iso: string; readonly label: string; readonly text: string; readonly href: string }[] = [
+  {
+    iso: "2026-12-08",
+    label: "Dec 8",
+    text: "New: the good-better-best proposal builder. Three options on one page, with your recommendation and a line to sign.",
+    href: "/resources/good-better-best-proposal",
+  },
   {
     iso: "2026-12-08",
     label: "Dec 8",

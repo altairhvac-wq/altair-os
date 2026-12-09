@@ -13,6 +13,8 @@ export const RESOURCES_TEMPLATES_PATH = "/resources/templates";
 export const RESOURCES_FLAT_RATE_PATH = "/resources/flat-rate-price-list";
 /** The estimate builder: the Invoice Builder with an estimate's words. */
 export const RESOURCES_ESTIMATE_PATH = "/resources/estimate-builder";
+/** The good-better-best proposal builder: three options on one page (shared/lib/resources/proposal.ts). */
+export const RESOURCES_PROPOSAL_PATH = "/resources/good-better-best-proposal";
 /** The code other websites paste to show one of the calculators (shared/lib/resources/embeds.ts). */
 export const RESOURCES_EMBED_PATH = "/resources/embed";
 export const RESOURCES_GUIDES_PATH = "/resources/guides";
@@ -142,6 +144,7 @@ export const RESOURCE_STATIC_PATHS: readonly string[] = [
   RESOURCES_TEMPLATES_PATH,
   RESOURCES_FLAT_RATE_PATH,
   RESOURCES_ESTIMATE_PATH,
+  RESOURCES_PROPOSAL_PATH,
   RESOURCES_EMBED_PATH,
   RESOURCES_GUIDES_PATH,
   RESOURCES_LIBRARY_PATH,
