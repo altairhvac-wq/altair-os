@@ -30,7 +30,7 @@ export type TechnicianNavItem = {
  * Keep it to five. A sixth destination belongs inside a screen, not here.
  */
 export const technicianNavItems: TechnicianNavItem[] = [
-  { id: "today", label: "Home", href: "/technician", icon: Home },
+  { id: "today", label: "Home", href: "/technician", icon: Home, also: ["/tech/tools"] },
   { id: "schedule", label: "Schedule", href: "/technician/schedule", icon: CalendarDays, also: ["/technician/calendar"] },
   { id: "time", label: "Time", href: "/tech/time", icon: Clock },
   { id: "receipts", label: "Receipts", href: "/tech/receipts", icon: Receipt },

@@ -83,6 +83,9 @@ export function getNavigationContextForOwnerViewMode(
   };
 }
 
+/** Technician-app screens an owner can use in owner view. Keep to screens with no technician-only data. */
+const OWNER_OPEN_TECHNICIAN_ROUTES: readonly string[] = ["/tech/tools"];
+
 export function isTechnicianAppRoute(pathname: string): boolean {
   return pathname === "/technician" || pathname.startsWith("/tech/");
 }
@@ -99,7 +102,9 @@ export function shouldRedirectForOwnerViewMode(
     return null;
   }
 
-  if (isTechnicianAppRoute(pathname)) {
+  // The Tools screen holds only calculators, so an owner in his own view may
+  // open it (from the phone home or the search box) without being sent back.
+  if (isTechnicianAppRoute(pathname) && !OWNER_OPEN_TECHNICIAN_ROUTES.includes(pathname)) {
     return OWNER_VIEW_MODE_LANDING[viewMode];
   }
 
