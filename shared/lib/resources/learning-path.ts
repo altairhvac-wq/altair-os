@@ -1,4 +1,4 @@
-import { RESOURCES_ESTIMATE_PATH, RESOURCES_PROPOSAL_PATH, calculatorPath } from "@/shared/lib/resources/catalog";
+import { RESOURCES_BUSINESS_PLAN_PATH, RESOURCES_ESTIMATE_PATH, RESOURCES_PROPOSAL_PATH, calculatorPath } from "@/shared/lib/resources/catalog";
 import { formPath } from "@/shared/lib/resources/forms";
 import { INVOICE_BUILDER_PATH, LABOR_WORKSPACE_PATH } from "@/shared/lib/resources/tool-hub";
 
@@ -65,6 +65,13 @@ export const LEARNING_PATH: readonly PathStep[] = [
     title: "Get the basics right before the first job",
     outcome: "What to confirm with your state licensing board, what to budget for, and the signs it is time to hire.",
     primary: { kind: "guide", slug: "how-to-start-and-grow-an-hvac-company" },
+  },
+  {
+    id: "plan",
+    stage: "Set up",
+    title: "Write the plan before you spend the money",
+    outcome: "A printed plan with your start-up costs, your break-even, a first-year forecast and the money you need to open.",
+    primary: { kind: "tool", href: RESOURCES_BUSINESS_PLAN_PATH, title: "HVAC business plan template", hubId: "hvac-business-plan" },
   },
   {
     id: "rate",

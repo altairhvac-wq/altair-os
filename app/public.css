@@ -74,3 +74,11 @@
     margin: 12mm;
   }
 }
+
+/* The page tint (an inline style on <html> and <body>, app/layout.tsx) would print as a grey block under a sheet that ends mid-page. */
+@media print {
+  html,
+  body {
+    background-color: #fff !important;
+  }
+}

@@ -15,6 +15,8 @@ export const RESOURCES_FLAT_RATE_PATH = "/resources/flat-rate-price-list";
 export const RESOURCES_ESTIMATE_PATH = "/resources/estimate-builder";
 /** The good-better-best proposal builder: three options on one page (shared/lib/resources/proposal.ts). */
 export const RESOURCES_PROPOSAL_PATH = "/resources/good-better-best-proposal";
+/** The business plan builder: seven steps to a printed plan (shared/lib/resources/business-plan.ts). */
+export const RESOURCES_BUSINESS_PLAN_PATH = "/resources/hvac-business-plan";
 /** The code other websites paste to show one of the calculators (shared/lib/resources/embeds.ts). */
 export const RESOURCES_EMBED_PATH = "/resources/embed";
 export const RESOURCES_GUIDES_PATH = "/resources/guides";
@@ -145,6 +147,7 @@ export const RESOURCE_STATIC_PATHS: readonly string[] = [
   RESOURCES_FLAT_RATE_PATH,
   RESOURCES_ESTIMATE_PATH,
   RESOURCES_PROPOSAL_PATH,
+  RESOURCES_BUSINESS_PLAN_PATH,
   RESOURCES_EMBED_PATH,
   RESOURCES_GUIDES_PATH,
   RESOURCES_LIBRARY_PATH,
