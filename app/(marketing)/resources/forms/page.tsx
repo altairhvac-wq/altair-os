@@ -16,7 +16,7 @@ import { buildPublicSocialMetadata } from "@/shared/lib/site/public-site";
 
 const TITLE = "Free Printable HVAC Forms and Checklists";
 const DESCRIPTION =
-  "Printable HVAC forms for the truck and the customer: a tune-up checklist and a service van stocking list. Your company name on each. PDF or Word, no sign-up.";
+  "Printable HVAC forms: a tune-up checklist, a van stocking list, an interview scorecard and a marketing calendar. Your company name on each. PDF or Word.";
 
 export const metadata: Metadata = {
   title: { absolute: TITLE },
@@ -33,7 +33,7 @@ export default function ResourceFormsPage() {
       title="Printable HVAC forms and checklists"
       intro={
         <p>
-          One-page sheets for the truck and the customer. Type your company name, print a stack or save a PDF, or take
+          One-page sheets for the truck, the customer and the office. Type your company name, print a stack or save a PDF, or take
           the Word file and change the wording. Each one comes with a filled-in example so you can see a finished sheet.
         </p>
       }

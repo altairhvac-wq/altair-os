@@ -463,7 +463,278 @@ const VAN_STOCK: ResourceForm = {
   ],
 };
 
-export const RESOURCE_FORMS: readonly ResourceForm[] = [TUNE_UP, VAN_STOCK];
+/* ============================================ interview scorecard */
+
+const INTERVIEW_COLUMNS = ["Ask", "Listen for", "1-5"] as const;
+const INTERVIEW_WIDTHS = [4.2, 4.6, 0.8] as const;
+
+function ask(question: string, listenFor: string, exampleScore: string): { cells: readonly string[]; example: readonly string[] } {
+  return { cells: [question, listenFor, ""], example: [exampleScore] };
+}
+
+const INTERVIEW: ResourceForm = {
+  slug: "hvac-technician-interview-questions",
+  title: "HVAC technician interview questions and scorecard",
+  metaTitle: "HVAC Technician Interview Questions and Scorecard",
+  metaDescription:
+    "Eight interview questions for HVAC technicians with what to listen for, a hands-on skills check and a scorecard. Free printable PDF or Word, no sign-up.",
+  kicker: "Interview and skills scorecard",
+  exampleKicker: "Filled-in example · one made-up candidate",
+  fileBase: "altair-hvac-technician-interview-scorecard",
+  summary: "Eight questions with what a good answer sounds like, a hands-on skills check, and a score to compare candidates.",
+  lead: "A bad hire costs more than an empty truck. This one-page scorecard gives you the same eight questions for every candidate, what a good answer sounds like, and a hands-on check to run on a ride-along or at the bench, so you compare people on what they can do instead of how well the conversation went.",
+  question: "What do I ask an HVAC technician in an interview, and how do I compare candidates fairly?",
+  fields: [
+    { label: "Candidate", example: "A. Candidate (sample)" },
+    { label: "Position", example: "Service technician" },
+    { label: "Date", example: "March 3, 2026 (sample)" },
+    { label: "Interviewed by", example: "Owner (sample)" },
+    { label: "EPA 608 certification", example: "Universal" },
+    { label: "Years in the trade", example: "6" },
+  ],
+  sections: [
+    {
+      kind: "table",
+      title: "Interview",
+      note: "Ask every candidate the same questions. Score each answer from 1 (weak) to 5 (strong).",
+      columns: INTERVIEW_COLUMNS,
+      widths: INTERVIEW_WIDTHS,
+      rows: [
+        ask("Walk me through your last no-cool call, start to finish.", "A sequence: thermostat, power, airflow, then refrigerant. No guessing at parts.", "4"),
+        ask("A furnace lights, then shuts off after a few seconds. What do you check?", "Flame sensor first, then ground, gas pressure and the board.", "5"),
+        ask("How do you check a refrigerant charge?", "Superheat and subcooling against the manufacturer's target, not pressure alone.", "4"),
+        ask("Tell me about a callback that was your fault.", "Owns it, and says what they do differently now.", "4"),
+        ask("A customer says the price is too high. What do you say?", "Explains the work calmly. Does not argue, and does not discount on the spot.", "3"),
+        ask("What do you do before you leave a job?", "Runs a full cycle, cleans up, explains the work, finishes the paperwork.", "4"),
+        ask("Which licenses and certifications do you hold?", "EPA 608, any state or local license your area requires, a clean driving record.", "5"),
+        ask("Why are you leaving your current shop?", "A real reason, given without running down the last employer.", "4"),
+      ],
+    },
+    {
+      kind: "checks",
+      title: "Hands-on check, on a ride-along or at the bench",
+      note: "Tick what the candidate did correctly without help.",
+      items: [
+        { text: "Reads a wiring diagram and traces the low-voltage circuit" },
+        { text: "Measures voltage, amps and a capacitor safely with a meter" },
+        { text: "Connects gauges or probes and reads superheat and subcooling" },
+        { text: "Measures temperature split and explains what the reading means", example: "Needed a prompt on what a low split points to." },
+        { text: "Explains a repair to a customer in plain words (role-play)" },
+        { text: "Uses safety glasses and gloves without being told" },
+        { text: "Leaves the work area clean" },
+        { text: "Fills in the paperwork completely" },
+      ],
+    },
+    { kind: "lines", title: "Strengths", count: 2, example: ["Strong on diagnosis and gas heat. Organized, clear with customers."] },
+    { kind: "lines", title: "Concerns and decision", count: 2, example: ["Soft on price conversations: pair with a senior tech at first.", "Total 33 of 40. Offer made."] },
+  ],
+  sheetNote: "Keep interview questions about the job, and ask every candidate the same ones. Employment law differs by state.",
+  signatures: [],
+  howToUse: [
+    "Print one scorecard per candidate before the interview.",
+    "Ask the eight questions in order and score each answer from 1 to 5 while it is fresh. The Listen for column says what a strong answer includes.",
+    "Run the hands-on check on a paid ride-along or at the bench, and tick only what the candidate did without help.",
+    "Add up the scores and write the strengths and concerns the same day.",
+    "Compare candidates by their scorecards, then check references and licenses before you make an offer.",
+  ],
+  guide: [
+    {
+      id: "job-post",
+      title: "What to put in the job post",
+      paragraphs: [
+        "Good technicians already have jobs. They read a post to find out three things: what the pay is, what the schedule is, and whether the shop is organized. Answer those first, in plain words, and say them the way you would say them across a counter.",
+      ],
+      bullets: [
+        "The job in one line: service, install or maintenance; residential or commercial; your service area.",
+        "The pay, as a real range, and how it is figured: hourly, flat rate or commission, and whether there is overtime.",
+        "The schedule: hours, on-call rotation, weekends.",
+        "What comes with the job: truck, fuel card, tools provided, phone, uniforms, benefits, paid training.",
+        "What you need from them: years of experience, EPA 608, a driver's license, any license your state or city requires.",
+        "How to apply, and how fast you answer. A post that says you reply within a day gets more applicants than one that does not.",
+      ],
+    },
+    {
+      id: "same-questions",
+      title: "Why every candidate gets the same questions",
+      paragraphs: [
+        "Without a scorecard, the candidate who is easiest to talk to usually wins. Asking the same questions and writing a score after each one lets you compare a quiet, skilled technician with a confident talker on equal terms.",
+        "Keep the questions about the work. Questions about age, health, family or religion do not belong in an interview. Your state labor office or an employment attorney can tell you what applies where you are.",
+      ],
+    },
+    {
+      id: "pay",
+      title: "Decide the pay plan before the offer",
+      paragraphs: [
+        "Know what the hire has to bill to pay for themselves, and how you will pay them, before you sit down with a candidate. The hiring calculator shows the billed hours a week that cover a new technician and their truck, and the technician pay calculator compares one real week on hourly, flat rate and commission.",
+      ],
+    },
+  ],
+  faq: [
+    {
+      question: "What questions should I ask an HVAC technician in an interview?",
+      answer:
+        "Ask them to walk through a real diagnosis, such as their last no-cool call or a furnace that lights and shuts off. Ask how they check a refrigerant charge, about a callback that was their fault, how they handle a price objection, what they do before leaving a job, which licenses they hold, and why they are leaving their current shop.",
+    },
+    {
+      question: "How do I test a technician's skills before hiring?",
+      answer:
+        "Run a short hands-on check on a paid ride-along or at the bench: reading a wiring diagram, using a meter safely, reading superheat and subcooling, measuring temperature split, and explaining a repair in plain words. Tick only what they do without help.",
+    },
+    {
+      question: "What certifications should an HVAC technician have?",
+      answer:
+        "EPA Section 608 certification is required to work with refrigerants. Beyond that, licensing depends on your state and city, so check what your own licensing board requires for the work the technician will do.",
+    },
+    {
+      question: "What score should a candidate get?",
+      answer:
+        "There is no pass mark. The score is for comparing candidates with each other and for spotting the one weak area you would need to train. A low score on diagnosis matters more than a low score on a question you can coach.",
+    },
+    {
+      question: "Should I pay for a working interview?",
+      answer:
+        "If the candidate does real work on a ride-along, pay them for the time. Wage rules for trial shifts differ by state, so check with your state labor office.",
+    },
+  ],
+  related: [
+    { href: "/resources/calculators/hiring-a-technician", title: "Hiring calculator", text: "What another technician costs a month, and the billed hours a week that pay for them." },
+    { href: "/resources/calculators/technician-pay", title: "Technician pay calculator", text: "One real week on hourly, flat rate and commission, side by side." },
+    { href: "/resources/calculators/callback-cost", title: "Callback cost calculator", text: "What return trips cost, which is what a weak hire shows up as." },
+  ],
+};
+
+/* ============================================= marketing calendar */
+
+const CALENDAR_COLUMNS = ["Month", "Promote", "Do this month", "Done"] as const;
+const CALENDAR_WIDTHS = [1.1, 3.4, 4.4, 0.7] as const;
+
+function month(name: string, promote: string, action: string, done: boolean): { cells: readonly string[]; example: readonly string[] } {
+  return { cells: [name, promote, action, ""], example: [done ? "✓" : ""] };
+}
+
+const CALENDAR: ResourceForm = {
+  slug: "hvac-marketing-calendar",
+  title: "HVAC marketing calendar",
+  metaTitle: "HVAC Marketing Calendar: Free Printable 12-Month Plan",
+  metaDescription:
+    "A printable 12-month HVAC marketing calendar: what to promote each month, one job to do, and a monthly checklist. Free PDF or Word, no sign-up.",
+  kicker: "12-month plan",
+  exampleKicker: "Filled-in example · one made-up shop, part way through the year",
+  fileBase: "altair-hvac-marketing-calendar",
+  summary: "What to promote each month, one job to do, and a short checklist to repeat every month.",
+  lead: "HVAC work follows the weather, so the marketing has to run a season ahead of it. This one-page calendar says what to promote each month and gives you one job to do, so tune-up reminders go out before the rush and the slow months are planned for instead of waited out. It is written for a climate with a heating season and a cooling season; shift the months to match yours.",
+  question: "What should an HVAC company be promoting each month?",
+  fields: [
+    { label: "Year", example: "2026 (sample)" },
+    { label: "Who owns this", example: "Office manager (sample)" },
+  ],
+  sections: [
+    {
+      kind: "table",
+      title: "The year",
+      columns: CALENDAR_COLUMNS,
+      widths: CALENDAR_WIDTHS,
+      rows: [
+        month("January", "Heating repairs; filters and humidifiers", "Thank last year's install customers and ask each one for a review.", true),
+        month("February", "Maintenance agreements, before spring", "Contact every customer whose agreement renews this spring.", true),
+        month("March", "Cooling tune-ups, early booking", "Send the spring tune-up reminder to every past customer.", true),
+        month("April", "Cooling tune-ups; quotes on older systems", "Book the agreement visits. Offer a replacement quote on older systems.", true),
+        month("May", "Last tune-up openings before the heat", "Stock the trucks for cooling season.", false),
+        month("June", "Fast AC repair", "Ask for a review on every finished job while the customer is happy.", false),
+        month("July", "AC repair and replacement", "Follow up on every open replacement quote.", false),
+        month("August", "Indoor air quality and airflow", "Clean up the customer list and plan the fall reminder.", false),
+        month("September", "Heating tune-ups, early booking", "Send the fall tune-up reminder to every past customer.", false),
+        month("October", "Furnace safety checks", "Book the agreement visits. Stock the trucks for heating season.", false),
+        month("November", "Fast heating repair; thermostats", "Follow up on every open furnace quote.", false),
+        month("December", "Agreement renewals; filter changes", "Review the year: the slow months, and what each lead source brought in.", false),
+      ],
+    },
+    {
+      kind: "checks",
+      title: "Every month",
+      items: [
+        { text: "Asked for a review on finished jobs" },
+        { text: "Added a recent job photo to the Google Business Profile" },
+        { text: "Followed up on every open estimate" },
+        { text: "Sent reminders to customers due for maintenance" },
+        { text: "Wrote down where each new customer heard about us" },
+      ],
+    },
+    { kind: "lines", title: "Notes for next year", count: 4, example: ["Spring reminder went out late. Send it the first week of March next year."] },
+  ],
+  sheetNote: "Written for a climate with a heating season and a cooling season. Shift the months to match your weather.",
+  signatures: [],
+  howToUse: [
+    "Print the calendar and put it where the office will see it, or download the Word file and change the months to match your weather.",
+    "At the start of each month, read that month's row: what to promote on your website, your Google listing and your trucks, and the one job to get done.",
+    "Tick Done when the job is finished.",
+    "Run the Every month checklist in the last week of the month.",
+    "In December, write what you would change under Notes for next year, and start a new sheet.",
+  ],
+  guide: [
+    {
+      id: "season-ahead",
+      title: "Market one season ahead",
+      paragraphs: [
+        "By the first hot week, people with a broken air conditioner call whoever they find first. The customers you can plan for are the ones you reached before the heat: a tune-up reminder in March fills April and May, and those visits are where next summer's repairs and replacements get found early.",
+        "The same holds in the fall. A reminder in September fills October, before the first cold morning fills the phone with no-heat calls.",
+      ],
+    },
+    {
+      id: "past-customers",
+      title: "Start with the customers you already have",
+      paragraphs: [
+        "The cheapest job to win is from someone who has already paid you once. Every row of the calendar has a job that reaches past customers before it reaches strangers: a reminder, a follow-up on a quote, a request for a review.",
+      ],
+      bullets: [
+        "A tune-up reminder to past customers costs almost nothing to send.",
+        "An open estimate is a customer who already wanted the work.",
+        "A review asked for at the job is the one that gets written.",
+      ],
+    },
+    {
+      id: "measure",
+      title: "Write down where each customer came from",
+      paragraphs: [
+        "Ask every new customer how they found you and write it down. After a year you will know which things brought in work and which only cost money, and next year's calendar gets shorter and better.",
+      ],
+    },
+  ],
+  faq: [
+    {
+      question: "When should an HVAC company send tune-up reminders?",
+      answer:
+        "A season ahead: cooling tune-up reminders in early spring and heating tune-up reminders in early fall, before the first hot or cold week fills the schedule with repair calls.",
+    },
+    {
+      question: "What should an HVAC company promote in the slow months?",
+      answer:
+        "Work that does not depend on a breakdown: maintenance agreements, tune-ups, indoor air quality, and replacement quotes for older systems. The slow months are also when to follow up on open estimates and ask for reviews.",
+    },
+    {
+      question: "How much should an HVAC company spend on marketing?",
+      answer:
+        "That depends on your margins and how full your schedule is, and this page does not quote an industry figure. Start with the jobs on this calendar that cost almost nothing, track where each new customer came from, and spend on what the numbers show is working.",
+    },
+    {
+      question: "Does this calendar work in a hot or mild climate?",
+      answer:
+        "Yes, with the months shifted. Download the Word file and move the tune-up and reminder rows to sit a few weeks ahead of your own busy season.",
+    },
+    {
+      question: "What is the most useful thing to do every month?",
+      answer:
+        "Follow up on every open estimate and ask every happy customer for a review. Both reach people who already know you, and both are easy to forget in a busy month.",
+    },
+  ],
+  related: [
+    { href: "/resources/forms/hvac-tune-up-checklist", title: "HVAC tune-up checklist", text: "The visit report to leave with the customers those reminders bring in." },
+    { href: "/resources/calculators/maintenance-agreement", title: "Maintenance agreement pricing calculator", text: "Price the agreement the calendar promotes, from what it costs you to serve." },
+    { href: "/resources/calculators/break-even", title: "Break-even calculator", text: "How many jobs a month the slow season has to bring in to cover its costs." },
+  ],
+};
+
+export const RESOURCE_FORMS: readonly ResourceForm[] = [TUNE_UP, VAN_STOCK, INTERVIEW, CALENDAR];
 
 export function findResourceForm(slug: string): ResourceForm | null {
   return RESOURCE_FORMS.find((form) => form.slug === slug) ?? null;
