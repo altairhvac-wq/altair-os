@@ -318,6 +318,8 @@ export function JobDetailTabbedWorkspace({
                 invoices={billingContext?.invoices ?? []}
                 profitability={profitability}
                 canViewBilling={canViewBilling}
+                jobId={job.id}
+                customerId={job.customerId}
               />
 
               <JobExpenseReceiptsSection

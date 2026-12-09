@@ -158,7 +158,7 @@ export function JobNextActionCard({
       ? altairMcMetricLabelClass
       : "text-[10px] font-semibold uppercase tracking-[0.16em] text-cyan-800 dark:text-cyan-300";
 
-  const nextActionEyebrow = northStar ? "Next command" : "Next action";
+  const nextActionEyebrow = "Next step";
 
   const labelClass = inline
     ? "sr-only"

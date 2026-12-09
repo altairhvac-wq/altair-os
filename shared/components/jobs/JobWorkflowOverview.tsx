@@ -14,7 +14,7 @@ import type {
   JobEstimateSummary,
   JobInvoiceSummary,
 } from "@/shared/lib/job-next-business-action";
-import { resolveJobWorkflow } from "@/shared/lib/workflow";
+import { buildSimpleJobSteps, resolveJobWorkflow } from "@/shared/lib/workflow";
 import type { Customer } from "@/shared/types/customer";
 import type { Technician } from "@/shared/types/dispatch";
 import type { CustomerEquipment } from "@/shared/types/customer-equipment";
@@ -122,6 +122,7 @@ export function JobWorkflowOverview({
         {
           canCreateEstimate: canViewBilling,
           canViewBilling,
+          estimateIsOptional: true,
         },
       ),
     [
@@ -171,10 +172,14 @@ export function JobWorkflowOverview({
 
   const jobDetail = job as JobDetail;
 
+  // The strip shows the job as a contractor says it (Scheduled, Working,
+  // Invoiced, Paid); the ten canonical stages still drive everything else.
+  const simple = useMemo(() => buildSimpleJobSteps(workflow.progress.stages), [workflow.progress.stages]);
+
   const timeline = (
     <JobWorkflowTimeline
-      stages={workflow.progress.stages}
-      progress={workflow.progress}
+      stages={simple.steps}
+      progress={simple.progress}
       destinationContext={destinationContext}
       northStar={northStar}
       compact={northStar && !topBar}

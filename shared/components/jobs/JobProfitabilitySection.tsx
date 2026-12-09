@@ -212,7 +212,7 @@ export function JobProfitabilitySection({
             </h2>
             <p className={jobDetailSectionSubtitleClass(northStar)}>
               {northStar
-                ? "Cost, margin, and labor analysis. Document and payment state live in Money path."
+                ? "What this job cost and what it kept. Estimates, invoices and payments are under Getting paid, above."
                 : "Collected revenue minus direct costs. Labor hours shown separately."}
             </p>
           </div>
