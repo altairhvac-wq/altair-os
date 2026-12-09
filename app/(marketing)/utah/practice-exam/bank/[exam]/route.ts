@@ -1,4 +1,4 @@
-import { EXAM_BLUEPRINTS, type ExamId } from "@/shared/lib/resources/exam-prep/blueprints";
+import { EXAM_BLUEPRINTS, type UtahExamId } from "@/shared/lib/resources/exam-prep/blueprints";
 import { questionsFor } from "@/shared/lib/resources/exam-prep/questions";
 
 /**
@@ -12,13 +12,13 @@ export const dynamic = "force-static";
 export const dynamicParams = false;
 
 export function generateStaticParams() {
-  return (Object.keys(EXAM_BLUEPRINTS) as ExamId[]).map((exam) => ({ exam }));
+  return (Object.keys(EXAM_BLUEPRINTS) as UtahExamId[]).map((exam) => ({ exam }));
 }
 
 export async function GET(_request: Request, { params }: { params: Promise<{ exam: string }> }) {
   const { exam } = await params;
   if (!(exam in EXAM_BLUEPRINTS)) return new Response("Not found", { status: 404 });
-  return Response.json(questionsFor(exam as ExamId), {
+  return Response.json(questionsFor(exam as UtahExamId), {
     headers: { "X-Robots-Tag": "noindex", "Cache-Control": "public, max-age=3600, stale-while-revalidate=86400" },
   });
 }

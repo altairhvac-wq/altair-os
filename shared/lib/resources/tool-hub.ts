@@ -3,6 +3,7 @@ import { BREAK_EVEN_DEFAULTS, calculateBreakEven } from "@/shared/lib/resources/
 import { CALLBACK_COST_DEFAULTS, calculateCallbackCost } from "@/shared/lib/resources/callback-cost";
 import {
   RESOURCES_BUSINESS_PLAN_PATH,
+  RESOURCES_EPA608_PATH,
   RESOURCES_ESTIMATE_PATH,
   RESOURCES_FLAT_RATE_PATH,
   RESOURCES_FORMS_PATH,
@@ -397,6 +398,22 @@ export const HUB_TOOLS: readonly HubTool[] = [
     },
   },
   {
+    id: "epa-608-practice-test",
+    title: "EPA 608 practice test",
+    shortTitle: "EPA 608 practice test",
+    href: RESOURCES_EPA608_PATH,
+    job: "field",
+    solves: "Am I ready for the EPA 608 test?",
+    youGet: "Timed 25-question practice tests for Core and Types I, II and III, with the passage of the rule quoted under each rule answer.",
+    minutes: 30,
+    inputs: null,
+    workspace: false,
+    preview: {
+      kind: "files",
+      files: ["Core", "Type I", "Type II", "Type III"],
+    },
+  },
+  {
     id: "superheat-subcooling",
     title: "Superheat and subcooling calculator",
     shortTitle: "Superheat and subcooling",
@@ -556,6 +573,12 @@ export function toolsForJob(job: ToolJob): readonly HubTool[] {
  * here before it is live.
  */
 export const TOOL_UPDATES: readonly { readonly iso: string; readonly label: string; readonly text: string; readonly href: string }[] = [
+  {
+    iso: "2026-12-08",
+    label: "Dec 8",
+    text: "New: the EPA 608 practice test. Core and Types I, II and III, with the rule quoted under each rule answer.",
+    href: "/resources/epa-608-practice-test",
+  },
   {
     iso: "2026-12-08",
     label: "Dec 8",

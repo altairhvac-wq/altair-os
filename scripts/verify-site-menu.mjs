@@ -26,6 +26,7 @@ function hasPage(pathname) {
     const ids = [...(catalog.match(/RESOURCE_PT_CHART_IDS[^=]*= \[([^\]]*)\]/)?.[1] ?? "").matchAll(/"([^"]+)"/g)].map((match) => match[1]);
     return ids.includes(parts[2]) && existsSync(join(root, "app/(marketing)/resources/pt-chart/[refrigerant]/page.tsx"));
   }
+  // (no special case needed for /resources/epa-608-practice-test: it has its own page.tsx)
   // /insights/<slug> without its own route is a database article.
   return parts[0] === "insights" && parts.length === 2 && existsSync(join(root, "app/(articles)/insights/[slug]/page.tsx"));
 }

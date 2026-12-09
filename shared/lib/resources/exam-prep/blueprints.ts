@@ -20,7 +20,11 @@
  * Pure (no imports).
  */
 
-export type ExamId = "hvac" | "business-law";
+/** The two Utah contractor exams (/utah/practice-exam). */
+export type UtahExamId = "hvac" | "business-law";
+/** The four sections of the EPA Section 608 exam (/resources/epa-608-practice-test; see epa608.ts). */
+export type Epa608ExamId = "epa-608-core" | "epa-608-type-1" | "epa-608-type-2" | "epa-608-type-3";
+export type ExamId = UtahExamId | Epa608ExamId;
 
 export type ExamTopic = {
   readonly id: string;
@@ -43,6 +47,16 @@ export type ExamBlueprint = {
   readonly fee: string;
   readonly who: string;
   readonly topics: readonly ExamTopic[];
+  /**
+   * How the practice exam picks its questions. "blueprint" (the default)
+   * takes each topic's published share. "random" draws across the whole
+   * bank, for an exam whose publisher gives no share per topic.
+   */
+  readonly draw?: "blueprint" | "random";
+  /** True when `minutes` is our own practice pace because the exam's publisher sets no time limit. */
+  readonly paceIsOurs?: boolean;
+  /** Replaces the line above the topic list when the default (Prov's shares) does not apply. */
+  readonly topicsNote?: string;
 };
 
 export type PracticeQuestionItem = {
@@ -127,7 +141,7 @@ export const BUSINESS_LAW_BLUEPRINT: ExamBlueprint = {
   ],
 };
 
-export const EXAM_BLUEPRINTS: Record<ExamId, ExamBlueprint> = {
+export const EXAM_BLUEPRINTS: Record<UtahExamId, ExamBlueprint> = {
   hvac: HVAC_BLUEPRINT,
   "business-law": BUSINESS_LAW_BLUEPRINT,
 };

@@ -8,7 +8,7 @@ import { RelatedGrid, ToolHero, ToolPageShell } from "@/shared/components/resour
 import {
   EXAM_BLUEPRINTS,
   practiceTopicPath,
-  type ExamId,
+  type UtahExamId,
 } from "@/shared/lib/resources/exam-prep/blueprints";
 import { questionsFor } from "@/shared/lib/resources/exam-prep/questions";
 import { buildPublicSocialMetadata, PUBLIC_SITE_NAME, PUBLIC_SITE_ORIGIN } from "@/shared/lib/site/public-site";
@@ -28,7 +28,7 @@ export const dynamicParams = false;
 const LETTERS = ["A", "B", "C", "D", "E"];
 
 export function generateStaticParams() {
-  return (Object.keys(EXAM_BLUEPRINTS) as ExamId[]).flatMap((exam) => {
+  return (Object.keys(EXAM_BLUEPRINTS) as UtahExamId[]).flatMap((exam) => {
     const bank = questionsFor(exam);
     return EXAM_BLUEPRINTS[exam].topics
       .filter((topic) => bank.some((item) => item.topic === topic.id))
@@ -39,7 +39,7 @@ export function generateStaticParams() {
 type Params = { exam: string; topic: string };
 
 function resolve(params: Params) {
-  const blueprint = EXAM_BLUEPRINTS[params.exam as ExamId];
+  const blueprint = EXAM_BLUEPRINTS[params.exam as UtahExamId];
   if (!blueprint) return null;
   const topic = blueprint.topics.find((entry) => entry.id === params.topic);
   if (!topic) return null;

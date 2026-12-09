@@ -571,12 +571,14 @@ const catalog = await loadPureModule(FILES.catalog, "res-cat");
   check("robots allows /resources", /"\/resources"/.test(read(FILES.robots)));
   const sm = read(FILES.sitemap);
   check("sitemap lists the Resource Center paths", sm.includes("RESOURCE_STATIC_PATHS"));
-  check("catalog lists hub, index, 10 calculators, templates, the price list, the estimate builder, the proposal builder, the business plan, the leak rate calculator, the SEER2 calculator, the superheat calculator, each PT chart, the embed page, guides, library, the forms index and each form", catalog.RESOURCE_STATIC_PATHS.length === 24 + catalog.RESOURCE_PT_CHART_IDS.length + catalog.RESOURCE_FORM_SLUGS.length, catalog.RESOURCE_STATIC_PATHS);
+  check("catalog lists hub, index, 10 calculators, templates, the price list, the estimate builder, the proposal builder, the business plan, the leak rate calculator, the SEER2 calculator, the superheat calculator, each PT chart, the embed page, guides, library, the forms index and each form", catalog.RESOURCE_STATIC_PATHS.length === 25 + catalog.RESOURCE_EPA608_SECTIONS.length + catalog.RESOURCE_PT_CHART_IDS.length + catalog.RESOURCE_FORM_SLUGS.length, catalog.RESOURCE_STATIC_PATHS);
   for (const path of catalog.RESOURCE_STATIC_PATHS) {
     // Each printable form is served by the one [slug] page.
     const file = catalog.RESOURCE_FORM_SLUGS.some((slug) => path === `${catalog.RESOURCES_FORMS_PATH}/${slug}`)
       ? "app/(marketing)/resources/forms/[slug]/page.tsx"
-      : catalog.RESOURCE_PT_CHART_IDS.some((id) => path === catalog.ptChartPath(id))
+      : catalog.RESOURCE_EPA608_SECTIONS.some((section) => path === catalog.epa608SectionPath(section))
+        ? "app/(marketing)/resources/epa-608-practice-test/[section]/page.tsx"
+        : catalog.RESOURCE_PT_CHART_IDS.some((id) => path === catalog.ptChartPath(id))
         ? "app/(marketing)/resources/pt-chart/[refrigerant]/page.tsx"
         : `app/(marketing)${path}/page.tsx`;
     check(`${path} has a page`, existsSync(file), file);
@@ -831,6 +833,36 @@ console.log("\nPT charts, superheat and subcooling");
   const title = page.match(/const TITLE = "([^"]+)"/)?.[1] ?? "";
   const description = (page.match(/const DESCRIPTION =\s*"([^"]+)"/)?.[1] ?? "").trim();
   check(`superheat page: title <= 60 (${title.length}), description <= 155 (${description.length}), one FAQPage, gives no target values`, title.length > 0 && title.length <= 60 && description.length > 0 && description.length <= 155 && (page.match(/buildFaqPageStructuredData\(/g) ?? []).length === 1 && /does not give targets/.test(page));
+}
+
+console.log("\nEPA 608 practice test");
+{
+  const cat = await loadPureModule(FILES.catalog, "res-cat-608");
+  const bankSource = read("shared/lib/resources/exam-prep/epa608-questions.ts");
+  const bank = [...bankSource.matchAll(/^  (\{"id": .*\}),?$/gm)].map((match) => JSON.parse(match[1]));
+  const EXAMS = ["epa-608-core", "epa-608-type-1", "epa-608-type-2", "epa-608-type-3"];
+  const by = (exam) => bank.filter((q) => q.exam === exam);
+  check(`the bank parses and every section can fill a 25-question practice test (${EXAMS.map((e) => by(e).length).join(", ")})`, bank.length > 0 && EXAMS.every((exam) => by(exam).length >= 25), EXAMS.map((e) => by(e).length));
+  check("every question belongs to one of the four sections, with a unique id", bank.every((q) => EXAMS.includes(q.exam)) && new Set(bank.map((q) => q.id)).size === bank.length);
+  check("every question has four distinct choices and a keyed answer among them", bank.every((q) => q.choices.length === 4 && new Set(q.choices).size === 4 && Number.isInteger(q.answer) && q.answer >= 0 && q.answer < 4));
+  check("every rule question carries its quote and a 40 CFR 82 cite; table questions cite Table 1 and publish no quote; general and calc questions have no quote", bank.every((q) => (q.basis === "law" ? q.quote.length >= 20 && q.cite.startsWith("40 CFR 82.") : q.basis === "code" ? q.quote === "" && /Table 1/.test(q.cite) : (q.basis === "general" || q.basis === "calc") && q.quote === "")));
+  check("no question offers 'all of the above' or 'none of the above'", bank.every((q) => !/all of the above|none of the above/i.test(q.choices.join(" "))));
+  const letters = [0, 1, 2, 3].map((i) => bank.filter((q) => q.answer === i).length);
+  check(`the correct answer is spread across the four letters (${letters.join(", ")})`, Math.min(...letters) >= bank.length * 0.18);
+  const epa = read("shared/lib/resources/exam-prep/epa608.ts");
+  check("each section is 25 questions at a 70 percent pass line, drawn at random, with the clock marked as our own", /questions: 25/.test(epa) && /passPct: 70/.test(epa) && /draw: "random"/.test(epa) && /paceIsOurs: true/.test(epa));
+  const coreTopics = [...epa.matchAll(/topic\("([a-z0-9-]+)"/g)].map((m) => m[1]);
+  check("every topic a question names is a topic of its section's blueprint", bank.every((q) => coreTopics.includes(q.topic)), [...new Set(bank.map((q) => q.topic).filter((x) => !coreTopics.includes(x)))]);
+  check("the catalog lists the four section pages the blueprint has", JSON.stringify(cat.RESOURCE_EPA608_SECTIONS) === JSON.stringify(["core", "type-1", "type-2", "type-3"]) && ["core", "type-1", "type-2", "type-3"].every((slug) => epa.includes(`"${slug}"`)));
+  const page = read("app/(marketing)/resources/epa-608-practice-test/page.tsx");
+  const title = page.match(/const TITLE = "([^"]+)"/)?.[1] ?? "";
+  const description = (page.match(/const DESCRIPTION =\s*"([^"]+)"/)?.[1] ?? "").trim();
+  check(`title <= 60 (${title.length}), description <= 155 (${description.length}), one FAQPage`, title.length > 0 && title.length <= 60 && description.length > 0 && description.length <= 155 && (page.match(/buildFaqPageStructuredData\(/g) ?? []).length === 1);
+  check("the page says these are not the real test questions, is not EPA-approved, and that the clock is our own", /our own questions/.test(page) && /not approved or reviewed by EPA/.test(page) && /The clock is our own/.test(page));
+  const route = read("app/(marketing)/resources/epa-608-practice-test/bank/[exam]/route.ts");
+  check("the bank route is static, serves only the four sections and is marked noindex", /dynamicParams = false/.test(route) && /force-static/.test(route) && /noindex/.test(route));
+  const engine = read("shared/components/resources/exam-prep/ExamPractice.tsx");
+  check("the engine still defaults to the Utah exams, their bank address and their saved progress", /bankBase = "\/utah\/practice-exam\/bank"/.test(engine) && /UTAH_STORAGE_KEY = "altair_utah_exam_prep_v1"/.test(engine) && /blueprints = UTAH_BLUEPRINTS/.test(engine));
 }
 
 console.log("\nPrintable forms");

@@ -30,6 +30,13 @@ export function ptChartPath(id: string): string {
 }
 /** Superheat and subcooling for the charted refrigerants. */
 export const RESOURCES_SUPERHEAT_PATH = "/resources/superheat-subcooling-calculator";
+/** The EPA Section 608 practice test, and one page of every question per section (shared/lib/resources/exam-prep/epa608.ts). */
+export const RESOURCES_EPA608_PATH = "/resources/epa-608-practice-test";
+/** Kept here by hand so this file stays import-free; the verifier holds it to epa608.ts. */
+export const RESOURCE_EPA608_SECTIONS: readonly string[] = ["core", "type-1", "type-2", "type-3"];
+export function epa608SectionPath(section: string): string {
+  return `${RESOURCES_EPA608_PATH}/${section}`;
+}
 /** The code other websites paste to show one of the calculators (shared/lib/resources/embeds.ts). */
 export const RESOURCES_EMBED_PATH = "/resources/embed";
 export const RESOURCES_GUIDES_PATH = "/resources/guides";
@@ -164,6 +171,8 @@ export const RESOURCE_STATIC_PATHS: readonly string[] = [
   RESOURCES_LEAK_RATE_PATH,
   RESOURCES_SEER2_PATH,
   RESOURCES_SUPERHEAT_PATH,
+  RESOURCES_EPA608_PATH,
+  ...RESOURCE_EPA608_SECTIONS.map((section) => `${RESOURCES_EPA608_PATH}/${section}`),
   ...RESOURCE_PT_CHART_IDS.map((id) => `${RESOURCES_PT_CHART_PATH}/${id}`),
   RESOURCES_EMBED_PATH,
   RESOURCES_GUIDES_PATH,
