@@ -83,6 +83,8 @@ export const SITE_MENU: readonly SiteMenuGroup[] = [
       { section: "Get paid", href: "/resources/forms", label: "Printable forms", text: "Tune-up checklist, van stocking list, interview scorecard, refrigerant records." },
       { section: "Get paid", href: "/resources/templates", label: "Templates", text: "Estimate, pricing worksheet, agreement and checklist: PDF, Excel, Word." },
       { section: "On the job", href: "/resources/refrigerant-leak-rate-calculator", label: "Refrigerant leak rate", text: "Both EPA methods, the rate that applies, and every step shown." },
+      { section: "On the job", href: "/resources/superheat-subcooling-calculator", label: "Superheat and subcooling", text: "R-410A, R-454B and R-32, from your gauge and clamp readings." },
+      { section: "On the job", href: "/resources/pt-chart/r-454b", label: "R-454B PT chart", text: "Liquid and vapor pressures, with a lookup and a one-page print." },
       { section: "On the job", href: "/resources/seer-to-seer2-calculator", label: "SEER to SEER2", text: "The Department of Energy's own pairs, and the minimum for your state." },
       { section: "Plan the business", href: "/resources/hvac-business-plan", label: "Business plan template", text: "Seven steps to a printed plan with your break-even and the money you need." },
       { section: "Plan the business", href: "/resources/calculators/break-even", label: "Break-even", text: "How many jobs a month before the business stops losing money." },
