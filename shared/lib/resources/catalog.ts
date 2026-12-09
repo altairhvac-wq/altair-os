@@ -17,6 +17,10 @@ export const RESOURCES_ESTIMATE_PATH = "/resources/estimate-builder";
 export const RESOURCES_EMBED_PATH = "/resources/embed";
 export const RESOURCES_GUIDES_PATH = "/resources/guides";
 export const RESOURCES_LIBRARY_PATH = "/resources/library";
+/** Printable forms: the index, and one page per form (shared/lib/resources/forms.ts holds the list). */
+export const RESOURCES_FORMS_PATH = "/resources/forms";
+/** Kept here by hand so this file stays import-free; the verifier holds it to forms.ts. */
+export const RESOURCE_FORM_SLUGS: readonly string[] = ["hvac-tune-up-checklist", "hvac-service-van-stocking-list"];
 
 export type ResourceCalculatorEntry = {
   slug:
@@ -141,6 +145,8 @@ export const RESOURCE_STATIC_PATHS: readonly string[] = [
   RESOURCES_EMBED_PATH,
   RESOURCES_GUIDES_PATH,
   RESOURCES_LIBRARY_PATH,
+  RESOURCES_FORMS_PATH,
+  ...RESOURCE_FORM_SLUGS.map((slug) => `${RESOURCES_FORMS_PATH}/${slug}`),
 ];
 
 export const RESOURCES_HUB_DESCRIPTION =

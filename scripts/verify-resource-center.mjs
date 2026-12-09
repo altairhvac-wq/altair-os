@@ -571,9 +571,10 @@ const catalog = await loadPureModule(FILES.catalog, "res-cat");
   check("robots allows /resources", /"\/resources"/.test(read(FILES.robots)));
   const sm = read(FILES.sitemap);
   check("sitemap lists the Resource Center paths", sm.includes("RESOURCE_STATIC_PATHS"));
-  check("catalog lists hub, index, 10 calculators, templates, the price list, the estimate builder, the embed page, guides, library", catalog.RESOURCE_STATIC_PATHS.length === 18, catalog.RESOURCE_STATIC_PATHS);
+  check("catalog lists hub, index, 10 calculators, templates, the price list, the estimate builder, the embed page, guides, library, the forms index and each form", catalog.RESOURCE_STATIC_PATHS.length === 19 + catalog.RESOURCE_FORM_SLUGS.length, catalog.RESOURCE_STATIC_PATHS);
   for (const path of catalog.RESOURCE_STATIC_PATHS) {
-    const file = `app/(marketing)${path}/page.tsx`;
+    // Each printable form is served by the one [slug] page.
+    const file = catalog.RESOURCE_FORM_SLUGS.some((slug) => path === `${catalog.RESOURCES_FORMS_PATH}/${slug}`) ? "app/(marketing)/resources/forms/[slug]/page.tsx" : `app/(marketing)${path}/page.tsx`;
     check(`${path} has a page`, existsSync(file), file);
   }
   // Since 2026-11-21 the top bar's "Free tools" menu (shared/lib/site/site-menu.ts) ends with "All free tools",
@@ -628,7 +629,7 @@ console.log("\nEditable template files (site upgrade batch 2)");
   const names = files.TEMPLATE_FILES.map((f) => f.name);
   const inv = await loadPureModule(`${LIB}/invoice-template.ts`, "res-invoice-template");
   const invoiceNames = Object.values(inv.INVOICE_TEMPLATE_FILE_NAMES);
-  check("a blank and an example file per template, plus the invoice in Word and Excel", names.length === tpl.RESOURCE_TEMPLATES.length * 2 + 4 && invoiceNames.length === 4 && invoiceNames.every((n) => names.includes(n)), names);
+  check("a blank and an example file per template, plus the invoice in Word and Excel", names.length === tpl.RESOURCE_TEMPLATES.length * 2 + 4 + files.FORM_FILES.length && invoiceNames.length === 4 && invoiceNames.every((n) => names.includes(n)), names);
   {
     // The builder's sample service call: 119 + 0.5 x 121 + 36 + 2 x 85 = 385.50;
     // 7% tax on the two taxable lines (206.00) = 14.42; less the $10 discount = 389.92.
@@ -671,6 +672,34 @@ console.log("\nEditable template files (site upgrade batch 2)");
   check("file route sets nosniff and an attachment name from the list", /X-Content-Type-Options/.test(route) && /filename="\$\{file\.name\}"/.test(route));
   const ex = tpl.ESTIMATE_EXAMPLE;
   check("estimate example subtotal is 607.00", near(tpl.estimateTotals(ex).subtotal, 607));
+}
+
+console.log("\nPrintable forms");
+{
+  const forms = await loadPureModule(`${LIB}/forms.ts`, "res-forms");
+  const formFiles = await loadPureModule(`${LIB}/template-files.ts`, "res-form-files");
+  const cat = await loadPureModule(FILES.catalog, "res-cat-forms");
+  const list = forms.RESOURCE_FORMS;
+  check("the catalog's form slugs are the forms list, in order", JSON.stringify(cat.RESOURCE_FORM_SLUGS) === JSON.stringify(list.map((f) => f.slug)) && cat.RESOURCES_FORMS_PATH === forms.RESOURCES_FORMS_PATH);
+  check("slugs and file names are unique safe slugs", new Set(list.map((f) => f.slug)).size === list.length && list.every((f) => /^[a-z0-9-]+$/.test(f.slug) && /^altair-[a-z0-9-]+$/.test(f.fileBase)));
+  check("a blank and an example Word file per form", formFiles.FORM_FILES.length === list.length * 2 && list.every((f) => ["blank", "example"].every((v) => formFiles.FORM_FILES.some((file) => file.name === forms.formFileName(f, v)))));
+  const page = read("app/(marketing)/resources/forms/[slug]/page.tsx");
+  check("the form page serves only listed forms and carries one FAQPage", /export const dynamicParams = false/.test(page) && (page.match(/buildFaqPageStructuredData\(/g) ?? []).length === 1);
+  const tool = read("shared/components/resources/forms/FormTool.tsx");
+  check("the company name stays in the browser (no fetch, no beacon)", !/fetch\(|sendBeacon|XMLHttpRequest/.test(tool) && /writeStorage\(/.test(tool));
+  for (const form of list) {
+    check(`${form.slug}: title <= 60 (${form.metaTitle.length}) and description <= 155 (${form.metaDescription.length})`, form.metaTitle.length > 0 && form.metaTitle.length <= 60 && form.metaDescription.length > 0 && form.metaDescription.length <= 155);
+    check(`${form.slug}: has steps, a guide, five questions and related pages`, form.howToUse.length >= 4 && form.guide.length >= 2 && form.faq.length === 5 && form.related.length === 3);
+    check(`${form.slug}: related pages exist in the catalog or are known public pages`, form.related.every((r) => cat.RESOURCE_STATIC_PATHS.includes(r.href.split("#")[0])), form.related.map((r) => r.href));
+    check(`${form.slug}: never "Altair OS", no price and no "industry average"`, !/Altair OS\b|\$\d|industry average/i.test(JSON.stringify(form)));
+    check(`${form.slug}: every table row is as wide as its columns, and the example fits its blanks`, form.sections.filter((s) => s.kind === "table").every((s) => s.columns.length === s.widths.length && s.rows.every((r) => r.cells.length === s.columns.length && (!r.example || r.example.length === r.cells.filter((c) => c === "").length))));
+    check(`${form.slug}: the example marks itself as made up`, /made-up/.test(form.exampleKicker) && form.fields.some((f) => /\(sample\)/.test(f.example)));
+    for (const variant of ["blank", "example"]) {
+      const file = formFiles.FORM_FILES.find((f) => f.name === forms.formFileName(form, variant));
+      const text = new TextDecoder("latin1").decode(file.build());
+      check(`${file.name}: a Word file with the form's title`, text.startsWith("PK") && text.includes("word/document.xml") && file.ext === "docx");
+    }
+  }
 }
 
 console.log("\nCarry my numbers and calculator pages");
