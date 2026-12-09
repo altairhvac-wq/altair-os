@@ -22,7 +22,7 @@ export const RESOURCES_LIBRARY_PATH = "/resources/library";
 /** Printable forms: the index, and one page per form (shared/lib/resources/forms.ts holds the list). */
 export const RESOURCES_FORMS_PATH = "/resources/forms";
 /** Kept here by hand so this file stays import-free; the verifier holds it to forms.ts. */
-export const RESOURCE_FORM_SLUGS: readonly string[] = ["hvac-tune-up-checklist", "hvac-service-van-stocking-list", "hvac-technician-interview-questions", "hvac-marketing-calendar"];
+export const RESOURCE_FORM_SLUGS: readonly string[] = ["hvac-tune-up-checklist", "hvac-service-van-stocking-list", "hvac-technician-interview-questions", "hvac-marketing-calendar", "refrigerant-recovery-log", "refrigerant-service-record"];
 
 export type ResourceCalculatorEntry = {
   slug:

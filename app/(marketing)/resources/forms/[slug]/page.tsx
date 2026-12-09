@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { FormTool } from "@/shared/components/resources/forms/FormTool";
-import { BulletList, FaqList, GuideLayout, GuideSection, RelatedGrid, ToolHero, ToolPageShell, ToolStage } from "@/shared/components/resources/tools/ToolGuide";
+import { BulletList, Callout, FaqList, GuideLayout, GuideSection, RelatedGrid, SourceList, ToolHero, ToolPageShell, ToolStage } from "@/shared/components/resources/tools/ToolGuide";
 import { JsonLdScript } from "@/shared/components/site/JsonLdScript";
 import { RESOURCES_PATH } from "@/shared/lib/resources/catalog";
 import { RESOURCES_FORMS_PATH, RESOURCE_FORMS, findResourceForm, formPath } from "@/shared/lib/resources/forms";
@@ -49,6 +49,7 @@ export default async function ResourceFormPage({ params }: { params: Promise<{ s
     { id: "how-to-use", label: "How to use it" },
     ...form.guide.map((section) => ({ id: section.id, label: section.title })),
     { id: "faq", label: "Questions owners ask" },
+    ...(form.sources ? [{ id: "sources", label: "Sources" }] : []),
   ];
 
   return (
@@ -64,6 +65,7 @@ export default async function ResourceFormPage({ params }: { params: Promise<{ s
               url,
               dateModified: MODIFIED.iso,
               author: buildArticleAuthorStructuredData(),
+              ...(form.sources ? { citation: form.sources.map((source) => source.href) } : {}),
               publisher: { "@type": "Organization", name: PUBLIC_SITE_NAME, url: PUBLIC_SITE_ORIGIN },
             },
             {
@@ -108,6 +110,11 @@ export default async function ResourceFormPage({ params }: { params: Promise<{ s
       <div className="print:hidden">
         <GuideLayout eyebrow="The guide" title={`How to use the ${form.title.replace(/^HVAC /, "")}`} nav={nav}>
           <GuideSection id="how-to-use" n={1} title="How to use it">
+            {form.notice ? (
+              <Callout title="What this form is, and is not" tone="brass">
+                {form.notice}
+              </Callout>
+            ) : null}
             <ol className="space-y-2.5">
               {form.howToUse.map((text, index) => (
                 <li key={text} className="flex gap-3 rounded-xl bg-stone-50 p-4 ring-1 ring-inset ring-stone-200">
@@ -130,6 +137,17 @@ export default async function ResourceFormPage({ params }: { params: Promise<{ s
           <GuideSection id="faq" n={form.guide.length + 2} title="Questions owners ask">
             <FaqList items={form.faq} />
           </GuideSection>
+
+          {form.sources ? (
+            <GuideSection id="sources" n={form.guide.length + 3} title="Sources">
+              <p>
+                Every item on this form comes from the rule text below. Each source was opened and read on {form.sourcesChecked}; the regulation
+                links are to the Code of Federal Regulations annual edition on govinfo.gov. Rules are amended, so check the current version
+                before you rely on this page.
+              </p>
+              <SourceList sources={form.sources} />
+            </GuideSection>
+          ) : null}
         </GuideLayout>
 
         <div className="mx-auto mt-10 max-w-6xl px-3 pb-16 sm:px-8">
