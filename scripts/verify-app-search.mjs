@@ -3,8 +3,9 @@
  * shared/components/admin/GlobalSearch.tsx).
  *
  * Two things matter: that typing a few letters finds the obvious thing
- * first, and that the box can only ever show fixed lists the person is
- * allowed to see, never a company's records.
+ * first, and that the box can only ever show what the person is allowed to
+ * see: fixed lists filtered to their role, and the company's own records
+ * only through an action that checks who is asking (app/actions/record-search.ts).
  */
 import { readFileSync } from "node:fs";
 import { loadPureModule } from "./lib/load-pure-module.mjs";
@@ -64,11 +65,35 @@ console.log("\nSearch box: what it is allowed to show");
   check("how-to notes are the ones this person's permissions can follow", /listHelpNotesFor\(context\.permissions\)/.test(action));
   check("it reads no customer, job, invoice or other company table", !/lib\/database\/(queries|services)/.test(action) && !/supabase/i.test(action) && !/\.from\(/.test(action));
   const box = readFileSync("shared/components/admin/GlobalSearch.tsx", "utf8");
-  check("what is typed is matched in the browser: the box calls only the list action, with no arguments", (box.match(/loadAppSearchIndexAction\(/g) ?? []).length === 1 && /loadAppSearchIndexAction\(\)/.test(box) && !/fetch\(|sendBeacon/.test(box));
-  check("the box says what it does not search", /Customers, jobs and invoices have their own search/.test(box));
+  check("the fixed list is fetched once with no arguments, and what is typed goes only to the app's own record search", (box.match(/loadAppSearchIndexAction\(/g) ?? []).length === 1 && /loadAppSearchIndexAction\(\)/.test(box) && (box.match(/searchAppRecordsAction\(/g) ?? []).length === 1 && !/fetch\(|sendBeacon/.test(box));
+  check("records are asked for only after a pause and at two letters or more, and an answer to older text is dropped", /asked\.length >= 2/.test(box) && /window\.setTimeout\(/.test(box) && /records\?\.query === asked/.test(box));
+  check("the box says you see only what your role can open", /You see only what your role can open/.test(box));
   check("it opens from the keyboard and closes on Escape", /event\.key\.toLowerCase\(\) === "k"/.test(box) && /event\.key === "Escape"/.test(box));
   const header = readFileSync("shared/components/admin/Header.tsx", "utf8");
   check("the top bar mounts it once", (header.match(/<GlobalSearch /g) ?? []).length === 1);
+}
+
+console.log("\nSearch box: the company's own records");
+{
+  const withRecords = search.groupAppSearchResults([
+    { kind: "note", label: "Send an invoice", href: "/help/send-an-invoice" },
+    { kind: "invoice", label: "INV-1049-01", href: "/invoices/x" },
+    { kind: "customer", label: "Maria Lopez", href: "/customers/x" },
+    { kind: "screen", label: "Invoices", href: "/sales?tab=invoices" },
+    { kind: "estimate", label: "EST-1001", href: "/estimates/x" },
+    { kind: "job", label: "JOB-1051", href: "/work/x" },
+  ]);
+  check("records are drawn after screens and before how-to notes: Customers, Jobs, Invoices, Estimates", JSON.stringify(withRecords.map((group) => group.kind)) === JSON.stringify(["screen", "customer", "job", "invoice", "estimate", "note"]) && search.APP_SEARCH_KIND_LABEL.customer === "Customers", withRecords.map((group) => group.kind));
+  const action = readFileSync("app/actions/record-search.ts", "utf8");
+  check("the record search is a server action that refuses without a signed-in company", /"use server"/.test(action) && /getActiveCompanyContext\(\)/.test(action) && /if \(!context\) \{\s*return \{ error:/.test(action));
+  check("each kind follows its screen's own rule: customers, every job, billing", /customers: access\.canManageCustomers/.test(action) && /jobs: access\.canViewAllJobs/.test(action) && /billing: access\.canViewBilling/.test(action) && /getCompanyAccessScope\(context\)/.test(action));
+  check("someone with none of those gets nothing, without a query being run", /if \(!kinds\.customers && !kinds\.jobs && !kinds\.billing\) \{\s*return \{ items: \[\] \};/.test(action));
+  check("the company comes from the session, never from the caller", /searchCompanyRecords\(context\.company\.id, query, kinds\)/.test(action) && !/companyId: string/.test(action));
+  const queries = readFileSync("lib/database/queries/record-search.ts", "utf8");
+  const count = (pattern) => (queries.match(pattern) ?? []).length;
+  check("every query is scoped to the company and capped at five", count(/\.from\(/g) === 3 && count(/\.eq\("company_id", companyId\)/g) === 3 && count(/\.limit\(RECORD_SEARCH_LIMIT\)/g) === 3 && /RECORD_SEARCH_LIMIT = 5/.test(queries));
+  check("it runs on the person's own session, so row-level security applies, never the service role", /import "server-only"/.test(queries) && /from "@\/lib\/supabase\/server"/.test(queries) && !/supabase\/service|createServiceRoleClient/.test(queries));
+  check("deleted and archived records are left out, and the typed text goes through the shared escaping", count(/\.is\("deleted_at", null\)/g) === 3 && count(/\.is\("archived_at", null\)/g) === 3 && /normalizeSearchTerm\(search\)/.test(queries) && count(/\.or\(buildSearchFilter\(/g) === 3);
 }
 
 console.log(`\n${checks - failures}/${checks} checks passed`);

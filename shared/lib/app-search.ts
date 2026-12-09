@@ -2,15 +2,16 @@
  * The search box in the app's top bar: what it searches and how it ranks.
  *
  * ============ WHAT IT SEARCHES ============
- * Three fixed lists the app already knows, and nothing a customer typed:
+ * Three fixed lists the app already knows, ranked here in the browser:
  *   - screens: the menu items this person may open, plus a few "new ..."
  *     shortcuts;
  *   - how-to notes: the Help library, already filtered to this person's
  *     permissions;
  *   - free tools: the calculators, charts and forms on the public site.
- * It does not search customers, jobs or invoices. Each list page has its own
- * search for its records; a search across a company's records is a separate
- * piece of work with its own permission and scale questions.
+ * And the company's own records (customers, jobs, invoices, estimates),
+ * which the server finds and orders (app/actions/record-search.ts); this
+ * file only gives them their place in the list. Record results are not
+ * scored here: the database already matched them.
  *
  * ============ HOW IT RANKS ============
  * Plain words, no fuzzy matching. Every word typed has to appear somewhere
@@ -22,7 +23,10 @@
  * Pure (no imports) so the verifier can load it as it is.
  */
 
-export type AppSearchKind = "screen" | "note" | "tool";
+export type AppSearchKind = "screen" | "customer" | "job" | "invoice" | "estimate" | "note" | "tool";
+
+/** The order groups are drawn in: where to go, then the company's records, then reading. */
+export const APP_SEARCH_KIND_ORDER: readonly AppSearchKind[] = ["screen", "customer", "job", "invoice", "estimate", "note", "tool"];
 
 export type AppSearchItem = {
   readonly kind: AppSearchKind;
@@ -38,11 +42,15 @@ export type AppSearchIndex = { readonly items: readonly AppSearchItem[] };
 
 export const APP_SEARCH_KIND_LABEL: Record<AppSearchKind, string> = {
   screen: "Screens",
+  customer: "Customers",
+  job: "Jobs",
+  invoice: "Invoices",
+  estimate: "Estimates",
   note: "How-to",
   tool: "Free tools",
 };
 
-const KIND_ORDER: Record<AppSearchKind, number> = { screen: 0, note: 1, tool: 2 };
+const KIND_ORDER: Record<AppSearchKind, number> = { screen: 0, customer: 1, job: 2, invoice: 3, estimate: 4, note: 5, tool: 6 };
 
 /** Other words for each screen, by its address. Searched, never shown. */
 export const APP_SCREEN_WORDS: Record<string, string> = {
@@ -111,9 +119,9 @@ export function searchApp(index: AppSearchIndex, query: string, limit = 12): App
     .map((entry) => entry.item);
 }
 
-/** Results in display groups, each group in rank order, groups in the order Screens, How-to, Free tools. */
+/** Results in display groups, each group in rank order, groups in APP_SEARCH_KIND_ORDER. */
 export function groupAppSearchResults(results: readonly AppSearchItem[]): { readonly kind: AppSearchKind; readonly items: AppSearchItem[] }[] {
-  return (["screen", "note", "tool"] as const)
+  return APP_SEARCH_KIND_ORDER
     .map((kind) => ({ kind, items: results.filter((item) => item.kind === kind) }))
     .filter((group) => group.items.length > 0);
 }
