@@ -351,6 +351,11 @@ export const NEXT_STEPS = {
 
 /** Each calculator's next tool, guide and software page. */
 export const CALCULATOR_NEXT_STEPS: Record<CalculatorSlug, readonly NextStepItem[]> = {
+  "markup-margin": [
+    { ...TOOLS.jobProfit, text: "Check a finished job: what it kept once labor, materials and overhead were counted." },
+    GUIDES.jobProfit,
+    SOFTWARE.estimating,
+  ],
   "truck-cost": [
     { ...TOOLS.laborWorkspace, text: "Put the truck in your labor rate once: it has its own line there, with the wage, payroll costs and overhead." },
     GUIDES.serviceCall,

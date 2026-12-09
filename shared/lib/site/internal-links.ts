@@ -86,6 +86,7 @@ export const CALCULATOR_SOFTWARE: Record<CalculatorSlug, readonly SoftwarePagePa
   "service-call-fee": ["/hvac-estimating-software", "/hvac-dispatch-software"],
   "hiring-a-technician": ["/hvac-dispatch-software", "/hvac-software"],
   "truck-cost": ["/hvac-dispatch-software", "/hvac-software"],
+  "markup-margin": ["/hvac-estimating-software", "/hvac-invoicing-software"],
 };
 
 export type ArticleLinks = {

@@ -15,6 +15,7 @@ import {
   MAINTENANCE_AGREEMENT_DEFAULTS,
   calculateMaintenanceAgreement,
 } from "@/shared/lib/resources/maintenance-agreement";
+import { MARKUP_MARGIN_DEFAULTS, calculateMarkupMargin } from "@/shared/lib/resources/markup-margin";
 import { TECHNICIAN_PAY_DEFAULTS, calculateTechnicianPay } from "@/shared/lib/resources/technician-pay";
 import { TRUCK_COST_DEFAULTS, calculateTruckCost } from "@/shared/lib/resources/truck-cost";
 
@@ -117,6 +118,7 @@ const INVOICE = calculateInvoiceTotals(SAMPLE_INVOICE);
 const SERVICE_CALL = calculateServiceCallFee(SERVICE_CALL_FEE_DEFAULTS)!;
 const NEW_HIRE = calculateNewHire(NEW_HIRE_DEFAULTS)!;
 const TRUCK = calculateTruckCost(TRUCK_COST_DEFAULTS)!;
+const MARKUP = calculateMarkupMargin(MARKUP_MARGIN_DEFAULTS)!;
 const FLAT_RATE_LINES = FLAT_RATE_SAMPLE_TASKS.slice(0, 3).map((task) => ({
   description: task.name,
   amount: usd0(priceListLine(task, FLAT_RATE_SAMPLE_RATE, FLAT_RATE_SAMPLE_AFTER_HOURS, "dollar").standard),
@@ -342,6 +344,24 @@ export const HUB_TOOLS: readonly HubTool[] = [
     },
   },
   {
+    id: "markup-margin",
+    title: "Markup vs margin calculator",
+    shortTitle: "Markup vs margin",
+    href: calculatorPath("markup-margin"),
+    job: "price",
+    solves: "I add 50% to my cost. Why am I not keeping 50%?",
+    youGet: "The margin your markup really keeps, and the price and markup that reach the margin you want.",
+    minutes: 2,
+    inputs: Object.keys(MARKUP_MARGIN_DEFAULTS).length,
+    workspace: false,
+    preview: {
+      kind: "figure",
+      figure: pct(MARKUP.marginAtMarkup),
+      unit: `margin from a ${MARKUP_MARGIN_DEFAULTS.markupPercent}% markup`,
+      detail: `${pct(MARKUP.target?.markup ?? 0)} markup keeps ${MARKUP_MARGIN_DEFAULTS.targetMarginPercent}%`,
+    },
+  },
+  {
     id: "truck-cost",
     title: "Service truck cost calculator",
     shortTitle: "Truck cost",
@@ -401,6 +421,12 @@ export function toolsForJob(job: ToolJob): readonly HubTool[] {
  * here before it is live.
  */
 export const TOOL_UPDATES: readonly { readonly iso: string; readonly label: string; readonly text: string; readonly href: string }[] = [
+  {
+    iso: "2026-12-08",
+    label: "Dec 8",
+    text: "New: the markup vs margin calculator. The margin your markup really keeps, and the markup that reaches the margin you want.",
+    href: "/resources/calculators/markup-margin",
+  },
   {
     iso: "2026-11-27",
     label: "Nov 27",

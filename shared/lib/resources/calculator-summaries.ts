@@ -19,6 +19,7 @@ import { calculateCallbackCost } from "./callback-cost";
 import type { ResourceCalculatorEntry } from "./catalog";
 import { calculateJobProfitability } from "./job-profitability";
 import { calculateLaborRate } from "./labor-rate";
+import { calculateMarkupMargin } from "./markup-margin";
 import { calculateMaintenanceAgreement } from "./maintenance-agreement";
 import { calculateNewHire } from "./new-hire";
 import { calculateServiceCallFee } from "./service-call-fee";
@@ -89,6 +90,7 @@ export const CALCULATOR_FIELD_KEYS: Record<CalculatorSlug, readonly string[]> = 
     "callsPerMonth",
     "noRepairPercent",
   ],
+  "markup-margin": ["jobCost", "markupPercent", "targetMarginPercent", "jobsPerYear"],
   "truck-cost": [
     "paymentPerMonth",
     "insurancePerMonth",
@@ -316,6 +318,33 @@ export function summarizeCalculator(
           { label: "Cost per callback", value: usd(r.costPerCallback) },
           { label: "Technician hours lost per month", value: r.hoursLostPerMonth.toFixed(1) },
           { label: "Revenue those hours would bill", value: usd(r.revenueNotBilledPerMonth) },
+        ],
+      };
+    }
+    case "markup-margin": {
+      const r = calculateMarkupMargin({
+        jobCost: num(values.jobCost),
+        markupPercent: num(values.markupPercent),
+        targetMarginPercent: num(values.targetMarginPercent),
+        jobsPerYear: num(values.jobsPerYear),
+      });
+      if (!r) return null;
+      const t = r.target;
+      return {
+        headlineLabel: "Margin your markup keeps",
+        headlineValue: pct(r.marginAtMarkup),
+        headlineNote: `A ${num(values.markupPercent)}% markup on ${usd(num(values.jobCost))} is a price of ${usd(r.priceAtMarkup)}.`,
+        lines: [
+          { label: "Price at your markup", value: usd(r.priceAtMarkup), emphasis: true },
+          { label: "Left after job costs", value: usd(r.profitAtMarkup) },
+          ...(t
+            ? [
+                { label: "Price that keeps the margin you want", value: usd(t.price), emphasis: true },
+                { label: "Markup that gets there", value: pct(t.markup) },
+                { label: "Difference per job", value: usd(t.gapPerJob) },
+                ...(t.gapPerYear !== null ? [{ label: "Difference per year", value: usd(t.gapPerYear) }] : []),
+              ]
+            : []),
         ],
       };
     }
