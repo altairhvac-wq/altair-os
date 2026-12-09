@@ -29,6 +29,8 @@ const SHORTCUTS: readonly { readonly needs: string; readonly label: string; read
   { needs: "/sales", label: "Payments", href: "/sales?tab=payments", words: "payments collected paid" },
   { needs: "/customers", label: "Leads", href: "/customers?tab=pipeline", words: "leads prospects pipeline" },
   { needs: "/work", label: "All jobs", href: "/work?view=all", words: "all jobs upcoming past" },
+  // Calculators only, open to every role that has Help.
+  { needs: "/help", label: "Field tools", href: "/tech/tools", words: "tools superheat subcooling leak rate pt chart calculator refrigerant" },
 ];
 
 export async function loadAppSearchIndexAction(): Promise<{ index?: AppSearchIndex; error?: string }> {

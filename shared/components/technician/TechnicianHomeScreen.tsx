@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { CalendarDays, ChevronRight, Clock, MapPin } from "lucide-react";
+import { CalendarDays, ChevronRight, Clock, MapPin, Wrench } from "lucide-react";
 import type { DispatchJobStatus } from "@/shared/types/dispatch";
 import { TechnicianJobStatusBadge } from "./TechnicianJobStatusBadge";
 
@@ -169,6 +169,18 @@ export function TechnicianHomeScreen({
           </p>
         </Link>
       </div>
+
+      {/* Field calculators. A sixth destination belongs inside a screen, not in the tab bar. */}
+      <Link
+        href="/tech/tools"
+        className={`${CARD_CLASS} flex touch-manipulation items-center justify-between gap-3 px-4 py-3.5 transition-colors active:bg-altair-paper-subtle`}
+      >
+        <span className="min-w-0">
+          <span className="block text-sm font-semibold text-altair-ink-on-paper">Tools</span>
+          <span className="block text-xs text-altair-ink-on-paper-secondary">Superheat and subcooling, leak rate, PT charts.</span>
+        </span>
+        <Wrench className="h-5 w-5 shrink-0 text-altair-ink-on-paper-secondary" aria-hidden />
+      </Link>
     </div>
   );
 }

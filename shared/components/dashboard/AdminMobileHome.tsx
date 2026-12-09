@@ -347,6 +347,17 @@ export function AdminMobileHome({
         <CalendarDays className="h-5 w-5 shrink-0 text-altair-ink-on-paper-secondary" aria-hidden />
       </Link>
 
+      <Link
+        href="/tech/tools"
+        className={`${CARD_CLASS} flex touch-manipulation items-center justify-between gap-3 px-4 py-3.5 transition-colors active:bg-altair-paper-subtle`}
+      >
+        <span className="min-w-0">
+          <span className="block text-sm font-semibold text-altair-ink-on-paper">Tools</span>
+          <span className="block text-xs text-altair-ink-on-paper-secondary">Superheat and subcooling, leak rate, PT charts.</span>
+        </span>
+        <Truck className="h-5 w-5 shrink-0 text-altair-ink-on-paper-secondary" aria-hidden />
+      </Link>
+
       {liveOnboarding ? <LiveOnboardingBanner info={liveOnboarding} /> : null}
     </div>
   );
