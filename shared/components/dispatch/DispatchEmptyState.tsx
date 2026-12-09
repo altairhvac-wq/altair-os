@@ -11,13 +11,13 @@ export function DispatchEmptyState({
   canDispatchJobs = false,
 }: DispatchEmptyStateProps) {
   const title =
-    variant === "no-jobs" ? "Nothing to dispatch yet" : "No jobs on board";
+    variant === "no-jobs" ? "No jobs today" : "No jobs match";
   const description =
     variant === "no-jobs"
       ? canDispatchJobs
-        ? "Schedule a job first — today's work will land here for assignment."
-        : "Scheduled jobs for today will appear here when your team assigns work."
-      : "Try adjusting your search or filters to find matching dispatch jobs.";
+        ? "Jobs scheduled for today show up here so you can assign them. Jobs on other days are under Work, All Jobs."
+        : "Jobs scheduled for today show up here once the office assigns them."
+      : "Try a different search or filter.";
 
   return (
     <div className="flex min-h-[10rem] items-center justify-center py-6 sm:min-h-[12rem] sm:py-8">
@@ -36,8 +36,8 @@ export function DispatchEmptyState({
         action={
           variant === "no-jobs" && canDispatchJobs
             ? {
-                label: "Schedule a job",
-                href: "/work",
+                label: "See all jobs",
+                href: "/work?view=all",
               }
             : undefined
         }

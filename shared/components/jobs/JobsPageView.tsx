@@ -9,6 +9,7 @@ import {
   useTransition,
 } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
+import { SavedHandOff } from "@/shared/components/admin/SavedHandOff";
 import { Plus, Truck } from "lucide-react";
 import {
   bulkArchiveJobsAction,
@@ -208,6 +209,8 @@ export function JobsPageView({
     useState<JobLifecycleState>("active");
   const [panelMode, setPanelMode] = useState<PanelMode>(initialPanelMode);
   const [createError, setCreateError] = useState<string | null>(null);
+  // Set once a new record is saved, until its own page replaces this one (SavedHandOff).
+  const [openingLabel, setOpeningLabel] = useState<string | null>(null);
   const [bulkActionMessage, setBulkActionMessage] = useState<string | null>(null);
   const [bulkActionFailureDetails, setBulkActionFailureDetails] = useState<
     string[] | null
@@ -961,6 +964,7 @@ export function JobsPageView({
         );
       }
       setPanelMode("empty");
+      setOpeningLabel(`job ${result.job.jobNumber}`);
       router.push(`/work/${result.job.id}`);
     });
   }
@@ -1030,6 +1034,8 @@ export function JobsPageView({
           <JobsEmptyState
             variant="no-jobs-today"
             onCreateJob={canDispatchJobs ? handleNewJob : undefined}
+            otherJobsCount={jobs.length}
+            onShowAllJobs={() => handleViewTabChange("all")}
           />
         );
       }
@@ -1150,6 +1156,10 @@ export function JobsPageView({
         {renderCustomerMatches()}
       </>
     );
+  }
+
+  if (openingLabel) {
+    return <SavedHandOff label={openingLabel} />;
   }
 
   return (

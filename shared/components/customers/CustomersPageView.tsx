@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
+import { SavedHandOff } from "@/shared/components/admin/SavedHandOff";
 import { Upload, UserPlus } from "lucide-react";
 import {
   bulkArchiveCustomersAction,
@@ -202,6 +203,8 @@ export function CustomersPageView({
   const [panelMode, setPanelMode] = useState<PanelMode>("empty");
   const router = useRouter();
   const [createError, setCreateError] = useState<string | null>(null);
+  // Set once a new record is saved, until its own page replaces this one (SavedHandOff).
+  const [openingLabel, setOpeningLabel] = useState<string | null>(null);
   const [bulkActionMessage, setBulkActionMessage] = useState<string | null>(
     null,
   );
@@ -534,6 +537,7 @@ export function CustomersPageView({
 
       setLocallyCreated((previous) => [result.customer!, ...previous]);
       setPanelMode("empty");
+      setOpeningLabel(result.customer.name);
       router.push(`/customers/${result.customer.id}`);
     });
   }
@@ -693,6 +697,10 @@ export function CustomersPageView({
         {panelBody}
       </>
     );
+  }
+
+  if (openingLabel) {
+    return <SavedHandOff label={openingLabel} />;
   }
 
   return (

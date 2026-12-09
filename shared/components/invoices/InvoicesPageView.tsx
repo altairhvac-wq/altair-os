@@ -12,6 +12,7 @@ import {
 } from "@/shared/components/lists/usePagedList";
 import { useCallback, useDeferredValue, useEffect, useMemo, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
+import { SavedHandOff } from "@/shared/components/admin/SavedHandOff";
 import { Plus } from "lucide-react";
 import {
   batchSendInvoicesAction,
@@ -306,6 +307,8 @@ export function InvoicesPageView({
     useState<InvoiceLifecycleState>("active");
   const [panelMode, setPanelMode] = useState<PanelMode>(initialPanelMode);
   const [createError, setCreateError] = useState<string | null>(null);
+  // Set once a new record is saved, until its own page replaces this one (SavedHandOff).
+  const [openingLabel, setOpeningLabel] = useState<string | null>(null);
   const [selectedInvoiceIds, setSelectedInvoiceIds] = useState<Set<string>>(
     () => new Set(),
   );
@@ -822,6 +825,7 @@ export function InvoicesPageView({
 
       setInvoices((previous) => [result.invoice!, ...previous]);
       setPanelMode("empty");
+      setOpeningLabel(`invoice ${result.invoice.invoiceNumber}`);
       router.push(`/invoices/${result.invoice.id}`);
     });
   }
@@ -1225,6 +1229,10 @@ export function InvoicesPageView({
         {panelBody}
       </>
     );
+  }
+
+  if (openingLabel) {
+    return <SavedHandOff label={openingLabel} />;
   }
 
   return (
