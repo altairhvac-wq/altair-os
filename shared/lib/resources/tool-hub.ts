@@ -6,6 +6,7 @@ import {
   RESOURCES_ESTIMATE_PATH,
   RESOURCES_FLAT_RATE_PATH,
   RESOURCES_FORMS_PATH,
+  RESOURCES_LEAK_RATE_PATH,
   RESOURCES_PROPOSAL_PATH,
   RESOURCES_TEMPLATES_PATH,
   calculatorPath,
@@ -17,6 +18,7 @@ import {
   calculateJobProfitability,
 } from "@/shared/lib/resources/job-profitability";
 import { LABOR_RATE_DEFAULTS, calculateLaborRate } from "@/shared/lib/resources/labor-rate";
+import { LEAK_RATE_EXAMPLE, calculateLeakRate, leakPercent } from "@/shared/lib/resources/leak-rate";
 import { NEW_HIRE_DEFAULTS, calculateNewHire } from "@/shared/lib/resources/new-hire";
 import { SERVICE_CALL_FEE_DEFAULTS, calculateServiceCallFee } from "@/shared/lib/resources/service-call-fee";
 import {
@@ -44,7 +46,7 @@ import { TRUCK_COST_DEFAULTS, calculateTruckCost } from "@/shared/lib/resources/
 export const LABOR_WORKSPACE_PATH = "/insights/how-to-calculate-hvac-labor-rate";
 export const INVOICE_BUILDER_PATH = "/insights/hvac-invoice-template";
 
-export type ToolJob = "price" | "team" | "paid" | "plan";
+export type ToolJob = "price" | "team" | "paid" | "plan" | "field";
 
 export const TOOL_JOBS: readonly {
   readonly id: ToolJob;
@@ -70,6 +72,11 @@ export const TOOL_JOBS: readonly {
     id: "plan",
     title: "Plan the business",
     text: "How many jobs cover the month, and whether each job really made money.",
+  },
+  {
+    id: "field",
+    title: "On the job",
+    text: "Refrigerant rules and field math for the technician, with the source shown.",
   },
 ];
 
@@ -127,6 +134,7 @@ const SERVICE_CALL = calculateServiceCallFee(SERVICE_CALL_FEE_DEFAULTS)!;
 const NEW_HIRE = calculateNewHire(NEW_HIRE_DEFAULTS)!;
 const TRUCK = calculateTruckCost(TRUCK_COST_DEFAULTS)!;
 const MARKUP = calculateMarkupMargin(MARKUP_MARGIN_DEFAULTS)!;
+const LEAK = calculateLeakRate({ method: LEAK_RATE_EXAMPLE.method, fullCharge: LEAK_RATE_EXAMPLE.fullCharge, added: LEAK_RATE_EXAMPLE.added, days: LEAK_RATE_EXAMPLE.days })!;
 const FLAT_RATE_LINES = FLAT_RATE_SAMPLE_TASKS.slice(0, 3).map((task) => ({
   description: task.name,
   amount: usd0(priceListLine(task, FLAT_RATE_SAMPLE_RATE, FLAT_RATE_SAMPLE_AFTER_HOURS, "dollar").standard),
@@ -350,6 +358,24 @@ export const HUB_TOOLS: readonly HubTool[] = [
     },
   },
   {
+    id: "refrigerant-leak-rate",
+    title: "Refrigerant leak rate calculator",
+    shortTitle: "Leak rate calculator",
+    href: RESOURCES_LEAK_RATE_PATH,
+    job: "field",
+    solves: "Is this appliance over its leak rate?",
+    youGet: "The leak rate by either EPA method, the 10, 20 or 30 percent rate that applies, and every step to copy onto the service record.",
+    minutes: 2,
+    inputs: 3,
+    workspace: false,
+    preview: {
+      kind: "figure",
+      figure: leakPercent(LEAK.rate),
+      unit: "leak rate, annualizing method",
+      detail: `${LEAK_RATE_EXAMPLE.added} lb added to a ${LEAK_RATE_EXAMPLE.fullCharge} lb system after ${LEAK_RATE_EXAMPLE.days} days`,
+    },
+  },
+  {
     id: "forms",
     title: "Printable forms",
     shortTitle: "Printable forms",
@@ -477,6 +503,12 @@ export function toolsForJob(job: ToolJob): readonly HubTool[] {
  * here before it is live.
  */
 export const TOOL_UPDATES: readonly { readonly iso: string; readonly label: string; readonly text: string; readonly href: string }[] = [
+  {
+    iso: "2026-12-08",
+    label: "Dec 8",
+    text: "New: the refrigerant leak rate calculator. Both EPA methods, the rate that applies to the appliance, and every step shown.",
+    href: "/resources/refrigerant-leak-rate-calculator",
+  },
   {
     iso: "2026-12-08",
     label: "Dec 8",

@@ -52,6 +52,7 @@ const FOOTER_COLUMNS: readonly { readonly title: string; readonly links: readonl
       { href: "/resources/calculators/markup-margin", label: "Markup vs Margin Calculator" },
       { href: "/resources/good-better-best-proposal", label: "Proposal Builder" },
       { href: "/resources/hvac-business-plan", label: "Business Plan Template" },
+      { href: "/resources/refrigerant-leak-rate-calculator", label: "Refrigerant Leak Rate Calculator" },
       { href: "/resources/templates", label: "Templates" },
       { href: "/resources/forms", label: "Printable Forms" },
       { href: "/resources/embed", label: "Embed a Calculator" },

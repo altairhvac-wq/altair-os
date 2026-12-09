@@ -17,6 +17,8 @@ export const RESOURCES_ESTIMATE_PATH = "/resources/estimate-builder";
 export const RESOURCES_PROPOSAL_PATH = "/resources/good-better-best-proposal";
 /** The business plan builder: seven steps to a printed plan (shared/lib/resources/business-plan.ts). */
 export const RESOURCES_BUSINESS_PLAN_PATH = "/resources/hvac-business-plan";
+/** The refrigerant leak rate calculator: the two methods in the federal rules (shared/lib/resources/leak-rate.ts). */
+export const RESOURCES_LEAK_RATE_PATH = "/resources/refrigerant-leak-rate-calculator";
 /** The code other websites paste to show one of the calculators (shared/lib/resources/embeds.ts). */
 export const RESOURCES_EMBED_PATH = "/resources/embed";
 export const RESOURCES_GUIDES_PATH = "/resources/guides";
@@ -148,6 +150,7 @@ export const RESOURCE_STATIC_PATHS: readonly string[] = [
   RESOURCES_ESTIMATE_PATH,
   RESOURCES_PROPOSAL_PATH,
   RESOURCES_BUSINESS_PLAN_PATH,
+  RESOURCES_LEAK_RATE_PATH,
   RESOURCES_EMBED_PATH,
   RESOURCES_GUIDES_PATH,
   RESOURCES_LIBRARY_PATH,
