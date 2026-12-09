@@ -20,6 +20,12 @@ function hasPage(pathname) {
   for (const group of groups) {
     if (existsSync(join(root, "app", group, ...parts, "page.tsx"))) return true;
   }
+  // /resources/pt-chart/<id> is one page per charted refrigerant; the id has to be one the catalog lists.
+  if (parts[0] === "resources" && parts[1] === "pt-chart" && parts.length === 3) {
+    const catalog = readFileSync(join(root, "shared/lib/resources/catalog.ts"), "utf8");
+    const ids = [...(catalog.match(/RESOURCE_PT_CHART_IDS[^=]*= \[([^\]]*)\]/)?.[1] ?? "").matchAll(/"([^"]+)"/g)].map((match) => match[1]);
+    return ids.includes(parts[2]) && existsSync(join(root, "app/(marketing)/resources/pt-chart/[refrigerant]/page.tsx"));
+  }
   // /insights/<slug> without its own route is a database article.
   return parts[0] === "insights" && parts.length === 2 && existsSync(join(root, "app/(articles)/insights/[slug]/page.tsx"));
 }
