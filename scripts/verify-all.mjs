@@ -183,6 +183,7 @@ steps.push(
   { name: "site-publishing", script: "scripts/verify-site-publishing.mjs" },
   { name: "article-markdown", script: "scripts/verify-article-markdown.mjs" },
   { name: "site-menu", script: "scripts/verify-site-menu.mjs" },
+  { name: "app-search", script: "scripts/verify-app-search.mjs" },
   { name: "job-simple-steps", script: "scripts/verify-job-simple-steps.mjs" },
   // The switching imports (CSV/Excel price book and unpaid invoices) and /switch content.
   { name: "switch-imports", script: "scripts/verify-switch-imports.mjs" },

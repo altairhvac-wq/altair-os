@@ -9,6 +9,7 @@ import type { ActiveCompanyContext, MembershipWithCompany } from "@/lib/database
 import type { CompanyBillingAccess } from "@/lib/saas-billing/types";
 import { logoutAction } from "@/app/actions/auth";
 import { CompanySwitcher } from "@/shared/components/company/CompanySwitcher";
+import { GlobalSearch } from "@/shared/components/admin/GlobalSearch";
 import { HeaderScheduleCalendar } from "@/shared/components/admin/HeaderScheduleCalendar";
 import { AvatarUploadControl } from "@/shared/components/profile/AvatarUploadControl";
 import { NotificationBell } from "@/shared/components/notifications/NotificationBell";
@@ -198,14 +199,10 @@ export function Header({
        * shrinking, so that intent never applied. Letting the cluster compress
        * lets the pill truncate as it was written to. */}
       <div className="ml-auto flex shrink-0 items-center gap-1 sm:gap-3">
-        {/*
-         * No global Search control here. A Search button used to ship in this
-         * slot with no onClick, no form, and no dialog — it was announced to
-         * screen readers as "Search, button" on every admin page and did
-         * nothing when activated. Global search does not exist yet (each list
-         * page owns its own search field); restore this only alongside a real
-         * command palette or search route.
-         */}
+        {/* Search: screens, how-to notes and free tools (shared/lib/app-search.ts). A
+         * Search button once shipped in this slot that did nothing; this one opens
+         * a real search, and it does not search customers, jobs or invoices. */}
+        <GlobalSearch tone={northStarChrome ? "dark" : "light"} />
         {/* `min-w-0` so this can compress too. At 390px its children — view
          * switcher 120px, trial pill 133px, avatar 36px, sign out 36px, plus
          * gaps — reached x=427 on a 390px screen. `html` and `body` are
