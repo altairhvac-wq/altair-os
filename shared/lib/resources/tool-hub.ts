@@ -9,7 +9,9 @@ import {
   RESOURCES_LEAK_RATE_PATH,
   RESOURCES_PROPOSAL_PATH,
   RESOURCES_SEER2_PATH,
+  RESOURCES_SUPERHEAT_PATH,
   RESOURCES_TEMPLATES_PATH,
+  ptChartPath,
   calculatorPath,
 } from "@/shared/lib/resources/catalog";
 import { FLAT_RATE_SAMPLE_AFTER_HOURS, FLAT_RATE_SAMPLE_RATE, FLAT_RATE_SAMPLE_TASKS, priceListLine } from "@/shared/lib/resources/flat-rate-list";
@@ -395,6 +397,38 @@ export const HUB_TOOLS: readonly HubTool[] = [
     },
   },
   {
+    id: "superheat-subcooling",
+    title: "Superheat and subcooling calculator",
+    shortTitle: "Superheat and subcooling",
+    href: RESOURCES_SUPERHEAT_PATH,
+    job: "field",
+    solves: "What are the superheat and subcooling on this system?",
+    youGet: "Superheat and subcooling for R-410A, R-454B and R-32 from your gauge and clamp readings, using the right chart column for each.",
+    minutes: 1,
+    inputs: 4,
+    workspace: false,
+    preview: {
+      kind: "files",
+      files: ["R-410A", "R-454B", "R-32", "Liquid and vapor columns"],
+    },
+  },
+  {
+    id: "pt-charts",
+    title: "Refrigerant PT charts",
+    shortTitle: "PT charts",
+    href: ptChartPath("r-454b"),
+    job: "field",
+    solves: "What pressure goes with this temperature?",
+    youGet: "R-454B, R-32 and R-410A pressure-temperature charts from published data, each with a lookup and a one-page print.",
+    minutes: 1,
+    inputs: null,
+    workspace: false,
+    preview: {
+      kind: "files",
+      files: ["R-454B chart", "R-32 chart", "R-410A chart", "Prints on one page"],
+    },
+  },
+  {
     id: "forms",
     title: "Printable forms",
     shortTitle: "Printable forms",
@@ -522,6 +556,12 @@ export function toolsForJob(job: ToolJob): readonly HubTool[] {
  * here before it is live.
  */
 export const TOOL_UPDATES: readonly { readonly iso: string; readonly label: string; readonly text: string; readonly href: string }[] = [
+  {
+    iso: "2026-12-08",
+    label: "Dec 8",
+    text: "New: R-454B, R-32 and R-410A PT charts and a superheat and subcooling calculator, from published chart data.",
+    href: "/resources/superheat-subcooling-calculator",
+  },
   {
     iso: "2026-12-08",
     label: "Dec 8",

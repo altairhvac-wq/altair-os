@@ -571,10 +571,14 @@ const catalog = await loadPureModule(FILES.catalog, "res-cat");
   check("robots allows /resources", /"\/resources"/.test(read(FILES.robots)));
   const sm = read(FILES.sitemap);
   check("sitemap lists the Resource Center paths", sm.includes("RESOURCE_STATIC_PATHS"));
-  check("catalog lists hub, index, 10 calculators, templates, the price list, the estimate builder, the proposal builder, the business plan, the leak rate calculator, the SEER2 calculator, the embed page, guides, library, the forms index and each form", catalog.RESOURCE_STATIC_PATHS.length === 23 + catalog.RESOURCE_FORM_SLUGS.length, catalog.RESOURCE_STATIC_PATHS);
+  check("catalog lists hub, index, 10 calculators, templates, the price list, the estimate builder, the proposal builder, the business plan, the leak rate calculator, the SEER2 calculator, the superheat calculator, each PT chart, the embed page, guides, library, the forms index and each form", catalog.RESOURCE_STATIC_PATHS.length === 24 + catalog.RESOURCE_PT_CHART_IDS.length + catalog.RESOURCE_FORM_SLUGS.length, catalog.RESOURCE_STATIC_PATHS);
   for (const path of catalog.RESOURCE_STATIC_PATHS) {
     // Each printable form is served by the one [slug] page.
-    const file = catalog.RESOURCE_FORM_SLUGS.some((slug) => path === `${catalog.RESOURCES_FORMS_PATH}/${slug}`) ? "app/(marketing)/resources/forms/[slug]/page.tsx" : `app/(marketing)${path}/page.tsx`;
+    const file = catalog.RESOURCE_FORM_SLUGS.some((slug) => path === `${catalog.RESOURCES_FORMS_PATH}/${slug}`)
+      ? "app/(marketing)/resources/forms/[slug]/page.tsx"
+      : catalog.RESOURCE_PT_CHART_IDS.some((id) => path === catalog.ptChartPath(id))
+        ? "app/(marketing)/resources/pt-chart/[refrigerant]/page.tsx"
+        : `app/(marketing)${path}/page.tsx`;
     check(`${path} has a page`, existsSync(file), file);
   }
   // Since 2026-11-21 the top bar's "Free tools" menu (shared/lib/site/site-menu.ts) ends with "All free tools",
@@ -788,6 +792,45 @@ console.log("\nSEER to SEER2");
   check("the page says there is no official formula, labels estimates, and cites the CFR and both Federal Register rules", /no official formula/i.test(page) && /estimate/i.test(page) && /sectionnum=32/.test(page) && /2016-29992/.test(page) && /2016-30004/.test(page));
   const tool = read("shared/components/resources/field/Seer2Converter.tsx");
   check("the converter sends nothing typed and tells the reader to use the certified rating", !/fetch\(|sendBeacon|XMLHttpRequest/.test(tool) && /AHRI certificate/.test(tool));
+}
+
+console.log("\nPT charts, superheat and subcooling");
+{
+  const pt = await loadPureModule(`${LIB}/pt-charts.ts`, "res-pt");
+  const cat = await loadPureModule(FILES.catalog, "res-cat-pt");
+  const R = Object.fromEntries(pt.PT_REFRIGERANTS.map((r) => [r.id, r]));
+  check("three refrigerants, the same ids the catalog (and so the sitemap) lists", JSON.stringify(pt.PT_REFRIGERANTS.map((r) => r.id)) === JSON.stringify(cat.RESOURCE_PT_CHART_IDS));
+  for (const r of pt.PT_REFRIGERANTS) {
+    check(`${r.name}: 39 rows from -40 to 150 F in 5 F steps, both columns rising, vapor never above liquid`, r.rows.length === 39 && r.rows[0][0] === -40 && r.rows[38][0] === 150 && r.rows.every((row, i) => i === 0 || row[0] - r.rows[i - 1][0] === 5) && pt.tableProblems(r.rows).length === 0, pt.tableProblems(r.rows));
+    check(`${r.name}: at least two named sources with links, and a cross-check note`, r.sources.length >= 2 && r.sources.every((s) => /^https:\/\//.test(s.href) && s.label.length > 10) && r.crossCheck.length > 20);
+  }
+  // Spot values as published (Arkema 05-2025; Honeywell G525-002 for the R-410A vapor column).
+  const row = (id, t) => R[id].rows.find((x) => x[0] === t);
+  check("published spot values: R-454B 40 F = 112.0 / 107.0, 100 F = 300.8 / 290.9; R-32 40 F = 121.0, 100 F = 325.7; R-410A 40 F = 118.8 / 118.4, 100 F = 318.6 / 317.6", JSON.stringify([row("r-454b", 40), row("r-454b", 100), row("r-32", 40), row("r-32", 100), row("r-410a", 40), row("r-410a", 100)]) === JSON.stringify([[40, 112.0, 107.0], [100, 300.8, 290.9], [40, 121.0, 121.0], [100, 325.7, 325.7], [40, 118.8, 118.4], [100, 318.6, 317.6]]));
+  check("R-32 is one column (liquid = vapor on every row); the two blends are not", R["r-32"].rows.every((x) => x[1] === x[2]) && !R["r-32"].blend && R["r-454b"].blend && R["r-454b"].rows.every((x) => x[1] > x[2]));
+  const rows = R["r-454b"].rows;
+  check("a lookup on a row returns the row; between rows it reads in a straight line", pt.pressureAt(rows, 40, "liquid") === 112.0 && near(pt.pressureAt(rows, 42.5, "vapor"), (107.0 + 117.8) / 2) && near(pt.tempAt(rows, 107.0, "vapor"), 40) && near(pt.tempAt(rows, (112.0 + 123.1) / 2, "liquid"), 42.5));
+  check("pressure -> temperature -> pressure comes back to the start", near(pt.pressureAt(rows, pt.tempAt(rows, 250, "liquid"), "liquid"), 250) && near(pt.pressureAt(rows, pt.tempAt(rows, 95, "vapor"), "vapor"), 95));
+  check("outside the chart there is no answer, not a guess", pt.pressureAt(rows, -41, "liquid") === null && pt.pressureAt(rows, 151, "vapor") === null && pt.tempAt(rows, 5, "vapor") === null && pt.tempAt(rows, 900, "liquid") === null && pt.tempAt(rows, Number.NaN, "liquid") === null);
+  check("the chart's own ends are inside it", pt.tempAt(rows, 8.4, "vapor") === -40 && near(pt.tempAt(rows, 576.8, "liquid"), 150));
+  const sh = pt.superheat(rows, 107.0, 52);
+  const sc = pt.subcooling(rows, 300.8, 90);
+  check("R-454B superheat uses the vapor column (107.0 psig -> 40 F; a 52 F line is 12 F) and subcooling the liquid column (300.8 psig -> 100 F; a 90 F line is 10 F)", near(sh.saturationF, 40) && near(sh.superheatF, 12) && near(sc.saturationF, 100) && near(sc.subcoolingF, 10));
+  check("the same pressure reads a higher saturation temperature on the vapor column than on the liquid column (glide)", pt.tempAt(rows, 120, "vapor") > pt.tempAt(rows, 120, "liquid") && pt.tempAt(rows, 120, "vapor") - pt.tempAt(rows, 120, "liquid") < 4);
+  check("a missing reading or a pressure off the chart gives no superheat or subcooling", pt.superheat(rows, Number.NaN, 50) === null && pt.superheat(rows, 107, Number.NaN) === null && pt.subcooling(rows, 2000, 90) === null);
+  check("one decimal, and no minus zero", pt.oneDecimal(12) === "12.0" && pt.oneDecimal(39.96) === "40.0" && pt.oneDecimal(-3.26) === "-3.3");
+  const tool = read("shared/components/resources/field/PtTool.tsx");
+  check("the tool sends nothing typed and points to the manufacturer's target", !/fetch\(|sendBeacon|XMLHttpRequest/.test(tool) && /manufacturer's target|manufacturer&apos;s target/.test(tool));
+  const chartPage = read("app/(marketing)/resources/pt-chart/[refrigerant]/page.tsx");
+  check("chart pages exist only for the listed refrigerants, with one FAQPage and their sources", /export const dynamicParams = false/.test(chartPage) && (chartPage.match(/buildFaqPageStructuredData\(/g) ?? []).length === 1 && /SourceList/.test(chartPage));
+  for (const r of pt.PT_REFRIGERANTS) {
+    const title = `${r.name} PT Chart: Pressure Temperature Chart (Printable)`;
+    check(`${r.name}: chart page title <= 60 (${title.length})`, title.length <= 60);
+  }
+  const page = read("app/(marketing)/resources/superheat-subcooling-calculator/page.tsx");
+  const title = page.match(/const TITLE = "([^"]+)"/)?.[1] ?? "";
+  const description = (page.match(/const DESCRIPTION =\s*"([^"]+)"/)?.[1] ?? "").trim();
+  check(`superheat page: title <= 60 (${title.length}), description <= 155 (${description.length}), one FAQPage, gives no target values`, title.length > 0 && title.length <= 60 && description.length > 0 && description.length <= 155 && (page.match(/buildFaqPageStructuredData\(/g) ?? []).length === 1 && /does not give targets/.test(page));
 }
 
 console.log("\nPrintable forms");
