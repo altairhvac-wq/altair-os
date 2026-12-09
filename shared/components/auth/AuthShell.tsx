@@ -33,6 +33,17 @@ const NEXT_STEPS = [
 ] as const;
 
 /**
+ * The same panel on the company setup screen, where the account and the
+ * email are already done: listing them as "what happens next" told a new
+ * owner he was earlier in the process than he was (walk-through, 2026-12-09).
+ */
+export const SETUP_NEXT_STEPS = [
+  { step: "1", title: "Name your company", detail: "The form on this screen. It takes a minute." },
+  { step: "2", title: "Set your prices", detail: "About ten minutes: your labor rate, your service call fee and a price list." },
+  { step: "3", title: "Do your first job", detail: "Add a customer, book the job, send the invoice." },
+] as const;
+
+/**
  * What a new account can use on day one, in plain words.
  *
  * These three cards used to be named like plan tiers ("Core Operations",
@@ -137,12 +148,15 @@ export function AuthHeroPanel({
   heading = "Run field operations with precision.",
   text = "Dispatch crews, manage jobs, and keep every technician connected — from the office to the job site.",
   below,
+  steps = NEXT_STEPS,
 }: {
   eyebrow?: string;
   heading?: string;
   text?: string;
   /** Replaces the three "what you can use on day one" cards. */
   below?: ReactNode;
+  /** The "What happens next" list; the sign-up steps unless a screen further along passes its own. */
+  steps?: readonly { readonly step: string; readonly title: string; readonly detail: string }[];
 } = {}) {
   return (
     <div className="relative flex h-full min-h-0 flex-col overflow-hidden bg-[#0A0A0A]">
@@ -182,7 +196,7 @@ export function AuthHeroPanel({
             </span>
           </div>
           <ol className="mt-3 space-y-2.5">
-            {NEXT_STEPS.map((item) => (
+            {steps.map((item) => (
               <li
                 key={item.step}
                 className="flex items-start gap-3 rounded-lg border border-[#C2A05A]/20 bg-gradient-to-b from-[#FFFCF6] via-[#FAF7F0] to-[#F3EDE2] px-3 py-2.5 shadow-[inset_0_2px_5px_rgba(0,0,0,0.08),0_6px_16px_rgba(0,0,0,0.32),0_2px_6px_rgba(0,0,0,0.18),inset_0_1px_0_rgba(255,255,255,0.94)]"

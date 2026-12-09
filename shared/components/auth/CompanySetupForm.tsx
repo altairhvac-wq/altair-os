@@ -12,7 +12,9 @@ import {
   AuthField,
   AuthInput,
   AuthMessage,
+  AuthHeroPanel,
   AuthShell,
+  SETUP_NEXT_STEPS,
   AuthSubmitButton,
 } from "./AuthShell";
 import { TradeSelectField } from "./TradeSelectField";
@@ -35,11 +37,18 @@ export function CompanySetupForm({ aboveCard }: CompanySetupFormProps) {
       onboardingStep={{
         current: 1,
         total: 1,
-        label: "Company workspace",
+        label: "Your company",
       }}
-      title="Launch your workspace"
-      description="One step — then Altair guides you from first customer to first invoice."
+      title="Set up your company"
+      description="One step. Then the app walks you through your prices and your first job."
       aboveCard={aboveCard}
+      heroPanel={
+        <AuthHeroPanel
+          heading="One more step, then you are in."
+          text="Name your company and the app sets itself up around your trade."
+          steps={SETUP_NEXT_STEPS}
+        />
+      }
     >
       <form action={formAction} className="space-y-5" aria-busy={pending}>
         <BrowserTimeZoneField />
@@ -48,31 +57,11 @@ export function CompanySetupForm({ aboveCard }: CompanySetupFormProps) {
         </Suspense>
         {state.error ? <AuthMessage tone="error">{state.error}</AuthMessage> : null}
 
-        <div className="rounded-lg border border-slate-100 bg-white px-4 py-3.5">
-          <p className="text-xs font-medium uppercase tracking-wide text-slate-400">
-            What happens next
-          </p>
-          <ul className="mt-2.5 space-y-2 text-sm text-slate-600">
-            <li className="flex items-start gap-2">
-              <span className="mt-1.5 h-1 w-1 shrink-0 rounded-full bg-cyan-500" />
-              Your workspace is created instantly
-            </li>
-            <li className="flex items-start gap-2">
-              <span className="mt-1.5 h-1 w-1 shrink-0 rounded-full bg-cyan-500" />
-              Mission Control shows a short guided checklist
-            </li>
-            <li className="flex items-start gap-2">
-              <span className="mt-1.5 h-1 w-1 shrink-0 rounded-full bg-cyan-500" />
-              Add a customer, schedule a job, then invoice when ready
-            </li>
-          </ul>
-        </div>
-
         {aboveCard ? (
           <div className="relative py-1">
             <div className="absolute inset-x-0 top-1/2 border-t border-slate-200" />
             <p className="relative mx-auto w-fit bg-white px-3 text-xs font-semibold uppercase tracking-wide text-slate-400">
-              Or create your own workspace
+              Or create your own company
             </p>
           </div>
         ) : null}
@@ -98,7 +87,7 @@ export function CompanySetupForm({ aboveCard }: CompanySetupFormProps) {
 
         <div className="pt-1">
           <AuthSubmitButton pending={pending}>
-            Launch workspace
+            Create my company
           </AuthSubmitButton>
         </div>
       </form>

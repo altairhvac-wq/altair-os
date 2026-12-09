@@ -49,7 +49,7 @@ export function buildCustomerProfileStats(input: {
     const avgTicket = averageTicket(input.payments);
     stats.push({
       id: "avg-ticket",
-      label: "Avg. Ticket",
+      label: "Average job",
       value: avgTicket == null ? "—" : formatCurrency(avgTicket),
     });
   }

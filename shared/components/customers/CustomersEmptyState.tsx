@@ -35,7 +35,7 @@ export function CustomersEmptyState({
           {isNoResults
             ? "Try adjusting your search or queue to find who you need."
             : onCreateCustomer
-              ? "Customers unlock jobs, estimates, and service history. Start with one real account."
+              ? "Jobs, estimates and invoices all start from a customer. Add one real customer to begin."
               : "Customers will appear here once someone on your team adds them."}
         </p>
         {!isNoResults && onCreateCustomer ? (

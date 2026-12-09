@@ -260,7 +260,7 @@ export function LineItemsEditor({
                       </div>
                     ) : null}
                     <div className={isCustomLineItem ? "sm:col-span-6" : "sm:col-span-12"}>
-                      <label className={adminFormLabelClass} htmlFor={`${uid}-${index}-desc`}>Desc</label>
+                      <label className={adminFormLabelClass} htmlFor={`${uid}-${index}-desc`}>Description</label>
                       <input
                     id={`${uid}-${index}-desc`}
                         type="text"
@@ -285,7 +285,7 @@ export function LineItemsEditor({
                       />
                     </div>
                     <div className="sm:col-span-3">
-                      <label className={adminFormLabelClass} htmlFor={`${uid}-${index}-unit`}>Unit $</label>
+                      <label className={adminFormLabelClass} htmlFor={`${uid}-${index}-unit`}>Price each</label>
                       <DecimalDraftInput
                         id={`${uid}-${index}-unit`}
                         min="0"
