@@ -2,6 +2,7 @@ import { SAMPLE_INVOICE } from "@/shared/components/resources/invoice/invoice-st
 import { BREAK_EVEN_DEFAULTS, calculateBreakEven } from "@/shared/lib/resources/break-even";
 import { CALLBACK_COST_DEFAULTS, calculateCallbackCost } from "@/shared/lib/resources/callback-cost";
 import {
+  RESOURCES_BUSINESS_PLAN_PATH,
   RESOURCES_ESTIMATE_PATH,
   RESOURCES_FLAT_RATE_PATH,
   RESOURCES_FORMS_PATH,
@@ -333,6 +334,22 @@ export const HUB_TOOLS: readonly HubTool[] = [
     },
   },
   {
+    id: "hvac-business-plan",
+    title: "HVAC business plan template",
+    shortTitle: "Business plan",
+    href: RESOURCES_BUSINESS_PLAN_PATH,
+    job: "plan",
+    solves: "How do I write a business plan a bank will read?",
+    youGet: "A printed plan with your start-up costs, monthly costs, break-even, a first-year forecast and the money you need.",
+    minutes: 30,
+    inputs: null,
+    workspace: true,
+    preview: {
+      kind: "files",
+      files: ["Start-up costs", "Break-even jobs a month", "First-year forecast", "Money needed to open"],
+    },
+  },
+  {
     id: "forms",
     title: "Printable forms",
     shortTitle: "Printable forms",
@@ -460,6 +477,12 @@ export function toolsForJob(job: ToolJob): readonly HubTool[] {
  * here before it is live.
  */
 export const TOOL_UPDATES: readonly { readonly iso: string; readonly label: string; readonly text: string; readonly href: string }[] = [
+  {
+    iso: "2026-12-08",
+    label: "Dec 8",
+    text: "New: the HVAC business plan template. Seven steps to a printed plan with your break-even, a first-year forecast and the money you need.",
+    href: "/resources/hvac-business-plan",
+  },
   {
     iso: "2026-12-08",
     label: "Dec 8",

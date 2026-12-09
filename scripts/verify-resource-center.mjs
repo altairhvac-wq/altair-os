@@ -571,7 +571,7 @@ const catalog = await loadPureModule(FILES.catalog, "res-cat");
   check("robots allows /resources", /"\/resources"/.test(read(FILES.robots)));
   const sm = read(FILES.sitemap);
   check("sitemap lists the Resource Center paths", sm.includes("RESOURCE_STATIC_PATHS"));
-  check("catalog lists hub, index, 10 calculators, templates, the price list, the estimate builder, the embed page, guides, library, the forms index and each form", catalog.RESOURCE_STATIC_PATHS.length === 20 + catalog.RESOURCE_FORM_SLUGS.length, catalog.RESOURCE_STATIC_PATHS);
+  check("catalog lists hub, index, 10 calculators, templates, the price list, the estimate builder, the proposal builder, the business plan, the embed page, guides, library, the forms index and each form", catalog.RESOURCE_STATIC_PATHS.length === 21 + catalog.RESOURCE_FORM_SLUGS.length, catalog.RESOURCE_STATIC_PATHS);
   for (const path of catalog.RESOURCE_STATIC_PATHS) {
     // Each printable form is served by the one [slug] page.
     const file = catalog.RESOURCE_FORM_SLUGS.some((slug) => path === `${catalog.RESOURCES_FORMS_PATH}/${slug}`) ? "app/(marketing)/resources/forms/[slug]/page.tsx" : `app/(marketing)${path}/page.tsx`;
@@ -695,6 +695,44 @@ console.log("\nGood-better-best proposal builder");
   const title = page.match(/const TITLE = "([^"]+)"/)?.[1] ?? "";
   const description = (page.match(/const DESCRIPTION =\s*"([^"]+)"/)?.[1] ?? "").trim();
   check(`title <= 60 (${title.length}), description <= 155 (${description.length}), one FAQPage`, title.length > 0 && title.length <= 60 && description.length > 0 && description.length <= 155 && (page.match(/buildFaqPageStructuredData\(/g) ?? []).length === 1);
+}
+
+console.log("\nHVAC business plan builder");
+{
+  const plan = await loadPureModule(`${LIB}/business-plan.ts`, "res-plan");
+  const n = plan.calculatePlan(plan.PLAN_SAMPLE);
+  check("sample start-up costs total 35,500 and monthly costs 3,500 + 5,000 owner pay", n.startupTotal === 35500 && n.overheadMonthly === 3500 && n.ownerPay === 5000 && n.fixedMonthly === 8500);
+  check("sample break-even: 8,500 / 0.70 = 12,142.86 in sales, 29 jobs at 430", near(n.breakEvenSales, 12142.857) && n.breakEvenJobs === 29);
+  check("sample quarter 1: 15 jobs x 430 x 3 = 19,350 sales, 13,545 kept, an 11,955 loss", near(n.quarters[0].sales, 19350) && near(n.quarters[0].grossProfit, 13545) && near(n.quarters[0].profit, -11955));
+  check("sample running total: -11,955, -14,880, -8,775, +1,845", [-11955, -14880, -8775, 1845].every((value, index) => near(n.quarters[index].runningTotal, value)));
+  check("sample year: 148,350 in sales, 1,845 ahead; first profitable quarter is the third", near(n.yearSales, 148350) && near(n.yearProfit, 1845) && n.firstProfitableQuarter === 2);
+  check("sample money needed: 35,500 + 14,880 shortfall + 17,000 cushion = 67,380; 42,380 to borrow after 25,000", near(n.shortfall, 14880) && near(n.cushion, 17000) && near(n.moneyNeeded, 67380) && near(n.toBorrow, 42380));
+  check("a break-even of exactly 29 jobs is 29, not 30", plan.calculatePlan({ ...plan.PLAN_SAMPLE, avgTicket: "500", directCostPercent: "50", ownerPay: "3750" }).breakEvenJobs === 29);
+  const blank = plan.calculatePlan(plan.PLAN_BLANK);
+  check("a blank plan has no forecast, no break-even and needs no money", !blank.hasForecast && blank.breakEvenJobs === null && blank.moneyNeeded === 0 && blank.toBorrow === 0 && blank.shortfall === 0);
+  const noDirect = plan.calculatePlan({ ...plan.PLAN_SAMPLE, directCostPercent: "" });
+  check("a blank job-cost share is not read as zero: no forecast, no break-even", !noDirect.hasForecast && noDirect.breakEvenSales === null && noDirect.shortfall === 0);
+  const silly = plan.calculatePlan({ ...plan.PLAN_SAMPLE, directCostPercent: "100" });
+  check("job costs of 100% or more give no break-even instead of dividing by zero", silly.breakEvenSales === null && !silly.hasForecast);
+  const rich = plan.calculatePlan({ ...plan.PLAN_SAMPLE, cashOnHand: "500000" });
+  check("more cash than the plan needs borrows nothing, never a negative", rich.toBorrow === 0);
+  const fade = plan.calculatePlan({ ...plan.PLAN_SAMPLE, jobs: ["60", "", "", ""] });
+  check("a good first quarter followed by losses is not 'covering its costs'", fade.firstProfitableQuarter === null && /not yet covering/.test(plan.planVerdict(fade)));
+  const fast = plan.calculatePlan({ ...plan.PLAN_SAMPLE, jobs: ["60", "60", "60", "60"] });
+  check("a plan that makes money from month one has no shortfall", fast.shortfall === 0 && fast.firstProfitableQuarter === 0);
+  check("amounts read with $ and commas; blank, negative and words are no amount", plan.planAmount("$18,000") === 18000 && plan.planAmount("30%") === 30 && plan.planAmount("") === null && plan.planAmount("-5") === null && plan.planAmount("lots") === null);
+  check("dollars print whole with commas and a minus for a loss", plan.planUsd(12142.857) === "$12,143" && plan.planUsd(-15300) === "-$15,300" && plan.planUsd(0) === "$0" && plan.planUsd(-12112.5) === "-$12,113" && plan.planUsd(31237.499999999996) === "$31,238" && plan.planUsd(-0.2) === "$0");
+  check("seven steps; the sample fills all seven and the blank none", plan.PLAN_STEPS.length === 7 && plan.planProgress(plan.PLAN_SAMPLE) === 7 && plan.planProgress(plan.PLAN_BLANK) === 0);
+  check("the verdict names the quarter the business starts covering its costs", /months 7-9/.test(plan.planVerdict(n)) && plan.planVerdict(blank) === "");
+  check("the sample marks itself as made up and never says \"Altair OS\"", /\(sample\)/.test(plan.PLAN_SAMPLE.company) && /\(sample\)/.test(plan.PLAN_SAMPLE.owner) && !/Altair OS\b/.test(JSON.stringify(plan.PLAN_SAMPLE)));
+  check("a blank plan opens with the usual cost headings and no amounts", plan.PLAN_BLANK.startup.length === 7 && plan.PLAN_BLANK.overhead.length === 7 && [...plan.PLAN_BLANK.startup, ...plan.PLAN_BLANK.overhead].every((row) => row.label !== "" && row.amount === ""));
+  const builder = read("shared/components/resources/plan/PlanBuilder.tsx");
+  check("the plan stays in the browser (no fetch, no beacon); the Word file is written in the page", !/fetch\(|sendBeacon|XMLHttpRequest/.test(builder) && /writeStorage\(/.test(builder) && /buildDocx\(/.test(builder));
+  const page = read("app/(marketing)/resources/hvac-business-plan/page.tsx");
+  const title = page.match(/const TITLE = "([^"]+)"/)?.[1] ?? "";
+  const description = (page.match(/const DESCRIPTION =\s*"([^"]+)"/)?.[1] ?? "").trim();
+  check(`title <= 60 (${title.length}), description <= 155 (${description.length}), one FAQPage`, title.length > 0 && title.length <= 60 && description.length > 0 && description.length <= 155 && (page.match(/buildFaqPageStructuredData\(/g) ?? []).length === 1);
+  check("the page quotes no dollar figure for starting a company and cites the SBA for the section names", !/\$\d/.test(page) && /sba\.gov/.test(page) && /not financial, tax or legal advice/.test(page));
 }
 
 console.log("\nPrintable forms");
