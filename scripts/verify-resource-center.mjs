@@ -50,6 +50,7 @@ const FILES = {
   serviceCall: `${LIB}/service-call-fee.ts`,
   newHire: `${LIB}/new-hire.ts`,
   truck: `${LIB}/truck-cost.ts`,
+  markup: `${LIB}/markup-margin.ts`,
   flatRate: `${LIB}/flat-rate-list.ts`,
   invoiceMath: `${LIB}/invoice-builder.ts`,
   embeds: `${LIB}/embeds.ts`,
@@ -280,6 +281,29 @@ const truck = await loadPureModule(FILES.truck, "res-truck");
   check("a negative cost counts as 0", near(truck.calculateTruckCost({ ...truck.TRUCK_COST_DEFAULTS, fuelPerMonth: -450 }).perMonth, 1030));
 }
 
+console.log("\nMarkup and margin");
+const markup = await loadPureModule(FILES.markup, "res-markup");
+{
+  // $4,000 of cost marked up 50%: price 6,000, 2,000 left, a 33.3% margin.
+  // A 50% margin needs 4,000 / 0.5 = 8,000, a 100% markup: 2,000 a job short, 80,000 over 40 jobs.
+  const r = markup.calculateMarkupMargin(markup.MARKUP_MARGIN_DEFAULTS);
+  check("price at a 50% markup 6,000.00", near(r.priceAtMarkup, 6000));
+  check("left after job costs 2,000.00", near(r.profitAtMarkup, 2000));
+  check("a 50% markup keeps a 33.3% margin", near(r.marginAtMarkup, 1 / 3, 0.0001));
+  check("price for a 50% margin 8,000.00, a 100% markup", near(r.target.price, 8000) && near(r.target.markup, 1));
+  check("2,000 a job short, 80,000 over 40 jobs", near(r.target.gapPerJob, 2000) && near(r.target.gapPerYear, 80000));
+  check("25% markup -> 20% margin; 100% -> 50%", near(markup.marginFromMarkup(0.25), 0.2) && near(markup.marginFromMarkup(1), 0.5));
+  check("40% margin needs a 66.7% markup; 100% margin has none", near(markup.markupFromMargin(0.4), 2 / 3, 0.0001) && markup.markupFromMargin(1) === null);
+  const over = markup.calculateMarkupMargin({ ...markup.MARKUP_MARGIN_DEFAULTS, markupPercent: 150 });
+  check("a markup past the target shows a negative gap, never a shortfall", over.target.gapPerJob < 0 && near(over.priceAtMarkup, 10000));
+  const noTarget = markup.calculateMarkupMargin({ ...markup.MARKUP_MARGIN_DEFAULTS, targetMarginPercent: 0 });
+  check("no target margin -> the markup side still answers, target is null", noTarget.target === null && near(noTarget.priceAtMarkup, 6000));
+  check("a 100% target margin -> target is null", markup.calculateMarkupMargin({ ...markup.MARKUP_MARGIN_DEFAULTS, targetMarginPercent: 100 }).target === null);
+  check("no jobs a year -> the yearly figure is null", markup.calculateMarkupMargin({ ...markup.MARKUP_MARGIN_DEFAULTS, jobsPerYear: 0 }).target.gapPerYear === null);
+  check("no cost -> null; a negative markup -> null", markup.calculateMarkupMargin({ ...markup.MARKUP_MARGIN_DEFAULTS, jobCost: 0 }) === null && markup.calculateMarkupMargin({ ...markup.MARKUP_MARGIN_DEFAULTS, markupPercent: -10 }) === null);
+  check("the chart covers the common markups in order", markup.MARKUP_CHART.length >= 10 && markup.MARKUP_CHART.every((v, i, a) => i === 0 || v > a[i - 1]) && [25, 50, 100].every((v) => markup.MARKUP_CHART.includes(v)));
+}
+
 console.log("\nFlat-rate price list");
 const flat = await loadPureModule(FILES.flatRate, "res-flat");
 {
@@ -349,7 +373,7 @@ const sums = await loadPureModule(FILES.summaries, "res-sum");
 const list = await loadPureModule(FILES.emailList, "res-list");
 {
   const slugs = Object.keys(sums.CALCULATOR_FIELD_KEYS);
-  check("a summary exists for all nine calculators", slugs.length === 9, slugs);
+  check("a summary exists for all ten calculators", slugs.length === 10, slugs);
   const example = {
     "labor-rate": { hourlyWage: "30", burdenPercent: "25", billableHoursPerWeek: "30", nonBillableHoursPerWeek: "10", monthlyOverhead: "6000", targetMarginPercent: "20" },
     "job-profitability": { revenue: "2500", laborHours: "6", loadedLaborRate: "45", materialsCost: "900", subcontractCost: "0", overheadPercent: "25" },
@@ -359,6 +383,7 @@ const list = await loadPureModule(FILES.emailList, "res-list");
     "callback-cost": { callbacksPerMonth: "6", jobsPerMonth: "120", hoursPerCallback: "1.5", costPerBillableHour: "96", partsPerCallback: "25", billableRate: "121" },
     "service-call-fee": { billableRate: "121", costPerBillableHour: "96.15", hoursCovered: "1", currentFee: "49", callsPerMonth: "80", noRepairPercent: "25" },
     "hiring-a-technician": { hourlyWage: "28", burdenPercent: "25", paidHoursPerWeek: "40", truckPerMonth: "1200", billableRate: "121", billedHoursPerWeek: "28", rampWeeks: "8" },
+    "markup-margin": { jobCost: "4000", markupPercent: "50", targetMarginPercent: "50", jobsPerYear: "40" },
     "truck-cost": { paymentPerMonth: "650", insurancePerMonth: "180", fuelPerMonth: "450", maintenancePerMonth: "150", otherPerYear: "600", workingDaysPerMonth: "21", billedHoursPerDay: "6", jobsPerDay: "3" },
   };
   const headline = {
@@ -371,6 +396,7 @@ const list = await loadPureModule(FILES.emailList, "res-list");
     "service-call-fee": "$121.00",
     "hiring-a-technician": "13.9",
     "truck-cost": "$70.48",
+    "markup-margin": "33.3%",
   };
   for (const slug of slugs) {
     const picked = sums.pickCalculatorValues(slug, example[slug]);
@@ -545,7 +571,7 @@ const catalog = await loadPureModule(FILES.catalog, "res-cat");
   check("robots allows /resources", /"\/resources"/.test(read(FILES.robots)));
   const sm = read(FILES.sitemap);
   check("sitemap lists the Resource Center paths", sm.includes("RESOURCE_STATIC_PATHS"));
-  check("catalog lists hub, index, 9 calculators, templates, the price list, the estimate builder, the embed page, guides, library", catalog.RESOURCE_STATIC_PATHS.length === 17, catalog.RESOURCE_STATIC_PATHS);
+  check("catalog lists hub, index, 10 calculators, templates, the price list, the estimate builder, the embed page, guides, library", catalog.RESOURCE_STATIC_PATHS.length === 18, catalog.RESOURCE_STATIC_PATHS);
   for (const path of catalog.RESOURCE_STATIC_PATHS) {
     const file = `app/(marketing)${path}/page.tsx`;
     check(`${path} has a page`, existsSync(file), file);

@@ -28,7 +28,8 @@ export type ResourceCalculatorEntry = {
     | "callback-cost"
     | "service-call-fee"
     | "hiring-a-technician"
-    | "truck-cost";
+    | "truck-cost"
+    | "markup-margin";
   title: string;
   /** One sentence for cards and meta descriptions. */
   description: string;
@@ -110,6 +111,14 @@ export const RESOURCE_CALCULATORS: readonly ResourceCalculatorEntry[] = [
       "What one service truck costs a month, per working day, per billed hour and per job, and what a day with it parked still costs.",
     question: "What does one truck cost me a day, and is my rate covering it?",
     needs: "The truck's loan and insurance statements, a month of fuel, and last year's repair bills.",
+  },
+  {
+    slug: "markup-margin",
+    title: "Markup vs margin calculator",
+    description:
+      "See the margin your markup really keeps, the price and markup that reach the margin you want, and a markup to margin chart.",
+    question: "I add 50% to my cost. Why am I not keeping 50%?",
+    needs: "One job's costs (equipment, materials, labor) and the markup you add today.",
   },
 ];
 
