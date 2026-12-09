@@ -54,6 +54,7 @@ const FOOTER_COLUMNS: readonly { readonly title: string; readonly links: readonl
       { href: "/resources/hvac-business-plan", label: "Business Plan Template" },
       { href: "/resources/refrigerant-leak-rate-calculator", label: "Refrigerant Leak Rate Calculator" },
       { href: "/resources/seer-to-seer2-calculator", label: "SEER to SEER2 Calculator" },
+      { href: "/resources/epa-608-practice-test", label: "EPA 608 Practice Test" },
       { href: "/resources/superheat-subcooling-calculator", label: "Superheat and Subcooling Calculator" },
       { href: "/resources/pt-chart/r-454b", label: "R-454B PT Chart" },
       { href: "/resources/pt-chart/r-32", label: "R-32 PT Chart" },

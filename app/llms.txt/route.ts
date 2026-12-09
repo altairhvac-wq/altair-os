@@ -2,7 +2,7 @@ import { HELP_AREAS } from "@/shared/lib/help/catalog";
 import { HOW_TO_PATH } from "@/shared/lib/help/paths";
 import { HOW_TO_SECTION_NAME } from "@/shared/lib/help/structured-data";
 import { SAAS_SUBSCRIPTION_CATALOG, SAAS_TRIAL_CONFIG } from "@/lib/saas-billing/catalog";
-import { RESOURCE_CALCULATORS, RESOURCES_BUSINESS_PLAN_PATH, RESOURCES_ESTIMATE_PATH, RESOURCES_FLAT_RATE_PATH, RESOURCES_FORMS_PATH, RESOURCES_LEAK_RATE_PATH, RESOURCES_PROPOSAL_PATH, RESOURCES_SEER2_PATH, RESOURCES_SUPERHEAT_PATH, calculatorPath, ptChartPath } from "@/shared/lib/resources/catalog";
+import { RESOURCE_CALCULATORS, RESOURCES_BUSINESS_PLAN_PATH, RESOURCES_EPA608_PATH, RESOURCES_ESTIMATE_PATH, RESOURCES_FLAT_RATE_PATH, RESOURCES_FORMS_PATH, RESOURCES_LEAK_RATE_PATH, RESOURCES_PROPOSAL_PATH, RESOURCES_SEER2_PATH, RESOURCES_SUPERHEAT_PATH, calculatorPath, ptChartPath } from "@/shared/lib/resources/catalog";
 import { INVOICE_BUILDER_PATH, LABOR_WORKSPACE_PATH } from "@/shared/lib/resources/tool-hub";
 import { COMPANY_FACTS, FOUNDER } from "@/shared/lib/site/about";
 import { GUIDES } from "@/shared/lib/site/next-steps";
@@ -95,6 +95,7 @@ function buildLlmsText(): string {
     `- [HVAC business plan template](${url(RESOURCES_BUSINESS_PLAN_PATH)}): seven steps to a printed plan with start-up costs, monthly costs, break-even jobs a month, a first-year forecast by quarter and the money needed; also downloads as a Word file.`,
     `- [Refrigerant leak rate calculator](${url(RESOURCES_LEAK_RATE_PATH)}): the annualizing and rolling average methods defined in 40 CFR 84.102 and 82.152, the 10, 20 or 30 percent rate that applies under 40 CFR 84.106 and 82.157, and every step shown.`,
     `- [SEER to SEER2 conversion calculator](${url(RESOURCES_SEER2_PATH)}): the Department of Energy's own SEER to SEER2, EER to EER2 and HSPF to HSPF2 pairs (82 FR 1786), an estimate for other ratings labelled as an estimate, and the federal minimum by state under 10 CFR 430.32(c).`,
+    `- [EPA 608 practice test](${url(RESOURCES_EPA608_PATH)}): free practice questions for the EPA Section 608 technician certification test (Core, Type I, Type II, Type III). Our own questions, not real test questions; each question about the rule quotes the passage of 40 CFR part 82 subpart F that proves the answer.`,
     `- [Superheat and subcooling calculator](${url(RESOURCES_SUPERHEAT_PATH)}): superheat and subcooling for R-410A, R-454B and R-32 from gauge pressures and line temperatures, using published PT chart data (vapor column for superheat, liquid column for subcooling).`,
     `- Refrigerant pressure-temperature charts in psig from -40 to 150 °F, from published manufacturer charts cross-checked between publishers: [R-454B](${url(ptChartPath("r-454b"))}), [R-32](${url(ptChartPath("r-32"))}), [R-410A](${url(ptChartPath("r-410a"))}).`,
     `- [Printable forms](${url(RESOURCES_FORMS_PATH)}): tune-up checklist, service van stocking list, technician interview scorecard, marketing calendar, refrigerant recovery log and refrigerant service record, each as a one-page sheet and a Word file.`,

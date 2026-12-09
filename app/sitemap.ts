@@ -13,7 +13,7 @@ import { COMPANY_PAGE_PATHS } from "@/shared/lib/site/about";
 import { UTAH_PAGE_PATHS } from "@/shared/lib/site/utah-pages";
 import { SCHOOL_PATH } from "@/shared/lib/resources/school";
 import { SCHOOL_LESSON_PAGES, schoolLessonPath } from "@/shared/lib/resources/school-lesson-pages";
-import { EXAM_BLUEPRINTS, practiceTopicPath, type ExamId } from "@/shared/lib/resources/exam-prep/blueprints";
+import { EXAM_BLUEPRINTS, practiceTopicPath, type UtahExamId } from "@/shared/lib/resources/exam-prep/blueprints";
 import { questionsFor } from "@/shared/lib/resources/exam-prep/questions";
 import { HELP_NOTES } from "@/shared/lib/help/all-notes";
 import { HOW_TO_PATH, howToNotePath } from "@/shared/lib/help/paths";
@@ -125,7 +125,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       priority: 0.6,
     })),
     // The practice exam's topic pages: only topics that have questions.
-    ...(Object.keys(EXAM_BLUEPRINTS) as ExamId[]).flatMap((exam) =>
+    ...(Object.keys(EXAM_BLUEPRINTS) as UtahExamId[]).flatMap((exam) =>
       EXAM_BLUEPRINTS[exam].topics
         .filter((topic) => questionsFor(exam).some((item) => item.topic === topic.id))
         .map((topic) => ({ url: `${origin}${practiceTopicPath(exam, topic.id)}`, changeFrequency: "monthly" as const, priority: 0.5 })),

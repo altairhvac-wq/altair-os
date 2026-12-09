@@ -12,7 +12,10 @@ import {
 } from "@/shared/lib/resources/exam-prep/blueprints";
 
 /**
- * The Utah practice exam: three ways to study one exam's question bank.
+ * The practice exam: three ways to study one exam's question bank. Built for
+ * the Utah contractor exams and reused for the EPA Section 608 sections: the
+ * page passes its own blueprints, the address its bank is fetched from and
+ * its own storage key (the defaults are Utah's).
  *   - Practice exam: questions drawn in the real exam's blueprint proportions
  *     from every area we have questions for, timed at the real exam's pace,
  *     scored at the end against the 70% pass line.
@@ -43,13 +46,14 @@ type Session = {
   readonly endsAt: number | null;
 };
 
-const STORAGE_KEY = "altair_utah_exam_prep_v1";
+const UTAH_STORAGE_KEY = "altair_utah_exam_prep_v1";
+const UTAH_BLUEPRINTS: readonly ExamBlueprint[] = Object.values(EXAM_BLUEPRINTS);
 const EMPTY: Progress = { q: {}, runs: [] };
 const LETTERS = ["A", "B", "C", "D", "E", "F"];
 
-function loadProgress(): Progress {
+function loadProgress(storageKey: string): Progress {
   try {
-    const raw = window.localStorage.getItem(STORAGE_KEY);
+    const raw = window.localStorage.getItem(storageKey);
     if (!raw) return EMPTY;
     const parsed = JSON.parse(raw) as Progress;
     return { q: parsed.q ?? {}, runs: Array.isArray(parsed.runs) ? parsed.runs.slice(-20) : [] };
@@ -58,9 +62,9 @@ function loadProgress(): Progress {
   }
 }
 
-function saveProgress(progress: Progress) {
+function saveProgress(storageKey: string, progress: Progress) {
   try {
-    window.localStorage.setItem(STORAGE_KEY, JSON.stringify(progress));
+    window.localStorage.setItem(storageKey, JSON.stringify(progress));
   } catch {
     // Storage blocked or full: progress just isn't kept.
   }
@@ -81,6 +85,11 @@ function toSession(items: readonly PracticeQuestionItem[]): SessionQuestion[] {
 
 /** The practice exam: each area's real share, capped by what the bank holds. */
 function examDraw(blueprint: ExamBlueprint, bank: readonly PracticeQuestionItem[]) {
+  if (blueprint.draw === "random") {
+    // No published share per topic: the real exam's length, drawn across the whole bank.
+    const all = shuffle(bank).slice(0, blueprint.questions);
+    return { picked: all, covered: [], minutes: Math.max(5, Math.round((blueprint.minutes * all.length) / blueprint.questions)) };
+  }
   const picked: PracticeQuestionItem[] = [];
   const covered: { label: string; take: number; of: number }[] = [];
   for (const topic of blueprint.topics) {
@@ -109,20 +118,34 @@ const secondaryButton = `inline-flex min-h-11 items-center justify-center gap-2 
 /** What the menu needs about each question: no text, so the page stays light. */
 export type QuestionIndexEntry = { readonly id: string; readonly topic: string };
 
-export function ExamPractice({ questionIndex }: { readonly questionIndex: Record<ExamId, readonly QuestionIndexEntry[]> }) {
+export function ExamPractice({
+  questionIndex,
+  blueprints = UTAH_BLUEPRINTS,
+  bankBase = "/utah/practice-exam/bank",
+  storageKey = UTAH_STORAGE_KEY,
+  trackPrefix = "utah-exam",
+}: {
+  readonly questionIndex: Partial<Record<ExamId, readonly QuestionIndexEntry[]>>;
+  /** The exams this page offers, in the order of their buttons. */
+  readonly blueprints?: readonly ExamBlueprint[];
+  /** Where an exam's questions are fetched from: `${bankBase}/<exam id>`. */
+  readonly bankBase?: string;
+  readonly storageKey?: string;
+  readonly trackPrefix?: string;
+}) {
   const [loading, setLoading] = useState(false);
   const [loadError, setLoadError] = useState(false);
   const loaded = useRef<Partial<Record<ExamId, PracticeQuestionItem[]>>>({});
   const loadBank = async (exam: ExamId): Promise<PracticeQuestionItem[]> => {
     const cached = loaded.current[exam];
     if (cached) return cached;
-    const response = await fetch(`/utah/practice-exam/bank/${exam}`);
+    const response = await fetch(`${bankBase}/${exam}`);
     if (!response.ok) throw new Error(String(response.status));
     const items = (await response.json()) as PracticeQuestionItem[];
     loaded.current[exam] = items;
     return items;
   };
-  const [examId, setExamId] = useState<ExamId>("hvac");
+  const [examId, setExamId] = useState<ExamId>(blueprints[0].id);
   const [progress, setProgress] = useState<Progress>(EMPTY);
   const [session, setSession] = useState<Session | null>(null);
   const [index, setIndex] = useState(0);
@@ -134,14 +157,18 @@ export function ExamPractice({ questionIndex }: { readonly questionIndex: Record
   // Progress lives in the browser: read it once mounted (the server renders the empty state).
   useEffect(() => {
     // eslint-disable-next-line react-hooks/set-state-in-effect -- reads browser storage once after mount
-    setProgress(loadProgress());
-  }, []);
+    setProgress(loadProgress(storageKey));
+  }, [storageKey]);
 
-  const blueprint = EXAM_BLUEPRINTS[examId];
-  const bank = questionIndex[examId];
+  const blueprint = blueprints.find((entry) => entry.id === examId) ?? blueprints[0];
+  const bank = useMemo(() => questionIndex[examId] ?? [], [questionIndex, examId]);
   const missed = useMemo(() => bank.filter((item) => progress.q[item.id]?.last === 0), [bank, progress]);
   const answeredHere = bank.filter((item) => progress.q[item.id]).length;
   const plan = useMemo(() => {
+    if (blueprint.draw === "random") {
+      const count = Math.min(blueprint.questions, bank.length);
+      return { covered: [], count, minutes: Math.max(5, Math.round((blueprint.minutes * count) / blueprint.questions)) };
+    }
     const covered = blueprint.topics.filter((topic) => bank.some((item) => item.topic === topic.id));
     const count = covered.reduce((sum, topic) => sum + Math.min(topic.examQuestions, bank.filter((item) => item.topic === topic.id).length), 0);
     return { covered, count, minutes: Math.max(5, Math.round((blueprint.minutes * count) / blueprint.questions)) };
@@ -180,7 +207,7 @@ export function ExamPractice({ questionIndex }: { readonly questionIndex: Record
       title = `Study: ${topic?.label ?? "topic"}`;
     }
     if (items.length === 0) return;
-    trackEngagement("calculator_used", `utah-exam-${examId}`);
+    trackEngagement("calculator_used", `${trackPrefix}-${examId}`.slice(0, 64));
     setSession({ exam: examId, mode, title, questions: toSession(items), endsAt });
     setIndex(0);
     setPicks({});
@@ -197,10 +224,10 @@ export function ExamPractice({ questionIndex }: { readonly questionIndex: Record
         q[result.id] = { n: before.n + 1, ok: before.ok + (result.ok ? 1 : 0), last: result.ok ? 1 : 0 };
       }
       const next: Progress = { q, runs: run ? [...previous.runs, run].slice(-20) : previous.runs };
-      saveProgress(next);
+      saveProgress(storageKey, next);
       return next;
     });
-  }, []);
+  }, [storageKey]);
 
   const finish = useCallback(() => {
     if (!session || finished) return;
@@ -233,7 +260,7 @@ export function ExamPractice({ questionIndex }: { readonly questionIndex: Record
 
     if (finished) {
       const pct = Math.round((correctCount / total) * 100);
-      const examBlueprint = EXAM_BLUEPRINTS[session.exam];
+      const examBlueprint = blueprints.find((entry) => entry.id === session.exam) ?? blueprint;
       const byTopic = examBlueprint.topics
         .map((topic) => {
           const inTopic = session.questions.filter(({ item }) => item.topic === topic.id);
@@ -385,8 +412,8 @@ export function ExamPractice({ questionIndex }: { readonly questionIndex: Record
   return (
     <div ref={topRef} className="scroll-mt-24 space-y-6">
       <div role="group" aria-label="Choose an exam" className="grid gap-2 sm:grid-cols-2">
-        {(Object.keys(EXAM_BLUEPRINTS) as ExamId[]).map((id) => {
-          const entry = EXAM_BLUEPRINTS[id];
+        {blueprints.map((entry) => {
+          const id = entry.id;
           const active = id === examId;
           return (
             <button
@@ -398,7 +425,7 @@ export function ExamPractice({ questionIndex }: { readonly questionIndex: Record
             >
               <span className="block text-sm font-semibold">{entry.name}</span>
               <span className={`mt-0.5 block text-[13px] ${active ? "text-[#c9bfae]" : "text-stone-600"}`}>
-                {entry.questions} questions · {entry.minutes / 60 >= 1 ? `${entry.minutes / 60} hours` : `${entry.minutes} min`} · {entry.passPct}% to pass · {questionIndex[id].length} practice questions so far
+                {entry.questions} questions · {entry.paceIsOurs ? `${entry.minutes} min practice pace` : entry.minutes / 60 >= 1 ? `${entry.minutes / 60} hours` : `${entry.minutes} min`} · {entry.passPct}% to pass · {(questionIndex[id] ?? []).length} practice questions so far
               </span>
             </button>
           );
@@ -409,8 +436,16 @@ export function ExamPractice({ questionIndex }: { readonly questionIndex: Record
         <ModeCard
           icon={<Target aria-hidden="true" className="h-5 w-5" />}
           title="Practice exam"
-          text={`${plan.count} questions in ${plan.minutes} minutes, the real exam's pace, mixed like the real exam. Scored at the end.`}
-          note={`Covers ${plan.covered.map((topic) => topic.label.toLowerCase()).join(", ")}: ${plan.count} of the real ${blueprint.questions}.`}
+          text={
+            blueprint.paceIsOurs
+              ? `${plan.count} questions in ${plan.minutes} minutes, the length of this section on the real test. Scored at the end against the ${blueprint.passPct}% pass line.`
+              : `${plan.count} questions in ${plan.minutes} minutes, the real exam's pace, mixed like the real exam. Scored at the end.`
+          }
+          note={
+            blueprint.draw === "random"
+              ? `Drawn at random from all ${bank.length} practice questions for this section.`
+              : `Covers ${plan.covered.map((topic) => topic.label.toLowerCase()).join(", ")}: ${plan.count} of the real ${blueprint.questions}.`
+          }
           action={loading ? "Loading…" : "Start the practice exam"}
           onClick={() => void begin("exam")}
           disabled={plan.count === 0 || loading}
@@ -455,8 +490,8 @@ export function ExamPractice({ questionIndex }: { readonly questionIndex: Record
       <div id="exam-topics" className="scroll-mt-24">
         <h3 className="text-base font-semibold text-[#0A0A0A]">Study by topic: {blueprint.name}</h3>
         <p className="mt-1 text-sm text-stone-600">
-          Each area with its share of the real exam. Areas without questions yet are written from books we are still
-          working from; they open as they are added.
+          {blueprint.topicsNote ??
+            "Each area with its share of the real exam. Areas without questions yet are written from books we are still working from; they open as they are added."}
         </p>
         <ul className="mt-3 grid gap-2 sm:grid-cols-2">
           {blueprint.topics.map((topic) => {
@@ -473,7 +508,7 @@ export function ExamPractice({ questionIndex }: { readonly questionIndex: Record
                 >
                   <span className="flex items-center justify-between gap-3">
                     <span className={`text-sm font-semibold ${ready ? "text-stone-900" : "text-stone-500"}`}>{topic.label}</span>
-                    <span className="shrink-0 text-xs tabular-nums text-stone-500">{topic.examQuestions} on the exam</span>
+                    {blueprint.draw === "random" ? null : <span className="shrink-0 text-xs tabular-nums text-stone-500">{topic.examQuestions} on the exam</span>}
                   </span>
                   <span className="mt-1 text-[13px] text-stone-500">{topic.references}</span>
                   <span className={`mt-2 text-[13px] font-semibold ${ready ? "text-[#77591B]" : "text-stone-400"}`}>
