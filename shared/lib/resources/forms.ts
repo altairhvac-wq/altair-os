@@ -52,6 +52,9 @@ export type FormSection =
 
 export type FormFaq = { readonly question: string; readonly answer: string };
 
+/** A public page a form's rules come from. `detail` says only what that page says. */
+export type FormSource = { readonly label: string; readonly detail: string; readonly href: string };
+
 export type ResourceForm = {
   readonly slug: string;
   /** The page's H1 and the sheet's title. */
@@ -84,6 +87,13 @@ export type ResourceForm = {
   readonly faq: readonly FormFaq[];
   /** Other pages this one hands off to. */
   readonly related: readonly { readonly href: string; readonly title: string; readonly text: string }[];
+  /** Tables run the full width of the sheet instead of sharing two columns. */
+  readonly fullWidthTables?: boolean;
+  /** For a form built on a rule: what it is and is not, shown above the guide. */
+  readonly notice?: string;
+  /** The rule text the form was built from, opened and read on `sourcesChecked`. */
+  readonly sources?: readonly FormSource[];
+  readonly sourcesChecked?: string;
 };
 
 export const RESOURCES_FORMS_PATH = "/resources/forms";
@@ -734,7 +744,299 @@ const CALENDAR: ResourceForm = {
   ],
 };
 
-export const RESOURCE_FORMS: readonly ResourceForm[] = [TUNE_UP, VAN_STOCK, INTERVIEW, CALENDAR];
+/* ================================================ refrigerant records */
+
+/**
+ * The two refrigerant forms list the record items the federal rules name.
+ * Each item was checked against the rule text in the Code of Federal
+ * Regulations (annual edition revised as of July 1, 2025, on govinfo.gov) on
+ * December 8, 2026. The forms do not restate thresholds or deadlines beyond
+ * what those sections say, and the page tells the reader to check the
+ * current rule.
+ */
+const CFR_82_156: FormSource = {
+  label: "40 CFR 82.156(a)(3), Proper evacuation of refrigerant from appliances: recordkeeping",
+  detail:
+    "Technicians evacuating refrigerant from appliances with a full charge of more than 5 and less than 50 pounds for disposal must keep, for three years: the company name, location of the appliance, date of recovery and type of refrigerant recovered for each appliance; the total quantity recovered by type in each calendar month; and the quantity by type transferred for reclamation or destruction, to whom, and the date.",
+  href: "https://www.govinfo.gov/content/pkg/CFR-2025-title40-vol21/pdf/CFR-2025-title40-vol21-sec82-156.pdf",
+};
+const CFR_82_157: FormSource = {
+  label: "40 CFR 82.157, Appliance maintenance and leak repair",
+  detail:
+    "Applies to appliances with a full charge of 50 or more pounds of a class I or class II (ozone-depleting) refrigerant. Paragraph (l)(2) lists the record for each service; someone other than the owner who does the work must give the owner items (i) through (vi). Paragraph (l)(3) and (l)(5) list the leak inspection and verification test records. Records are kept at least three years.",
+  href: "https://www.govinfo.gov/content/pkg/CFR-2025-title40-vol21/pdf/CFR-2025-title40-vol21-sec82-157.pdf",
+};
+const CFR_84_106: FormSource = {
+  label: "40 CFR 84.106, Leak repair (HFC refrigerants)",
+  detail:
+    "Applies as of January 1, 2026 to appliances with a full charge of 15 or more pounds of a refrigerant containing a regulated substance or a substitute with a global warming potential above 53. It does not apply to appliances used for residential and light commercial air conditioning and heat pumps. Paragraph (l)(2) lists the record for each service, and (l)(4) says someone other than the owner who does the work must give the owner items (i) through (vi).",
+  href: "https://www.govinfo.gov/content/pkg/CFR-2025-title40-vol21/pdf/CFR-2025-title40-vol21-sec84-106.pdf",
+};
+const EPA_608_RECORDS: FormSource = {
+  label: "U.S. EPA, Recordkeeping and reporting requirements for stationary refrigeration",
+  detail: "EPA's plain-language summary of what technicians and owners must keep under Section 608.",
+  href: "https://www.epa.gov/section608/recordkeeping-and-reporting-requirements-stationary-refrigeration",
+};
+
+const RULE_NOTICE =
+  "This form lists the record items the federal rule names, so nothing gets left off. It is not legal advice, and filling it in does not by itself mean you comply. Rules change and some states add their own, so read the current rule (linked under Sources) or ask your EPA region before you rely on it.";
+
+const blank = (count: number): { cells: readonly string[] } => ({ cells: Array.from({ length: count }, () => "") });
+const entry = (...example: string[]): { cells: readonly string[]; example: readonly string[] } => ({ cells: example.map(() => ""), example });
+
+const RECOVERY_LOG: ResourceForm = {
+  slug: "refrigerant-recovery-log",
+  title: "Refrigerant recovery log",
+  metaTitle: "Refrigerant Recovery Log: Free Printable EPA 608 Record",
+  metaDescription:
+    "A printable refrigerant recovery log with the items 40 CFR 82.156 names for disposed appliances: date, location, type, monthly totals and transfers.",
+  kicker: "Disposal recovery record · keep three years",
+  exampleKicker: "Filled-in example · one made-up month",
+  fileBase: "altair-refrigerant-recovery-log",
+  summary: "The monthly record of refrigerant recovered from equipment you remove: date, location, type, totals and where it went.",
+  lead: "When you pull out an old system, the refrigerant you recover has to be written down. This one-page monthly log has a line for each appliance you disposed of, the month's totals by refrigerant type, and where the recovered refrigerant went, which are the items the federal rule names for appliances holding more than 5 and less than 50 pounds. Keep each month's sheet for three years.",
+  question: "What do I have to write down when I recover refrigerant from a system I am removing?",
+  fields: [
+    { label: "Month and year", example: "April 2026 (sample)" },
+    { label: "Technician", example: "M. Ortiz (sample)" },
+  ],
+  sections: [
+    {
+      kind: "table",
+      title: "Refrigerant recovered from disposed appliances",
+      note: "One line for each appliance removed.",
+      columns: ["Date of recovery", "Location of the appliance", "Refrigerant type", "Pounds"],
+      widths: [1.6, 4.6, 1.6, 1],
+      rows: [
+        entry("April 6", "123 Example St (sample)", "R-410A", "6.5"),
+        entry("April 14", "45 Sample Ave (sample)", "R-22", "5.0"),
+        entry("April 22", "9 Demo Ct (sample)", "R-410A", "7.5"),
+        ...Array.from({ length: 13 }, () => blank(4)),
+      ],
+    },
+    {
+      kind: "table",
+      title: "Total recovered this month, by type",
+      columns: ["Refrigerant type", "Pounds", "Refrigerant type", "Pounds"],
+      widths: [3, 1.4, 3, 1.4],
+      rows: [entry("R-410A", "14.0", "R-22", "5.0"), blank(4)],
+    },
+    {
+      kind: "table",
+      title: "Sent for reclamation or destruction",
+      columns: ["Date of transfer", "Refrigerant type", "Pounds", "Transferred to"],
+      widths: [1.6, 1.6, 1, 4.6],
+      rows: [entry("April 30", "R-22", "5.0", "Example Supply reclaim program (sample)"), blank(4), blank(4)],
+    },
+  ],
+  fullWidthTables: true,
+  sheetNote: "Lists the items in 40 CFR 82.156(a)(3) for disposed appliances with a full charge of more than 5 and less than 50 pounds. Keep for three years.",
+  signatures: ["Completed by", "Date"],
+  notice: RULE_NOTICE,
+  sources: [CFR_82_156, EPA_608_RECORDS],
+  sourcesChecked: "December 8, 2026",
+  howToUse: [
+    "Type your company name above the sheet. The rule asks for the company name on the record, and it prints at the top.",
+    "Print one sheet for each month, or one per truck per month if that is how your shop works.",
+    "Each time a system is removed, write the date, the address, the refrigerant type and the pounds recovered. Weigh the recovery cylinder before and after to get the pounds.",
+    "At the end of the month, add up the pounds for each refrigerant type.",
+    "When recovered refrigerant goes to a reclaimer or your supply house's program, write the date, the type, the pounds and who took it. Keep the sheet for three years.",
+  ],
+  guide: [
+    {
+      id: "who",
+      title: "Who has to keep this record",
+      paragraphs: [
+        "The rule covers technicians who evacuate refrigerant from an appliance with a full charge of more than 5 and less than 50 pounds when that appliance is being disposed of. Most residential split systems and many light commercial units fall in that range, so a shop that replaces equipment is doing this every week.",
+        "Since January 1, 2018 the section has applied to substitute refrigerants such as HFCs as well as the older ozone-depleting ones, so it covers R-410A as well as R-22.",
+      ],
+    },
+    {
+      id: "items",
+      title: "What the rule says to write down",
+      paragraphs: ["The section names three things, and the sheet has a block for each:"],
+      bullets: [
+        "For each appliance: the company name, the location of the appliance, the date of recovery and the type of refrigerant recovered.",
+        "For each calendar month: the total quantity of refrigerant recovered from all disposed appliances, by type.",
+        "For refrigerant sent away: the quantity by type transferred for reclamation or destruction, the person it was transferred to, and the date.",
+      ],
+    },
+    {
+      id: "habit",
+      title: "Making it a habit",
+      paragraphs: [
+        "The record is easy to keep on the day and hard to rebuild later. Keep the sheet on a clipboard with the recovery machine, weigh the cylinder before and after every recovery, and write the line before the old unit goes on the truck.",
+      ],
+    },
+  ],
+  faq: [
+    {
+      question: "Do I have to keep records when I recover refrigerant from a residential system?",
+      answer:
+        "When the system is being disposed of and its full charge is more than 5 and less than 50 pounds, 40 CFR 82.156(a)(3) says the technician must keep records for three years. Most residential split systems are in that range.",
+    },
+    {
+      question: "What has to be on a refrigerant recovery record?",
+      answer:
+        "The company name, the location of the appliance, the date of recovery and the type of refrigerant for each appliance; the total recovered each calendar month by type; and the quantity by type sent for reclamation or destruction, who it went to, and the date.",
+    },
+    {
+      question: "How long do I keep refrigerant recovery records?",
+      answer: "Three years, under 40 CFR 82.156(a)(3).",
+    },
+    {
+      question: "Does this apply to R-410A and other HFCs?",
+      answer:
+        "Yes. Since January 1, 2018 the section applies to appliances containing ozone-depleting refrigerants or non-exempt substitute refrigerants, which includes HFCs such as R-410A.",
+    },
+    {
+      question: "Is this the same as the leak repair records for large systems?",
+      answer:
+        "No. Leak rate and repair records are a separate rule for larger appliances and are mainly the owner's to keep. The refrigerant service record on this site covers what a servicing company hands the owner in that case.",
+    },
+  ],
+  related: [
+    { href: "/resources/forms/refrigerant-service-record", title: "Refrigerant service record", text: "What you hand the owner after servicing a larger system that falls under the leak repair rules." },
+    { href: "/resources/forms/hvac-service-van-stocking-list", title: "HVAC service van stocking list", text: "Includes the recovery cylinder, so one is always on the truck and in date." },
+    { href: "/resources/forms/hvac-tune-up-checklist", title: "HVAC tune-up checklist", text: "The visit report with the readings, for the systems you keep running." },
+  ],
+};
+
+const SERVICE_RECORD: ResourceForm = {
+  slug: "refrigerant-service-record",
+  title: "Refrigerant service record",
+  metaTitle: "Refrigerant Service Record and Leak Inspection Form",
+  metaDescription:
+    "A printable refrigerant service record for systems under EPA leak repair rules: the items a servicing company gives the owner, with leak inspection lines.",
+  kicker: "Service record for the owner or operator",
+  exampleKicker: "Filled-in example · one made-up service call",
+  fileBase: "altair-refrigerant-service-record",
+  summary: "The record a servicing company hands the owner of a larger system: what was serviced, refrigerant added or removed, and leak inspection results.",
+  lead: "When you add or remove refrigerant on a larger commercial system, the leak repair rules say you must hand the owner a record of the work, because the owner has to calculate a leak rate from it. This one-page form has a box for each item the rules list for the servicing company, plus the leak inspection and verification test details, so the customer gets everything they need in one sheet.",
+  question: "What record do I have to give the owner after adding refrigerant to a large system?",
+  fields: [
+    { label: "Appliance (name or ID)", example: "Rooftop unit 3 (sample)" },
+    { label: "Location", example: "500 Example Blvd (sample)" },
+    { label: "Owner or operator", example: "Example Market (sample)" },
+    { label: "Date of service", example: "May 12, 2026 (sample)" },
+    { label: "Performed by", example: "M. Ortiz (sample)" },
+    { label: "Service company", example: "Example Heating & Air (sample)" },
+  ],
+  sections: [
+    {
+      kind: "table",
+      title: "Work performed",
+      note: "Each part of the appliance worked on, and what was done to it.",
+      columns: ["Part of the appliance", "Type of service or repair"],
+      widths: [3, 5],
+      rows: [entry("Condenser coil, circuit 2", "Leak found at a return bend. Brazed repair."), entry("Filter drier, circuit 2", "Replaced after the repair."), blank(2), blank(2)],
+    },
+    {
+      kind: "table",
+      title: "Refrigerant",
+      columns: ["Refrigerant type", "Pounds added", "Pounds removed"],
+      widths: [4, 2, 2],
+      rows: [entry("R-410A", "6.0", "0"), blank(3)],
+    },
+    {
+      kind: "table",
+      title: "Leak inspection",
+      columns: ["Date of inspection", "Method used", "Location of each leak found"],
+      widths: [1.8, 2.6, 3.6],
+      rows: [entry("May 12", "Electronic detector, soap solution", "Return bend, condenser circuit 2"), blank(3)],
+    },
+    {
+      kind: "checks",
+      title: "Certification",
+      items: [{ text: "All visible and accessible parts of the appliance were inspected" }],
+    },
+    {
+      kind: "table",
+      title: "Verification tests after repair",
+      columns: ["Date", "Location of the repaired leak", "Type of test", "Result"],
+      widths: [1.4, 3, 2.2, 1.4],
+      rows: [entry("May 12", "Return bend, condenser circuit 2", "Initial: nitrogen pressure test", "Held"), entry("May 19", "Return bend, condenser circuit 2", "Follow-up: electronic detector", "No leak"), blank(4)],
+    },
+  ],
+  fullWidthTables: true,
+  sheetNote: "Lists items (i) through (vi) of 40 CFR 82.157(l)(2) and 84.106(l)(2), and the leak inspection and verification test details. The full charge and the leak rate are the owner's to record.",
+  signatures: ["Technician", "Received by owner or operator"],
+  notice: RULE_NOTICE,
+  sources: [CFR_82_157, CFR_84_106, EPA_608_RECORDS],
+  sourcesChecked: "December 8, 2026",
+  howToUse: [
+    "Type your company name above the sheet so it prints at the top.",
+    "Fill in the appliance, its location, the owner, the date and the technician's name.",
+    "List each part worked on and what was done, then the type and pounds of refrigerant added or removed.",
+    "If you did a leak inspection or a verification test, fill in those blocks and tick the certification.",
+    "Give the sheet to the owner or operator at the end of the visit and keep a copy with the job.",
+  ],
+  guide: [
+    {
+      id: "which-systems",
+      title: "Which systems this is for",
+      paragraphs: [
+        "Two federal rules ask the servicing company to hand the owner a record. One covers appliances with a full charge of 50 or more pounds of an ozone-depleting refrigerant such as R-22. The other, which applies as of January 1, 2026, covers appliances with 15 or more pounds of a refrigerant containing an HFC or a substitute with a global warming potential above 53.",
+        "The HFC rule does not apply to appliances used for residential and light commercial air conditioning and heat pumps. So this form is for supermarket racks, walk-ins, chillers, larger rooftop and process equipment, not for a house.",
+      ],
+    },
+    {
+      id: "whose-job",
+      title: "What is yours to record and what is the owner's",
+      paragraphs: [
+        "Under both rules the owner or operator is responsible for the leak rate. Your part, when you do the work, is to give them the record they calculate it from. The rules list eight items for the owner's record; the servicing company provides the first six:",
+      ],
+      bullets: [
+        "The identity and location of the appliance.",
+        "The date of the service.",
+        "The part or parts of the appliance worked on.",
+        "The type of service or repair done to each part.",
+        "The name of the person doing the work.",
+        "The amount and type of refrigerant added, or removed on disposal.",
+      ],
+    },
+    {
+      id: "inspections",
+      title: "Leak inspections and verification tests",
+      paragraphs: [
+        "If you conduct a leak inspection, the rule for ozone-depleting refrigerants says the record includes the date, the method used, the location of each leak found, and a certification that all visible and accessible parts were inspected, and that the technician gives it to the owner. Verification test records include the dates, the location of each repaired leak tested, the type of test and the result.",
+      ],
+    },
+  ],
+  faq: [
+    {
+      question: "What do I have to give the owner after adding refrigerant to a large system?",
+      answer:
+        "A record with the identity and location of the appliance, the date, the parts worked on, the type of service on each part, the name of the person who did the work, and the amount and type of refrigerant added or removed. These are items (i) through (vi) of 40 CFR 82.157(l)(2) and 84.106(l)(2).",
+    },
+    {
+      question: "Who calculates the leak rate, the technician or the owner?",
+      answer:
+        "The owner or operator. Both rules say the owner or operator must calculate the leak rate each time refrigerant is added, using the documentation the person who did the work gives them.",
+    },
+    {
+      question: "Does this apply to residential air conditioners?",
+      answer:
+        "The HFC leak repair rule, 40 CFR 84.106, says it does not apply to appliances used for the residential and light commercial air conditioning and heat pump subsector. The older rule, 82.157, applies only at 50 pounds or more of an ozone-depleting refrigerant.",
+    },
+    {
+      question: "How long are these records kept?",
+      answer: "Both sections say the records must be kept for at least three years, in electronic or paper form.",
+    },
+    {
+      question: "What goes on a leak inspection record?",
+      answer:
+        "The date of the inspection, the method or methods used, a list of the location of each leak found, and a certification that all visible and accessible parts of the appliance were inspected.",
+    },
+  ],
+  related: [
+    { href: "/resources/forms/refrigerant-recovery-log", title: "Refrigerant recovery log", text: "The monthly record of refrigerant recovered from equipment you remove." },
+    { href: "/resources/forms/hvac-tune-up-checklist", title: "HVAC tune-up checklist", text: "The maintenance visit report, with a readings table." },
+    { href: "/resources/calculators/callback-cost", title: "Callback cost calculator", text: "What a return trip to a leaking system costs you." },
+  ],
+};
+
+export const RESOURCE_FORMS: readonly ResourceForm[] = [TUNE_UP, VAN_STOCK, INTERVIEW, CALENDAR, RECOVERY_LOG, SERVICE_RECORD];
 
 export function findResourceForm(slug: string): ResourceForm | null {
   return RESOURCE_FORMS.find((form) => form.slug === slug) ?? null;

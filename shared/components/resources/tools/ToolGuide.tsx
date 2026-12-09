@@ -22,7 +22,7 @@ const focusRing =
 
 export function ToolPageShell({ children }: { readonly children: React.ReactNode }) {
   return (
-    <div className="relative min-h-dvh bg-gradient-to-b from-stone-50 via-white to-stone-100/80 pb-20 lg:pb-0 print:bg-white print:pb-0">
+    <div className="relative min-h-dvh bg-gradient-to-b from-stone-50 via-white to-stone-100/80 pb-20 lg:pb-0 print:bg-white print:bg-none print:pb-0">
       <div className="print:hidden">
         <HomepageNav />
       </div>

@@ -716,6 +716,7 @@ console.log("\nPrintable forms");
     check(`${form.slug}: related pages exist in the catalog or are known public pages`, form.related.every((r) => cat.RESOURCE_STATIC_PATHS.includes(r.href.split("#")[0])), form.related.map((r) => r.href));
     check(`${form.slug}: never "Altair OS", no price and no "industry average"`, !/Altair OS\b|\$\d|industry average/i.test(JSON.stringify(form)));
     check(`${form.slug}: every table row is as wide as its columns, and the example fits its blanks`, form.sections.filter((s) => s.kind === "table").every((s) => s.columns.length === s.widths.length && s.rows.every((r) => r.cells.length === s.columns.length && (!r.example || r.example.length === r.cells.filter((c) => c === "").length))));
+    check(`${form.slug}: a form built on a rule carries its notice, its sources and the day they were read`, !form.sources || (form.sources.length >= 2 && typeof form.notice === "string" && /not legal advice/.test(form.notice) && /\d{4}/.test(form.sourcesChecked ?? "") && form.sources.every((s) => /^https:\/\/(www\.govinfo\.gov|www\.epa\.gov)\//.test(s.href))));
     check(`${form.slug}: the example marks itself as made up`, /made-up/.test(form.exampleKicker) && form.fields.some((f) => /\(sample\)/.test(f.example)));
     for (const variant of ["blank", "example"]) {
       const file = formFiles.FORM_FILES.find((f) => f.name === forms.formFileName(form, variant));

@@ -339,7 +339,7 @@ export const HUB_TOOLS: readonly HubTool[] = [
     href: RESOURCES_FORMS_PATH,
     job: "team",
     solves: "What do my technicians fill in on the truck and leave with the customer?",
-    youGet: "A tune-up checklist, a van stocking list, an interview scorecard and a marketing calendar, with your company name on them.",
+    youGet: "A tune-up checklist, a van stocking list, an interview scorecard, a marketing calendar and refrigerant records, with your company name on them.",
     minutes: 2,
     inputs: null,
     workspace: false,

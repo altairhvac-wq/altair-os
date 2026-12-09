@@ -194,7 +194,7 @@ export function FormSheet({
       <div className="mt-3.5 space-y-3">
         {tablesFirst ? (
           <>
-            <div className={restBlocks.length > 1 ? "columns-2 gap-x-7 [&>*]:mb-3" : ""}>
+            <div className={form.fullWidthTables ? "space-y-3" : restBlocks.length > 1 ? "columns-2 gap-x-7 [&>*]:mb-3" : ""}>
               {restBlocks.map((section) => (
                 <Section key={section.title} section={section} example={example} />
               ))}
