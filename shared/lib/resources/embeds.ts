@@ -6,7 +6,8 @@
  * form and nothing else: no site menu, no footer, no sign-in. Another site
  * shows it in an <iframe> and puts a plain link back to the full tool under
  * it. The link is the point: it is how a supplier, a trade school or an
- * affiliate sends their readers here.
+ * affiliate sends their readers here. (It sends readers, not ranking: see
+ * embedSnippet.)
  *
  * ============ THE ONLY FRAMEABLE PAGES ============
  * Every other response on this site forbids being framed (frame-ancestors
@@ -74,10 +75,16 @@ export function findEmbedTool(id: string): EmbedTool | null {
 /**
  * The HTML another site pastes: the calculator in a frame, and a plain link
  * to the full tool under it. `origin` is the public site address.
+ *
+ * The link's text is the brand name and it carries rel="nofollow". Google's
+ * spam policies list "keyword-rich, hidden, or low-quality links embedded in
+ * widgets that are distributed across various sites" as link spam, and say
+ * such links are fine when qualified with nofollow (read 2026-12-08). The
+ * link is there to send readers to the full tool, not to pass ranking.
  */
 export function embedSnippet(tool: EmbedTool, origin: string): string {
   return [
     `<iframe src="${origin}${embedPath(tool.id)}" title="${tool.title}" width="100%" height="${tool.height}" style="border:0;max-width:640px" loading="lazy"></iframe>`,
-    `<p><a href="${origin}${tool.fullPath}">${tool.title}</a> by Altair Operating System</p>`,
+    `<p>${tool.title} by <a href="${origin}${tool.fullPath}" rel="nofollow">Altair Operating System</a></p>`,
   ].join("\n");
 }

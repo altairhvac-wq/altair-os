@@ -360,7 +360,7 @@ console.log("\nEmbeddable calculators");
   check("every embed links back to a full tool that has a page", emb.EMBED_TOOLS.every((t) => existsSync(`app/(marketing)${t.fullPath}/page.tsx`)));
   const snippet = emb.embedSnippet(emb.EMBED_TOOLS[0], "https://www.altair-op.com");
   check("the snippet frames the embed page", snippet.includes('<iframe src="https://www.altair-op.com/embed/labor-rate"'));
-  check("the snippet carries a plain link back to the full tool", snippet.includes('<a href="https://www.altair-op.com/resources/calculators/labor-rate">HVAC labor rate calculator</a> by Altair Operating System'));
+  check("the snippet carries a brand-name, nofollow link back to the full tool (Google's widget-link rule)", snippet.includes('HVAC labor rate calculator by <a href="https://www.altair-op.com/resources/calculators/labor-rate" rel="nofollow">Altair Operating System</a>'));
   check("the snippet has no script in it", !/<script|javascript:|onload=/i.test(snippet));
   check("an unknown tool is not found", emb.findEmbedTool("../login") === null && emb.findEmbedTool("pricing") === null);
   check("the embed route and the code page exist", existsSync("app/embed/[tool]/page.tsx") && existsSync("app/(marketing)/resources/embed/page.tsx"));
@@ -571,7 +571,7 @@ const catalog = await loadPureModule(FILES.catalog, "res-cat");
   check("robots allows /resources", /"\/resources"/.test(read(FILES.robots)));
   const sm = read(FILES.sitemap);
   check("sitemap lists the Resource Center paths", sm.includes("RESOURCE_STATIC_PATHS"));
-  check("catalog lists hub, index, 10 calculators, templates, the price list, the estimate builder, the proposal builder, the business plan, the embed page, guides, library, the forms index and each form", catalog.RESOURCE_STATIC_PATHS.length === 21 + catalog.RESOURCE_FORM_SLUGS.length, catalog.RESOURCE_STATIC_PATHS);
+  check("catalog lists hub, index, 10 calculators, templates, the price list, the estimate builder, the proposal builder, the business plan, the leak rate calculator, the embed page, guides, library, the forms index and each form", catalog.RESOURCE_STATIC_PATHS.length === 22 + catalog.RESOURCE_FORM_SLUGS.length, catalog.RESOURCE_STATIC_PATHS);
   for (const path of catalog.RESOURCE_STATIC_PATHS) {
     // Each printable form is served by the one [slug] page.
     const file = catalog.RESOURCE_FORM_SLUGS.some((slug) => path === `${catalog.RESOURCES_FORMS_PATH}/${slug}`) ? "app/(marketing)/resources/forms/[slug]/page.tsx" : `app/(marketing)${path}/page.tsx`;
@@ -733,6 +733,34 @@ console.log("\nHVAC business plan builder");
   const description = (page.match(/const DESCRIPTION =\s*"([^"]+)"/)?.[1] ?? "").trim();
   check(`title <= 60 (${title.length}), description <= 155 (${description.length}), one FAQPage`, title.length > 0 && title.length <= 60 && description.length > 0 && description.length <= 155 && (page.match(/buildFaqPageStructuredData\(/g) ?? []).length === 1);
   check("the page quotes no dollar figure for starting a company and cites the SBA for the section names", !/\$\d/.test(page) && /sba\.gov/.test(page) && /not financial, tax or legal advice/.test(page));
+}
+
+console.log("\nRefrigerant leak rate calculator");
+{
+  const leak = await loadPureModule(`${LIB}/leak-rate.ts`, "res-leak");
+  const ex = leak.LEAK_RATE_EXAMPLE;
+  const r = leak.calculateLeakRate({ method: "annualizing", fullCharge: ex.fullCharge, added: ex.added, days: ex.days });
+  check("annualizing example: 9 / 120 = 0.075; 146 / 365 = 0.4; 0.075 / 0.4 x 100 = 18.75%", near(r.share, 0.075) && near(r.yearShare, 0.4) && near(r.rate, 18.75) && r.daysUsed === 146);
+  check("annualizing: more than 365 days is capped at 365; blank or zero days is read as 365", near(leak.calculateLeakRate({ method: "annualizing", fullCharge: 100, added: 12, days: 500 }).rate, 12) && near(leak.calculateLeakRate({ method: "annualizing", fullCharge: 100, added: 12, days: 0 }).rate, 12) && near(leak.calculateLeakRate({ method: "annualizing", fullCharge: 100, added: 12, days: Number.NaN }).rate, 12));
+  check("annualizing: 5 lb into 100 lb after 73 days (a fifth of a year) is 25%", near(leak.calculateLeakRate({ method: "annualizing", fullCharge: 100, added: 5, days: 73 }).rate, 25));
+  check("rolling average: 15 lb over the past year into 120 lb is 12.5%, whatever the days field says", near(leak.calculateLeakRate({ method: "rolling", fullCharge: 120, added: 15, days: 30 }).rate, 12.5));
+  check("no full charge or negative pounds -> no result; zero pounds added is 0%", leak.calculateLeakRate({ method: "rolling", fullCharge: 0, added: 5, days: 0 }) === null && leak.calculateLeakRate({ method: "rolling", fullCharge: 50, added: -1, days: 0 }) === null && leak.calculateLeakRate({ method: "rolling", fullCharge: 50, added: 0, days: 0 }).rate === 0);
+  check("the three rates are 10, 20 and 30 percent (84.106(c)(2), 82.157(c)(2))", JSON.stringify(leak.LEAK_APPLIANCES.map((a) => [a.id, a.threshold])) === JSON.stringify([["comfort", 10], ["commercial", 20], ["industrial", 30]]));
+  check("the rules start at 15 lb for HFCs (84.106(a)) and 50 lb for ozone-depleting refrigerant (82.157(a))", JSON.stringify(leak.LEAK_REFRIGERANTS.map((g) => [g.id, g.minCharge, g.rule])) === JSON.stringify([["hfc", 15, "40 CFR 84.106"], ["ods", 50, "40 CFR 82.157"]]));
+  const a = (rate, charge, kind, gas, res = false) => leak.assessLeakRate(rate, charge, kind, gas, res);
+  check("over means over: exactly 10% on comfort cooling is not over, 10.01% is", !a(10, 120, "comfort", "hfc").over && a(10.01, 120, "comfort", "hfc").over && a(10, 120, "comfort", "hfc").covered);
+  check("18.75% is over for comfort cooling, under for commercial (20%) and industrial (30%)", a(18.75, 120, "comfort", "hfc").over && !a(18.75, 120, "commercial", "hfc").over && !a(18.75, 120, "industrial", "hfc").over);
+  check("HFC: 14.9 lb is not covered, 15 lb is; a residential or light commercial unit is not covered at any size", !a(50, 14.9, "comfort", "hfc").covered && a(50, 15, "comfort", "hfc").covered && !a(50, 40, "comfort", "hfc", true).covered && /residential and light commercial/.test(a(50, 40, "comfort", "hfc", true).notCoveredWhy));
+  check("ozone-depleting: 49 lb is not covered, 50 lb is, and the residential switch does not apply to it", !a(50, 49, "comfort", "ods").covered && a(50, 50, "comfort", "ods").covered && a(50, 60, "comfort", "ods", true).covered);
+  check("pounds at the threshold: 10% of 120 lb over 146 days is 4.8 lb; over a year (rolling) 12 lb", near(leak.poundsAtThreshold(120, 10, "annualizing", 146), 4.8) && near(leak.poundsAtThreshold(120, 10, "rolling", 0), 12) && near(leak.calculateLeakRate({ method: "annualizing", fullCharge: 120, added: 4.8, days: 146 }).rate, 10));
+  check("the rate prints to one decimal", leak.leakPercent(18.75) === "18.8%" && leak.leakPercent(r.rate) === "18.8%" && leak.leakPercent(10) === "10.0%" && leak.leakPercent(0) === "0.0%");
+  const tool = read("shared/components/resources/field/LeakRateCalculator.tsx");
+  check("the calculator stays in the browser and says it is not legal advice", !/fetch\(|sendBeacon|XMLHttpRequest/.test(tool) && /not legal advice/.test(tool));
+  const page = read("app/(marketing)/resources/refrigerant-leak-rate-calculator/page.tsx");
+  const title = page.match(/const TITLE = "([^"]+)"/)?.[1] ?? "";
+  const description = (page.match(/const DESCRIPTION =\s*"([^"]+)"/)?.[1] ?? "").trim();
+  check(`title <= 60 (${title.length}), description <= 155 (${description.length}), one FAQPage`, title.length > 0 && title.length <= 60 && description.length > 0 && description.length <= 155 && (page.match(/buildFaqPageStructuredData\(/g) ?? []).length === 1);
+  check("the page cites the four CFR sections on govinfo.gov, EPA's page, the date read and the edition", ["sectionnum=102", "sectionnum=106", "sectionnum=152", "sectionnum=157"].every((s) => page.includes(s)) && /epa\.gov\/hfcs/.test(page) && /SOURCES_CHECKED = "December 8, 2026"/.test(page) && /July 1, 2025/.test(page) && /not legal advice/i.test(page));
 }
 
 console.log("\nPrintable forms");
