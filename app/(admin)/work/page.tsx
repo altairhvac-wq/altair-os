@@ -11,7 +11,7 @@ import {
 import { listJobBillingSummariesForJobs } from "@/lib/database/queries/job-billing-summaries";
 import { listTechnicians } from "@/lib/database/queries/technicians";
 import { JobsPageView } from "@/shared/components/jobs/JobsPageView";
-import { listJobsPage } from "@/lib/database/queries/list-pages";
+import { getJobStatusCounts, listJobsPage } from "@/lib/database/queries/list-pages";
 import { UnauthorizedAccessView } from "@/shared/components/layout/UnauthorizedAccessView";
 import { withSelectedOption } from "@/shared/lib/customers/customer-options";
 import { parseJobsPageSearchParams } from "@/shared/lib/jobs-page-filters";
@@ -78,7 +78,7 @@ export default async function WorkPage({ searchParams }: WorkPageProps) {
   // tenant, so it can offer customers the old array had already truncated away.
   // The New Job form's picker has the same search (CustomerPicker), so the
   // slice is where it starts and not all it can reach.
-  const [jobs, deletedJobs, todayJobs, customerOptions, technicians] =
+  const [jobs, deletedJobs, todayJobs, customerOptions, technicians, statusCounts] =
     await Promise.all([
     Promise.resolve(jobsPage.rows),
     canViewAll
@@ -96,6 +96,12 @@ export default async function WorkPage({ searchParams }: WorkPageProps) {
     canDispatchJobs
       ? listTechnicians(companyContext.company.id, companyContext)
       : Promise.resolve([]),
+    // Counted over the whole company, so the header does not describe only
+    // the fifty jobs on the first page.
+    getJobStatusCounts(
+      companyContext.company.id,
+      canViewAll ? null : companyContext.user.id,
+    ),
     ]);
 
   const allJobsForBilling = [...jobs, ...deletedJobs, ...todayJobs];
@@ -145,6 +151,7 @@ export default async function WorkPage({ searchParams }: WorkPageProps) {
     <JobsPageView
       initialJobs={[...jobs, ...deletedJobs]}
       serverPage={jobsPage}
+      serverStatusCounts={statusCounts ?? undefined}
       initialTodayJobs={todayJobs}
       companyTimeZone={companyContext.company.timezone}
       customers={customers}

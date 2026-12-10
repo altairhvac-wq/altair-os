@@ -27,6 +27,8 @@ import {
   type ExpenseListFilterRequest,
 } from "@/lib/database/queries/expense-list-filters";
 import type { ExpenseWorkQueue } from "@/shared/components/expenses/expense-work-queues";
+import { JOB_GLANCE_STATUS_ORDER } from "@/shared/lib/jobs/jobs-glance-stats";
+import type { JobStatus } from "@/shared/types/job";
 import type { InvoiceWorkQueue } from "@/shared/components/invoices/invoice-work-queues";
 import type { EstimateWorkQueue } from "@/shared/components/estimates/estimate-work-queues";
 import {
@@ -374,6 +376,75 @@ export async function listJobsPage(
     sortValue: (row, column) =>
       column === "created_at" ? row.created_at : row.scheduled_at,
   }, request, countClient());
+}
+
+/** Whole-company job counts for the Work screen's header: every active job, and each status. */
+export type JobStatusCounts = {
+  total: number;
+  byStatus: Partial<Record<JobStatus, number>>;
+};
+
+/**
+ * Status counts over every active job, not the page that was loaded.
+ *
+ * The Work header used to count the rows in the browser. The All Jobs tab is
+ * served fifty at a time, so a company with 3,600 jobs read "All Jobs 50" and
+ * its status pills added up to fifty. Head counts, run together, count the
+ * book.
+ *
+ * Service-role for the same measured reason as getExpenseQueueCounts and
+ * countClient: an exact count under RLS evaluates the policy per row. The
+ * caller has already been authorized by the page, and both things RLS would
+ * enforce are applied here explicitly: the company id, and the technician id
+ * when the caller may only see their own jobs. Neither comes from user input.
+ */
+export async function getJobStatusCounts(
+  companyId: string,
+  assignedTechnicianId: string | null,
+): Promise<JobStatusCounts | null> {
+  const supabase = createServiceRoleClient() as unknown as PagedClient;
+
+  const countFor = async (status: JobStatus | null): Promise<number | null> => {
+    let query = supabase
+      .from("jobs")
+      .select<{ id: string }>("id", { count: "exact", head: true })
+      .eq("company_id", companyId)
+      .is("deleted_at", null)
+      .is("archived_at", null);
+    if (status) query = query.eq("status", status);
+    if (assignedTechnicianId) {
+      query = query.eq("assigned_technician_id", assignedTechnicianId);
+    }
+
+    const { count, error } = await query;
+    if (error) {
+      console.error("[getJobStatusCounts] count failed:", {
+        companyId,
+        status,
+        code: error.code,
+        message: error.message,
+      });
+      return null;
+    }
+    return count ?? 0;
+  };
+
+  const [total, ...perStatus] = await Promise.all([
+    countFor(null),
+    ...JOB_GLANCE_STATUS_ORDER.map((status) => countFor(status)),
+  ]);
+
+  // A failed count is not a zero. The view falls back to counting what it has.
+  if (total === null || perStatus.some((count) => count === null)) {
+    return null;
+  }
+
+  return {
+    total,
+    byStatus: Object.fromEntries(
+      JOB_GLANCE_STATUS_ORDER.map((status, index) => [status, perStatus[index] ?? 0]),
+    ),
+  };
 }
 
 /**

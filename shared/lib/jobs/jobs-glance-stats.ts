@@ -38,8 +38,21 @@ export function buildJobsGlanceStats(input: {
     counts[job.status] += 1;
   }
 
+  return buildJobsGlanceStatsFromCounts(counts);
+}
+
+/**
+ * The same pills from counts the server took over the whole company.
+ *
+ * The All Jobs tab loads one page of jobs at a time, so counting the loaded
+ * rows said "50 jobs, 34 completed" for a company with thousands. The server
+ * counts every job; the pills only have to show them.
+ */
+export function buildJobsGlanceStatsFromCounts(
+  counts: Readonly<Partial<Record<JobStatus, number>>>,
+): JobsGlanceStat[] {
   return JOB_GLANCE_STATUS_ORDER.map((status) => {
-    const count = counts[status];
+    const count = counts[status] ?? 0;
     const label = formatJobStatus(status);
 
     return {
