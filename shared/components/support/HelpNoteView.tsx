@@ -27,7 +27,7 @@ const quietLinkClass =
   "inline-flex items-center gap-1.5 rounded-sm text-sm font-semibold text-[var(--brand-metal-text)] underline-offset-2 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)]";
 
 /** A step or note line, with on-screen labels set apart. */
-function HelpLine({ text }: { text: string }) {
+export function HelpLine({ text }: { text: string }) {
   return (
     <>
       {parseHelpText(text).map((segment, index) =>

@@ -46,6 +46,7 @@ const ALLOWED_NEXT_PATH_PREFIXES = [
   "/tech/receipts",
   "/tech/notifications",
   "/tech/tools",
+  "/tech/help",
   "/setup",
   "/activate-subscription",
   "/reset-password",

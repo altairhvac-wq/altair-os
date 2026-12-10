@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { CalendarDays, ChevronRight, Clock, MapPin, Wrench } from "lucide-react";
+import { CalendarDays, ChevronRight, CircleHelp, Clock, MapPin, Wrench } from "lucide-react";
 import type { DispatchJobStatus } from "@/shared/types/dispatch";
 import { TechnicianJobStatusBadge } from "./TechnicianJobStatusBadge";
 
@@ -180,6 +180,18 @@ export function TechnicianHomeScreen({
           <span className="block text-xs text-altair-ink-on-paper-secondary">Superheat and subcooling, leak rate, PT charts.</span>
         </span>
         <Wrench className="h-5 w-5 shrink-0 text-altair-ink-on-paper-secondary" aria-hidden />
+      </Link>
+
+      {/* The how-to notes written for this view. The office Help page is out of a technician's reach. */}
+      <Link
+        href="/tech/help"
+        className={`${CARD_CLASS} flex touch-manipulation items-center justify-between gap-3 px-4 py-3.5 transition-colors active:bg-altair-paper-subtle`}
+      >
+        <span className="min-w-0">
+          <span className="block text-sm font-semibold text-altair-ink-on-paper">Help</span>
+          <span className="block text-xs text-altair-ink-on-paper-secondary">Short how-to notes: work a job, photos, time, receipts.</span>
+        </span>
+        <CircleHelp className="h-5 w-5 shrink-0 text-altair-ink-on-paper-secondary" aria-hidden />
       </Link>
     </div>
   );
