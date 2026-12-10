@@ -49,7 +49,10 @@ import { formatActionError } from "@/shared/lib/operational-errors";
 import { sortJobsForOwnerView } from "@/shared/lib/jobs-owner-view-sort";
 import { sortJobsByScheduledTime } from "@/shared/lib/jobs-today-schedule";
 import { isJobOnOperationalDay } from "@/shared/lib/scheduled-today";
-import { buildJobsGlanceStats } from "@/shared/lib/jobs/jobs-glance-stats";
+import {
+  buildJobsGlanceStats,
+  buildJobsGlanceStatsFromCounts,
+} from "@/shared/lib/jobs/jobs-glance-stats";
 import {
   buildJobsPageHref,
   filterJobsByPageFilters,
@@ -110,6 +113,14 @@ type JobsPageViewProps = {
    * here — see serverSearchCandidates.
    */
   serverPage?: PagedListSnapshot<Job>;
+  /**
+   * Active jobs counted over the whole company, for the All Jobs tab and its
+   * status pills. Without it the header counts the rows loaded so far.
+   */
+  serverStatusCounts?: {
+    total: number;
+    byStatus: Partial<Record<JobStatus, number>>;
+  };
   initialTodayJobs: Job[];
   companyTimeZone: string;
   customers: Customer[];
@@ -145,6 +156,7 @@ export function JobsPageView({
   initialUnassignedOnly = false,
   billingSummaries,
   serverPage,
+  serverStatusCounts,
 }: JobsPageViewProps) {
   const isServerPaged = Boolean(serverPage);
 
@@ -407,10 +419,12 @@ export function JobsPageView({
     [todayJobs],
   );
 
-  const activeAllCount = useMemo(
+  const loadedActiveAllCount = useMemo(
     () => countOperationalActive(jobs, getJobLifecycleState),
     [jobs],
   );
+  // The server's count covers every job; the loaded rows are one page of them.
+  const activeAllCount = serverStatusCounts?.total ?? loadedActiveAllCount;
 
   const lifecycleFilteredTodayJobs = useMemo(
     () =>
@@ -425,8 +439,13 @@ export function JobsPageView({
   );
 
   const glanceStats = useMemo(
-    () => buildJobsGlanceStats({ jobs: viewScopedJobsForGlance }),
-    [viewScopedJobsForGlance],
+    () =>
+      // Whole-company counts describe active jobs on the All tab. Today is
+      // loaded in full, and Archived and Deleted are counted from their rows.
+      serverStatusCounts && viewTab === "all" && lifecycleFilter === "active"
+        ? buildJobsGlanceStatsFromCounts(serverStatusCounts.byStatus)
+        : buildJobsGlanceStats({ jobs: viewScopedJobsForGlance }),
+    [lifecycleFilter, serverStatusCounts, viewScopedJobsForGlance, viewTab],
   );
 
   // ============================== CUSTOMERS ARE NOT LOADED IN BULK ANY MORE ==============================
