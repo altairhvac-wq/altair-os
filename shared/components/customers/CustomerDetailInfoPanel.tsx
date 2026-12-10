@@ -109,7 +109,7 @@ export function CustomerDetailInfoPanel({
         ) : null}
 
         <p className="mt-2 text-[11px] text-altair-ink-on-paper-muted">
-          Customer since {formatDate(customer.createdAt)}
+          Customer since {formatDate(customer.createdAtTimestamp ?? customer.createdAt)}
         </p>
 
         {canManageCustomers ? (

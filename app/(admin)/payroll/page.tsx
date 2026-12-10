@@ -5,7 +5,7 @@ import { getActiveCompanyContext } from "@/lib/database/company-context";
 import { getJobById } from "@/lib/database/queries/jobs";
 import {
   listActiveTechnicianTimeEntries,
-  listTimeEntries,
+  listTimeEntriesForPayroll,
 } from "@/lib/database/queries/time-entries";
 import { PayrollPageView } from "@/shared/components/time-clock/PayrollPageView";
 
@@ -36,7 +36,7 @@ export default async function PayrollPage({ searchParams }: PayrollPageProps) {
 
   const [entries, activeEntries] = canViewAll
     ? await Promise.all([
-        listTimeEntries(context.company.id, { limit: 100 }),
+        listTimeEntriesForPayroll(context.company.id, context.company.timezone),
         listActiveTechnicianTimeEntries(context.company.id),
       ])
     : [[], []];

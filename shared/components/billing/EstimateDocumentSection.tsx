@@ -44,6 +44,7 @@ export type EstimateDocumentData = Pick<
   | "validUntil"
   | "notes"
   | "createdAt"
+  | "createdAtTimestamp"
 >;
 
 type EstimateDocumentSectionProps = {
@@ -147,7 +148,8 @@ export function EstimateDocumentSection({
         <div className="min-w-0">
           <EstimateIdentityCard
             estimateNumber={estimate.estimateNumber}
-            issueDate={estimate.createdAt}
+            issueDate={estimate.createdAtTimestamp ?? estimate.createdAt}
+            timeZone={companyTimeZone}
             validUntil={estimate.validUntil}
             northStar={northStar}
           />

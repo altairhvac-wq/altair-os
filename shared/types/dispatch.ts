@@ -44,6 +44,11 @@ export type DispatchJob = {
   zip: string;
   jobType: string;
   technicianId?: string;
+  /**
+   * The assigned person's name as read with the job. Lets a screen name the
+   * technician for a role that is not given the technician roster.
+   */
+  technicianName?: string;
   scheduledDate: string;
   status: DispatchJobStatus;
   priority: DispatchJobPriority;

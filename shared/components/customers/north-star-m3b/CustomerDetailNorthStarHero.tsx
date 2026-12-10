@@ -125,7 +125,7 @@ export function CustomerDetailNorthStarHero({
         </div>
         <div className={`mt-1 ${dt.metaRow}`}>
           <Calendar className={dt.metaIcon} />
-          <span>Since {formatDate(customer.createdAt)}</span>
+          <span>Since {formatDate(customer.createdAtTimestamp ?? customer.createdAt)}</span>
         </div>
         {customer.tags.length > 0 ? (
           <div className={`mt-1.5 flex flex-wrap gap-1.5 ${dt.metaRow}`}>

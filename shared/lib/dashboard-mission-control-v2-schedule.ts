@@ -48,6 +48,9 @@ function resolveAssignee(
     };
   }
 
+  if (job.technicianName) {
+    return { name: job.technicianName, initials: getTeamMemberInitials(job.technicianName) };
+  }
   return { name: "Assigned", initials: "?" };
 }
 

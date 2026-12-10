@@ -147,7 +147,11 @@ export async function listCustomerOperationalStatsForCustomers(
   for (const row of jobs.data) {
     const stats = ensure(row.customer_id);
     stats.totalJobs += 1;
-    const serviced = row.completed_at ?? row.scheduled_at;
+    // Only finished work is a service. A job booked for next week used to
+    // put a future date under "Last service". Same rule as
+    // resolveJobCompletionDate, which the customer's own page uses.
+    const serviced =
+      row.status === "completed" ? (row.completed_at ?? row.scheduled_at) : null;
     if (serviced && (!stats.lastServiceDate || serviced > stats.lastServiceDate)) {
       stats.lastServiceDate = serviced;
     }
