@@ -23,14 +23,23 @@ type HelpLibraryProps = {
   notes: readonly HelpLibraryNote[];
   /** Areas in display order. Areas with no notes for this person are skipped. */
   areas: readonly HelpLibraryArea[];
+  /**
+   * Where a note opens. The office Help page by default; the technician app
+   * passes its own Help screen so a note opens inside the technician shell.
+   */
+  basePath?: string;
+  /** Example words in the search box. */
+  searchPlaceholder?: string;
+  /** Said when a search finds nothing. */
+  noResultsText?: string;
 };
 
 const noteLinkClass =
   "flex h-full flex-col rounded-[var(--radius-control)] border border-altair-border/50 px-3 py-2.5 transition-colors hover:bg-black/[0.03] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)]";
 
-function NoteLink({ note }: { note: HelpLibraryNote }) {
+function NoteLink({ note, basePath }: { note: HelpLibraryNote; basePath?: string }) {
   return (
-    <Link href={helpNotePath(note.slug)} className={noteLinkClass}>
+    <Link href={basePath ? `${basePath}/${note.slug}` : helpNotePath(note.slug)} className={noteLinkClass}>
       <span className="text-sm font-semibold text-altair-ink-on-paper">{note.title}</span>
       <span className="mt-0.5 text-xs leading-relaxed text-altair-ink-on-paper-secondary">
         {note.summary}
@@ -44,7 +53,13 @@ function NoteLink({ note }: { note: HelpLibraryNote }) {
  * person can follow, and the same notes grouped by area. The search runs in
  * the browser over the notes already on the page.
  */
-export function HelpLibrary({ notes, areas }: HelpLibraryProps) {
+export function HelpLibrary({
+  notes,
+  areas,
+  basePath,
+  searchPlaceholder = "Search: invoice, receipt, invite",
+  noResultsText = "Nothing matches that yet. Try one word, or write to us below.",
+}: HelpLibraryProps) {
   const inputId = useId();
   const [query, setQuery] = useState("");
   const trimmed = query.trim();
@@ -68,7 +83,7 @@ export function HelpLibrary({ notes, areas }: HelpLibraryProps) {
           type="search"
           value={query}
           onChange={(event) => setQuery(event.target.value)}
-          placeholder="Search: invoice, receipt, invite"
+          placeholder={searchPlaceholder}
           autoComplete="off"
           className="w-full pl-9"
         />
@@ -78,13 +93,13 @@ export function HelpLibrary({ notes, areas }: HelpLibraryProps) {
         <div className="mt-3" aria-live="polite">
           {results.length === 0 ? (
             <p className="text-sm text-altair-ink-on-paper-secondary">
-              Nothing matches that yet. Try one word, or write to us below.
+              {noResultsText}
             </p>
           ) : (
             <ul className="grid gap-2 sm:grid-cols-2">
               {results.map((note) => (
                 <li key={note.slug}>
-                  <NoteLink note={note} />
+                  <NoteLink note={note} basePath={basePath} />
                 </li>
               ))}
             </ul>
@@ -103,7 +118,7 @@ export function HelpLibrary({ notes, areas }: HelpLibraryProps) {
                 <ul className="mt-2 grid gap-2 sm:grid-cols-2">
                   {inArea.map((note) => (
                     <li key={note.slug}>
-                      <NoteLink note={note} />
+                      <NoteLink note={note} basePath={basePath} />
                     </li>
                   ))}
                 </ul>
