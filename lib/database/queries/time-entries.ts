@@ -2,7 +2,7 @@ import { selectInChunks } from "@/lib/database/queries/chunked-in";
 import { cache } from "react";
 import { createClient } from "@/lib/supabase/server";
 import { mapDatabaseError } from "@/lib/database/errors";
-import { getDayBoundsInTimeZone } from "@/shared/lib/datetime";
+import { getDayBoundsInTimeZone, getMonthBoundsInTimeZone } from "@/shared/lib/datetime";
 import type {
   TimeEntryInsert,
   TimeEntryRow,
@@ -283,6 +283,90 @@ export async function listTimeEntries(
 
   return (data ?? []).map((row) =>
     mapTimeEntryRow(row as TimeEntryRowWithRelations),
+  );
+}
+
+/** How many entries from before the current pay period the Payroll screen shows. */
+const PAYROLL_PAST_ENTRY_LIMIT = 100;
+
+/**
+ * Slack before the start of the month, so a shift that began on the last
+ * evening of last month and ended this month is still read with this period.
+ */
+const PAYROLL_PERIOD_LEAD_MS = 3 * 24 * 60 * 60 * 1000;
+
+/**
+ * The entries the Payroll screen works from: EVERY entry in the current pay
+ * period (the calendar month, in the company's time zone), and the most
+ * recent hundred before it.
+ *
+ * The screen used to read the newest hundred entries and nothing else. Each
+ * job a technician works writes its own entry, so a crew of five passes a
+ * hundred in a few days, and from then on the earlier days of the month were
+ * simply absent: "Needs review" and "Approved, ready for payroll" both came
+ * out short, with nothing on the screen to say so. Hours that are owed are
+ * the one list that must be whole.
+ *
+ * The period is walked in pages because PostgREST stops a response at 1,000
+ * rows; a larger crew can pass that in a month too.
+ */
+export async function listTimeEntriesForPayroll(
+  companyId: string,
+  timeZone: string,
+  reference: Date = new Date(),
+): Promise<TimeEntry[]> {
+  const supabase = await createClient();
+  const periodStart = getMonthBoundsInTimeZone(timeZone, reference).start;
+  const cutoff = new Date(
+    Date.parse(periodStart) - PAYROLL_PERIOD_LEAD_MS,
+  ).toISOString();
+
+  const PAGE = 1000;
+  const rows: TimeEntryRowWithRelations[] = [];
+
+  for (let from = 0; ; from += PAGE) {
+    const { data, error } = await supabase
+      .from("time_entries")
+      .select(TIME_ENTRY_SELECT)
+      .eq("company_id", companyId)
+      .gte("started_at", cutoff)
+      .order("started_at", { ascending: false })
+      .order("id", { ascending: true })
+      .range(from, from + PAGE - 1);
+
+    if (error) {
+      console.error("[listTimeEntriesForPayroll] period read failed:", {
+        companyId,
+        from,
+        code: error.code,
+        message: error.message,
+      });
+      break;
+    }
+
+    const batch = (data ?? []) as TimeEntryRowWithRelations[];
+    rows.push(...batch);
+    if (batch.length < PAGE) break;
+  }
+
+  const { data: past, error: pastError } = await supabase
+    .from("time_entries")
+    .select(TIME_ENTRY_SELECT)
+    .eq("company_id", companyId)
+    .lt("started_at", cutoff)
+    .order("started_at", { ascending: false })
+    .limit(PAYROLL_PAST_ENTRY_LIMIT);
+
+  if (pastError) {
+    console.error("[listTimeEntriesForPayroll] past read failed:", {
+      companyId,
+      code: pastError.code,
+      message: pastError.message,
+    });
+  }
+
+  return [...rows, ...((past ?? []) as TimeEntryRowWithRelations[])].map(
+    mapTimeEntryRow,
   );
 }
 

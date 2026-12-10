@@ -5,6 +5,8 @@ type EstimateIdentityCardProps = {
   issueDate: string;
   validUntil?: string | null;
   northStar?: boolean;
+  /** The company's time zone, so a timestamp shows the day it was there. */
+  timeZone?: string;
 };
 
 export function EstimateIdentityCard({
@@ -12,6 +14,7 @@ export function EstimateIdentityCard({
   issueDate,
   validUntil,
   northStar = false,
+  timeZone,
 }: EstimateIdentityCardProps) {
   const trimmedValidUntil = validUntil?.trim();
   const numberClass = northStar
@@ -25,7 +28,7 @@ export function EstimateIdentityCard({
     <div className="estimate-document-meta min-w-0">
       <p className={numberClass}>{estimateNumber}</p>
       <p className={`mt-0.5 ${metaClass}`}>
-        Created {formatDate(issueDate)}
+        Created {formatDate(issueDate, timeZone)}
         {trimmedValidUntil ? (
           <>
             <span className={northStar ? "text-altair-brass" : "text-slate-400"} aria-hidden>

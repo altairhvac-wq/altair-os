@@ -330,7 +330,7 @@ export function CustomerDetailTabs({
                             {estimate.estimateNumber}
                           </p>
                           <p className="mt-0.5 text-xs text-altair-ink-on-paper-muted">
-                            Created {formatDate(estimate.createdAt)}
+                            Created {formatDate(estimate.createdAtTimestamp ?? estimate.createdAt)}
                           </p>
                         </div>
                         <div className="flex shrink-0 flex-col items-end gap-1.5">

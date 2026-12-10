@@ -79,7 +79,8 @@ export function NorthStarAdminEstimateDocument({
       >
         <EstimateIdentityCard
           estimateNumber={estimate.estimateNumber}
-          issueDate={estimate.createdAt}
+          issueDate={estimate.createdAtTimestamp ?? estimate.createdAt}
+          timeZone={companyTimeZone}
           validUntil={estimate.validUntil}
           northStar
         />

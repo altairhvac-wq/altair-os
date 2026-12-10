@@ -43,7 +43,7 @@ function handleEstimateLinkClick(event: MouseEvent<HTMLAnchorElement>) {
 /** Sent date when present (estimate_sent); otherwise created date for drafts. */
 function getEstimateListDate(estimate: Estimate): string {
   const sentAt = estimate.sentAt?.trim();
-  return sentAt || estimate.createdAt;
+  return sentAt || estimate.createdAtTimestamp || estimate.createdAt;
 }
 
 type EstimatesTableProps = {

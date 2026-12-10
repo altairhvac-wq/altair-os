@@ -130,6 +130,7 @@ export function mapEstimateRowToEstimate(
     validUntil: row.valid_until ? toDateOnly(row.valid_until) : undefined,
     notes: row.notes ?? undefined,
     createdAt: toDateOnly(row.created_at),
+    createdAtTimestamp: row.created_at,
     updatedAt: row.updated_at,
     archivedAt: row.archived_at ?? undefined,
     deletedAt: row.deleted_at ?? undefined,

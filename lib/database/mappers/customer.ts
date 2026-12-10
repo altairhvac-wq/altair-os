@@ -38,6 +38,7 @@ export function mapCustomerRowToCustomer(row: CustomerRow): Customer {
     tags: row.tags,
     notes: row.notes ?? undefined,
     createdAt: toDateOnly(row.created_at),
+    createdAtTimestamp: row.created_at,
     archivedAt: row.archived_at ? row.archived_at : undefined,
     deletedAt: row.deleted_at ? row.deleted_at : undefined,
     deleteAfter: row.delete_after ? row.delete_after : undefined,

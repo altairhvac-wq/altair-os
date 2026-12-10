@@ -24,6 +24,12 @@ export type Customer = {
   tags: string[];
   notes?: string;
   createdAt: string;
+  /**
+   * The moment the record was made. `createdAt` is that moment's UTC day,
+   * which is tomorrow for anything made in the evening in North America, so
+   * screens show this one, in the company's time zone.
+   */
+  createdAtTimestamp?: string;
   archivedAt?: string;
   deletedAt?: string;
   deleteAfter?: string;

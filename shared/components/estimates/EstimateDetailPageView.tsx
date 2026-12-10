@@ -237,7 +237,7 @@ function LegacyEstimateDetailPageView({
                   </>
                 ) : null}
                 <span className="text-sm text-slate-500">
-                  Created {formatDate(estimate.createdAt)}
+                  Created {formatDate(estimate.createdAtTimestamp ?? estimate.createdAt, companyTimeZone)}
                 </span>
                 {estimate.validUntil ? (
                   <span className="text-sm text-slate-500">

@@ -1,3 +1,4 @@
+import { TEAM_MEMBER_ATTRIBUTION_LABEL } from "@/shared/lib/profile-attribution";
 import { createClient } from "@/lib/supabase/server";
 import { mapDatabaseError } from "@/lib/database/errors";
 import { fetchOperationalDayJobRows } from "@/lib/database/queries/scheduled-today-jobs";
@@ -76,6 +77,10 @@ export function mapJobRowToDispatchJob(row: JobRowWithDispatch): DispatchJob {
     description: job.description,
     notes: job.notes,
     technicianId: row.assigned_technician_id ?? undefined,
+    technicianName:
+      job.assignedTechnician && job.assignedTechnician !== TEAM_MEMBER_ATTRIBUTION_LABEL
+        ? job.assignedTechnician
+        : undefined,
     arrivedAt: row.arrived_at ?? undefined,
     workStartedAt: row.work_started_at ?? undefined,
   };

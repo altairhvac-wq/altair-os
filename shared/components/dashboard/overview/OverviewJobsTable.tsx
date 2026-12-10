@@ -50,6 +50,10 @@ function resolveAssignee(
   if (fromAssignable) {
     return { name: fromAssignable.name, initials: fromAssignable.initials };
   }
+  // Office staff are not given the roster; the job itself carries the name.
+  if (job.technicianName) {
+    return { name: job.technicianName, initials: getTeamMemberInitials(job.technicianName) };
+  }
   return { name: "Assigned", initials: "?" };
 }
 
