@@ -651,6 +651,10 @@ const INVOICING_COMPARISON_LABELS = ["1 user", "5 users", "Features by plan", "Q
  */
 export const INVOICING_COMPARISON: {
   readonly checkedOn: string;
+  /** Heading, intro and link labels for the invoicing page's compact table: the names live here, with the dated facts. */
+  readonly heading: string;
+  readonly intro: string;
+  readonly links: readonly { readonly href: ComparisonPagePath; readonly label: string }[];
   readonly columns: readonly string[];
   readonly rows: readonly { readonly label: string; readonly cells: readonly string[] }[];
   readonly footnote: string;
@@ -658,6 +662,12 @@ export const INVOICING_COMPARISON: {
   readonly sources: readonly { readonly label: string; readonly url: string }[];
 } = {
   checkedOn: COMPETITOR_FACTS_CHECKED,
+  heading: "HVAC invoicing apps side by side: Altair, Jobber and Housecall Pro.",
+  intro: "The facts a shop checks before choosing an invoicing app, from the companies' own pricing pages.",
+  links: [
+    { href: JOBBER_HOUSECALL.path, label: "The full comparison with Jobber and Housecall Pro" },
+    { href: "/servicetitan-alternative", label: "Altair vs. ServiceTitan" },
+  ],
   columns: JOBBER_HOUSECALL.table.columns,
   rows: JOBBER_HOUSECALL.table.rows.filter((row) => INVOICING_COMPARISON_LABELS.includes(row.label)),
   footnote: JOBBER_HOUSECALL.table.footnote,

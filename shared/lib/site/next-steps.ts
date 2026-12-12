@@ -180,8 +180,8 @@ const SOFTWARE = {
     kind: "software",
     id: "invoicing",
     href: "/hvac-invoicing-software",
-    title: "HVAC invoicing software",
-    text: "The finished job becomes the invoice, and the customer pays from a link.",
+    title: "HVAC invoicing app",
+    text: "The tech finishes the job on their phone, the invoice drafts itself, and the customer pays from a link.",
   },
 } as const satisfies Record<string, NextStepItem>;
 
@@ -253,7 +253,7 @@ export const NEXT_STEPS = {
   laborWorkspace: [
     { ...TOOLS.breakEven, text: "Take the rate you just built and see how many jobs a month cover your costs." },
     GUIDES.serviceCall,
-    SOFTWARE.estimating,
+    { ...SOFTWARE.invoicing, text: "Bill the rate you just set from the technician's phone: the finished job drafts the invoice." },
   ],
   invoiceBuilder: [
     { ...TOOLS.laborWorkspace, text: "The rate that belongs on the labor line, worked out from your own costs." },
