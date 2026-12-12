@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { PUBLIC_SITE_ORIGIN } from "@/shared/lib/site/public-site";
+import { PUBLIC_SITE_ORIGIN, buildPublicSocialMetadata } from "@/shared/lib/site/public-site";
 import { Suspense } from "react";
 import { LoginFormFields } from "@/shared/components/auth/LoginForm";
 import { LoginMarketingPanel } from "@/shared/components/auth/LoginMarketingPanel";
@@ -13,6 +13,7 @@ import { LoginPageShell } from "@/shared/components/auth/LoginPageShell";
  */
 export const metadata: Metadata = {
   title: "Sign in",
+  ...buildPublicSocialMetadata({ path: "/login", title: "Sign in to Altair Operating System" }),
   alternates: { canonical: `${PUBLIC_SITE_ORIGIN}/login` },
   robots: { index: false, follow: true },
 };
