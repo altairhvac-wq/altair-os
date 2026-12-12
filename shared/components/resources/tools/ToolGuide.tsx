@@ -34,26 +34,16 @@ export function ToolPageShell({ children }: { readonly children: React.ReactNode
   );
 }
 
-export function ToolHero({
-  crumb,
-  eyebrow,
-  title,
-  lead,
-  updated,
-  facts,
-  jumpLinks,
-  question,
-  needs,
-  author,
-  trail = [{ label: "Free tools", href: "/resources" }],
-}: {
+type ToolHeroProps = {
   /** The writer, shown as "By {name}" and linked to their page. */
   readonly author?: { readonly name: string; readonly href: string };
   /**
-   * The question the tool answers, in the owner's words. When given, a phone
-   * shows it in place of the longer lead, the check-mark facts and the jump
-   * buttons, so the first box to type in is on the first screen (2026-11-27:
-   * it was 1.3 to 1.5 screens down on every tool). Wider screens are unchanged.
+   * The question the tool answers, in the owner's words. Given on every page
+   * that has a tool right under the hero. A phone shows it in place of the
+   * longer lead, the check-mark facts and the jump buttons, so the first box
+   * to type in is on the first screen (2026-11-27: it was 1.3 to 1.5 screens
+   * down on every tool). From sm up it also selects the compact two-column
+   * hero (see CompactToolHero). Article pages leave it out.
    */
   readonly question?: string;
   /** What to have open before starting: shown on every screen size, right above the tool. */
@@ -67,78 +57,165 @@ export function ToolHero({
   readonly updated: { readonly iso: string; readonly label: string };
   readonly facts: readonly string[];
   readonly jumpLinks: readonly { readonly href: string; readonly label: string }[];
+};
+
+const DEFAULT_TRAIL = [{ label: "Free tools", href: "/resources" }] as const;
+
+function Breadcrumb({ trail, crumb }: { readonly trail: ToolHeroProps["trail"] & object; readonly crumb: string }) {
+  return (
+    <nav aria-label="Breadcrumb" className="text-xs text-stone-500">
+      <ol className="flex flex-wrap items-center gap-1.5">
+        {trail.map((item, index) => (
+          <li key={item.href} className="flex items-center gap-1.5">
+            <Link href={item.href} className={`rounded-sm hover:text-[#77591B] ${focusRing}`}>
+              {item.label}
+            </Link>
+            <span aria-hidden="true" className={index === trail.length - 1 ? "max-sm:hidden" : undefined}>
+              /
+            </span>
+          </li>
+        ))}
+        <li aria-current="page" className="text-stone-600 max-sm:hidden">
+          {crumb}
+        </li>
+      </ol>
+    </nav>
+  );
+}
+
+function Facts({
+  facts,
+  author,
+  updated,
+  className,
+}: {
+  readonly facts: readonly string[];
+  readonly author: ToolHeroProps["author"];
+  readonly updated: ToolHeroProps["updated"];
+  readonly className: string;
 }) {
   return (
-    <header className={`mx-auto max-w-[90rem] px-4 pt-24 sm:px-8 sm:pb-6 sm:pt-28 lg:px-12 print:hidden ${question ? "pb-4" : "pb-6"}`}>
-      <nav aria-label="Breadcrumb" className="text-xs text-stone-500">
-        <ol className="flex flex-wrap items-center gap-1.5">
-          {trail.map((item, index) => (
-            <li key={item.href} className="flex items-center gap-1.5">
-              <Link href={item.href} className={`rounded-sm hover:text-[#77591B] ${focusRing}`}>
-                {item.label}
-              </Link>
-              <span aria-hidden="true" className={index === trail.length - 1 ? "max-sm:hidden" : undefined}>
-                /
-              </span>
-            </li>
-          ))}
-          <li aria-current="page" className="text-stone-600 max-sm:hidden">
-            {crumb}
-          </li>
-        </ol>
-      </nav>
-      <div className={`mt-4 grid lg:grid-cols-[minmax(0,1fr)_auto] lg:items-end ${question ? "gap-3 sm:gap-6" : "gap-6"}`}>
+    <ul className={`flex-wrap gap-x-5 gap-y-2 text-[13px] text-stone-600 ${className}`}>
+      {facts.map((fact) => (
+        <li key={fact} className="flex items-center gap-1.5">
+          <Check aria-hidden="true" className="h-3.5 w-3.5 text-emerald-600" />
+          {fact}
+        </li>
+      ))}
+      {author ? (
+        <li className="text-stone-600">
+          By{" "}
+          <Link href={author.href} rel="author" className={`rounded-sm font-semibold text-stone-900 hover:text-[#77591B] ${focusRing}`}>
+            {author.name}
+          </Link>
+        </li>
+      ) : null}
+      <li className="text-stone-500">
+        Updated <time dateTime={updated.iso}>{updated.label}</time>
+      </li>
+    </ul>
+  );
+}
+
+function Needs({ needs }: { readonly needs: string }) {
+  return (
+    <p className="flex gap-2 rounded-xl border border-[#C2A05A]/45 bg-amber-50/70 px-3 py-2 text-[13px] leading-snug text-stone-700">
+      <ClipboardList aria-hidden="true" className="mt-0.5 h-4 w-4 shrink-0 text-[#77591B]" />
+      <span>
+        <span className="font-semibold text-stone-900">Have on hand: </span>
+        {needs}
+      </span>
+    </p>
+  );
+}
+
+function JumpLinks({ jumpLinks, className }: { readonly jumpLinks: ToolHeroProps["jumpLinks"]; readonly className: string }) {
+  return (
+    <nav aria-label="On this page" className={`flex-wrap gap-2 ${className}`}>
+      {jumpLinks.map((link) => (
+        <a
+          key={link.href}
+          href={link.href}
+          className={`inline-flex min-h-10 items-center rounded-full border border-stone-300 bg-white px-4 text-[13px] font-semibold text-stone-700 transition-colors hover:border-[#C2A05A] hover:text-stone-900 ${focusRing}`}
+        >
+          {link.label}
+        </a>
+      ))}
+    </nav>
+  );
+}
+
+export function ToolHero(props: ToolHeroProps) {
+  const { crumb, eyebrow, title, lead, updated, facts, jumpLinks, question, needs, author, trail = DEFAULT_TRAIL } = props;
+  if (question) {
+    return <CompactToolHero {...props} question={question} trail={trail} />;
+  }
+  // Article pages (a lesson, a licence guide): one column, the full lead under the title.
+  return (
+    <header className="mx-auto max-w-[90rem] px-4 pb-6 pt-24 sm:px-8 sm:pt-28 lg:px-12 print:hidden">
+      <Breadcrumb trail={trail} crumb={crumb} />
+      <div className="mt-4 grid gap-6 lg:grid-cols-[minmax(0,1fr)_auto] lg:items-end">
         <div className="max-w-3xl">
           <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-[#77591B]">{eyebrow}</p>
           <h1 className="mt-2 text-[2rem] font-semibold leading-[1.1] tracking-tight text-[#0A0A0A] sm:text-[2.75rem]">
             {title}
           </h1>
-          {question ? <p className="mt-3 text-[15px] font-medium leading-snug text-stone-800 sm:hidden">{question}</p> : null}
-          <div className={`mt-4 text-base leading-relaxed text-stone-600 sm:text-lg ${question ? "hidden sm:block" : ""}`}>{lead}</div>
-          <ul className={`mt-4 flex-wrap gap-x-5 gap-y-2 text-[13px] text-stone-600 ${question ? "hidden sm:flex" : "flex"}`}>
-            {facts.map((fact) => (
-              <li key={fact} className="flex items-center gap-1.5">
-                <Check aria-hidden="true" className="h-3.5 w-3.5 text-emerald-600" />
-                {fact}
-              </li>
-            ))}
-            {author ? (
-              <li className="text-stone-600">
-                By{" "}
-                <Link href={author.href} rel="author" className={`rounded-sm font-semibold text-stone-900 hover:text-[#77591B] ${focusRing}`}>
-                  {author.name}
-                </Link>
-              </li>
-            ) : null}
-            <li className="text-stone-500">
-              Updated <time dateTime={updated.iso}>{updated.label}</time>
-            </li>
-          </ul>
+          <div className="mt-4 text-base leading-relaxed text-stone-600 sm:text-lg">{lead}</div>
+          <Facts facts={facts} author={author} updated={updated} className="mt-4 flex" />
         </div>
-        {/* What to have on hand sits beside the title on a wide screen (no extra height above the tool) and
-            directly above the tool on a phone. */}
         <div className="flex min-w-0 flex-col gap-3 lg:max-w-[34rem] lg:items-end">
-          {needs ? (
-            <p className="flex gap-2 rounded-xl border border-[#C2A05A]/45 bg-amber-50/70 px-3 py-2 text-[13px] leading-snug text-stone-700">
-              <ClipboardList aria-hidden="true" className="mt-0.5 h-4 w-4 shrink-0 text-[#77591B]" />
-              <span>
-                <span className="font-semibold text-stone-900">Have on hand: </span>
-                {needs}
-              </span>
-            </p>
-          ) : null}
-        <nav aria-label="On this page" className={`flex-wrap gap-2 lg:justify-end ${question ? "hidden sm:flex" : "flex"}`}>
-          {jumpLinks.map((link) => (
-            <a
-              key={link.href}
-              href={link.href}
-              className={`inline-flex min-h-10 items-center rounded-full border border-stone-300 bg-white px-4 text-[13px] font-semibold text-stone-700 transition-colors hover:border-[#C2A05A] hover:text-stone-900 ${focusRing}`}
-            >
-              {link.label}
-            </a>
-          ))}
-        </nav>
+          {needs ? <Needs needs={needs} /> : null}
+          <JumpLinks jumpLinks={jumpLinks} className="flex lg:justify-end" />
         </div>
+      </div>
+    </header>
+  );
+}
+
+/**
+ * The hero of a page whose tool starts right under it.
+ *
+ * ============ WHY TWO COLUMNS (owner, 2026-12-12) ============
+ * On a laptop (1536 x 864) the title, the lead, the facts and the jump
+ * buttons stacked in one column about 415px tall, and the tool's own start
+ * screen stacked under that, so the first button of every guided calculator
+ * sat at or just under the bottom edge of the screen (labor workspace 926px,
+ * truck cost 864px). People scroll away when the tool they came for is not
+ * in front of them. The owner wanted the words kept and the tool brought up,
+ * so from lg the same words sit side by side: the title and the facts on the
+ * left, the lead on the right, and "have on hand" shares one row with the
+ * jump buttons. The hero is about 150px shorter; GuideParts.StartScreenLayout
+ * does the same to the tool's start screen. A phone keeps the 2026-11-27
+ * layout: the one-line question in place of the lead, facts and buttons.
+ */
+function CompactToolHero({
+  crumb,
+  eyebrow,
+  title,
+  lead,
+  updated,
+  facts,
+  jumpLinks,
+  question,
+  needs,
+  author,
+  trail,
+}: ToolHeroProps & { readonly question: string; readonly trail: ToolHeroProps["trail"] & object }) {
+  return (
+    <header className="mx-auto max-w-[90rem] px-4 pb-4 pt-[5.5rem] sm:px-8 sm:pb-5 sm:pt-24 lg:px-12 print:hidden">
+      <Breadcrumb trail={trail} crumb={crumb} />
+      <div className="mt-3 grid gap-x-10 gap-y-3 lg:grid-cols-[minmax(0,1fr)_minmax(0,34rem)] lg:items-end">
+        <div className="min-w-0">
+          <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-[#77591B]">{eyebrow}</p>
+          <h1 className="mt-1.5 text-[2rem] font-semibold leading-[1.1] tracking-tight text-[#0A0A0A] sm:text-[2.5rem]">{title}</h1>
+          <p className="mt-3 text-[15px] font-medium leading-snug text-stone-800 sm:hidden">{question}</p>
+          <Facts facts={facts} author={author} updated={updated} className="mt-3 hidden sm:flex" />
+        </div>
+        <div className="hidden min-w-0 text-[15px] leading-6 text-stone-600 sm:block [&>p]:max-w-prose lg:[&>p]:max-w-none">{lead}</div>
+      </div>
+      <div className="mt-3 flex flex-col gap-2.5 sm:mt-4 sm:flex-row sm:flex-wrap sm:items-center">
+        {needs ? <Needs needs={needs} /> : null}
+        <JumpLinks jumpLinks={jumpLinks} className="hidden sm:flex sm:ml-auto" />
       </div>
     </header>
   );
