@@ -131,7 +131,7 @@ export default function MarkupMarginCalculatorPage() {
               />
               <p>
                 Parts and labor are often priced differently. For repair work priced by the task, the{" "}
-                <Link href={RESOURCES_FLAT_RATE_PATH} className={link}>flat-rate price list builder</Link> prices each task
+                <Link href={RESOURCES_FLAT_RATE_PATH} className={link}>HVAC flat-rate pricing builder</Link> prices each task
                 from your labor rate and a parts markup.
               </p>
             </>
