@@ -143,6 +143,7 @@ export default function UtahPracticeExamPage() {
         crumb="Utah practice exam"
         eyebrow="Utah · Prov exam blueprint, November 2026"
         title={H1}
+        question="Timed practice exams for the Utah HVAC written exam and the Business and Law exam, every answer cited."
         lead={
           <p>
             Practice for the two exams a Utah HVAC contractor takes: the <strong>Utah HVAC written exam</strong> and the{" "}

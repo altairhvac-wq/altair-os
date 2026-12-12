@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
-import { ArrowLeft, ArrowRight, Check, ClipboardCopy, ListChecks, Pencil, Plus, Printer, RotateCcw, Save, Trash2, X } from "lucide-react";
+import { ArrowLeft, ArrowRight, ClipboardCopy, ListChecks, Pencil, Plus, Printer, RotateCcw, Save, Trash2, X } from "lucide-react";
 import { trackEngagement } from "@/shared/lib/analytics/client";
 import {
   Field,
@@ -21,7 +21,7 @@ import {
   useToast,
   writeStorage,
 } from "@/shared/components/resources/tools/ToolControls";
-import { BigNumber, guideBigButton, guideBody, guideCard, guideEyebrow, guideHeading, guideHelp, settleGuideScreen } from "@/shared/components/resources/tools/GuideParts";
+import { BigNumber, guideBigButton, guideBody, guideCard, guideEyebrow, guideHeading, guideHelp, settleGuideScreen, guideBodyStart, guideStartNote, StartScreenLayout } from "@/shared/components/resources/tools/GuideParts";
 import { USE_MY_RATE_HASH, useCarried } from "@/shared/components/resources/calc/carry";
 import { calculatorPath } from "@/shared/lib/resources/catalog";
 import {
@@ -431,33 +431,34 @@ export function FlatRatePriceList() {
           </div>
         ) : null}
 
-        <div className={view === "steps" && step === 1 ? "mx-auto w-full max-w-5xl px-4 py-7 sm:px-8 sm:py-10" : guideBody}>
+        <div className={view === "start" ? guideBodyStart : view === "steps" && step === 1 ? "mx-auto w-full max-w-5xl px-4 py-7 sm:px-8 sm:py-10" : guideBody}>
           {view === "start" ? (
-            <div>
-              <p className={guideEyebrow}>3 steps</p>
-              <h2 ref={headingRef} tabIndex={-1} className={guideHeading}>
-                One price for each repair, whoever runs the call.
-              </h2>
-              <p className={guideHelp}>Three short steps: your hourly rate, the repairs you do most, and how to round. You get:</p>
-              <ul className="mt-4 divide-y divide-stone-200 border-y border-stone-200">
-                {["A price for each repair, built from your own rate and part costs", "An after-hours price beside each one", "A clean price sheet to print for the truck or copy into a spreadsheet"].map((item) => (
-                  <li key={item} className="flex items-start gap-3 py-3 text-[15px] leading-snug text-stone-800 sm:text-base">
-                    <Check aria-hidden="true" className="mt-0.5 h-4.5 w-4.5 shrink-0 text-[#A4823A]" />
-                    {item}
-                  </li>
-                ))}
-              </ul>
-              <p className="mt-4 text-sm leading-relaxed text-stone-600">A good guess is fine: you can change anything later. Nothing you type is sent anywhere.</p>
-              <div className="mt-6 flex flex-col gap-3 sm:flex-row">
-                <ToolButton variant="primary" onClick={startMine} className={guideBigButton}>
-                  Start my price list
-                  <ArrowRight aria-hidden="true" className="h-4 w-4" />
-                </ToolButton>
-                <ToolButton onClick={showExample} className={guideBigButton}>
-                  Show me a finished example
-                </ToolButton>
-              </div>
-            </div>
+            <StartScreenLayout
+              intro={
+                <>
+                  <p className={guideEyebrow}>3 steps</p>
+                  <h2 ref={headingRef} tabIndex={-1} className={guideHeading}>
+                    One price for each repair, whoever runs the call.
+                  </h2>
+                  <p className={guideHelp}>Three short steps: your hourly rate, the repairs you do most, and how to round. You get:</p>
+                </>
+              }
+              get={["A price for each repair, built from your own rate and part costs", "An after-hours price beside each one", "A clean price sheet to print for the truck or copy into a spreadsheet"]}
+              actions={
+                <>
+                  <div className="flex flex-col gap-3 sm:flex-row">
+                    <ToolButton variant="primary" onClick={startMine} className={guideBigButton}>
+                      Start my price list
+                      <ArrowRight aria-hidden="true" className="h-4 w-4" />
+                    </ToolButton>
+                    <ToolButton onClick={showExample} className={guideBigButton}>
+                      Show me a finished example
+                    </ToolButton>
+                  </div>
+                  <p className={guideStartNote}>A good guess is fine: you can change anything later. Nothing you type is sent anywhere.</p>
+                </>
+              }
+            />
           ) : null}
 
           {view === "steps" ? (

@@ -79,6 +79,7 @@ export default function ResourceTemplatesPage() {
         crumb="Templates"
         eyebrow="Free templates"
         title={H1}
+        question="Four HVAC templates: print each as a PDF or download it for Word or Excel, with a filled-in example."
         lead={
           <p>
             An estimate, a pricing worksheet, a maintenance agreement outline and a daily office checklist. Each one

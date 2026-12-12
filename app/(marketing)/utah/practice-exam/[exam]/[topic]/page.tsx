@@ -101,6 +101,7 @@ export default async function PracticeTopicPage({ params }: { params: Promise<Pa
         crumb={`${blueprint.short}: ${topic.label}`}
         eyebrow={`${blueprint.name} · ${topic.label}`}
         title={`${topic.label}: ${items.length} practice questions`}
+        question={`${items.length} practice questions on ${topic.label}, with the answer and its source under each one.`}
         lead={
           <p>
             {topic.label} is about {topic.examQuestions} of the {blueprint.questions} questions on the {blueprint.name}.

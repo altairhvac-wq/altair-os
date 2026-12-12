@@ -5,7 +5,6 @@ import { trackEngagement } from "@/shared/lib/analytics/client";
 import {
   ArrowLeft,
   ArrowRight,
-  Check,
   ChevronDown,
   ClipboardCopy,
   Eye,
@@ -49,7 +48,16 @@ import { BLANK_BY_DOC, BLANK_TEXT_BY_DOC, DOC_WORDS, SAMPLE_BY_DOC, type DocKind
 import { InvoicePaper, computeInvoice } from "@/shared/components/resources/invoice/InvoicePaper";
 import { PRINT_BLANK_INVOICE_EVENT } from "@/shared/components/resources/invoice/InvoiceTemplateDownloads";
 import { formatCents, lineAmountCents, type InvoiceLine } from "@/shared/lib/resources/invoice-builder";
-import { guideBigButton, guideEyebrow, guideHeading, guideHelp, settleGuideScreen } from "@/shared/components/resources/tools/GuideParts";
+import {
+  StartScreenLayout,
+  guideBigButton,
+  guideBodyStart,
+  guideEyebrow,
+  guideHeading,
+  guideHelp,
+  guideStartNote,
+  settleGuideScreen,
+} from "@/shared/components/resources/tools/GuideParts";
 
 /**
  * HVAC Invoice Builder.
@@ -451,30 +459,33 @@ export function InvoiceBuilder({ doc = "invoice" }: { readonly doc?: DocKind } =
           {/* ---------- form ---------- */}
           <div className={`min-w-0 border-stone-200 lg:block lg:border-r print:hidden ${guided || view === "form" ? "block" : "hidden"}`}>
             {flow === "start" ? (
-              <div className="mx-auto w-full max-w-2xl px-4 py-7 sm:px-8 sm:py-10">
-                <p className={guideEyebrow}>{GUIDE_STEPS.length} steps</p>
-                <h2 ref={headingRef} tabIndex={-1} className={guideHeading}>
-                  A complete HVAC {w.noun}, ready to print.
-                </h2>
-                <p className={guideHelp}>Five short steps: your company, the customer, the charges, tax, and the service details if you want them. You get:</p>
-                <ul className="mt-4 divide-y divide-stone-200 border-y border-stone-200">
-                  {[`A clean one-page ${w.noun} with your company at the top`, "Every line, the tax and the total added up for you", "A PDF to save or a page to print, with nothing uploaded"].map((item) => (
-                    <li key={item} className="flex items-start gap-3 py-3 text-[15px] leading-snug text-stone-800 sm:text-base">
-                      <Check aria-hidden="true" className="mt-0.5 h-4.5 w-4.5 shrink-0 text-[#A4823A]" />
-                      {item}
-                    </li>
-                  ))}
-                </ul>
-                <p className="mt-4 text-sm leading-relaxed text-stone-600">You can change anything later. Customer details stay on this device.</p>
-                <div className="mt-6 flex flex-col gap-3 sm:flex-row">
-                  <ToolButton variant="primary" onClick={startMine} className={guideBigButton}>
-                    Start my {w.noun}
-                    <ArrowRight aria-hidden="true" className="h-4 w-4" />
-                  </ToolButton>
-                  <ToolButton onClick={showExample} className={guideBigButton}>
-                    Show me a finished example
-                  </ToolButton>
-                </div>
+              <div className={guideBodyStart}>
+                <StartScreenLayout
+                  intro={
+                    <>
+                      <p className={guideEyebrow}>{GUIDE_STEPS.length} steps</p>
+                      <h2 ref={headingRef} tabIndex={-1} className={guideHeading}>
+                        A complete HVAC {w.noun}, ready to print.
+                      </h2>
+                      <p className={guideHelp}>Five short steps: your company, the customer, the charges, tax, and the service details if you want them. You get:</p>
+                    </>
+                  }
+                  get={[`A clean one-page ${w.noun} with your company at the top`, "Every line, the tax and the total added up for you", "A PDF to save or a page to print, with nothing uploaded"]}
+                  actions={
+                    <>
+                      <div className="flex flex-col gap-3 sm:flex-row">
+                        <ToolButton variant="primary" onClick={startMine} className={guideBigButton}>
+                          Start my {w.noun}
+                          <ArrowRight aria-hidden="true" className="h-4 w-4" />
+                        </ToolButton>
+                        <ToolButton onClick={showExample} className={guideBigButton}>
+                          Show me a finished example
+                        </ToolButton>
+                      </div>
+                      <p className={guideStartNote}>You can change anything later. Customer details stay on this device.</p>
+                    </>
+                  }
+                />
               </div>
             ) : null}
 
