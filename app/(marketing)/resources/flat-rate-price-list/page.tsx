@@ -37,11 +37,14 @@ import { buildArticleAuthorStructuredData, buildFaqPageStructuredData } from "@/
  * cannot disagree. Nothing typed into the builder leaves the browser.
  */
 
-const TITLE = "HVAC Flat-Rate Price List Builder: Price Book from Your Rate";
-const H1 = "HVAC flat-rate price list builder";
+// 2026-12-12: the searches that show this page say "hvac flat rate pricing", then "pdf", "examples",
+// "formula" and "template"; the page said only "price list builder".
+const TITLE = "HVAC Flat-Rate Pricing: Free Builder, Examples and PDF";
+const H1 = "HVAC flat-rate pricing builder";
+const PDF_PATH = "/resources/hvac-flat-rate-pricing-example.pdf";
 const DESCRIPTION =
-  "Build an HVAC flat-rate price list from your own labor rate: book hours, part cost and markup per task, with after-hours prices. Print it or copy it out.";
-const MODIFIED = "2026-12-06T00:00:00.000Z";
+  "HVAC flat-rate pricing from your own labor rate: the formula, eight worked examples, a printable PDF sheet, and a free builder that prices your repairs.";
+const MODIFIED = "2026-12-12T00:00:00.000Z";
 const SOURCES = BUILDER_SOURCES["flat-rate-price-list"];
 
 export const metadata: Metadata = {
@@ -58,6 +61,9 @@ const EX = FLAT_RATE_SAMPLE_TASKS[0];
 const EXACT = priceListLine(EX, FLAT_RATE_SAMPLE_RATE, FLAT_RATE_SAMPLE_AFTER_HOURS, "exact");
 const ROUNDED = priceListLine(EX, FLAT_RATE_SAMPLE_RATE, FLAT_RATE_SAMPLE_AFTER_HOURS, "dollar");
 
+/** Every sample task, priced the way the builder prices it. The PDF (scripts/generate-flat-rate-pdf.mjs) uses the same lines. */
+const EXAMPLES = FLAT_RATE_SAMPLE_TASKS.map((task) => ({ task, line: priceListLine(task, FLAT_RATE_SAMPLE_RATE, FLAT_RATE_SAMPLE_AFTER_HOURS, "dollar") }));
+
 const FAQ: readonly FaqItem[] = [
   {
     question: "What is flat-rate pricing in HVAC?",
@@ -67,6 +73,11 @@ const FAQ: readonly FaqItem[] = [
   {
     question: "How do I calculate a flat-rate price?",
     answer: `Multiply the book hours for the task by your labor rate, then add the part cost with your markup. In this page's example, ${EX.bookHours} hours at $${FLAT_RATE_SAMPLE_RATE} is ${usd(EXACT.labor)} of labor, and an $${EX.partCost} part with a ${EX.markupPercent}% markup is ${usd(EXACT.part)}: ${usd(EXACT.unrounded)}, listed at ${usd(ROUNDED.standard)}.`,
+  },
+  {
+    question: "Is there an HVAC flat-rate pricing PDF I can print?",
+    answer:
+      "Yes, two ways. The free PDF on this page has an example price list and a blank sheet to fill in by hand. Or put your own rate and repairs into the builder and use Print / save as PDF for a finished sheet with your prices on it.",
   },
   {
     question: "Where do book hours come from?",
@@ -86,7 +97,8 @@ const FAQ: readonly FaqItem[] = [
 ];
 
 const NAV = [
-  { id: "how-it-works", label: "How a price is built" },
+  { id: "how-it-works", label: "The pricing formula" },
+  { id: "examples", label: "Pricing examples and PDF" },
   { id: "book-hours", label: "Getting book hours right" },
   { id: "parts", label: "Markup and margin on parts" },
   { id: "after-hours", label: "After-hours prices" },
@@ -148,12 +160,12 @@ export default function FlatRatePriceListPage() {
             sheet for the truck.
           </p>
         }
-        updated={{ iso: MODIFIED, label: "December 6, 2026" }}
+        updated={{ iso: MODIFIED, label: "December 12, 2026" }}
         facts={["No sign-up", "Standard and after-hours prices", "Print, save or copy to a spreadsheet"]}
         jumpLinks={[
           { href: "#price-list", label: "Open the builder" },
-          { href: "#how-it-works", label: "How a price is built" },
-          { href: "#parts", label: "Markup and margin" },
+          { href: "#examples", label: "Examples and PDF" },
+          { href: "#how-it-works", label: "The formula" },
           { href: "#faq", label: "FAQ" },
         ]}
       />
@@ -169,11 +181,11 @@ export default function FlatRatePriceListPage() {
         />
       </ToolStage>
 
-      <GuideLayout eyebrow="The guide" title="How to build a flat-rate price list" nav={NAV}>
+      <GuideLayout eyebrow="The guide" title="HVAC flat-rate pricing, step by step" nav={NAV}>
         <GuideSection
           id="how-it-works"
           n={1}
-          title="How a flat-rate price is built"
+          title="The HVAC flat-rate pricing formula"
           aside={
             <Callout title="The formula" tone="brass">
               <p className="font-mono text-[13px] leading-relaxed">
@@ -209,7 +221,36 @@ export default function FlatRatePriceListPage() {
           </p>
         </GuideSection>
 
-        <GuideSection id="book-hours" n={2} title="Getting book hours right">
+        <GuideSection id="examples" n={2} title="HVAC flat-rate pricing examples">
+          <p>
+            Eight common repairs, priced with the formula above at a ${FLAT_RATE_SAMPLE_RATE} labor rate and rounded up to the next dollar.
+            The hours, part costs and markups are made-up samples to show the working, not industry averages and not prices to copy.
+          </p>
+          <DataTable
+            caption={`Sample price list at $${FLAT_RATE_SAMPLE_RATE} an hour`}
+            head={["Repair", "Book hours", "Part cost", "Markup", "Price", "After hours"]}
+            rows={EXAMPLES.map(({ task, line }) => [
+              task.name,
+              String(task.bookHours),
+              usd(task.partCost),
+              `${task.markupPercent}%`,
+              <strong key="price" className="font-semibold text-stone-900">{`$${line.standard}`}</strong>,
+              `$${line.afterHours}`,
+            ])}
+          />
+          <p>
+            <a href={PDF_PATH} className={link}>
+              Open the flat-rate pricing PDF
+            </a>
+            : this example on page one, and a blank price sheet to fill in by hand on page two. To get a sheet with your own prices on it,{" "}
+            <a href="#price-list" className={link}>
+              use the builder
+            </a>{" "}
+            and print it or save it as a PDF.
+          </p>
+        </GuideSection>
+
+        <GuideSection id="book-hours" n={3} title="Getting book hours right">
           <p>
             Book hours are the average time a task takes your shop, not the fastest time and not the worst day. They
             are the part of a flat-rate price that owners most often guess at.
@@ -231,7 +272,7 @@ export default function FlatRatePriceListPage() {
           </p>
         </GuideSection>
 
-        <GuideSection id="parts" n={3} title="Markup and margin on parts are not the same number">
+        <GuideSection id="parts" n={4} title="Markup and margin on parts are not the same number">
           <p>
             Markup is what you add to the part&apos;s cost. Margin is the share of the selling price you keep. They
             are easy to mix up, and the mix-up always goes against you.
@@ -246,7 +287,7 @@ export default function FlatRatePriceListPage() {
           </p>
         </GuideSection>
 
-        <GuideSection id="after-hours" n={4} title="After-hours prices">
+        <GuideSection id="after-hours" n={5} title="After-hours prices">
           <p>
             Nights, weekends and holidays cost you more in wages, so the list carries a second price. The builder
             applies your multiplier to the labor only. The part costs you the same at midnight as at noon, so it is
@@ -262,11 +303,11 @@ export default function FlatRatePriceListPage() {
           </p>
         </GuideSection>
 
-        <GuideSection id="faq" n={5} title="Questions owners ask">
+        <GuideSection id="faq" n={6} title="Questions owners ask">
           <FaqList items={FAQ} />
         </GuideSection>
 
-        <GuideSection id="sources" n={6} title="Sources">
+        <GuideSection id="sources" n={7} title="Sources">
           <p>{SOURCES_INTRO}</p>
           <SourceList sources={SOURCES} />
         </GuideSection>

@@ -23,7 +23,7 @@ import {
   type Source,
 } from "@/shared/components/resources/tools/ToolGuide";
 import { LABOR_RATE_DEFAULTS, calculateLaborRate } from "@/shared/lib/resources/labor-rate";
-import { calculatorPath } from "@/shared/lib/resources/catalog";
+import { RESOURCES_FLAT_RATE_PATH, calculatorPath } from "@/shared/lib/resources/catalog";
 import { CODE_ROUTED_ARTICLES } from "@/shared/lib/site/code-routed-articles";
 import { NEXT_STEPS } from "@/shared/lib/site/next-steps";
 import { buildPublicSocialMetadata, PUBLIC_SITE_NAME, PUBLIC_SITE_ORIGIN } from "@/shared/lib/site/public-site";
@@ -447,7 +447,11 @@ export default function LaborCostWorkspacePage() {
             Two cautions. When a flat-rate job runs long, you absorb the extra time, so check book hours against real
             job times every few months. And every time your labor rate changes, every line in the book changes with it:
             keep the rate in one place and calculate the book from it, which is what the price builder in the workspace
-            does.
+            does. For more worked prices and a printable sheet, see{" "}
+            <Link href={RESOURCES_FLAT_RATE_PATH} className="font-medium text-[#77591B] underline-offset-4 hover:underline">
+              HVAC flat-rate pricing examples
+            </Link>
+            .
           </p>
         </GuideSection>
 
