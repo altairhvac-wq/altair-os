@@ -93,6 +93,7 @@ export default async function Epa608SectionPage({ params }: { params: Promise<Pa
         crumb={blueprint.short}
         eyebrow={`EPA Section 608 · ${blueprint.name}`}
         title={`EPA 608 ${blueprint.short}: ${items.length} practice questions`}
+        question={`Every ${blueprint.name} question we have, with the answer and the rule under each one.`}
         lead={
           <p>
             Every practice question we have for {blueprint.name} of the EPA Section 608 test. The real test has 25 questions on this section. These are our own

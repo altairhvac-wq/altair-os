@@ -115,6 +115,7 @@ export default function Epa608PracticePage() {
         crumb="EPA 608 practice test"
         eyebrow="Free tool · EPA Section 608"
         title={H1}
+        question="A timed 25-question practice test for each section, with the rule quoted under every answer."
         lead={
           <p>
             Practice for the EPA Section 608 technician certification test: <strong>Core</strong>, <strong>Type I</strong>, <strong>Type II</strong> and{" "}
