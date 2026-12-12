@@ -57,8 +57,8 @@ export const SOFTWARE_PAGES: Record<SoftwarePagePath, SoftwarePageLink> = {
   },
   "/hvac-invoicing-software": {
     href: "/hvac-invoicing-software",
-    label: "HVAC invoicing software",
-    text: "The finished job becomes the invoice, and the customer pays from a link.",
+    label: "HVAC invoicing app",
+    text: "The tech finishes the job on their phone, the invoice drafts itself, and the customer pays from a link.",
   },
   "/hvac-quickbooks-integration": {
     href: "/hvac-quickbooks-integration",
@@ -81,7 +81,7 @@ export const CALCULATOR_SOFTWARE: Record<CalculatorSlug, readonly SoftwarePagePa
   "job-profitability": ["/hvac-invoicing-software", "/hvac-software"],
   "break-even": ["/hvac-dispatch-software", "/hvac-invoicing-software"],
   "maintenance-agreement": ["/hvac-software", "/hvac-dispatch-software"],
-  "technician-pay": ["/hvac-software", "/hvac-dispatch-software"],
+  "technician-pay": ["/hvac-invoicing-software", "/hvac-software"],
   "callback-cost": ["/hvac-dispatch-software", "/hvac-software"],
   "service-call-fee": ["/hvac-estimating-software", "/hvac-dispatch-software"],
   "hiring-a-technician": ["/hvac-dispatch-software", "/hvac-software"],

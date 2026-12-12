@@ -97,7 +97,7 @@ const TABS: readonly Tab[] = [
     label: "Invoice and get paid",
     hint: "From finished job to paid",
     icon: Receipt,
-    deeper: { href: "/hvac-invoicing-software", label: "HVAC invoicing software" },
+    deeper: { href: "/hvac-invoicing-software", label: "HVAC invoicing app" },
     video: { seconds: 99, at: "1:39" },
   },
 ];

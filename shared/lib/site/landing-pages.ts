@@ -46,10 +46,10 @@ export const LANDING_PAGES: readonly LandingPageConfig[] = [
   },
   {
     path: "/hvac-invoicing-software",
-    navLabel: "Invoicing software",
-    title: "HVAC Invoicing Software & App",
+    navLabel: "Invoicing app",
+    title: "HVAC Invoicing App & Software",
     description:
-      "HVAC invoicing and billing software: the finished job becomes the invoice, customers pay by card from a link, every payment is tracked. Try the demo.",
+      "HVAC invoicing app and billing software: the tech finishes the job on their phone, the invoice drafts itself, and the customer pays by card from a link. Try the demo.",
   },
   {
     path: "/hvac-quickbooks-integration",

@@ -270,6 +270,11 @@ export default function Seer2Page() {
         <RelatedGrid
           title="More for the job"
           links={[
+            {
+              href: "/hvac-invoicing-software",
+              title: "HVAC invoicing app",
+              text: "Bill this call from your phone: the finished job drafts the invoice and the customer pays from a link.",
+            },
             { href: RESOURCES_LEAK_RATE_PATH, title: "Refrigerant leak rate calculator", text: "Both EPA methods, the rate that applies, and every step shown." },
             { href: calculatorPath("job-profitability"), title: "Job profitability calculator", text: "Whether a replacement job made money once labor, materials and overhead count." },
             { href: "/resources/good-better-best-proposal", title: "Good-better-best proposal builder", text: "Lay out three efficiency options side by side for the customer." },

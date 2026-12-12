@@ -6,6 +6,7 @@ import { softwarePageMetadata } from "@/shared/components/marketing/software/sof
 import { JsonLdScript } from "@/shared/components/site/JsonLdScript";
 import { NEXT_STEPS } from "@/shared/lib/site/next-steps";
 import { SOFTWARE_PAGE_CONTENT } from "@/shared/lib/site/software-pages";
+import { PUBLIC_SITE_ORIGIN } from "@/shared/lib/site/public-site";
 import {
   buildFaqPageStructuredData,
   buildSoftwareApplicationStructuredData,
@@ -32,6 +33,16 @@ export default async function HvacInvoicingSoftwarePage() {
     <>
       <JsonLdScript data={buildSoftwareApplicationStructuredData()} />
       <JsonLdScript data={buildFaqPageStructuredData(CONTENT.faq)} />
+      <JsonLdScript
+        data={{
+          "@context": "https://schema.org",
+          "@type": "BreadcrumbList",
+          itemListElement: [
+            { "@type": "ListItem", position: 1, name: "HVAC software", item: `${PUBLIC_SITE_ORIGIN}/hvac-software` },
+            { "@type": "ListItem", position: 2, name: "HVAC invoicing app", item: `${PUBLIC_SITE_ORIGIN}${CONTENT.path}` },
+          ],
+        }}
+      />
       <SoftwareLandingPage offer={offer} content={CONTENT} demo={<InvoiceDemo />} nextSteps={NEXT_STEPS.invoicingSoftware} />
     </>
   );

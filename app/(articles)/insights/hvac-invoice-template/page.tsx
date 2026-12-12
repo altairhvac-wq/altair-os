@@ -380,7 +380,7 @@ export default function InvoiceTemplatePage() {
           headline="Invoice from the job, not from scratch."
           text="In Altair Operating System the finished job becomes the invoice, with the customer, address and price-book lines already on it. Email it, and once Stripe is connected the customer can pay by card from a link."
           softwareHref="/hvac-invoicing-software"
-          softwareLabel="HVAC invoicing software"
+          softwareLabel="the HVAC invoicing app"
         />
       </GuideLayout>
     </ToolPageShell>

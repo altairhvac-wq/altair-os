@@ -88,7 +88,7 @@ export function buildSoftwareApplicationStructuredData(): Record<string, unknown
     "@type": "SoftwareApplication",
     name: PUBLIC_SITE_NAME,
     applicationCategory: "BusinessApplication",
-    operatingSystem: "Web",
+    operatingSystem: "Web browser on iPhone, Android and desktop",
     url: PUBLIC_SITE_ORIGIN,
     description: PUBLIC_SITE_DESCRIPTION,
     publisher: { "@type": "Organization", name: PUBLIC_SITE_NAME, url: PUBLIC_SITE_ORIGIN },

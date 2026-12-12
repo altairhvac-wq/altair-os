@@ -166,6 +166,16 @@ export function SoftwareLandingPage({
               <p className="mx-auto mt-5 max-w-[620px] text-[0.95rem] leading-[1.75] text-[#c9bfae] sm:text-lg sm:leading-[1.8] lg:mx-0">
                 {content.hero.intro}
               </p>
+              {content.hero.points ? (
+                <ul className="mx-auto mt-5 max-w-[620px] space-y-2 text-left lg:mx-0">
+                  {content.hero.points.map((point) => (
+                    <li key={point} className="flex items-start gap-2.5 text-sm leading-relaxed text-[#d9cfbd] sm:text-[15px]">
+                      <Check aria-hidden="true" className="mt-1 h-4 w-4 shrink-0 text-[#c2a05a]" />
+                      {point}
+                    </li>
+                  ))}
+                </ul>
+              ) : null}
               <div className="mt-7 flex flex-col items-stretch justify-center gap-3 sm:flex-row sm:items-center lg:justify-start">
                 <a href={`#${content.demo.anchor}`} className={primaryButton}>
                   {content.hero.demoLabel}
@@ -193,10 +203,29 @@ export function SoftwareLandingPage({
                   ))}
               </ul>
             </div>
-            <div className="min-w-0">
-              <Shot id={content.hero.shot} />
-              <p className="mt-2 text-center text-xs text-[#8e826f] lg:text-right">The real product, with a sample company.</p>
-            </div>
+            {content.hero.screens ? (
+              <div className="min-w-0">
+                <ul className="flex justify-center gap-5 sm:gap-8">
+                  {content.hero.screens.map((screen, index) => (
+                    <li key={screen.src} className="w-[150px] sm:w-[220px]">
+                      <figure>
+                        <PhoneShot src={screen.src} alt={screen.alt} priority={index === 0} />
+                        <figcaption className="mt-3 text-center">
+                          <span className="block text-sm font-semibold text-[#fff9ea]">{screen.title}</span>
+                          <span className="mt-1 block text-[13px] leading-relaxed text-[#c9bfae]">{screen.caption}</span>
+                        </figcaption>
+                      </figure>
+                    </li>
+                  ))}
+                </ul>
+                <p className="mt-4 text-center text-xs text-[#8e826f]">The real product on a phone, with a sample company.</p>
+              </div>
+            ) : (
+              <div className="min-w-0">
+                <Shot id={content.hero.shot} />
+                <p className="mt-2 text-center text-xs text-[#8e826f] lg:text-right">The real product, with a sample company.</p>
+              </div>
+            )}
           </div>
         </section>
 
@@ -228,8 +257,8 @@ export function SoftwareLandingPage({
         <div className={BAND.olive}>
           {afterDemo}
           {content.phone ? (
-            <section id="on-your-phone" aria-labelledby="phone-heading" className={`${jumpTarget} px-5 pt-14 sm:px-8 sm:pt-20`}>
-              <div className="mx-auto grid max-w-6xl items-center gap-x-14 gap-y-9 lg:grid-cols-[minmax(0,1fr)_auto]">
+            <section id={content.phone.id ?? "on-your-phone"} aria-labelledby="phone-heading" className={`${jumpTarget} px-5 pt-14 sm:px-8 sm:pt-20`}>
+              <div className={`mx-auto grid max-w-6xl items-center gap-x-14 gap-y-9 ${content.phone.shot ? "lg:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)]" : "lg:grid-cols-[minmax(0,1fr)_auto]"}`}>
                 <div>
                   <p className={eyebrow("dark")}>{content.phone.eyebrow}</p>
                   <h2 id="phone-heading" className={h2("dark")}>
@@ -245,8 +274,14 @@ export function SoftwareLandingPage({
                     ))}
                   </ul>
                 </div>
-                <ul className="flex justify-center gap-5 sm:gap-7">
-                  {content.phone.screens.map((screen) => (
+                {content.phone.shot ? (
+                  <div className="min-w-0">
+                    <Shot id={content.phone.shot} />
+                    <p className="mt-2 text-center text-xs text-[#8e826f] lg:text-right">The real product, with a sample company.</p>
+                  </div>
+                ) : null}
+                <ul className={`flex justify-center gap-5 sm:gap-7 ${content.phone.screens ? "" : "hidden"}`}>
+                  {(content.phone.screens ?? []).map((screen) => (
                     <li key={screen.src} className="w-[150px] sm:w-[210px]">
                       <figure>
                         <PhoneShot src={screen.src} alt={screen.alt} />
@@ -304,6 +339,39 @@ export function SoftwareLandingPage({
           </div>
         </section>
 
+        {content.guide ? (
+          <section id="what-it-carries" aria-labelledby="guide-heading" className={`${BAND.olive} ${jumpTarget} px-5 py-14 sm:px-8 sm:py-20`}>
+            <div className="mx-auto max-w-6xl">
+              <p className={eyebrow("dark")}>{content.guide.eyebrow}</p>
+              <h2 id="guide-heading" className={h2("dark")}>
+                {content.guide.heading}
+              </h2>
+              <p className={`mt-3 max-w-3xl text-sm leading-relaxed sm:text-base ${TONE.dark.body}`}>{content.guide.intro}</p>
+              <ol className="mt-8 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+                {content.guide.items.map((item, index) => (
+                  <li key={item.title} className={`${TONE.dark.card} p-5`}>
+                    <p className="flex items-start gap-3">
+                      <span className="mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-[#a4823a]/20 text-[11px] font-semibold text-[#e8d9ac] ring-1 ring-inset ring-[#c2a05a]/40">
+                        {index + 1}
+                      </span>
+                      <span className="text-base font-semibold text-[#fff9ea]">{item.title}</span>
+                    </p>
+                    <p className="mt-2 pl-9 text-sm leading-relaxed text-[#c9bfae]">{item.text}</p>
+                  </li>
+                ))}
+              </ol>
+              <p className="mt-6 flex flex-wrap gap-x-6 gap-y-2 text-sm">
+                {content.guide.links.map((item) => (
+                  <Link key={item.href} href={item.href} className={`inline-flex items-center gap-1.5 font-semibold ${link("dark")}`}>
+                    {item.label}
+                    <ArrowRight aria-hidden="true" className="h-4 w-4" />
+                  </Link>
+                ))}
+              </p>
+            </div>
+          </section>
+        ) : null}
+
         {/* ---------------- feature by feature ---------------- */}
         <section id="features" aria-labelledby="features-heading" className={`${BAND.dark} ${jumpTarget} px-5 py-14 sm:px-8 sm:py-20`}>
           <div className="mx-auto max-w-6xl">
@@ -351,6 +419,57 @@ export function SoftwareLandingPage({
             ) : null}
           </div>
         </section>
+
+        {content.compare ? (
+          <section id="compare" aria-labelledby="compare-heading" className={`${BAND.olive} ${jumpTarget} px-5 py-14 sm:px-8 sm:py-20`}>
+            <div className="mx-auto max-w-6xl">
+              <p className={eyebrow("dark")}>{content.compare.eyebrow}</p>
+              <h2 id="compare-heading" className={h2("dark")}>
+                {content.compare.heading}
+              </h2>
+              <p className={`mt-3 max-w-3xl text-sm leading-relaxed sm:text-base ${TONE.dark.body}`}>{content.compare.intro}</p>
+              <div className="mt-7 overflow-x-auto rounded-2xl border border-[rgba(230,227,220,0.14)]">
+                <table className="w-full min-w-[640px] text-left text-sm">
+                  <thead className="bg-[rgba(8,9,7,0.5)] text-[11px] uppercase tracking-[0.14em] text-[#a89c88]">
+                    <tr>
+                      <th scope="col" className="px-4 py-3 font-semibold">
+                        <span className="sr-only">What</span>
+                      </th>
+                      {content.compare.columns.map((column, index) => (
+                        <th key={column} scope="col" className={`px-4 py-3 font-semibold ${index === 0 ? "text-[#e8d9ac]" : ""}`}>
+                          {column}
+                        </th>
+                      ))}
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-[rgba(230,227,220,0.1)]">
+                    {content.compare.rows.map((row) => (
+                      <tr key={row.label} className="align-top">
+                        <th scope="row" className="px-4 py-3 font-semibold text-[#fff9ea]">
+                          {row.label}
+                        </th>
+                        {row.cells.map((cell, index) => (
+                          <td key={index} className={`px-4 py-3 leading-relaxed ${index === 0 ? "bg-[rgba(164,130,58,0.08)] text-[#f3ebdd]" : "text-[#c9bfae]"}`}>
+                            {cell}
+                          </td>
+                        ))}
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+              <p className="mt-3 text-xs leading-relaxed text-[#8e826f]">{content.compare.footnote}</p>
+              <p className="mt-4 flex flex-wrap gap-x-6 gap-y-2 text-sm">
+                {content.compare.links.map((item) => (
+                  <Link key={item.href} href={item.href} className={`inline-flex items-center gap-1.5 font-semibold ${link("dark")}`}>
+                    {item.label}
+                    <ArrowRight aria-hidden="true" className="h-4 w-4" />
+                  </Link>
+                ))}
+              </p>
+            </div>
+          </section>
+        ) : null}
 
         {/* ---------------- the plans ---------------- */}
         <section id="price" aria-labelledby="plans-heading" className={`${BAND.light} ${jumpTarget} px-5 py-10 sm:px-8 sm:py-20`}>

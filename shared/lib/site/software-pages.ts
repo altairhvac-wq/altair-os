@@ -3,6 +3,7 @@ import { formatUsd, pricedPlans } from "@/shared/lib/pricing/plan-calculator";
 import { calculatorPath } from "@/shared/lib/resources/catalog";
 import type { CallSource } from "@/shared/lib/site/call-request";
 import { INVOICE_BUILDER_PATH, LABOR_WORKSPACE_PATH } from "@/shared/lib/resources/tool-hub";
+import { INVOICING_COMPARISON } from "@/shared/lib/site/comparison-pages";
 import { TECH_SCREENS, type TechScreen } from "@/shared/lib/site/for-techs";
 import type { SoftwarePagePath } from "@/shared/lib/site/internal-links";
 import { ALTAIR_NOT_YET, type NotYetItem } from "@/shared/lib/site/not-yet";
@@ -57,6 +58,14 @@ export type SoftwarePageContent = {
     readonly shot: ShotId;
     /** The demo button in the hero. */
     readonly demoLabel: string;
+    /**
+     * Phone-story hero (owner, 2026-12-12, invoicing page): when given, these
+     * phone captures stand where `shot` would, and `points` are the three
+     * check-marks under the intro. For a page whose Google showings are
+     * mostly "app" searches, the first screen must say "app" and show a phone.
+     */
+    readonly screens?: readonly TechScreen[];
+    readonly points?: readonly string[];
   };
   readonly demo: { readonly eyebrow: string; readonly heading: string; readonly intro: string; readonly anchor: string };
   /**
@@ -64,14 +73,41 @@ export type SoftwarePageContent = {
    * searches are mostly "app" searches. The screens are for-techs.ts's own.
    */
   readonly phone?: {
+    /** Anchor id; defaults to "on-your-phone". */
+    readonly id?: string;
     readonly eyebrow: string;
     readonly heading: string;
     readonly text: string;
     readonly points: readonly string[];
-    readonly screens: readonly TechScreen[];
+    /** Phone captures beside the text, or one desktop screenshot (`shot`) when the phones are already in the hero. */
+    readonly screens?: readonly TechScreen[];
+    readonly shot?: ShotId;
   };
   /** Anchor id for the steps section (keeps an address Google already shows). */
   readonly stepsId?: string;
+  /**
+   * A short reference block between the steps and the features: what the
+   * document this page is about has to carry, with the free tool and guide
+   * that go deeper. Answers the question behind the search, not only the
+   * product (owner, 2026-12-12: "every trick" to lift the invoicing page).
+   */
+  readonly guide?: {
+    readonly eyebrow: string;
+    readonly heading: string;
+    readonly intro: string;
+    readonly items: readonly { readonly title: string; readonly text: string }[];
+    readonly links: readonly { readonly href: string; readonly label: string }[];
+  };
+  /** A compact side-by-side with the companies on page 1 for this page's searches, from the comparison pages' dated facts. */
+  readonly compare?: {
+    readonly eyebrow: string;
+    readonly heading: string;
+    readonly intro: string;
+    readonly columns: readonly string[];
+    readonly rows: readonly { readonly label: string; readonly cells: readonly string[] }[];
+    readonly footnote: string;
+    readonly links: readonly { readonly href: string; readonly label: string }[];
+  };
   readonly stepsHeading: string;
   readonly steps: readonly SoftwareStep[];
   readonly featuresHeading: string;
@@ -198,12 +234,24 @@ const TOOL = {
 
 const INVOICING: SoftwarePageContent = {
   path: "/hvac-invoicing-software",
+  // 2026-12-12 (owner): the phone story IS the hero. 475 of this page's 774 Google
+  // showings in 28 days were "hvac invoicing app", "hvac invoice app" and "hvac billing
+  // app", and the page opened with "software" and a desktop screenshot; the phone section
+  // sat a full screen down. The first screen now says "app", shows the phone, and answers
+  // the three things that searcher asks: does it run on my tech's phone, can my customer
+  // pay from it, can I try it. The office screenshot moved to the section below the demo.
   hero: {
-    eyebrow: "HVAC invoicing software",
-    headline: "HVAC invoicing software: bill the finished job, get paid from a link.",
+    eyebrow: "HVAC invoicing app",
+    headline: "HVAC invoicing app: the tech finishes the job on their phone, the customer pays from a link.",
     intro:
-      "Invoices lag when the office has to rebuild the job from notes before it can bill. In Altair Operating System the invoice is made from the job, with the customer, the address and the approved estimate already on it. Email it, let the customer pay by card from a link, and record cash and checks against the same invoice.",
+      "Altair runs in the phone's web browser on iPhone and Android, with nothing to download from an app store. Marking the job complete drafts the invoice, with the customer, the address and the approved estimate already on it. The office sends it, and the customer pays by card from the link.",
     shot: "invoicing",
+    screens: [TECH_SCREENS[1], TECH_SCREENS[2]],
+    points: [
+      "Works on the technician's own phone: add it to the home screen and it opens like an app.",
+      "The customer opens the payment link on their phone and pays by card, with no account and no app.",
+      "The same system on a phone, a tablet or the office computer: one sign-in, one record of the job.",
+    ],
     demoLabel: "Try the invoicing demo",
   },
   demo: {
@@ -213,18 +261,47 @@ const INVOICING: SoftwarePageContent = {
       "A sample service call, start to paid: complete the job, review the draft the estimate became, send it, then take the money from the link or record a check. Change any line and the invoice follows.",
     anchor: "invoicing-demo",
   },
-  // 2026-12-04: more than half of this page's Google showings are "hvac invoicing app",
-  // "hvac invoice app" and "hvac billing app" searches; the page showed only computer screens.
+  // The office side, with the desktop screenshot that used to open the page.
   phone: {
-    eyebrow: "On your phone",
-    heading: "HVAC invoicing and billing from a phone, with nothing to install.",
-    text: PHONE_ANSWER,
+    id: "in-the-office",
+    eyebrow: "In the office",
+    heading: "The office gets the invoice drafted, not a pile of notes to type up.",
+    text: "When the technician marks the job complete, the draft invoice is already waiting: the approved lines, the customer and the address, with the tax and the due date filled from your settings. Review it and send it, one at a time or the day's batch at once.",
     points: [
-      "The technician marks the job complete on their phone, and that is what drafts the invoice for the office.",
-      "The customer opens the payment link on their own phone and pays by card, with no account and no app.",
-      "It is the same system on a phone, a tablet or a computer: sign in from the browser.",
+      "Every payment lands on the invoice, whether it came from the link or was a check taken at the door.",
+      "Sent and partly paid invoices turn overdue on their own when the due date passes, and resending is one click.",
+      "The customer's record shows their jobs, estimates, invoices and payments in one place.",
     ],
-    screens: [TECH_SCREENS[1], TECH_SCREENS[2]],
+    shot: "invoicing",
+  },
+  guide: {
+    eyebrow: "What an HVAC invoice has to carry",
+    heading: "The invoice your tech sends from the app has everything on it a customer, a bookkeeper or an inspector will ask for.",
+    intro: "An HVAC invoice is more than a total. These are the lines that belong on it; Altair fills most of them from the job itself.",
+    items: [
+      { title: "Your company and license", text: "Name, phone, address and your contractor license number, the same on every invoice, set once in Settings." },
+      { title: "The customer and the service address", text: "Who is billed and where the work was done, when they are not the same place." },
+      { title: "The equipment", text: "Make, model and serial of what was worked on, so the next visit and the warranty claim have it." },
+      { title: "Refrigerant added", text: "Type and pounds, which EPA Section 608 asks you to keep a record of for larger systems." },
+      { title: "Labor, parts and the diagnostic", text: "Each as its own line with a quantity and a rate, marked taxable or not, from your price book." },
+      { title: "Tax, terms and how to pay", text: "Sales tax on the taxable lines, the due date from your terms, and the payment link or where to send a check." },
+    ],
+    links: [
+      { href: "/insights/hvac-invoice-template", label: "Free HVAC invoice template and builder" },
+      { href: "/insights/what-to-put-on-an-hvac-invoice", label: "What to put on an HVAC invoice, line by line" },
+    ],
+  },
+  compare: {
+    eyebrow: "How it compares",
+    heading: "HVAC invoicing apps side by side: Altair, Jobber and Housecall Pro.",
+    intro: "The facts a shop checks before choosing an invoicing app, from the companies' own pricing pages.",
+    columns: INVOICING_COMPARISON.columns,
+    rows: INVOICING_COMPARISON.rows,
+    footnote: `${INVOICING_COMPARISON.footnote} Checked ${INVOICING_COMPARISON.checkedOn}.`,
+    links: [
+      { href: INVOICING_COMPARISON.fullComparisonPath, label: "The full comparison with Jobber and Housecall Pro" },
+      { href: "/servicetitan-alternative", label: "Altair vs. ServiceTitan" },
+    ],
   },
   stepsHeading: "From the finished job to the paid invoice, in five steps.",
   steps: [
