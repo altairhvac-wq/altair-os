@@ -2,13 +2,16 @@
 
 import { useEffect, useId, useRef, useState } from "react";
 import Link from "next/link";
-import { ArrowLeft, ArrowRight, BarChart3, Check, Link2, Pencil, Plus, Printer, RotateCcw, Save, Trash2 } from "lucide-react";
+import { ArrowLeft, ArrowRight, BarChart3, Link2, Pencil, Plus, Printer, RotateCcw, Save, Trash2 } from "lucide-react";
 import { FindHelp, ToolButton, focusRing, rowId } from "@/shared/components/resources/tools/ToolControls";
 import {
   BigNumber,
   UseForNow,
   guideBigButton,
   guideBody,
+  guideBodyStart,
+  guideStartNote,
+  StartScreenLayout,
   guideCard,
   guideEyebrow,
   guideHeading,
@@ -246,7 +249,7 @@ export function LaborGuide({
         </div>
       ) : null}
 
-      <div className={guideBody}>
+      <div className={view === "start" ? guideBodyStart : guideBody}>
         {view === "start" ? <StartScreen headingRef={headingRef} onStart={start} onExample={showExample} /> : null}
         {view === "questions" ? (
           <Question
@@ -302,45 +305,46 @@ function StartScreen({
   readonly onExample: () => void;
 }) {
   return (
-    <div>
-      <p className={guideEyebrow}>5 questions</p>
-      <h2 ref={headingRef} tabIndex={-1} className={guideHeading}>
-        What should you charge for an hour of labor?
-      </h2>
-      <p className={guideHelp}>Answer five questions about your shop. You get:</p>
-      <ul className="mt-4 divide-y divide-stone-200 border-y border-stone-200">
-        {[
-          "The hourly rate that covers every cost and your profit",
-          "The rate below which every billed hour loses money",
-          "A one-page worksheet to print or save",
-        ].map((item) => (
-          <li key={item} className="flex items-start gap-3 py-3 text-[15px] leading-snug text-stone-800 sm:text-base">
-            <Check aria-hidden="true" className="mt-0.5 h-4.5 w-4.5 shrink-0 text-[#A4823A]" />
-            {item}
-          </li>
-        ))}
-      </ul>
-      <p className="mt-4 text-sm leading-relaxed text-stone-600">
-        A good guess is fine: you can change any answer later. Nothing you type is sent anywhere.
-      </p>
-      <div className="mt-6 flex flex-col gap-3 sm:flex-row">
-        <ToolButton variant="primary" onClick={onStart} className={guideBigButton}>
-          Start with my numbers
-          <ArrowRight aria-hidden="true" className="h-4 w-4" />
-        </ToolButton>
-        <ToolButton onClick={onExample} className={guideBigButton}>
-          Show me an example first
-        </ToolButton>
-      </div>
-      <p className="mt-7 border-t border-dashed border-stone-300 pt-4 text-[13px] leading-relaxed text-stone-600">
-        <span className="font-semibold text-stone-900">Only want the going rate?</span> Published guides put HVAC labor at about $
-        {MARKET_RATE_RANGE.low} to ${MARKET_RATE_RANGE.high} an hour (HVAC.com), and IBISWorld&apos;s 2026 benchmark is $
-        {MARKET_RATE_BENCHMARK.value}. Your own costs decide whether that is enough.{" "}
-        <a href="#averages" className={`rounded font-semibold text-[#77591B] underline underline-offset-2 ${focusRing}`}>
-          See average rates
-        </a>
-      </p>
-    </div>
+    <StartScreenLayout
+      intro={
+        <>
+          <p className={guideEyebrow}>5 questions</p>
+          <h2 ref={headingRef} tabIndex={-1} className={guideHeading}>
+            What should you charge for an hour of labor?
+          </h2>
+          <p className={guideHelp}>Answer five questions about your shop. You get:</p>
+        </>
+      }
+      get={[
+        "The hourly rate that covers every cost and your profit",
+        "The rate below which every billed hour loses money",
+        "A one-page worksheet to print or save",
+      ]}
+      actions={
+        <>
+          <div className="flex flex-col gap-3 sm:flex-row">
+            <ToolButton variant="primary" onClick={onStart} className={guideBigButton}>
+              Start with my numbers
+              <ArrowRight aria-hidden="true" className="h-4 w-4" />
+            </ToolButton>
+            <ToolButton onClick={onExample} className={guideBigButton}>
+              Show me an example first
+            </ToolButton>
+          </div>
+          <p className={guideStartNote}>A good guess is fine: you can change any answer later. Nothing you type is sent anywhere.</p>
+        </>
+      }
+      footer={
+        <p className="border-t border-dashed border-stone-300 pt-4 text-[13px] leading-relaxed text-stone-600">
+          <span className="font-semibold text-stone-900">Only want the going rate?</span> Published guides put HVAC labor at about $
+          {MARKET_RATE_RANGE.low} to ${MARKET_RATE_RANGE.high} an hour (HVAC.com), and IBISWorld&apos;s 2026 benchmark is $
+          {MARKET_RATE_BENCHMARK.value}. Your own costs decide whether that is enough.{" "}
+          <a href="#averages" className={`rounded font-semibold text-[#77591B] underline underline-offset-2 ${focusRing}`}>
+            See average rates
+          </a>
+        </p>
+      }
+    />
   );
 }
 

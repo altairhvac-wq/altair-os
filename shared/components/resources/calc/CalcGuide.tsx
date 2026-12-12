@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
-import { ArrowLeft, ArrowRight, BarChart3, Check, ChevronDown, Link2, Mail, Pencil, Printer, RotateCcw, Save } from "lucide-react";
+import { ArrowLeft, ArrowRight, BarChart3, ChevronDown, Link2, Mail, Pencil, Printer, RotateCcw, Save } from "lucide-react";
 import { ResultsEmailForm } from "@/shared/components/resources/ResultsEmailForm";
 import { ToolButton, focusRing } from "@/shared/components/resources/tools/ToolControls";
 import {
@@ -15,6 +15,9 @@ import {
   guideHeading,
   guideHelp,
   settleGuideScreen,
+  guideBodyStart,
+  guideStartNote,
+  StartScreenLayout
 } from "@/shared/components/resources/tools/GuideParts";
 import { CARRY_SOURCE_NAMES, carryText, type CarriedNumbers, type CarryKey } from "@/shared/components/resources/calc/carry";
 import type { CalculatorTool as Tool } from "@/shared/components/resources/calc/useCalculatorTool";
@@ -187,39 +190,40 @@ export function CalcGuide<K extends string>({
         </div>
       ) : null}
 
-      <div className={guideBody}>
+      <div className={view === "start" ? guideBodyStart : guideBody}>
         {view === "start" ? (
-          <div>
-            <p className={guideEyebrow}>
-              {count} {count === 1 ? "question" : "questions"}
-            </p>
-            <h2 ref={headingRef} tabIndex={-1} className={guideHeading}>
-              {guide.headline}
-            </h2>
-            <p className={guideHelp}>
-              Answer {count} short {count === 1 ? "question" : "questions"} about your shop. You get:
-            </p>
-            <ul className="mt-4 divide-y divide-stone-200 border-y border-stone-200">
-              {guide.get.map((item) => (
-                <li key={item} className="flex items-start gap-3 py-3 text-[15px] leading-snug text-stone-800 sm:text-base">
-                  <Check aria-hidden="true" className="mt-0.5 h-4.5 w-4.5 shrink-0 text-[#A4823A]" />
-                  {item}
-                </li>
-              ))}
-            </ul>
-            <p className="mt-4 text-sm leading-relaxed text-stone-600">
-              A good guess is fine: you can change any answer later. Your numbers stay in this browser unless you email them to yourself.
-            </p>
-            <div className="mt-6 flex flex-col gap-3 sm:flex-row">
-              <ToolButton variant="primary" onClick={start} className={guideBigButton}>
-                Start with my numbers
-                <ArrowRight aria-hidden="true" className="h-4 w-4" />
-              </ToolButton>
-              <ToolButton onClick={showExample} className={guideBigButton}>
-                Show me an example first
-              </ToolButton>
-            </div>
-          </div>
+          <StartScreenLayout
+            intro={
+              <>
+                <p className={guideEyebrow}>
+                  {count} {count === 1 ? "question" : "questions"}
+                </p>
+                <h2 ref={headingRef} tabIndex={-1} className={guideHeading}>
+                  {guide.headline}
+                </h2>
+                <p className={guideHelp}>
+                  Answer {count} short {count === 1 ? "question" : "questions"} about your shop. You get:
+                </p>
+              </>
+            }
+            get={guide.get}
+            actions={
+              <>
+                <div className="flex flex-col gap-3 sm:flex-row">
+                  <ToolButton variant="primary" onClick={start} className={guideBigButton}>
+                    Start with my numbers
+                    <ArrowRight aria-hidden="true" className="h-4 w-4" />
+                  </ToolButton>
+                  <ToolButton onClick={showExample} className={guideBigButton}>
+                    Show me an example first
+                  </ToolButton>
+                </div>
+                <p className={guideStartNote}>
+                  A good guess is fine: you can change any answer later. Your numbers stay in this browser unless you email them to yourself.
+                </p>
+              </>
+            }
+          />
         ) : null}
 
         {view === "questions" ? (
