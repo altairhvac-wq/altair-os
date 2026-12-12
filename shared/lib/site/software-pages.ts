@@ -291,17 +291,16 @@ const INVOICING: SoftwarePageContent = {
       { href: "/insights/what-to-put-on-an-hvac-invoice", label: "What to put on an HVAC invoice, line by line" },
     ],
   },
+  // The competitor names and facts come from comparison-pages.ts (dated, sourced) and are
+  // never typed here: verify-pricing-calculator.mjs keeps product copy free of them.
   compare: {
     eyebrow: "How it compares",
-    heading: "HVAC invoicing apps side by side: Altair, Jobber and Housecall Pro.",
-    intro: "The facts a shop checks before choosing an invoicing app, from the companies' own pricing pages.",
+    heading: INVOICING_COMPARISON.heading,
+    intro: INVOICING_COMPARISON.intro,
     columns: INVOICING_COMPARISON.columns,
     rows: INVOICING_COMPARISON.rows,
     footnote: `${INVOICING_COMPARISON.footnote} Checked ${INVOICING_COMPARISON.checkedOn}.`,
-    links: [
-      { href: INVOICING_COMPARISON.fullComparisonPath, label: "The full comparison with Jobber and Housecall Pro" },
-      { href: "/servicetitan-alternative", label: "Altair vs. ServiceTitan" },
-    ],
+    links: INVOICING_COMPARISON.links,
   },
   stepsHeading: "From the finished job to the paid invoice, in five steps.",
   steps: [

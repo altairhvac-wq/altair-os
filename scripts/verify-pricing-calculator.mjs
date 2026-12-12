@@ -179,7 +179,9 @@ for (const meta of metas) {
   check(`${meta.path}: title ${full.length} <= 60`, full.length <= 60, full);
   check(`${meta.path}: description ${meta.description.length} <= 155`, meta.description.length <= 155, meta.description);
 }
-check("invoicing title targets the search", /^HVAC Invoicing Software/.test(landing.findLandingPage("/hvac-invoicing-software")?.title ?? ""));
+// 2026-12-12: Search Console shows "hvac invoicing app" / "invoice app" / "billing app" at 475 of the
+// page's 774 showings against 220 for "software", so the title may lead with either word.
+check("invoicing title targets the search", /^HVAC Invoicing (App|Software)/.test(landing.findLandingPage("/hvac-invoicing-software")?.title ?? ""));
 
 // ---------------------------------------------------------------- copy rules
 console.log("copy rules");
