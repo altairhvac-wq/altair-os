@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { PUBLIC_SITE_ORIGIN } from "@/shared/lib/site/public-site";
+import { PUBLIC_SITE_ORIGIN, buildPublicSocialMetadata } from "@/shared/lib/site/public-site";
 import { Suspense } from "react";
 import { getPublicNetworkInvitePreview } from "@/lib/database/queries/network-invites";
 import { getFoundingOffer } from "@/lib/offers/founding-offer";
@@ -9,10 +9,14 @@ type SignUpPageProps = {
   searchParams: Promise<{ invite?: string }>;
 };
 
+const DESCRIPTION =
+  "Start your free 14-day trial of Altair Operating System. No credit card needed. Run customers, jobs, dispatch, estimates, invoices and payments in one place.";
+
 export const metadata: Metadata = {
   title: "Create your account",
-  description:
-    "Start your free 14-day trial of Altair Operating System. No credit card needed. Run customers, jobs, dispatch, estimates, invoices and payments in one place.",
+  description: DESCRIPTION,
+  // The picture a sent link shows; this page had none (2026-12-12).
+  ...buildPublicSocialMetadata({ path: "/signup", title: "Create your Altair Operating System account", description: DESCRIPTION }),
   // One address for the trial page: affiliate and campaign links add query
   // strings, and each variant would otherwise compete as a duplicate.
   alternates: { canonical: `${PUBLIC_SITE_ORIGIN}/signup` },
