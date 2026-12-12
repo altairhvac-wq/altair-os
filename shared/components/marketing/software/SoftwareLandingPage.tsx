@@ -18,7 +18,7 @@ import type { FoundingOffer } from "@/shared/lib/site/founding-offer";
 import { SOFTWARE_PAGES, SOFTWARE_PAGE_ORDER, type SoftwarePagePath } from "@/shared/lib/site/internal-links";
 import type { NextStepItem } from "@/shared/lib/site/next-steps";
 import type { ShotId, SoftwarePageContent } from "@/shared/lib/site/software-pages";
-import { BAND, GOLD_BUTTON, GOLD_SECONDARY_BUTTON, LIGHT_SECONDARY_BUTTON, TONE, type BandTone } from "@/shared/lib/site/bands";
+import { BAND, GOLD_BUTTON, GOLD_PRIMARY_BUTTON, GOLD_SECONDARY_BUTTON, LIGHT_SECONDARY_BUTTON, TONE, type BandTone } from "@/shared/lib/site/bands";
 
 const focusRing =
   "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#c2a05a]/55 focus-visible:ring-offset-2 focus-visible:ring-offset-[#080907]";
@@ -26,7 +26,7 @@ const eyebrow = (tone: BandTone) => `text-[11px] font-semibold uppercase trackin
 const h2 = (tone: BandTone) =>
   `mt-3 max-w-3xl text-[1.6rem] font-semibold tracking-tight sm:text-[2.1rem] sm:leading-[1.15] ${TONE[tone].heading}`;
 const link = (tone: BandTone) => `${TONE[tone].link} ${focusRing} ${TONE[tone].ringOffset}`;
-const primaryButton = `inline-flex min-h-12 items-center justify-center gap-2 rounded-lg bg-[#a4823a] px-7 py-3.5 text-sm font-semibold text-[#080907] transition-colors hover:bg-[#c2a05a] ${focusRing}`;
+const primaryButton = `${GOLD_PRIMARY_BUTTON} ${focusRing}`;
 const secondaryButton = `inline-flex min-h-12 items-center justify-center gap-2 rounded-lg border border-[rgba(230,227,220,0.18)] px-7 py-3.5 text-sm font-semibold text-[#fbf7ef] transition-colors hover:border-[rgba(230,227,220,0.36)] ${focusRing}`;
 
 function Shot({ id, className = "" }: { readonly id: ShotId; readonly className?: string }) {

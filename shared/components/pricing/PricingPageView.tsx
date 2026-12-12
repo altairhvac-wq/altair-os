@@ -6,7 +6,8 @@ import { HomepageNav } from "@/shared/components/homepage/HomepageNav";
 import { CallRequestForm } from "@/shared/components/marketing/CallRequestForm";
 import { MarketingFaqSection } from "@/shared/components/marketing/MarketingFaqSection";
 import { MarketingFooter } from "@/shared/components/marketing/MarketingFooter";
-import { FoundingOfferPanel } from "@/shared/components/marketing/FoundingOfferBlocks";
+import { FoundingOfferStrip } from "@/shared/components/marketing/FoundingOfferBlocks";
+import { GOLD_PRIMARY_BUTTON } from "@/shared/lib/site/bands";
 import { FoundingOfferProvider, FreeLength, OfferSwitch, OfferWords, TrialButtonLabel } from "@/shared/components/marketing/FoundingOfferContext";
 import { NextStep } from "@/shared/components/site/NextStep";
 import { NEXT_STEPS } from "@/shared/lib/site/next-steps";
@@ -72,14 +73,18 @@ export function PricingPageView({ offer = null }: { offer?: FoundingOffer | null
 
       <HomepageNav />
 
-      <main className="relative mx-auto max-w-6xl px-4 pb-10 pt-24 sm:px-8 sm:pb-14 sm:pt-28">
+      <main className="relative mx-auto max-w-6xl px-4 pb-10 pt-[5.5rem] sm:px-8 sm:pb-14 sm:pt-24">
+        {/* Owner, 2026-12-12: the offer sits above the headline as one strip, so the plans, the
+            thing everyone came for, are on a laptop's first screen (they started 709px down). */}
+        <FoundingOfferStrip standardTrialDays={trialDays} trialUsers={PRICING_FACTS.trialUsers} className="mb-6 sm:mb-8" />
+
         {/* ---------- hero ---------- */}
         <header className="auth-hero-enter mx-auto max-w-3xl text-center">
           <p className={eyebrow}>HVAC software pricing</p>
-          <h1 className="mt-3 text-[2rem] font-semibold leading-[1.1] tracking-tight text-[#0A0A0A] sm:text-[2.75rem]">
+          <h1 className="mt-2 text-[2rem] font-semibold leading-[1.1] tracking-tight text-[#0A0A0A] sm:text-[2.5rem]">
             Every feature on every plan. You pay for the people who sign in.
           </h1>
-          <p className="mx-auto mt-4 max-w-2xl text-base leading-relaxed text-stone-600 sm:text-lg">
+          <p className="mx-auto mt-3 max-w-2xl text-base leading-relaxed text-stone-600 sm:text-[17px]">
             {plans.map((plan, index) => (
               <span key={plan.planKey}>
                 {index > 0 ? (index === plans.length - 1 ? " or " : ", ") : ""}
@@ -92,7 +97,7 @@ export function PricingPageView({ offer = null }: { offer?: FoundingOffer | null
               Founding shops start with <FreeLength>{trialDays} days</FreeLength> free, no credit card, and a one-on-one setup call.
             </OfferSwitch>
           </p>
-          <nav aria-label="On this page" className="mt-6 hidden flex-wrap justify-center gap-2 sm:flex">
+          <nav aria-label="On this page" className="mt-5 hidden flex-wrap justify-center gap-2 sm:flex">
             {[
               { href: "#plan-finder", label: "Price my team" },
               { href: "#compare-plans", label: "Compare plans" },
@@ -102,15 +107,13 @@ export function PricingPageView({ offer = null }: { offer?: FoundingOffer | null
               <a
                 key={link.href}
                 href={link.href}
-                className={`inline-flex min-h-10 items-center rounded-full border border-stone-300 bg-white px-4 text-[13px] font-semibold text-stone-700 transition-colors hover:border-[#C2A05A] hover:text-stone-900 ${ctaFocusClass}`}
+                className={`inline-flex min-h-10 items-center rounded-full border border-stone-300 bg-white px-4 text-[13px] font-semibold text-stone-700 shadow-[0_1px_2px_rgba(20,18,14,0.06)] transition-[transform,border-color,box-shadow] duration-200 hover:-translate-y-px hover:border-[#C2A05A] hover:text-stone-900 hover:shadow-[0_6px_16px_-8px_rgba(120,90,30,0.45)] motion-reduce:transition-none ${ctaFocusClass}`}
               >
                 {link.label}
               </a>
             ))}
           </nav>
         </header>
-
-        <FoundingOfferPanel standardTrialDays={trialDays} trialUsers={PRICING_FACTS.trialUsers} />
 
         <PhoneJumpBar
             className="-mx-4 mt-6"
@@ -125,7 +128,7 @@ export function PricingPageView({ offer = null }: { offer?: FoundingOffer | null
           />
 
         {/* ---------- the three plans (they slide sideways on a phone) ---------- */}
-        <div id="plans" className={`auth-panel-enter mx-auto mt-6 grid max-w-5xl gap-5 sm:mt-10 lg:grid-cols-3 lg:gap-6 ${jumpTarget} ${swipeRow}`}>
+        <div id="plans" className={`auth-panel-enter mx-auto mt-6 grid max-w-5xl gap-5 sm:mt-8 lg:grid-cols-3 lg:gap-6 ${jumpTarget} ${swipeRow}`}>
           {plans.map((plan) => {
             const featured = plan.planKey === "growth";
             return (
@@ -199,13 +202,11 @@ export function PricingPageView({ offer = null }: { offer?: FoundingOffer | null
                   <Link
                     href="/signup"
                     data-cta={`pricing-card-${plan.planKey}`}
-                    className={[
-                      "mt-6 inline-flex w-full items-center justify-center rounded-lg px-5 py-2.5 text-sm font-semibold transition-all",
-                      ctaFocusClass,
+                    className={
                       featured
-                        ? "bg-[#0A0A0A] text-white shadow-[0_1px_2px_rgba(10,10,10,0.22),0_4px_18px_rgba(194,160,90,0.2),0_0_22px_rgba(194,160,90,0.1)] ring-1 ring-[#C2A05A]/30 hover:bg-[#141414] hover:ring-[#C2A05A]/42"
-                        : "border border-stone-300/80 bg-white text-[#0A0A0A] shadow-sm hover:border-[#C2A05A]/40 hover:bg-[#FFFCF8]",
-                    ].join(" ")}
+                        ? `${GOLD_PRIMARY_BUTTON} mt-6 w-full`
+                        : `mt-6 inline-flex min-h-12 w-full items-center justify-center rounded-lg border border-stone-300/80 bg-white px-5 py-2.5 text-sm font-semibold text-[#0A0A0A] shadow-sm transition-[transform,border-color,box-shadow] duration-200 hover:-translate-y-px hover:border-[#C2A05A]/60 hover:shadow-[0_10px_24px_-14px_rgba(120,90,30,0.5)] active:translate-y-0 motion-reduce:transition-none ${ctaFocusClass}`
+                    }
                   >
                     <TrialButtonLabel>Start Your {trialDays}-Day Free Trial</TrialButtonLabel>
                   </Link>

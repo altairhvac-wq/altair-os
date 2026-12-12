@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useFoundingOffer, useOfferClock } from "@/shared/components/marketing/FoundingOfferContext";
+import { GOLD_SURFACE } from "@/shared/lib/site/bands";
 import {
   FOUNDING_OFFER_ANCHOR,
   FOUNDING_OFFER_HREF,
@@ -110,7 +111,7 @@ export function FoundingOfferRibbon({ className = "mb-7 max-w-7xl" }: { classNam
   return (
     <aside
       aria-label="Founding offer"
-      className={`mx-auto flex flex-wrap items-center justify-center gap-x-5 gap-y-2 rounded-2xl bg-[linear-gradient(90deg,#a4823a,#c9a85a)] px-4 py-2.5 text-center text-sm font-medium text-[#14120e] ${className}`}
+      className={`mx-auto flex flex-wrap items-center justify-center gap-x-5 gap-y-2 rounded-2xl px-4 py-2.5 text-center text-sm font-medium ${GOLD_SURFACE} ${className}`}
     >
       <p>
         <strong className="font-extrabold">Founding shops:</strong> the first {offer.seatsTotal} get {offerLength(offer)} free, no card. Ends{" "}
@@ -129,8 +130,57 @@ export function FoundingOfferRibbon({ className = "mb-7 max-w-7xl" }: { classNam
 }
 
 /**
- * The offer in full, on the pricing page: what you get, the time and seats
- * left, the button, and the terms a careful owner asks about, in plain words.
+ * The offer as one strip above the pricing page's headline (owner, 2026-12-12:
+ * the full panel sat between the headline and the plans, 261px tall, and
+ * pushed the prices, the thing everyone came for, off a laptop's first
+ * screen). One line of what you get, the countdown, the button; the terms
+ * fold under it. Keeps the #founding-offer anchor other pages link to.
+ */
+export function FoundingOfferStrip({ standardTrialDays, trialUsers, className = "" }: { standardTrialDays: number; trialUsers: number; className?: string }) {
+  const offer = useFoundingOffer();
+  if (!offer) return null;
+  const terms = offerTerms(offer, { standardTrialDays, trialUsers });
+  return (
+    <section id={FOUNDING_OFFER_ANCHOR} aria-labelledby="founding-offer-heading" className={`mx-auto max-w-5xl scroll-mt-28 rounded-2xl px-4 py-3 sm:px-5 ${GOLD_SURFACE} ${className}`}>
+      <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:gap-6">
+        <div className="min-w-0 flex-1">
+          <h2 id="founding-offer-heading" className="text-[15px] font-extrabold leading-snug sm:text-base">
+            Founding shops: your first {offerLength(offer)} are free.
+          </h2>
+          <p className="mt-0.5 hidden text-[13px] leading-snug text-[#3d2f12] sm:block sm:text-sm">
+            Every feature, up to {trialUsers} users, no credit card. Limited to the first {offer.seatsTotal} companies, until {offerLastDay(offer)}.
+            {offerShowsSeatCount(offer) ? ` ${offerSeatsLeft(offer)} of ${offer.seatsTotal} seats left.` : ""}
+          </p>
+        </div>
+        <div className="flex flex-wrap items-center gap-3">
+          <Countdown offer={offer} tone="dark" />
+          <Link
+            href="/signup"
+            data-cta="offer-panel"
+            className="inline-flex min-h-11 items-center justify-center rounded-lg bg-[#14120e] px-5 py-2.5 text-sm font-bold text-[#fff9ea] shadow-[0_12px_26px_-14px_rgba(20,18,14,0.9)] ring-1 ring-inset ring-[#e3c57f]/40 transition-[transform,background-color] duration-200 hover:-translate-y-px hover:bg-[#2a2620] active:translate-y-0 motion-reduce:transition-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#14120e]/60"
+          >
+            {offerButtonLabel(offer)}
+          </Link>
+        </div>
+      </div>
+      <details className="mt-2 border-t border-[#7a5b1e]/25 pt-2">
+        <summary className="cursor-pointer text-[13px] font-semibold text-[#3d2f12] underline-offset-4 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#14120e]/50">
+          The terms, in plain words
+        </summary>
+        <ul className="mt-2 list-disc space-y-1 pl-5 text-[13px] leading-relaxed text-[#3d2f12]">
+          {terms.map((term) => (
+            <li key={term}>{term}</li>
+          ))}
+        </ul>
+      </details>
+    </section>
+  );
+}
+
+/**
+ * The offer in full: what you get, the time and seats left, the button, and
+ * the terms a careful owner asks about, in plain words. The pricing page used
+ * it until 2026-12-12 (FoundingOfferStrip replaced it there).
  */
 export function FoundingOfferPanel({ standardTrialDays, trialUsers }: { standardTrialDays: number; trialUsers: number }) {
   const offer = useFoundingOffer();
