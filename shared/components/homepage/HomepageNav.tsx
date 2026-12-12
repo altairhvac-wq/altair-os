@@ -1,5 +1,6 @@
 "use client";
 
+import { GOLD_PRIMARY_BUTTON, GOLD_PRIMARY_BUTTON_SMALL } from "@/shared/lib/site/bands";
 import { useCallback, useEffect, useId, useRef, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
@@ -312,7 +313,7 @@ export function HomepageNav() {
           <Link
             href="/signup"
             data-cta="nav"
-            className={`inline-flex min-h-10 items-center justify-center rounded-lg bg-[#a4823a] px-4 py-2.5 text-[13px] font-semibold text-[#080907] transition-colors duration-200 hover:bg-[#c2a05a] motion-reduce:transition-none ${focusRing}`}
+            className={`${GOLD_PRIMARY_BUTTON_SMALL} ${focusRing}`}
           >
             <span className="xl:hidden">
               <TrialButtonLabel size="short">Free 14-Day Trial</TrialButtonLabel>
@@ -369,7 +370,7 @@ export function HomepageNav() {
                 href="/signup"
                 data-cta="nav-mobile"
                 onClick={closeAll}
-                className={`inline-flex min-h-12 items-center justify-center rounded-lg bg-[#a4823a] px-3 text-sm font-semibold text-[#080907] hover:bg-[#c2a05a] ${focusRing}`}
+                className={`${GOLD_PRIMARY_BUTTON} px-3 ${focusRing}`}
               >
                 <TrialButtonLabel size="short">Free 14-Day Trial</TrialButtonLabel>
               </Link>

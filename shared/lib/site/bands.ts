@@ -63,6 +63,23 @@ export const TONE = {
   },
 } as const;
 
+/**
+ * Premium gold (owner, 2026-12-12: the buttons "look a little plain", and the
+ * founding offer should be "a more premium gold"). One metal, used two ways:
+ * GOLD_SURFACE is the offer strip and ribbon; GOLD_PRIMARY_BUTTON is the
+ * primary button everywhere a flat #a4823a block used to be. A soft highlight
+ * along the top edge, a thin dark-gold ring, a warm shadow, and a one-pixel
+ * lift on hover. Text stays near-black for contrast.
+ */
+export const GOLD_SURFACE =
+  "bg-[linear-gradient(135deg,#9c7a33_0%,#c9a65c_42%,#e3c57f_58%,#c9a65c_74%,#9c7a33_100%)] text-[#14120e] ring-1 ring-inset ring-[#7a5b1e]/35 shadow-[inset_0_1px_0_rgba(255,248,230,0.55),0_16px_36px_-20px_rgba(120,90,30,0.65)]";
+
+const goldButtonBase =
+  "inline-flex items-center justify-center gap-2 rounded-lg bg-[linear-gradient(180deg,#dcbd6f_0%,#c0a052_48%,#a4823a_100%)] font-semibold text-[#14120e] ring-1 ring-inset ring-[#7a5b1e]/40 shadow-[inset_0_1px_0_rgba(255,248,230,0.55),0_1px_2px_rgba(20,18,14,0.3),0_12px_26px_-14px_rgba(164,130,58,0.9)] transition-[transform,box-shadow,filter] duration-200 hover:-translate-y-px hover:brightness-[1.06] hover:shadow-[inset_0_1px_0_rgba(255,248,230,0.6),0_2px_4px_rgba(20,18,14,0.3),0_16px_30px_-14px_rgba(164,130,58,1)] active:translate-y-0 motion-reduce:transition-none motion-reduce:hover:translate-y-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#c2a05a]/70 focus-visible:ring-offset-2";
+
+export const GOLD_PRIMARY_BUTTON = `${goldButtonBase} min-h-12 px-7 py-3.5 text-sm`;
+export const GOLD_PRIMARY_BUTTON_SMALL = `${goldButtonBase} min-h-10 px-4 py-2.5 text-[13px]`;
+
 /** The dark button that sits on the gold band. */
 export const GOLD_BUTTON =
   "inline-flex min-h-12 items-center justify-center gap-2 rounded-lg bg-[#14120e] px-8 py-3.5 text-sm font-semibold text-[#fff9ea] shadow-[0_18px_40px_-18px_rgba(20,18,14,0.7)] transition-colors hover:bg-[#2a2620] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#14120e]/60 focus-visible:ring-offset-2 focus-visible:ring-offset-[#c9a65c]";
