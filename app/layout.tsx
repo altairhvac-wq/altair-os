@@ -5,6 +5,7 @@ import { FirstPartyAnalytics } from "@/shared/components/analytics/FirstPartyAna
 import { FrameGuard } from "@/shared/components/security/FrameGuard";
 import { ToastViewport } from "@/shared/design-system/feedback";
 import { NavigationProgress } from "@/shared/components/feedback/NavigationProgress";
+import { BRAND_IMAGE_VERSION } from "@/shared/lib/site/public-site";
 import { Suspense } from "react";
 // No stylesheet import here, on purpose. The public site loads app/public.css
 // and every other route loads app/app.css, each from its own layout, so a
@@ -92,12 +93,12 @@ export const metadata: Metadata = {
   },
   icons: {
     icon: [
-      { url: "/favicon.svg", type: "image/svg+xml" },
-      { url: "/icons/icon-192.png", sizes: "192x192", type: "image/png" },
-      { url: "/icons/icon-512.png", sizes: "512x512", type: "image/png" },
+      { url: `/favicon.svg?v=${BRAND_IMAGE_VERSION}`, type: "image/svg+xml" },
+      { url: `/icons/icon-192.png?v=${BRAND_IMAGE_VERSION}`, sizes: "192x192", type: "image/png" },
+      { url: `/icons/icon-512.png?v=${BRAND_IMAGE_VERSION}`, sizes: "512x512", type: "image/png" },
     ],
     apple: [
-      { url: "/icons/apple-touch-icon.png", sizes: "180x180", type: "image/png" },
+      { url: `/icons/apple-touch-icon.png?v=${BRAND_IMAGE_VERSION}`, sizes: "180x180", type: "image/png" },
     ],
   },
   other: {

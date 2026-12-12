@@ -5,6 +5,7 @@ import {
 } from "@/lib/saas-billing/catalog";
 import { SAAS_PLAN_DESCRIPTIONS } from "@/shared/components/pricing/plan-descriptions";
 import {
+  PUBLIC_OG_IMAGE_PATH,
   PUBLIC_SITE_DESCRIPTION,
   PUBLIC_SITE_NAME,
   PUBLIC_SITE_ORIGIN,
@@ -175,7 +176,7 @@ export function buildInsightsArticleStructuredData(input: {
       ...(input.description ? { description: input.description } : {}),
       url: input.url,
       mainEntityOfPage: { "@type": "WebPage", "@id": input.url },
-      image: `${PUBLIC_SITE_ORIGIN}/og.png`,
+      image: `${PUBLIC_SITE_ORIGIN}${PUBLIC_OG_IMAGE_PATH}`,
       ...(input.publishedAt ? { datePublished: input.publishedAt } : {}),
       dateModified: input.updatedAt,
       author: buildArticleAuthorStructuredData(),
