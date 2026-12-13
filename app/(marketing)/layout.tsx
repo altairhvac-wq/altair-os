@@ -45,7 +45,7 @@ export default function MarketingLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <div className={`${instrumentSerif.variable} min-h-full`}>
+    <div data-public-site="" className={`${instrumentSerif.variable} min-h-full`}>
       <MetaPixel />
       {children}
     </div>

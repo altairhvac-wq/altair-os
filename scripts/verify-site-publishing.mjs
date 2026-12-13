@@ -369,6 +369,10 @@ check(
     !existsSync("app/(articles)/insights/[slug]/loading.tsx"),
 );
 check(
+  "built public pages never wait behind a loading screen: no loading.tsx over the whole marketing group",
+  !existsSync("app/(marketing)/loading.tsx"),
+);
+check(
   "anon may read pages but never revisions",
   migration.includes("grant select on table public.marketing_site_pages to anon") &&
     migration.includes("revoke all on table public.marketing_site_page_revisions from anon"),

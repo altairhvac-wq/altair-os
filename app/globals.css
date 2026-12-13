@@ -5835,6 +5835,17 @@ a[href] {
   }
 }
 
+/* The gear over a public page that is slow to answer a click (NavigationProgress). */
+.altair-slow-gear {
+  animation: altair-slow-gear 0.2s ease-out both;
+}
+
+@keyframes altair-slow-gear {
+  from {
+    opacity: 0;
+  }
+}
+
 .altair-nav-progress {
   width: 0;
   background: linear-gradient(90deg, #a4823a, #e8d9ac 60%, #c2a05a);

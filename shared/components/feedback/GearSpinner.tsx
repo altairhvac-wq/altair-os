@@ -66,21 +66,3 @@ export function GearSpinner({
     </span>
   );
 }
-
-/** A centred gear with a short line underneath, for whole-page loading states. */
-export function PageLoadingMark({
-  tone = "dark",
-  text = "Loading",
-}: {
-  tone?: "dark" | "light";
-  text?: string;
-}) {
-  return (
-    <div className="flex flex-col items-center justify-center gap-3 py-10" aria-busy="true">
-      <GearSpinner size={44} tone={tone} label={text} />
-      <p className={`text-xs font-medium tracking-[0.14em] uppercase ${tone === "dark" ? "text-stone-500" : "text-[#8e826f]"}`}>
-        {text}
-      </p>
-    </div>
-  );
-}
