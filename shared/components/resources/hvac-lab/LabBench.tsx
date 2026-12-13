@@ -1,8 +1,9 @@
 "use client";
 
-import { ArrowLeft, ArrowRight, Check, ChevronRight, Fan, Lightbulb, List, Undo2, Volume2, VolumeX, X } from "lucide-react";
+import { ArrowLeft, ArrowRight, Check, ChevronRight, Fan, Lightbulb, List, MessageCircle, Undo2, Volume2, VolumeX, X } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { WIRES, type NodeId } from "@/shared/lib/hvac-lab/circuit";
+import { complaint } from "@/shared/lib/hvac-lab/customer";
 import type { Grade } from "@/shared/lib/hvac-lab/evidence";
 import { callNumber, DIAGNOSES, type Diagnosis, type Fault, FAULTS, SECTIONS } from "@/shared/lib/hvac-lab/faults";
 import { displayText } from "@/shared/lib/hvac-lab/furnace";
@@ -16,10 +17,11 @@ import { makeSound, type Sound } from "./sound";
 import { Stage } from "./Stage";
 import { type LogEntry, type MeterMode, type Screen, type Hint, useBench } from "./useBench";
 import { DIAGRAM_SIZE, type Note, WiringDiagram } from "./WiringDiagram";
-import { ZoomBox } from "./ZoomBox";
+import { type Hand, ZoomBox } from "./ZoomBox";
+import { CallChat } from "./CallChat";
 
 export type LabMode = "help" | "solo" | "live" | "tour";
-type Sheet = "none" | "answer" | "result";
+type Sheet = "none" | "answer" | "result" | "arrive" | "again" | "tell";
 type PhoneTab = "picture" | "wiring" | "readings";
 
 const TOOLS: readonly { readonly mode: MeterMode; readonly mark: string; readonly name: string }[] = [
@@ -81,7 +83,9 @@ function notesFrom(log: readonly LogEntry[]): readonly Note[] {
 export function LabBench({ fault, mode, onClose, onAnother }: { readonly fault: Fault | null; readonly mode: LabMode; readonly onClose: () => void; readonly onAnother: () => void }) {
   const { screen, actions, grade, hint } = useBench(fault, mode === "tour" ? 1 : 4);
   const [view, setView] = useState<ViewId>(mode === "tour" ? TOUR[0].view : "system");
-  const [sheet, setSheet] = useState<Sheet>("none");
+  const [sheet, setSheet] = useState<Sheet>(fault ? "arrive" : "none");
+  const [guess, setGuess] = useState("");
+  const [told, setTold] = useState("");
   const [pick, setPick] = useState<Diagnosis | null>(null);
   const [result, setResult] = useState<Grade | null>(null);
   const [shown, setShown] = useState(false);
@@ -147,43 +151,46 @@ export function LabBench({ fault, mode, onClose, onAnother }: { readonly fault: 
       s.close();
     };
   }, [quiet]);
-  useEffect(() => sound.current?.update(screen.hold || sheet !== "none" ? null : f), [f, screen.hold, sheet]);
+  useEffect(() => sound.current?.update(screen.hold || (sheet !== "none" && sheet !== "tell") ? null : f), [f, screen.hold, sheet]);
+
+  // Nothing runs while the technician is reading or writing, except at the very end.
+  useEffect(() => actions.pause(sheet !== "none" && sheet !== "tell"), [actions, sheet]);
 
   // ------------------------------------------------------------- hands on the unit
   const pickPoint = useCallback(
-    (id: string) => {
-      actions.place(id);
+    (id: string, hand: Hand) => {
+      actions.pick(id, hand);
       sound.current?.touch();
     },
     [actions],
   );
   const pickNode = useCallback(
-    (node: NodeId) => {
+    (node: NodeId, hand: Hand) => {
       const p = pointOf(node, view);
       if (!p) return;
       setView(p.view);
-      pickPoint(p.id);
+      pickPoint(p.id, hand);
     },
     [pickPoint, view],
   );
   const openPart = useCallback((node: NodeId) => { const p = pointOf(node, view); if (p) setView(p.view); }, [view]);
   /** A click on the schematic puts the next lead there, and the furnace turns to show it. */
   const tapPaper = useCallback(
-    (x: number, y: number, touch: boolean) => {
+    (x: number, y: number, hand: Hand) => {
       const paper = root.current?.querySelector("[data-paper]");
-      const hit = paper ? nearest(paper, "[data-node]", x, y, touch ? 30 : 15) : null;
-      if (hit?.el.dataset.node) return pickNode(hit.el.dataset.node as NodeId);
+      const hit = paper ? nearest(paper, "[data-node]", x, y, hand === "finger" ? 30 : 15) : null;
+      if (hit?.el.dataset.node) return pickNode(hit.el.dataset.node as NodeId, hand);
       const part = document.elementsFromPoint(x, y).find((el) => el instanceof SVGElement && el.dataset.part) as SVGElement | undefined;
       if (part?.dataset.part) openPart(part.dataset.part as NodeId);
     },
     [openPart, pickNode],
   );
   const tapThrough = useCallback(
-    (x: number, y: number, touch: boolean) => {
+    (x: number, y: number, hand: Hand) => {
       const stage = root.current?.querySelector("[data-stage]");
-      const hit = stage ? nearest(stage, "[data-spot][data-fits]", x, y, touch ? 34 : 24, stage.getBoundingClientRect()) : null;
-      if (hit?.el.dataset.spot) pickPoint(hit.el.dataset.spot);
-      else tapPaper(x, y, touch);
+      const hit = stage ? nearest(stage, "[data-spot][data-fits]", x, y, hand === "finger" ? 34 : 24, stage.getBoundingClientRect()) : null;
+      if (hit?.el.dataset.spot) pickPoint(hit.el.dataset.spot, hand);
+      else tapPaper(x, y, hand);
     },
     [pickPoint, tapPaper],
   );
@@ -239,8 +246,32 @@ export function LabBench({ fault, mode, onClose, onAnother }: { readonly fault: 
   const two = screen.mode === "volts" || screen.mode === "ohms";
   const notes = useMemo(() => (stop ? [] : notesFrom(screen.log)), [screen.log, stop]);
   const toolViews = useMemo(() => new Set(POINTS.filter((p) => fits(p, screen.mode)).map((p) => p.view)), [screen.mode]);
-  const side = mode === "live" || mode === "tour" || showLog || done;
+  const side = mode === "live" || mode === "tour" || showLog;
   const finding = screen.mode === "look" && screen.red && typeof screen.value === "string" ? { point: screen.red, words: screen.value } : null;
+  // The heat is back on: the customer wants to know what it was.
+  const asked = useRef(false);
+  useEffect(() => {
+    if (!done || asked.current) return;
+    const id = window.setTimeout(() => {
+      asked.current = true;
+      setSheet("tell");
+    }, 900);
+    return () => window.clearTimeout(id);
+  }, [done]);
+
+  // Keys for people who keep one hand on the keyboard.
+  useEffect(() => {
+    if (sheet !== "none") return;
+    const press = (e: KeyboardEvent) => {
+      if (e.ctrlKey || e.metaKey || e.altKey) return;
+      if (e.key === "Escape") actions.clearLeads();
+      const tool = TOOLS[Number(e.key) - 1];
+      if (tool) actions.setMode(tool.mode);
+    };
+    window.addEventListener("keydown", press);
+    return () => window.removeEventListener("keydown", press);
+  }, [actions, sheet]);
+
   /** One line, only until the first reading: what your hands do next. */
   const nudge =
     stop || screen.fixed || screen.log.length || tip
@@ -248,12 +279,12 @@ export function LabBench({ fault, mode, onClose, onAnother }: { readonly fault: 
       : !toolViews.has(view)
         ? "Open a section of the furnace to put your meter on it."
         : two && !screen.red && !screen.black
-          ? "Pick up the red lead and set it on a terminal."
+          ? "leads"
           : two && !(screen.red && screen.black)
-            ? "Now the other lead. C or neutral is the usual spot."
+            ? screen.red ? "black" : "red"
             : two
               ? null
-              : "Set it on one of the gold marks.";
+              : "Click one of the marks to use it there.";
 
   return (
     <div ref={root} role="dialog" aria-modal="true" aria-label="HVAC Lab bench" tabIndex={-1} className={`${styles.bench} ${mode === "live" ? styles.live : ""} ${styles[`tab_${tab}`]}`}>
@@ -264,26 +295,35 @@ export function LabBench({ fault, mode, onClose, onAnother }: { readonly fault: 
         <p className={styles.brand}>
           Altair <i>HVAC Lab</i>
         </p>
-        <p className={styles.call}>
-          {mode === "tour" ? (
-            <>
-              <b>See how it works.</b> A healthy furnace, one step at a time.
-            </>
-          ) : screen.fixed ? (
-            <>
-              <b>Repaired.</b> Watch it run a full cycle.
-            </>
-          ) : (
-            <>
-              <b>{fault ? `Call ${callNumber(fault.id)}. ` : ""}No heat.</b> House is at 62{"°"}F, thermostat is set to 70{"°"}F.
-            </>
-          )}
-        </p>
+        {fault ? (
+          <button type="button" className={styles.callKey} onClick={() => setSheet(screen.fixed && done ? "tell" : "again")}>
+            <MessageCircle aria-hidden="true" size={16} />
+            <span>
+              <b>Call {callNumber(fault.id)}</b> {screen.fixed ? (done ? "It is heating." : "Repaired. Watch it run.") : complaint(fault)}
+            </span>
+          </button>
+        ) : (
+          <p className={styles.call}>
+            <b>See how it works.</b> A healthy furnace, one step at a time.
+          </p>
+        )}
+        {screen.fixed && done ? (
+          <div className={styles.acts}>
+            {told ? null : (
+              <button type="button" className={styles.plain} onClick={() => setSheet("tell")}>
+                Tell the customer
+              </button>
+            )}
+            <button type="button" className={styles.gold} onClick={onAnother}>
+              Take another call
+            </button>
+          </div>
+        ) : null}
         {mode !== "tour" && !screen.fixed ? (
           <div className={styles.acts}>
             {showSuspects && suspects ? (
               <p className={styles.chip} aria-live="polite">
-                <b>{suspects.left}</b> <span>{suspects.left === 1 ? "problem fits" : "problems fit"}</span>
+                <b>{suspects.left}</b> <span>{suspects.left === 1 ? "possible cause" : "possible causes"}</span>
                 {suspects.cut > 0 ? <em>{suspects.cut} ruled out</em> : null}
               </p>
             ) : null}
@@ -344,22 +384,35 @@ export function LabBench({ fault, mode, onClose, onAnother }: { readonly fault: 
                 </button>
               </p>
             ) : null}
-            {nudge ? <p className={styles.nudge}>{nudge}</p> : null}
-            {done ? (
-              <div className={styles.phoneDone}>
-                <b>It is heating.</b>
-                <button type="button" className={styles.gold} onClick={onAnother}>
-                  Take another call
-                </button>
-              </div>
+            {nudge ? (
+              <p className={styles.nudge}>
+                {nudge === "leads" ? (
+                  <>
+                    <span className={styles.withMouse}>Left click a terminal for the red lead, right click for the black.</span>
+                    <span className={styles.withTouch}>Tap a terminal for the red lead, then one for the black.</span>
+                  </>
+                ) : nudge === "black" ? (
+                  <>
+                    <span className={styles.withMouse}>Now right click for the black lead. C or neutral is the usual spot.</span>
+                    <span className={styles.withTouch}>Now tap a spot for the black lead. C or neutral is the usual one.</span>
+                  </>
+                ) : nudge === "red" ? (
+                  <>
+                    <span className={styles.withMouse}>Now left click for the red lead.</span>
+                    <span className={styles.withTouch}>Now tap a spot for the red lead.</span>
+                  </>
+                ) : (
+                  nudge
+                )}
+              </p>
             ) : null}
           </div>
           <div className={styles.tray}>
-            <Meter screen={screen} actions={actions} />
+            <Meter screen={screen} actions={actions} plain={mode === "help" || mode === "tour"} />
             <div className={styles.controls}>
               <Toggle small on={screen.controls.serviceSwitch} onClick={() => actions.setPower(!screen.controls.serviceSwitch)} label={screen.controls.serviceSwitch ? "Power on" : "Power off"} />
               <Toggle small on={screen.controls.callForHeat} onClick={() => actions.setCall(!screen.controls.callForHeat)} label={screen.controls.callForHeat ? "Calling for heat" : "No heat call"} />
-              <Toggle small on={screen.hold} onClick={() => actions.setHold(!screen.hold)} label="Hold time here" />
+              <Toggle small on={screen.hold} onClick={() => actions.setHold(!screen.hold)} label="Pause the furnace" />
               <div className={styles.speed} role="group" aria-label="Speed">
                 {[1, 4, 12].map((s) => (
                   <button key={s} type="button" aria-pressed={screen.speed === s} onClick={() => actions.setSpeed(s)}>
@@ -389,7 +442,7 @@ export function LabBench({ fault, mode, onClose, onAnother }: { readonly fault: 
                 </>
               )}
             </span>
-            <Toggle small on={showPower} onClick={() => setShowPower(!showPower)} label="Show power" />
+            <Toggle small on={showPower} onClick={() => setShowPower(!showPower)} label="Show live wires" />
           </h2>
           <ZoomBox width={DIAGRAM_SIZE.width} height={DIAGRAM_SIZE.height} label="Wiring diagram" max={4} onTap={tapPaper}>
             <WiringDiagram
@@ -418,15 +471,6 @@ export function LabBench({ fault, mode, onClose, onAnother }: { readonly fault: 
             />
           ) : (
             <>
-              {done ? (
-                <div className={styles.good}>
-                  <b>It is heating.</b>
-                  <span>Flame signal {f.flameUa.toFixed(1)} {"µ"}A, supply air {f.supplyTemp.toFixed(0)}{"°"}F, no code on the board.</span>
-                  <button type="button" className={styles.gold} onClick={onAnother}>
-                    Take another call
-                  </button>
-                </div>
-              ) : null}
               <div className={styles.log}>
                 <h2>
                   Your readings <span>{visible.length || ""}</span>
@@ -453,7 +497,7 @@ export function LabBench({ fault, mode, onClose, onAnother }: { readonly fault: 
         </aside>
       </div>
 
-      {sheet === "none" ? <LeadLayer bench={root} mode={screen.mode} red={screen.red} black={screen.black} view={view} over={over} onOver={setOver} onDrop={dropLead} onView={setView} onTap={tapThrough} /> : null}
+      {sheet === "none" ? <LeadLayer bench={root} mode={screen.mode} red={screen.red} black={screen.black} view={view} onOver={setOver} onDrop={dropLead} onView={setView} onTap={tapThrough} /> : null}
 
       {sheet === "answer" ? (
         <AnswerSheet pick={pick} onPick={setPick} onSubmit={submit} onBack={backToWork} readings={visible.length} />
@@ -469,6 +513,8 @@ export function LabBench({ fault, mode, onClose, onAnother }: { readonly fault: 
           onBack={backToWork}
           onRepair={() => {
             actions.repair();
+            // Straight to the heat: the customer is waiting.
+            actions.setSpeed(12);
             setTab("picture");
             setShowLog(false);
             actions.pause(false);
@@ -477,7 +523,11 @@ export function LabBench({ fault, mode, onClose, onAnother }: { readonly fault: 
             close();
           }}
           onAnother={onAnother}
+          guess={guess}
         />
+      ) : null}
+      {fault && (sheet === "arrive" || sheet === "again" || sheet === "tell") ? (
+        <CallChat key={sheet} fault={fault} part={sheet} guess={guess} told={told} supplyTemp={f.supplyTemp} onGuess={setGuess} onTold={setTold} onClose={close} onAnother={onAnother} />
       ) : null}
     </div>
   );
@@ -521,24 +571,47 @@ function Toggle({ on, onClick, label, small = false }: { readonly on: boolean; r
   );
 }
 
-function Meter({ screen, actions }: { readonly screen: Screen; readonly actions: ReturnType<typeof useBench>["actions"] }) {
+/** What a voltage reading means in a few words, without saying what's wrong. */
+function meaning(screen: Screen): string {
+  if (screen.mode !== "volts" || typeof screen.value !== "number") return "";
+  const v = Math.abs(screen.value);
+  if (v > 100) return "120 volts between them";
+  if (v > 18 && v < 32) return "24 volts between them";
+  if (v < 2) return "No power, or the same on both";
+  return "Not 24 and not 120. Find out why";
+}
+
+function Meter({ screen, actions, plain }: { readonly plain: boolean; readonly screen: Screen; readonly actions: ReturnType<typeof useBench>["actions"] }) {
   const twoLead = screen.mode === "volts" || screen.mode === "ohms";
   const words = screen.mode === "look" && typeof screen.value === "string";
   const name = TOOLS.find((t) => t.mode === screen.mode)?.name ?? "";
   const title: Record<MeterMode, string> = { volts: "AC volts", ohms: "Ohms", microamps: "DC microamps", amps: "Clamp meter", pressure: "Pressure gauge", temperature: "Thermometer", look: "Look closer" };
   const lifted = screen.controls.lifted;
-  const under = screen.note || (screen.value === Infinity ? "Open. No path through it." : lifted.length ? `${lifted.length} wire${lifted.length === 1 ? "" : "s"} lifted: the part by itself` : screen.mode === "ohms" ? "Still wired in. Other paths can change this." : "");
+  const under = screen.note || (screen.value === Infinity ? "Open. No path through it." : lifted.length ? `${lifted.length} wire${lifted.length === 1 ? "" : "s"} lifted: the part by itself` : screen.mode === "ohms" ? "Still wired in. Other paths can change this." : plain ? meaning(screen) : "");
   return (
     <section className={styles.meter} aria-label={`Meter, ${name}`}>
       <div className={styles.holsters} aria-hidden="true">
-        <i data-holster="black" />
-        <i data-holster="red" />
+        <span>
+          <i data-holster="red" />
+          <em className={styles.withMouse}>Left</em>
+        </span>
+        <span>
+          <i data-holster="black" />
+          <em className={styles.withMouse}>Right</em>
+        </span>
       </div>
       <div className={styles.case}>
         <div className={`${styles.lcd} ${screen.danger ? styles.danger : ""}`}>
           <p>
-            <span>{title[screen.mode]}</span>
-            <span>{screen.hold ? "Time held" : ""}</span>
+            <span>
+              {title[screen.mode]}
+              {screen.hold ? ", paused" : ""}
+            </span>
+            {/* Where the leads really are, so a reading is never taken for a different one. */}
+            <span className={styles.between}>
+              {screen.red ? <b className={styles.onRed}>{screen.red.label}</b> : null}
+              {twoLead && screen.black ? <b className={styles.onBlack}>{screen.black.label}</b> : null}
+            </span>
           </p>
           <output aria-live={words ? "polite" : "off"} className={words ? styles.words : undefined}>
             {screen.danger ? "STOP" : formatValue(screen.mode, screen.value)}
@@ -644,8 +717,9 @@ function AnswerSheet({ pick, onPick, onSubmit, onBack, readings }: { readonly pi
 }
 
 function ResultSheet({
-  fault, pick, grade, shown, unsafe, onShow, onBack, onRepair, onAnother,
+  fault, pick, grade, shown, unsafe, guess, onShow, onBack, onRepair, onAnother,
 }: {
+  readonly guess: string;
   readonly fault: Fault;
   readonly pick: Diagnosis;
   readonly grade: Grade;
@@ -709,6 +783,11 @@ function ResultSheet({
           <section>
             <h2>How you worked</h2>
             <ul>
+              {guess ? (
+                <li>
+                  <b>Your first guess:</b> {guess}
+                </li>
+              ) : null}
               <li className={unsafe ? styles.miss : styles.mark}>
                 {unsafe ? (
                   <>

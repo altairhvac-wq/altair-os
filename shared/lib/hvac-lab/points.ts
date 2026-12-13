@@ -17,7 +17,7 @@ export type ViewId = "power" | "board" | "blower" | "burner" | "wall" | "system"
 
 export const VIEWS: readonly { readonly id: ViewId; readonly label: string; readonly short: string; readonly alt: string }[] = [
   { id: "system", label: "Whole furnace", short: "Whole", alt: "The furnace with both doors off, its gas pipe, vent and supply duct" },
-  { id: "power", label: "Power", short: "Power", alt: "The furnace power switch and the open junction box" },
+  { id: "power", label: "Power switch", short: "Switch", alt: "The furnace power switch and the open junction box" },
   { id: "board", label: "Controls", short: "Controls", alt: "The control board, transformer and thermostat strip" },
   { id: "burner", label: "Burners", short: "Burners", alt: "The burner section: gas valve, inducer, pressure switch, limit and flame sensor" },
   { id: "blower", label: "Blower", short: "Blower", alt: "The blower section with the control board swung aside" },

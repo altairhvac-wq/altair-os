@@ -332,6 +332,38 @@ export function useBench(initial: Fault | null, initialSpeed = 4) {
           }
           relift(r);
         }, true),
+      /**
+       * One click on a point. Each mouse button has its own lead; a finger has
+       * one, so it fills whichever lead is free. The same click on the same
+       * spot takes that lead off again.
+       */
+      pick: (id: string, hand: "red" | "black" | "finger") =>
+        change((r) => {
+          const p = pointById.get(id);
+          if (!p) return;
+          const mode = modeFor(p.spot, r.mode);
+          const two = mode === "volts" || mode === "ohms";
+          const on = (q: Point | null) => q !== null && (q.id === p.id || (q.spot.kind === "terminal" && p.spot.kind === "terminal" && q.spot.node === p.spot.node));
+          if (!two) {
+            r.red = r.mode === mode && on(r.red) ? null : p;
+            r.black = null;
+          } else {
+            if (r.mode !== "volts" && r.mode !== "ohms") {
+              r.red = null;
+              r.black = null;
+            }
+            const lead = hand !== "finger" ? hand : on(r.red) ? "red" : on(r.black) ? "black" : !r.red || r.black ? "red" : "black";
+            const other = lead === "red" ? "black" : "red";
+            if (on(r[lead])) r[lead] = null;
+            else {
+              if (on(r[other])) r[other] = null;
+              r[lead] = p;
+            }
+            r.nextLead = r.red ? "black" : "red";
+          }
+          r.mode = mode;
+          relift(r);
+        }, true),
       /** Puts one lead on a point, or back in its holster. */
       putLead: (lead: "red" | "black", id: string | null) =>
         change((r) => {

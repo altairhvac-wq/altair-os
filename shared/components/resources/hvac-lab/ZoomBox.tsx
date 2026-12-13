@@ -4,6 +4,8 @@ import { Maximize2, Minus, Plus } from "lucide-react";
 import { type CSSProperties, type ReactNode, useCallback, useEffect, useRef, useState } from "react";
 import styles from "./lab.module.css";
 
+/** Left click is the red lead, right click the black one, and a finger is whichever is free. */
+export type Hand = "red" | "black" | "finger";
 type View = { readonly k: number; readonly x: number; readonly y: number };
 
 /**
@@ -38,8 +40,8 @@ export function ZoomBox({
   readonly name?: string;
   /** The mouse moved with nothing held down. */
   readonly onPoint?: (x: number, y: number) => void;
-  /** A click or tap that wasn't a drag. */
-  readonly onTap?: (x: number, y: number, touch: boolean) => void;
+  /** A click or tap that wasn't a drag, and which lead it is for. */
+  readonly onTap?: (x: number, y: number, hand: Hand) => void;
   readonly onLeave?: () => void;
 }) {
   const box = useRef<HTMLDivElement>(null);
@@ -147,7 +149,12 @@ export function ZoomBox({
       }}
       onClick={(e) => {
         // A key press on a mark also arrives as a click, with nothing to aim at.
-        if (e.detail > 0) onTap?.(e.clientX, e.clientY, (e.nativeEvent as PointerEvent).pointerType === "touch");
+        if (e.detail > 0) onTap?.(e.clientX, e.clientY, (e.nativeEvent as PointerEvent).pointerType === "touch" ? "finger" : "red");
+      }}
+      onContextMenu={(e) => {
+        e.preventDefault();
+        if (!moved.current) onTap?.(e.clientX, e.clientY, "black");
+        moved.current = false;
       }}
       onClickCapture={(e) => {
         if (moved.current) {

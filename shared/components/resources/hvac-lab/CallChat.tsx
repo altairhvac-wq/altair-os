@@ -1,0 +1,214 @@
+"use client";
+
+import { ArrowUp, Check, Mouse, Phone, X } from "lucide-react";
+import { type FormEvent, type ReactNode, useEffect, useRef, useState } from "react";
+import { callerFor, readBack, SAY } from "@/shared/lib/hvac-lab/customer";
+import { callNumber, type Fault } from "@/shared/lib/hvac-lab/faults";
+import styles from "./lab.module.css";
+
+/**
+ * The service call as a conversation: the customer says what's wrong, the
+ * technician takes a first guess, and when the heat is back on the technician
+ * tells the customer what it was. Nothing typed here leaves the browser.
+ */
+
+type Part = "arrive" | "again" | "tell";
+type Props = {
+  readonly fault: Fault;
+  readonly part: Part;
+  readonly guess: string;
+  readonly told: string;
+  readonly supplyTemp: number;
+  readonly onGuess: (words: string) => void;
+  readonly onTold: (words: string) => void;
+  readonly onClose: () => void;
+  readonly onAnother: () => void;
+};
+
+const QUICK = ["No power", "Thermostat", "Igniter", "Flame sensor", "Pressure switch", "Gas valve", "Not sure yet"] as const;
+
+export function CallChat({ fault, part, guess, told, supplyTemp, onGuess, onTold, onClose, onAnother }: Props) {
+  const caller = callerFor(fault);
+  const total = caller.lines.length + 1;
+  const [shown, setShown] = useState(part === "arrive" && !guess ? 1 : total);
+  const [words, setWords] = useState("");
+  const end = useRef<HTMLDivElement>(null);
+  const field = useRef<HTMLTextAreaElement & HTMLInputElement>(null);
+  const go = useRef<HTMLButtonElement>(null);
+
+  // The messages come in one at a time, the way they do on a phone.
+  useEffect(() => {
+    if (shown >= total) return;
+    const quick = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const id = window.setTimeout(() => setShown((n) => n + 1), quick ? 0 : 650);
+    return () => window.clearTimeout(id);
+  }, [shown, total]);
+  const asking = part === "arrive" ? !guess && shown >= total : part === "tell" && !told;
+  useEffect(() => {
+    end.current?.scrollIntoView({ block: "end" });
+    // On a phone this would throw the keyboard over the message.
+    if (asking) {
+      if (window.matchMedia("(hover: hover)").matches) field.current?.focus({ preventScroll: true });
+    }
+    else if (part !== "tell" || told) go.current?.focus({ preventScroll: true });
+  }, [asking, guess, part, shown, told]);
+
+  const send = (e: FormEvent) => {
+    e.preventDefault();
+    const text = words.trim();
+    if (!text) return;
+    setWords("");
+    if (part === "tell") onTold(text);
+    else onGuess(text);
+  };
+  const back = told ? readBack(told, fault.answer) : null;
+
+  return (
+    <div className={styles.chatRoom}>
+      <section className={styles.chat} role="group" aria-label={part === "tell" ? "Tell the customer" : "The service call"}>
+        <header>
+          <span className={styles.face} aria-hidden="true">
+            {caller.name[0]}
+          </span>
+          <h2>
+            {caller.name}
+            <small>
+              <Phone aria-hidden="true" size={12} /> Service call {callNumber(fault.id)}
+            </small>
+          </h2>
+          {part === "arrive" && !guess ? (
+            <button type="button" className={styles.skip} onClick={onClose}>
+              Skip
+            </button>
+          ) : (
+            <button type="button" className={styles.skip} aria-label="Close the chat" onClick={onClose}>
+              <X aria-hidden="true" size={18} />
+            </button>
+          )}
+        </header>
+
+        <div className={styles.thread} aria-live="polite">
+          {caller.lines.slice(0, shown).map((line) => (
+            <Them key={line}>{line}</Them>
+          ))}
+          {shown < total ? (
+            <p className={`${styles.them} ${styles.typing}`} aria-hidden="true">
+              <i />
+              <i />
+              <i />
+            </p>
+          ) : null}
+          {shown >= total ? <p className={styles.aside}>{guess ? "Your first guess" : "Before you open it up, what's your first guess?"}</p> : null}
+          {guess ? <p className={styles.you}>{guess}</p> : null}
+
+          {part === "arrive" && guess ? (
+            <div className={styles.howTo}>
+              <p>Now go prove it.</p>
+              <ul className={styles.withMouse}>
+                <li>
+                  <Mouse aria-hidden="true" size={17} className={styles.redMouse} /> <b>Left click</b> sets the red lead
+                </li>
+                <li>
+                  <Mouse aria-hidden="true" size={17} className={styles.blackMouse} /> <b>Right click</b> sets the black lead
+                </li>
+                <li>Click the same spot again to take it off</li>
+              </ul>
+              <ul className={styles.withTouch}>
+                <li>
+                  <b>Tap</b> a terminal for the red lead, then one for the black
+                </li>
+                <li>Tap the same spot again to take it off</li>
+              </ul>
+            </div>
+          ) : null}
+
+          {part === "tell" ? (
+            <>
+              <p className={styles.aside}>
+                <Check aria-hidden="true" size={14} /> Repaired. The furnace is heating, {supplyTemp.toFixed(0)}
+                {"\u00b0"}F at the vents.
+              </p>
+              <Them>Oh, I can feel warm air! Thank you. What was wrong with it?</Them>
+              {told ? <p className={styles.you}>{told}</p> : null}
+            </>
+          ) : null}
+          {back ? (
+            <>
+              <Them>Thanks for explaining it. It&apos;s good to have heat again.</Them>
+              <div className={styles.review}>
+                <h3>How that came across</h3>
+                <ul>
+                  <Told ok={back.named} yes="You said what was wrong" no="Say what was wrong" />
+                  <Told ok={back.did} yes="You said what you did" no="Say what you did about it" />
+                  <Told ok={back.next} yes="You said it's tested, or what to expect" no="Say you tested it, or what to watch for" />
+                  {back.shop.length ? <Told ok={false} no={`Most customers won't know: ${back.shop.slice(0, 4).join(", ")}`} /> : null}
+                </ul>
+                <h3>One way to say it</h3>
+                <p>{SAY[fault.id]}</p>
+              </div>
+            </>
+          ) : null}
+          <div ref={end} />
+        </div>
+
+        {asking ? (
+          <form onSubmit={send}>
+            {part === "arrive" ? (
+              <div className={styles.quick}>
+                {QUICK.map((q) => (
+                  <button key={q} type="button" onClick={() => onGuess(q)}>
+                    {q}
+                  </button>
+                ))}
+              </div>
+            ) : null}
+            <div className={styles.write}>
+              {part === "tell" ? (
+                <textarea
+                  ref={field}
+                  rows={3}
+                  value={words}
+                  maxLength={600}
+                  aria-label="What you tell the customer"
+                  placeholder="What was wrong, what you did, and what happens next. In plain words."
+                  onChange={(e) => setWords(e.target.value)}
+                  onKeyDown={(e) => {
+                    if (e.key === "Enter" && !e.shiftKey) send(e);
+                  }}
+                />
+              ) : (
+                <input ref={field} value={words} maxLength={160} aria-label="Your first guess" placeholder="Or type your guess" onChange={(e) => setWords(e.target.value)} />
+              )}
+              <button type="submit" aria-label="Send" disabled={!words.trim()}>
+                <ArrowUp aria-hidden="true" size={19} />
+              </button>
+            </div>
+          </form>
+        ) : shown >= total ? (
+          <footer>
+            {part === "tell" ? (
+              <>
+                <button ref={go} type="button" className={styles.gold} onClick={onAnother}>
+                  Take another call
+                </button>
+                <button type="button" className={styles.plain} onClick={onClose}>
+                  Back to the furnace
+                </button>
+              </>
+            ) : (
+              <button ref={go} type="button" className={styles.gold} onClick={onClose}>
+                {part === "arrive" ? "Go to the furnace" : "Back to the furnace"}
+              </button>
+            )}
+          </footer>
+        ) : null}
+      </section>
+    </div>
+  );
+}
+
+const Them = ({ children }: { readonly children: ReactNode }) => <p className={styles.them}>{children}</p>;
+
+function Told({ ok, yes = "", no }: { readonly ok: boolean; readonly yes?: string; readonly no: string }) {
+  return <li className={ok ? styles.mark : styles.miss}>{ok ? yes : no}</li>;
+}

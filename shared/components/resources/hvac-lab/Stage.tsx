@@ -7,7 +7,7 @@ import { type Point, pointById, POINTS, type ViewId, VIEWS } from "@/shared/lib/
 import styles from "./lab.module.css";
 import { fits, nearest, nodeOf, nodesNear, type Over } from "./link";
 import type { MeterMode } from "./useBench";
-import { ZoomBox } from "./ZoomBox";
+import { type Hand, ZoomBox } from "./ZoomBox";
 
 const PICTURES = "/marketing/hvac-lab";
 export const PICTURE = { width: 1760, height: 1600 } as const;
@@ -30,7 +30,7 @@ type Props = {
   /** What a close look just showed, and where. */
   readonly finding: { readonly point: Point; readonly words: string } | null;
   readonly onOver: (over: Over | null) => void;
-  readonly onPick: (id: string) => void;
+  readonly onPick: (id: string, hand: Hand) => void;
   readonly onView: (view: ViewId) => void;
   readonly onSwitch: () => void;
 };
@@ -96,10 +96,10 @@ export function Stage({ view, f, mode, looseWire, red, black, showCodes, glow, m
     [here, onOver, view],
   );
   const tap = useCallback(
-    (x: number, y: number, touch: boolean) => {
+    (x: number, y: number, hand: Hand) => {
       const root = box.current;
-      const hit = root ? nearest(root, "[data-spot][data-fits]", x, y, touch ? 34 : 24, root.getBoundingClientRect()) : null;
-      if (hit?.el.dataset.spot) onPick(hit.el.dataset.spot);
+      const hit = root ? nearest(root, "[data-spot][data-fits]", x, y, hand === "finger" ? 34 : 24, root.getBoundingClientRect()) : null;
+      if (hit?.el.dataset.spot) onPick(hit.el.dataset.spot, hand);
     },
     [onPick],
   );
@@ -181,7 +181,7 @@ export function Stage({ view, f, mode, looseWire, red, black, showCodes, glow, m
               style={{ left: `${p.x * 100}%`, top: `${p.y * 100}%` } as CSSProperties}
               onFocus={() => onOver({ from: "unit", nodes: nodesNear(p), exact: true, name: full(p), point: p })}
               onBlur={() => onOver(null)}
-              onClick={(e) => { if (e.detail === 0) onPick(p.id); }}
+              onClick={(e) => { if (e.detail === 0) onPick(p.id, e.shiftKey ? "black" : "red"); }}
             >
               <span>{full(p)}</span>
             </button>

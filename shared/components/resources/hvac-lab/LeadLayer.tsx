@@ -5,6 +5,7 @@ import { type Point, pointById, type ViewId } from "@/shared/lib/hvac-lab/points
 import styles from "./lab.module.css";
 import { nameOf, nearest, type Over, pointOf } from "./link";
 import type { MeterMode } from "./useBench";
+import type { Hand } from "./ZoomBox";
 import type { NodeId } from "@/shared/lib/hvac-lab/circuit";
 
 /**
@@ -23,12 +24,11 @@ type Props = {
   readonly red: Point | null;
   readonly black: Point | null;
   readonly view: ViewId;
-  readonly over: Over | null;
   readonly onOver: (over: Over | null) => void;
   readonly onDrop: (lead: Lead, pointId: string | null) => void;
   readonly onView: (view: ViewId) => void;
   /** A tap that landed on a handle goes to whatever is under it. */
-  readonly onTap: (x: number, y: number, touch: boolean) => void;
+  readonly onTap: (x: number, y: number, hand: Hand) => void;
 };
 
 type Carry = { readonly lead: Lead; readonly touch: boolean; readonly x0: number; readonly y0: number; moved: boolean; x: number; y: number; snap: string | null; tab: string; tabSince: number };
@@ -47,7 +47,7 @@ const COLOUR: Record<MeterMode, { readonly body: string; readonly cable: string 
   look: { body: "#8f9aa3", cable: "#a9b4bd" },
 };
 
-export function LeadLayer({ bench, mode, red, black, view, over, onOver, onDrop, onView, onTap }: Props) {
+export function LeadLayer({ bench, mode, red, black, view, onOver, onDrop, onView, onTap }: Props) {
   const two = mode === "volts" || mode === "ohms";
   const tips = useRef<Record<Lead, Tip | null>>({ red: null, black: null });
   const carry = useRef<Carry | null>(null);
@@ -56,8 +56,6 @@ export function LeadLayer({ bench, mode, red, black, view, over, onOver, onDrop,
   const probes = useRef<Record<Lead, SVGGElement | null>>({ red: null, black: null });
   const cables = useRef<Record<Lead, SVGPathElement | null>>({ red: null, black: null });
   const shadows = useRef<Record<Lead, SVGPathElement | null>>({ red: null, black: null });
-  const thread = useRef<SVGPathElement | null>(null);
-  const ends = useRef<SVGGElement | null>(null);
   const sheet = useRef<SVGSVGElement | null>(null);
 
   // Without this a phone takes the first move for a scroll and drops the lead.
@@ -150,28 +148,10 @@ export function LeadLayer({ bench, mode, red, black, view, over, onOver, onDrop,
         shadow.setAttribute("d", d);
       }
 
-      // ------------------------------------------- the thread between the two pictures
-      const line = thread.current;
-      const dots = ends.current;
-      if (line && dots) {
-        const node = over?.nodes[0];
-        const paper = node ? at(root.querySelector(`[data-paper] [data-node="${node}"]`)) : null;
-        const point = over?.point ?? (node ? pointOf(node, view) : null);
-        const spot = point ? root.querySelector(`[data-spot="${point.id}"]`) : null;
-        const unit = at(spot) ?? (point ? at(root.querySelector(`[data-view="${point.view}"]`)) : null);
-        const show = Boolean(paper && unit && over?.exact && home.width > 1020);
-        line.style.display = dots.style.display = show ? "" : "none";
-        if (show && paper && unit) {
-          const bend = Math.max(60, Math.abs(paper.x - unit.x) * 0.4);
-          line.setAttribute("d", `M${unit.x} ${unit.y}C${unit.x + bend} ${unit.y} ${paper.x - bend} ${paper.y} ${paper.x} ${paper.y}`);
-          dots.children[0].setAttribute("transform", `translate(${unit.x} ${unit.y})`);
-          dots.children[1].setAttribute("transform", `translate(${paper.x} ${paper.y})`);
-        }
-      }
     };
     frame = requestAnimationFrame(draw);
     return () => cancelAnimationFrame(frame);
-  }, [bench, black, mode, over, red, two, view]);
+  }, [bench, black, mode, red, two, view]);
 
   /** Follows the hand: snaps to the nearest terminal, and opens a section when the lead waits over its name. */
   const follow = useCallback(
@@ -236,7 +216,7 @@ export function LeadLayer({ bench, mode, red, black, view, over, onOver, onDrop,
       bench.current?.removeAttribute("data-carry");
       setCarrying(null);
       setLoupe(null);
-      if (held && !held.moved) return onTap(e.clientX, e.clientY, held.touch);
+      if (held && !held.moved) return onTap(e.clientX, e.clientY, held.touch ? "finger" : "red");
       onOver(null);
       onDrop(carrying, spot ?? (node ? (pointOf(node as NodeId, view)?.id ?? null) : null));
     };
@@ -263,12 +243,7 @@ export function LeadLayer({ bench, mode, red, black, view, over, onOver, onDrop,
   const paint = COLOUR[mode];
   return (
     <>
-      <svg ref={sheet} className={`${styles.leadLayer} ${carrying ? styles.carrying : ""}`} aria-hidden="true">
-        <path ref={thread} className={styles.thread} />
-        <g ref={ends} className={styles.threadEnds}>
-          <circle r={11} />
-          <circle r={11} />
-        </g>
+      <svg ref={sheet} className={`${styles.leadLayer} ${carrying ? styles.carrying : ""}`} aria-hidden="true" onContextMenu={(e) => { e.preventDefault(); onTap(e.clientX, e.clientY, "black"); }}>
         {(["black", "red"] as const).map((lead) => {
           const body = lead === "black" ? "#1b1b1b" : paint.body;
           return (
