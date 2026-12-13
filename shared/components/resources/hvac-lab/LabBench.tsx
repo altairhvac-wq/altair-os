@@ -178,6 +178,15 @@ export function LabBench({ fault, mode, onClose, onAnother }: { readonly fault: 
     },
     [openPart, pickNode],
   );
+  const tapThrough = useCallback(
+    (x: number, y: number, touch: boolean) => {
+      const stage = root.current?.querySelector("[data-stage]");
+      const hit = stage ? nearest(stage, "[data-spot][data-fits]", x, y, touch ? 34 : 24, stage.getBoundingClientRect()) : null;
+      if (hit?.el.dataset.spot) pickPoint(hit.el.dataset.spot);
+      else tapPaper(x, y, touch);
+    },
+    [pickPoint, tapPaper],
+  );
   const dropLead = useCallback(
     (lead: "red" | "black", id: string | null) => {
       const p = id ? pointById.get(id) : null;
@@ -444,7 +453,7 @@ export function LabBench({ fault, mode, onClose, onAnother }: { readonly fault: 
         </aside>
       </div>
 
-      {sheet === "none" ? <LeadLayer bench={root} mode={screen.mode} red={screen.red} black={screen.black} view={view} over={over} onOver={setOver} onDrop={dropLead} onView={setView} /> : null}
+      {sheet === "none" ? <LeadLayer bench={root} mode={screen.mode} red={screen.red} black={screen.black} view={view} over={over} onOver={setOver} onDrop={dropLead} onView={setView} onTap={tapThrough} /> : null}
 
       {sheet === "answer" ? (
         <AnswerSheet pick={pick} onPick={setPick} onSubmit={submit} onBack={backToWork} readings={visible.length} />

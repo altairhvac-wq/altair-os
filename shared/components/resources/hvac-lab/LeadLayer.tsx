@@ -27,9 +27,11 @@ type Props = {
   readonly onOver: (over: Over | null) => void;
   readonly onDrop: (lead: Lead, pointId: string | null) => void;
   readonly onView: (view: ViewId) => void;
+  /** A tap that landed on a handle goes to whatever is under it. */
+  readonly onTap: (x: number, y: number, touch: boolean) => void;
 };
 
-type Carry = { readonly lead: Lead; readonly touch: boolean; x: number; y: number; snap: string | null; tab: string; tabSince: number };
+type Carry = { readonly lead: Lead; readonly touch: boolean; readonly x0: number; readonly y0: number; moved: boolean; x: number; y: number; snap: string | null; tab: string; tabSince: number };
 type Tip = { x: number; y: number; fromX: number; fromY: number; since: number; key: string };
 type Loupe = { readonly x: number; readonly y: number; readonly picture: string; readonly size: number; readonly tall: number; readonly left: number; readonly top: number; readonly name: string | null; readonly below: boolean };
 
@@ -45,7 +47,7 @@ const COLOUR: Record<MeterMode, { readonly body: string; readonly cable: string 
   look: { body: "#8f9aa3", cable: "#a9b4bd" },
 };
 
-export function LeadLayer({ bench, mode, red, black, view, over, onOver, onDrop, onView }: Props) {
+export function LeadLayer({ bench, mode, red, black, view, over, onOver, onDrop, onView, onTap }: Props) {
   const two = mode === "volts" || mode === "ohms";
   const tips = useRef<Record<Lead, Tip | null>>({ red: null, black: null });
   const carry = useRef<Carry | null>(null);
@@ -91,7 +93,7 @@ export function LeadLayer({ bench, mode, red, black, view, over, onOver, onDrop,
         const holster = at(root.querySelector(`[data-holster="${lead}"]`));
         const jack = at(root.querySelector(`[data-jack="${lead}"]`));
         const point = lead === "red" ? red : black;
-        const held = carry.current?.lead === lead ? carry.current : null;
+        const held = carry.current?.lead === lead && carry.current.moved ? carry.current : null;
         let goal: { x: number; y: number } | null = null;
         let key = "home";
         let lean = 0;
@@ -177,6 +179,8 @@ export function LeadLayer({ bench, mode, red, black, view, over, onOver, onDrop,
       const c = carry.current;
       const root = bench.current;
       if (!c || !root) return;
+      if (!c.moved && Math.hypot(e.clientX - c.x0, e.clientY - c.y0) < 6) return;
+      c.moved = true;
       c.x = e.clientX;
       c.y = e.clientY;
       const y = e.clientY - (c.touch ? 58 : 0);
@@ -223,14 +227,16 @@ export function LeadLayer({ bench, mode, red, black, view, over, onOver, onDrop,
       }
     }, 80);
     const drop = (e: PointerEvent) => {
-      follow(e);
-      const snap = carry.current?.snap ?? null;
+      if (e.type === "pointerup") follow(e);
+      const held = carry.current;
+      const snap = held?.snap ?? null;
       const spot = snap?.match(/data-spot="([^"]+)"/)?.[1] ?? null;
       const node = snap?.match(/data-node="([^"]+)"/)?.[1] ?? null;
       carry.current = null;
       bench.current?.removeAttribute("data-carry");
       setCarrying(null);
       setLoupe(null);
+      if (held && !held.moved) return onTap(e.clientX, e.clientY, held.touch);
       onOver(null);
       onDrop(carrying, spot ?? (node ? (pointOf(node as NodeId, view)?.id ?? null) : null));
     };
@@ -243,13 +249,13 @@ export function LeadLayer({ bench, mode, red, black, view, over, onOver, onDrop,
       window.removeEventListener("pointerup", drop);
       window.removeEventListener("pointercancel", drop);
     };
-  }, [bench, carrying, follow, onDrop, onOver, onView, view]);
+  }, [bench, carrying, follow, onDrop, onOver, onTap, onView, view]);
 
   const grab = (lead: Lead) => (e: ReactPointerEvent) => {
     if (e.button !== 0) return;
     e.preventDefault();
     e.stopPropagation();
-    carry.current = { lead, touch: e.pointerType === "touch", x: e.clientX, y: e.clientY, snap: null, tab: "", tabSince: 0 };
+    carry.current = { lead, touch: e.pointerType === "touch", x0: e.clientX, y0: e.clientY, moved: false, x: e.clientX, y: e.clientY, snap: null, tab: "", tabSince: 0 };
     setCarrying(lead);
     bench.current?.setAttribute("data-carry", lead);
   };
