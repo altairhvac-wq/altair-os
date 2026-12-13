@@ -19,6 +19,10 @@ export function ZoomBox({
   onZoom,
   focus,
   max = 6,
+  name,
+  onPoint,
+  onTap,
+  onLeave,
 }: {
   readonly width: number;
   readonly height: number;
@@ -30,6 +34,13 @@ export function ZoomBox({
   /** Fractions of the picture to bring into view, with a zoom. */
   readonly focus?: { readonly x: number; readonly y: number; readonly k: number; readonly key: string } | null;
   readonly max?: number;
+  /** Marks the moving picture, so a lead can find it. */
+  readonly name?: string;
+  /** The mouse moved with nothing held down. */
+  readonly onPoint?: (x: number, y: number) => void;
+  /** A click or tap that wasn't a drag. */
+  readonly onTap?: (x: number, y: number, touch: boolean) => void;
+  readonly onLeave?: () => void;
 }) {
   const box = useRef<HTMLDivElement>(null);
   const [size, setSize] = useState({ w: 1, h: 1 });
@@ -105,7 +116,10 @@ export function ZoomBox({
       }}
       onPointerMove={(e) => {
         const was = touches.current.get(e.pointerId);
-        if (!was) return;
+        if (!was) {
+          if (e.pointerType === "mouse") onPoint?.(e.clientX, e.clientY);
+          return;
+        }
         const now = { x: e.clientX, y: e.clientY };
         const others = [...touches.current.entries()].filter(([id]) => id !== e.pointerId).map(([, p]) => p);
         if (others.length === 1) {
@@ -127,7 +141,14 @@ export function ZoomBox({
       }}
       onPointerUp={(e) => touches.current.delete(e.pointerId)}
       onPointerCancel={(e) => touches.current.delete(e.pointerId)}
-      onPointerLeave={(e) => touches.current.delete(e.pointerId)}
+      onPointerLeave={(e) => {
+        touches.current.delete(e.pointerId);
+        onLeave?.();
+      }}
+      onClick={(e) => {
+        // A key press on a mark also arrives as a click, with nothing to aim at.
+        if (e.detail > 0) onTap?.(e.clientX, e.clientY, (e.nativeEvent as PointerEvent).pointerType === "touch");
+      }}
       onClickCapture={(e) => {
         if (moved.current) {
           e.stopPropagation();
@@ -137,12 +158,13 @@ export function ZoomBox({
     >
       <div
         className={styles.canvas}
+        data-canvas={name}
         style={{ width: width * fit, height: height * fit, "--k": view.k, transform: `translate(-50%, -50%) translate(${view.x}px, ${view.y}px) scale(${view.k})` } as CSSProperties}
       >
         {children}
       </div>
       {overlay}
-      <div className={styles.zoomKeys}>
+      <div className={styles.zoomKeys} onClick={(e) => e.stopPropagation()}>
         <button type="button" aria-label="Zoom in" onClick={() => zoomAt(1.6)}>
           <Plus aria-hidden="true" size={17} />
         </button>

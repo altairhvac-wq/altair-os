@@ -1,18 +1,21 @@
 "use client";
 
-import { ArrowLeft, ArrowRight, Check, Fan, Lightbulb, Undo2, X } from "lucide-react";
+import { ArrowLeft, ArrowRight, Check, ChevronRight, Fan, Lightbulb, List, Undo2, Volume2, VolumeX, X } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { WIRES, type NodeId } from "@/shared/lib/hvac-lab/circuit";
 import type { Grade } from "@/shared/lib/hvac-lab/evidence";
 import { callNumber, DIAGNOSES, type Diagnosis, type Fault, FAULTS, SECTIONS } from "@/shared/lib/hvac-lab/faults";
 import { displayText } from "@/shared/lib/hvac-lab/furnace";
-import { POINTS, type ViewId, VIEWS } from "@/shared/lib/hvac-lab/points";
+import { type Point, pointById, POINTS, type ViewId, VIEWS } from "@/shared/lib/hvac-lab/points";
 import { markSolved, markToured } from "@/shared/lib/hvac-lab/progress";
 import { TOUR } from "@/shared/lib/hvac-lab/tour";
 import styles from "./lab.module.css";
-import { groupsOf, Stage } from "./Stage";
-import { type LogEntry, type MeterMode, pointName, type Screen, type Hint, useBench } from "./useBench";
-import { DIAGRAM_SIZE, WiringDiagram } from "./WiringDiagram";
+import { LeadLayer } from "./LeadLayer";
+import { fits, nearest, nodeOf, nodesNear, type Over, pointOf, wireWords } from "./link";
+import { makeSound, type Sound } from "./sound";
+import { Stage } from "./Stage";
+import { type LogEntry, type MeterMode, type Screen, type Hint, useBench } from "./useBench";
+import { DIAGRAM_SIZE, type Note, WiringDiagram } from "./WiringDiagram";
 import { ZoomBox } from "./ZoomBox";
 
 export type LabMode = "help" | "solo" | "live" | "tour";
@@ -39,8 +42,6 @@ export function formatValue(mode: MeterMode, v: number | string | null): string 
   return (Math.abs(v) < 0.005 ? 0 : v).toFixed(2);
 }
 
-/** The terminal first: it is the part that must never be cut off. */
-const leadName = (p: { readonly label: string; readonly group: string }) => `${p.label}, ${p.group}`;
 const entryValue = (e: LogEntry) => (e.test.tool === "look" ? "" : `${formatValue(e.test.tool, e.value)}${e.value === Infinity ? "" : ` ${e.unit}`}`);
 
 /** Leads left on long enough to see a change show the whole range they saw. */
@@ -50,6 +51,31 @@ function entryRange(e: LogEntry): string | null {
   const high = formatValue(e.test.tool, e.span.max);
   const held = `${Math.round(e.span.to - e.span.from)} s`;
   return low === high ? `held ${held}, never changed` : `held ${held}, ${low} to ${high}`;
+}
+
+const portNode = (t: { readonly tool: "pressure"; readonly port: string } | { readonly tool: string }): NodeId => nodesNear(POINTS.find((p) => p.spot.kind === "port" && "port" in t && p.spot.port === t.port) ?? POINTS[0])[0];
+
+const NOWHERE: readonly Point[] = [];
+
+/** Readings as they are written on the schematic: the newest of each, where it was taken. */
+function notesFrom(log: readonly LogEntry[]): readonly Note[] {
+  const seen = new Set<string>();
+  const out: Note[] = [];
+  for (const e of log) {
+    const t = e.test;
+    if (t.tool === "look" || t.tool === "temperature" || typeof e.value !== "number") continue;
+    const k = JSON.stringify(t);
+    const at = t.tool === "volts" || t.tool === "ohms" ? t.a : t.tool === "amps" ? WIRES[t.wire].ends[0] : t.tool === "microamps" ? "FSR" : portNode(t);
+    if (seen.has(k) || out.some((n) => n.at === at)) continue;
+    seen.add(k);
+    const unit = { volts: " V", ohms: " \u03a9", amps: " A", microamps: " \u00b5A", pressure: " in." }[t.tool];
+    out.push({
+      id: e.id, at, to: t.tool === "volts" || t.tool === "ohms" ? t.b : null, words: e.value === Infinity ? "OL" : `${formatValue(t.tool, e.value)}${unit}`,
+      tone: t.tool !== "volts" ? "plain" : e.value > 60 ? "hot" : e.value > 3 ? "low" : "dead", newest: out.length === 0,
+    });
+    if (out.length === 10) break;
+  }
+  return out;
 }
 
 export function LabBench({ fault, mode, onClose, onAnother }: { readonly fault: Fault | null; readonly mode: LabMode; readonly onClose: () => void; readonly onAnother: () => void }) {
@@ -64,6 +90,9 @@ export function LabBench({ fault, mode, onClose, onAnother }: { readonly fault: 
   const [showSuspects, setShowSuspects] = useState(mode === "help");
   const [showCodes, setShowCodes] = useState(true);
   const [showPower, setShowPower] = useState(mode === "tour");
+  const [showLog, setShowLog] = useState(false);
+  const [over, setOver] = useState<Over | null>(null);
+  const [quiet, setQuiet] = useState(false);
   const [tab, setTab] = useState<PhoneTab>("picture");
   const [step, setStep] = useState(0);
   const root = useRef<HTMLDivElement>(null);
@@ -102,29 +131,86 @@ export function LabBench({ fault, mode, onClose, onAnother }: { readonly fault: 
     return () => window.clearTimeout(id);
   }, [grade, mode, newest, screen.fixed, showSuspects, f.phase]);
 
+  // ------------------------------------------------------------------- sound
+  const sound = useRef<Sound | null>(null);
+  useEffect(() => {
+    if (quiet || typeof AudioContext === "undefined") return;
+    const s = makeSound();
+    sound.current = s;
+    const wake = () => s.wake();
+    window.addEventListener("pointerdown", wake);
+    window.addEventListener("keydown", wake);
+    return () => {
+      window.removeEventListener("pointerdown", wake);
+      window.removeEventListener("keydown", wake);
+      sound.current = null;
+      s.close();
+    };
+  }, [quiet]);
+  useEffect(() => sound.current?.update(screen.hold || sheet !== "none" ? null : f), [f, screen.hold, sheet]);
+
+  // ------------------------------------------------------------- hands on the unit
+  const pickPoint = useCallback(
+    (id: string) => {
+      actions.place(id);
+      sound.current?.touch();
+    },
+    [actions],
+  );
   const pickNode = useCallback(
     (node: NodeId) => {
-      const here = POINTS.find((p) => p.spot.kind === "terminal" && p.spot.node === node && p.view === view);
-      const any = here ?? POINTS.find((p) => p.spot.kind === "terminal" && p.spot.node === node);
-      if (any) actions.place(any.id);
+      const p = pointOf(node, view);
+      if (!p) return;
+      setView(p.view);
+      pickPoint(p.id);
     },
-    [actions, view],
+    [pickPoint, view],
   );
-  const pickPoint = useCallback((id: string) => actions.place(id), [actions]);
+  const openPart = useCallback((node: NodeId) => { const p = pointOf(node, view); if (p) setView(p.view); }, [view]);
+  /** A click on the schematic puts the next lead there, and the furnace turns to show it. */
+  const tapPaper = useCallback(
+    (x: number, y: number, touch: boolean) => {
+      const paper = root.current?.querySelector("[data-paper]");
+      const hit = paper ? nearest(paper, "[data-node]", x, y, touch ? 30 : 15) : null;
+      if (hit?.el.dataset.node) return pickNode(hit.el.dataset.node as NodeId);
+      const part = document.elementsFromPoint(x, y).find((el) => el instanceof SVGElement && el.dataset.part) as SVGElement | undefined;
+      if (part?.dataset.part) openPart(part.dataset.part as NodeId);
+    },
+    [openPart, pickNode],
+  );
+  const tapThrough = useCallback(
+    (x: number, y: number, touch: boolean) => {
+      const stage = root.current?.querySelector("[data-stage]");
+      const hit = stage ? nearest(stage, "[data-spot][data-fits]", x, y, touch ? 34 : 24, stage.getBoundingClientRect()) : null;
+      if (hit?.el.dataset.spot) pickPoint(hit.el.dataset.spot);
+      else tapPaper(x, y, touch);
+    },
+    [pickPoint, tapPaper],
+  );
+  const dropLead = useCallback(
+    (lead: "red" | "black", id: string | null) => {
+      const p = id ? pointById.get(id) : null;
+      if (p) {
+        setView(p.view);
+        sound.current?.touch();
+      }
+      actions.putLead(lead, id);
+    },
+    [actions],
+  );
 
   /** Says what to test next, turns to the picture that shows it and lights up the points. */
   const askHint = () => {
     const next = hint();
     setTip(next);
+    const tool = next.points[0]?.spot.kind;
+    // The right tool comes to hand, so its places show.
+    if (tool && !fits(next.points[0], screen.mode)) actions.setMode(tool === "terminal" ? "volts" : tool === "port" ? "pressure" : tool === "clamp" ? "amps" : tool === "probe" ? "temperature" : tool === "flame" ? "microamps" : "look");
     const first = next.points[0];
     if (!first) return;
     if (!next.points.some((p) => p.view === view)) setView(first.view);
     setTab("picture");
   };
-  // On a phone the buttons sit below the picture, so bring the suggested one up.
-  useEffect(() => {
-    if (tip?.points.length) root.current?.querySelector("[data-hint]")?.scrollIntoView({ block: "center" });
-  }, [tip, view]);
   const marked = useMemo(() => new Set(stop ? [] : tip?.points.filter((p) => p.id !== screen.red?.id && p.id !== screen.black?.id).map((p) => p.id)), [screen.black?.id, screen.red?.id, stop, tip]);
   const hintNodes = tip?.points.flatMap((p) => (p.spot.kind === "terminal" ? [p.spot.node] : []));
 
@@ -145,12 +231,29 @@ export function LabBench({ fault, mode, onClose, onAnother }: { readonly fault: 
     setSheet("result");
   };
 
-  const redNode = screen.red?.spot.kind === "terminal" ? screen.red.spot.node : null;
-  const blackNode = screen.black?.spot.kind === "terminal" ? screen.black.spot.node : null;
-  const groups = useMemo(() => groupsOf(view), [view]);
+  const redNode = nodeOf(screen.red);
+  const blackNode = nodeOf(screen.black);
   const code = displayText(f);
   const looseWire = Boolean(fault && !screen.fixed && fault.parts.openWires?.includes("statW"));
   const done = screen.fixed && f.phase === "heat" && f.phaseTime > 25;
+  const two = screen.mode === "volts" || screen.mode === "ohms";
+  const notes = useMemo(() => (stop ? [] : notesFrom(screen.log)), [screen.log, stop]);
+  const toolViews = useMemo(() => new Set(POINTS.filter((p) => fits(p, screen.mode)).map((p) => p.view)), [screen.mode]);
+  const side = mode === "live" || mode === "tour" || showLog || done;
+  const finding = screen.mode === "look" && screen.red && typeof screen.value === "string" ? { point: screen.red, words: screen.value } : null;
+  /** One line, only until the first reading: what your hands do next. */
+  const nudge =
+    stop || screen.fixed || screen.log.length || tip
+      ? null
+      : !toolViews.has(view)
+        ? "Open a section of the furnace to put your meter on it."
+        : two && !screen.red && !screen.black
+          ? "Pick up the red lead and set it on a terminal."
+          : two && !(screen.red && screen.black)
+            ? "Now the other lead. C or neutral is the usual spot."
+            : two
+              ? null
+              : "Set it on one of the gold marks.";
 
   return (
     <div ref={root} role="dialog" aria-modal="true" aria-label="HVAC Lab bench" tabIndex={-1} className={`${styles.bench} ${mode === "live" ? styles.live : ""} ${styles[`tab_${tab}`]}`}>
@@ -176,11 +279,28 @@ export function LabBench({ fault, mode, onClose, onAnother }: { readonly fault: 
             </>
           )}
         </p>
-        {mode === "live" ? <p className={styles.sealed}>The fault was picked at random. Nobody knows it yet.</p> : null}
         {mode !== "tour" && !screen.fixed ? (
-          <button type="button" className={styles.gold} onClick={openAnswer}>
-            I found it
-          </button>
+          <div className={styles.acts}>
+            {showSuspects && suspects ? (
+              <p className={styles.chip} aria-live="polite">
+                <b>{suspects.left}</b> <span>{suspects.left === 1 ? "problem fits" : "problems fit"}</span>
+                {suspects.cut > 0 ? <em>{suspects.cut} ruled out</em> : null}
+              </p>
+            ) : null}
+            {mode === "help" ? (
+              <button type="button" className={styles.plain} onClick={askHint}>
+                <Lightbulb aria-hidden="true" size={16} /> <span>What should I test next?</span>
+              </button>
+            ) : null}
+            {mode !== "live" ? (
+              <button type="button" className={`${styles.plain} ${styles.logKey}`} aria-pressed={showLog} onClick={() => setShowLog(!showLog)}>
+                <List aria-hidden="true" size={16} /> <span>Readings{visible.length ? ` ${visible.length}` : ""}</span>
+              </button>
+            ) : null}
+            <button type="button" className={styles.gold} onClick={openAnswer}>
+              I found it
+            </button>
+          </div>
         ) : null}
       </header>
 
@@ -192,83 +312,101 @@ export function LabBench({ fault, mode, onClose, onAnother }: { readonly fault: 
         ))}
       </nav>
 
-      <div className={styles.columns} inert={sheet !== "none"}>
+      <div className={`${styles.columns} ${side ? styles.withSide : ""}`} inert={sheet !== "none"}>
         <section className={styles.work} aria-label="The furnace">
-          <div className={styles.views} role="group" aria-label="Choose a view">
-            {VIEWS.map((v) => (
-              <button key={v.id} type="button" aria-pressed={view === v.id} className={view !== v.id && tip?.points.some((p) => p.view === v.id && marked.has(p.id)) ? styles.marked : undefined} onClick={() => setView(v.id)}>
-                <span className={styles.long}>{v.label}</span>
-                <span className={styles.short}>{v.short}</span>
-              </button>
-            ))}
-          </div>
-          <div className={styles.stage}>
-            <Stage view={view} f={f} looseWire={looseWire} red={screen.red} black={screen.black} showCodes={showCodes} glow={stop ? (screen.red?.view === view ? screen.red.id : null) : null} marked={marked} onPick={pickPoint} />
-          </div>
-          <ul className={styles.signs} aria-label="What you can see and hear">
-            <Sign name="Display" on={Boolean(code) && code !== "IdL"} value={!code ? "Dark" : showCodes ? code : "Lit"} mono={Boolean(code) && showCodes} />
-            <Sign name="Inducer" on={f.inducerSpeed > 0.4} value={f.inducerSpeed > 0.4 ? "Running" : f.circuit.relayInducer && f.circuit.inducerTurning === false && !f.circuit.inducerOpen && f.phaseTime > 2 ? "Humming" : "Off"} spin={f.inducerSpeed} />
-            <Sign name="Igniter" on={f.igniterHeat > 0.5} value={f.igniterHeat > 0.5 ? "Glowing" : "Dark"} />
-            <Sign name="Flame" on={f.flame > 0.3} value={f.flame > 0.3 ? "Burning" : "None"} />
-            <Sign name="Blower" on={f.blowerSpeed > 0.4} value={f.blowerSpeed > 0.4 ? "Running" : "Off"} spin={f.blowerSpeed} />
-          </ul>
-          <div className={styles.points}>
-            {groups.map((g, i) => (
-              <div key={g.name} className={styles.group}>
-                <h3>
-                  {g.name === "Look" || g.name === "Amps" ? null : <b aria-hidden="true">{i + 1}</b>}
-                  {g.name === "Look" ? "Look closer" : g.name === "Amps" ? "Clamp a wire" : g.name}
-                </h3>
-                <div>
-                  {g.points.map((p) => (
-                    <button
-                      key={p.id}
-                      type="button"
-                      className={`${styles.point} ${p.id === screen.red?.id ? styles.red : p.id === screen.black?.id ? styles.black : marked.has(p.id) ? styles.marked : ""}`}
-                      aria-label={pointName(p)}
-                      data-hint={marked.has(p.id) || undefined}
-                      aria-pressed={p.id === screen.red?.id || p.id === screen.black?.id}
-                      onClick={() => pickPoint(p.id)}
-                    >
-                      {p.label}
-                    </button>
-                  ))}
-                </div>
-              </div>
-            ))}
-          </div>
-          <div className={styles.controls}>
-            <Toggle on={screen.controls.serviceSwitch} onClick={() => actions.setPower(!screen.controls.serviceSwitch)} label={screen.controls.serviceSwitch ? "Power on" : "Power off"} />
-            <Toggle on={screen.controls.callForHeat} onClick={() => actions.setCall(!screen.controls.callForHeat)} label={screen.controls.callForHeat ? "Calling for heat" : "No heat call"} />
-            <Toggle on={screen.hold} onClick={() => actions.setHold(!screen.hold)} label="Hold time here" />
-            <div className={styles.speed} role="group" aria-label="Speed">
-              {[1, 4, 12].map((s) => (
-                <button key={s} type="button" aria-pressed={screen.speed === s} onClick={() => actions.setSpeed(s)}>
-                  {s === 1 ? "Real time" : `${s}x`}
+          <div className={styles.bar1}>
+            <div className={styles.views} role="group" aria-label="Choose a section">
+              {VIEWS.map((v) => (
+                <button key={v.id} type="button" data-view={v.id} aria-pressed={view === v.id} className={`${toolViews.has(v.id) ? styles.useful : ""} ${view !== v.id && tip?.points.some((p) => p.view === v.id && marked.has(p.id)) ? styles.marked : ""}`} onClick={() => setView(v.id)}>
+                  <span className={styles.long}>{v.label}</span>
+                  <span className={styles.short}>{v.short}</span>
                 </button>
               ))}
+            </div>
+            <ol className={styles.sequence} aria-label="What you can see and hear, in the order it should happen">
+              <Sign name="Display" on={Boolean(code) && code !== "IdL"} value={!code ? "Dark" : showCodes ? code : "Lit"} mono={Boolean(code) && showCodes} />
+              <Sign name="Inducer" on={f.inducerSpeed > 0.4} value={f.inducerSpeed > 0.4 ? "Running" : f.circuit.relayInducer && f.circuit.inducerTurning === false && !f.circuit.inducerOpen && f.phaseTime > 2 ? "Humming" : "Off"} spin={f.inducerSpeed} />
+              <Sign name="Igniter" on={f.igniterHeat > 0.5} value={f.igniterHeat > 0.5 ? "Glowing" : "Dark"} />
+              <Sign name="Flame" on={f.flame > 0.3} value={f.flame > 0.3 ? "Burning" : "None"} />
+              <Sign name="Blower" on={f.blowerSpeed > 0.4} value={f.blowerSpeed > 0.4 ? "Running" : "Off"} spin={f.blowerSpeed} />
+            </ol>
+          </div>
+          <div className={styles.stageWrap}>
+            <Stage
+              view={view} f={f} mode={screen.mode} looseWire={looseWire} red={screen.red} black={screen.black} showCodes={showCodes} glow={stop ? (screen.red?.view === view ? screen.red.id : null) : null}
+              marked={marked} aim={tip && !stop ? tip.points : NOWHERE} over={over} powerOn={screen.controls.serviceSwitch} finding={finding} onOver={setOver} onPick={pickPoint} onView={setView} onSwitch={() => actions.setPower(!screen.controls.serviceSwitch)}
+            />
+            {tip && !screen.fixed ? (
+              <p className={styles.banner} role="status">
+                {tip.text}
+                <button type="button" aria-label="Close" onClick={() => setTip(null)}>
+                  <X aria-hidden="true" size={15} />
+                </button>
+              </p>
+            ) : null}
+            {nudge ? <p className={styles.nudge}>{nudge}</p> : null}
+            {done ? (
+              <div className={styles.phoneDone}>
+                <b>It is heating.</b>
+                <button type="button" className={styles.gold} onClick={onAnother}>
+                  Take another call
+                </button>
+              </div>
+            ) : null}
+          </div>
+          <div className={styles.tray}>
+            <Meter screen={screen} actions={actions} />
+            <div className={styles.controls}>
+              <Toggle small on={screen.controls.serviceSwitch} onClick={() => actions.setPower(!screen.controls.serviceSwitch)} label={screen.controls.serviceSwitch ? "Power on" : "Power off"} />
+              <Toggle small on={screen.controls.callForHeat} onClick={() => actions.setCall(!screen.controls.callForHeat)} label={screen.controls.callForHeat ? "Calling for heat" : "No heat call"} />
+              <Toggle small on={screen.hold} onClick={() => actions.setHold(!screen.hold)} label="Hold time here" />
+              <div className={styles.speed} role="group" aria-label="Speed">
+                {[1, 4, 12].map((s) => (
+                  <button key={s} type="button" aria-pressed={screen.speed === s} onClick={() => actions.setSpeed(s)}>
+                    {s === 1 ? "1x" : `${s}x`}
+                  </button>
+                ))}
+                <button type="button" aria-pressed={!quiet} aria-label={quiet ? "Turn the sound on" : "Turn the sound off"} onClick={() => setQuiet(!quiet)}>
+                  {quiet ? <VolumeX aria-hidden="true" size={16} /> : <Volume2 aria-hidden="true" size={16} />}
+                </button>
+              </div>
             </div>
           </div>
         </section>
 
-        <section className={styles.paper} aria-label="Wiring diagram">
+        <section className={styles.paper} aria-label="Wiring diagram" data-paper>
           <h2>
-            Wiring diagram
+            <span className={styles.overWords}>
+              {over ? (
+                <>
+                  <b>{over.name}</b>
+                  {over.exact && over.nodes.length === 1 ? wireWords(over.nodes[0]) : over.from === "paper" ? "Click to open it on the furnace" : "Move onto a terminal to follow its wire"}
+                </>
+              ) : (
+                <>
+                  <b>Schematic</b>
+                  Point at one picture and the other follows.
+                </>
+              )}
+            </span>
             <Toggle small on={showPower} onClick={() => setShowPower(!showPower)} label="Show power" />
           </h2>
-          <ZoomBox width={DIAGRAM_SIZE.width} height={DIAGRAM_SIZE.height} label="Wiring diagram" max={4}>
-            <WiringDiagram red={redNode} black={blackNode} onPick={pickNode} volts={showPower ? screen.volts : null} circuit={f.circuit} glow={stop && (stop.test.tool === "volts" || stop.test.tool === "ohms") ? [stop.test.a, stop.test.b] : hintNodes} />
+          <ZoomBox width={DIAGRAM_SIZE.width} height={DIAGRAM_SIZE.height} label="Wiring diagram" max={4} onTap={tapPaper}>
+            <WiringDiagram
+              red={redNode} black={blackNode} volts={showPower ? screen.volts : null} circuit={f.circuit} over={over} onOver={setOver} notes={notes}
+              glow={stop && (stop.test.tool === "volts" || stop.test.tool === "ohms") ? [stop.test.a, stop.test.b] : hintNodes}
+            />
           </ZoomBox>
           {showPower ? (
             <p className={styles.key}>
               <i className={styles.keyHot} /> 120 V <i className={styles.keyLow} /> 24 V <i className={styles.keyWeak} /> partial <i className={styles.keyDead} /> none
             </p>
           ) : null}
+          <Finder over={over} view={view} />
         </section>
 
         <aside className={styles.side}>
           {mode === "live" ? <div className={styles.camera}>Your camera goes here</div> : null}
-          <Meter screen={screen} actions={actions} />
           {stop ? (
             <Lesson
               step={step}
@@ -289,16 +427,6 @@ export function LabBench({ fault, mode, onClose, onAnother }: { readonly fault: 
                   </button>
                 </div>
               ) : null}
-              {!screen.fixed && showSuspects && suspects ? (
-                <p className={styles.suspects} aria-live="polite">
-                  <b>{suspects.left}</b>
-                  <span>
-                    {suspects.left === 1 ? "problem still fits everything you've found" : "problems still fit everything you've found"}
-                    {suspects.cut > 0 ? <em> That last test ruled out {suspects.cut}.</em> : null}
-                  </span>
-                </p>
-              ) : null}
-              {tip && !screen.fixed ? <p className={styles.tip} role="status">{tip.text}</p> : null}
               <div className={styles.log}>
                 <h2>
                   Your readings <span>{visible.length || ""}</span>
@@ -316,11 +444,6 @@ export function LabBench({ fault, mode, onClose, onAnother }: { readonly fault: 
               </div>
               {screen.fixed ? null : (
                 <div className={styles.options}>
-                  {mode === "help" ? (
-                    <button type="button" className={styles.plain} onClick={askHint}>
-                      <Lightbulb aria-hidden="true" size={16} /> What should I test next?
-                    </button>
-                  ) : null}
                   <Toggle small on={showSuspects} onClick={() => setShowSuspects(!showSuspects)} label="Count suspects" />
                   <Toggle small on={showCodes} onClick={() => setShowCodes(!showCodes)} label="Fault codes" />
                 </div>
@@ -329,6 +452,8 @@ export function LabBench({ fault, mode, onClose, onAnother }: { readonly fault: 
           )}
         </aside>
       </div>
+
+      {sheet === "none" ? <LeadLayer bench={root} mode={screen.mode} red={screen.red} black={screen.black} view={view} over={over} onOver={setOver} onDrop={dropLead} onView={setView} onTap={tapThrough} /> : null}
 
       {sheet === "answer" ? (
         <AnswerSheet pick={pick} onPick={setPick} onSubmit={submit} onBack={backToWork} readings={visible.length} />
@@ -345,6 +470,7 @@ export function LabBench({ fault, mode, onClose, onAnother }: { readonly fault: 
           onRepair={() => {
             actions.repair();
             setTab("picture");
+            setShowLog(false);
             actions.pause(false);
             setTip(null);
             setView("system");
@@ -354,6 +480,23 @@ export function LabBench({ fault, mode, onClose, onAnother }: { readonly fault: 
         />
       ) : null}
     </div>
+  );
+}
+
+/** The schematic points somewhere that isn't on the open picture: here is a look at it. */
+function Finder({ over, view }: { readonly over: Over | null; readonly view: ViewId }) {
+  if (!over || over.from !== "paper" || !over.point || over.point.view === view) return null;
+  const { x, y } = over.point;
+  const w = 1500;
+  const h = (w * 1600) / 1760;
+  return (
+    <figure className={styles.finder} aria-hidden="true">
+      <i style={{ backgroundImage: `url(/marketing/hvac-lab/${over.point.view}.webp)`, backgroundSize: `${w}px ${h}px`, backgroundPosition: `${115 - x * w}px ${75 - y * h}px` }} />
+      <b />
+      <figcaption>
+        {VIEWS.find((v) => v.id === over.point?.view)?.label} <ChevronRight size={13} /> {over.name}
+      </figcaption>
+    </figure>
   );
 }
 
@@ -387,7 +530,11 @@ function Meter({ screen, actions }: { readonly screen: Screen; readonly actions:
   const under = screen.note || (screen.value === Infinity ? "Open. No path through it." : lifted.length ? `${lifted.length} wire${lifted.length === 1 ? "" : "s"} lifted: the part by itself` : screen.mode === "ohms" ? "Still wired in. Other paths can change this." : "");
   return (
     <section className={styles.meter} aria-label={`Meter, ${name}`}>
-      <div>
+      <div className={styles.holsters} aria-hidden="true">
+        <i data-holster="black" />
+        <i data-holster="red" />
+      </div>
+      <div className={styles.case}>
         <div className={`${styles.lcd} ${screen.danger ? styles.danger : ""}`}>
           <p>
             <span>{title[screen.mode]}</span>
@@ -413,17 +560,9 @@ function Meter({ screen, actions }: { readonly screen: Screen; readonly actions:
             <span>Clear</span>
           </button>
         </div>
-        <div className={styles.leads}>
-          <button type="button" className={styles.redLead} aria-pressed={twoLead && screen.nextLead === "red"} onClick={() => actions.setLead("red")}>
-            <span>{twoLead ? "Red lead" : name}</span>
-            <b>{screen.red ? leadName(screen.red) : "Not placed"}</b>
-          </button>
-          {twoLead ? (
-            <button type="button" className={styles.blackLead} aria-pressed={screen.nextLead === "black"} onClick={() => actions.setLead("black")}>
-              <span>Black lead</span>
-              <b>{screen.black ? leadName(screen.black) : "Not placed"}</b>
-            </button>
-          ) : null}
+        <div className={styles.jacks} aria-hidden="true">
+          {twoLead ? <i data-jack="black" className={styles.jackBlack} /> : null}
+          <i data-jack="red" className={styles.jackRed} />
         </div>
         {screen.mode === "ohms" ? (
           <Toggle small on={screen.liftWires} onClick={() => actions.setLift(!screen.liftWires)} label={lifted.length ? `Lifted: ${lifted.map((w) => WIRES[w].colour).join(", ")}` : "Lift the wires off this part"} />
