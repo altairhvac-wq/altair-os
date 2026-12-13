@@ -488,11 +488,15 @@ export function adviseNext(grade: Grade, f: FurnaceState, scene: Scene, controls
   const many = grade.answers.length > 1;
   const now = many ? bestNextTest(grade.cases, scene, controls, tests) : failingTest(grade.cases, scene, controls, tests);
   if (now) return { kind: "test", test: now };
-  // Nor one that has already been watched through a whole try.
+  // Least watched first, so a test that has had its chance makes way for another.
   const watched = new Map<string, number>();
   for (const r of grade.taken) if (r.span) watched.set(JSON.stringify(r.test), (watched.get(JSON.stringify(r.test)) ?? 0) + r.span.to - r.span.from);
-  const fresh = all.filter((t) => (watched.get(JSON.stringify(t)) ?? 0) < 40);
-  const test = many ? (bestWatch(grade.cases, controls, fresh) ?? bestWatch(grade.cases, controls, all)) : watchItFail(grade.cases, controls, fresh);
+  let test: Test | null = null;
+  for (const most of [30, 60, 120, 240, Infinity]) {
+    const tests = all.filter((t) => (watched.get(JSON.stringify(t)) ?? 0) <= most);
+    test = many ? bestWatch(grade.cases, controls, tests) : watchItFail(grade.cases, controls, tests);
+    if (test) break;
+  }
   return { kind: lockedOut(f) ? "restart" : "watch", test };
 }
 
