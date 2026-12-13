@@ -123,7 +123,7 @@ export function LabBench({ fault, mode, onClose, onAnother }: { readonly fault: 
   };
   // On a phone the buttons sit below the picture, so bring the suggested one up.
   useEffect(() => {
-    if (tip?.points.length) root.current?.querySelector("[data-hint]")?.scrollIntoView({ block: "nearest" });
+    if (tip?.points.length) root.current?.querySelector("[data-hint]")?.scrollIntoView({ block: "center" });
   }, [tip, view]);
   const marked = useMemo(() => new Set(stop ? [] : tip?.points.filter((p) => p.id !== screen.red?.id && p.id !== screen.black?.id).map((p) => p.id)), [screen.black?.id, screen.red?.id, stop, tip]);
   const hintNodes = tip?.points.flatMap((p) => (p.spot.kind === "terminal" ? [p.spot.node] : []));
