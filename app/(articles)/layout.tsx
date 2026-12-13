@@ -6,13 +6,13 @@ import MarketingLayout, { metadata as marketingMetadata } from "../(marketing)/l
  * The Insights articles, in their own route group.
  *
  * ============ WHY NOT INSIDE (marketing) ============
- * `app/(marketing)/loading.tsx` wraps every page in that group in a Suspense
- * boundary. A page that awaits the database inside it has already started
- * streaming as `200 OK` when it learns the slug does not exist, so
+ * `app/(marketing)/loading.tsx` used to wrap every page in that group in a
+ * Suspense boundary. A page that awaits the database inside one has already
+ * started streaming as `200 OK` when it learns the slug does not exist, so
  * `notFound()` could only add `noindex`: an unknown /insights/<slug> was a
- * soft 404 in Search Console. Out here there is no loading boundary above the
- * page, so the lookup finishes before the first byte and a missing article
- * answers with a real `404`.
+ * soft 404 in Search Console. That file was removed on 2026-12-12 (the gear
+ * now comes from NavigationProgress, only when a click is slow), so neither
+ * group may gain a `loading.tsx`; scripts/verify-site-publishing.mjs checks.
  *
  * Everything else is the marketing layout itself (stylesheet, display font,
  * Meta Pixel, link-preview metadata, Search Console verification), reused
