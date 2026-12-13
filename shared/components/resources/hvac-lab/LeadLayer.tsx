@@ -56,6 +56,15 @@ export function LeadLayer({ bench, mode, red, black, view, over, onOver, onDrop,
   const shadows = useRef<Record<Lead, SVGPathElement | null>>({ red: null, black: null });
   const thread = useRef<SVGPathElement | null>(null);
   const ends = useRef<SVGGElement | null>(null);
+  const sheet = useRef<SVGSVGElement | null>(null);
+
+  // Without this a phone takes the first move for a scroll and drops the lead.
+  useEffect(() => {
+    const el = sheet.current;
+    const hold = (e: TouchEvent) => e.preventDefault();
+    el?.addEventListener("touchstart", hold, { passive: false });
+    return () => el?.removeEventListener("touchstart", hold);
+  }, []);
 
   useEffect(() => {
     let frame = 0;
@@ -248,7 +257,7 @@ export function LeadLayer({ bench, mode, red, black, view, over, onOver, onDrop,
   const paint = COLOUR[mode];
   return (
     <>
-      <svg className={`${styles.leadLayer} ${carrying ? styles.carrying : ""}`} aria-hidden="true">
+      <svg ref={sheet} className={`${styles.leadLayer} ${carrying ? styles.carrying : ""}`} aria-hidden="true">
         <path ref={thread} className={styles.thread} />
         <g ref={ends} className={styles.threadEnds}>
           <circle r={11} />

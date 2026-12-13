@@ -1624,7 +1624,6 @@
 }
 .carrying .grip {
   cursor: grabbing;
-  pointer-events: none;
 }
 .grip:hover {
   stroke: rgba(255, 217, 138, 0.2);
