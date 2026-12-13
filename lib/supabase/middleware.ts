@@ -14,6 +14,7 @@ import { PUBLIC_SITE_ORIGIN } from "@/shared/lib/site/public-site";
 import { COMPANY_PAGE_PATHS } from "@/shared/lib/site/about";
 import { UTAH_PAGE_PATHS, UTAH_PRACTICE_EXAM_PATH } from "@/shared/lib/site/utah-pages";
 import { SCHOOL_PATH } from "@/shared/lib/resources/school";
+import { HVAC_LAB_PATH } from "@/shared/lib/site/hvac-lab-path";
 import { isHowToPath } from "@/shared/lib/help/paths";
 import { getSupabaseEnv } from "./env";
 import { INDEXNOW_KEY_PATH } from "@/shared/lib/site/indexnow";
@@ -364,7 +365,8 @@ function isUtahPageRoute(pathname: string) {
 
 function isSchoolRoute(pathname: string) {
   // The written lesson pages (/school/<lesson>) are static; unknown ones 404 in the page.
-  return pathname === SCHOOL_ROUTE || pathname.startsWith(`${SCHOOL_ROUTE}/`);
+  // The HVAC Lab (shared/lib/hvac-lab) is one static page; the furnace runs in the visitor's browser.
+  return pathname === SCHOOL_ROUTE || pathname.startsWith(`${SCHOOL_ROUTE}/`) || pathname === HVAC_LAB_PATH;
 }
 
 function isLandingRoute(pathname: string) {

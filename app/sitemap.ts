@@ -12,6 +12,7 @@ import { RESOURCE_STATIC_PATHS, RESOURCES_PATH } from "@/shared/lib/resources/ca
 import { COMPANY_PAGE_PATHS } from "@/shared/lib/site/about";
 import { UTAH_PAGE_PATHS } from "@/shared/lib/site/utah-pages";
 import { SCHOOL_PATH } from "@/shared/lib/resources/school";
+import { HVAC_LAB_PATH } from "@/shared/lib/site/hvac-lab-path";
 import { SCHOOL_LESSON_PAGES, schoolLessonPath } from "@/shared/lib/resources/school-lesson-pages";
 import { EXAM_BLUEPRINTS, practiceTopicPath, type UtahExamId } from "@/shared/lib/resources/exam-prep/blueprints";
 import { questionsFor } from "@/shared/lib/resources/exam-prep/questions";
@@ -113,6 +114,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     })),
     // The HVAC School: one page, its curriculum changes as lessons are published.
     { url: `${origin}${SCHOOL_PATH}`, changeFrequency: "weekly", priority: 0.7 },
+    { url: `${origin}${HVAC_LAB_PATH}`, changeFrequency: "monthly", priority: 0.8 },
     // The lessons that are written out as pages of their own.
     ...SCHOOL_LESSON_PAGES.map((lesson) => ({
       url: `${origin}${schoolLessonPath(lesson.slug)}`,

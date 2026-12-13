@@ -1,0 +1,94 @@
+/**
+ * What this learner has worked out, kept in their own browser. Nothing is
+ * sent anywhere and there is no account. Read through `subscribe` and
+ * `readProgress` so the page and the bench stay in step.
+ */
+import { FAULTS, type Section } from "@/shared/lib/hvac-lab/faults";
+
+const KEY = "altair_hvac_lab_v1";
+
+export type Progress = {
+  /** Fault id -> whether the readings proved it. */
+  readonly solved: Readonly<Record<string, boolean>>;
+  readonly toured: boolean;
+};
+
+const EMPTY: Progress = { solved: {}, toured: false };
+let cached: { readonly raw: string | null; readonly value: Progress } = { raw: null, value: EMPTY };
+const listeners = new Set<() => void>();
+
+export function readProgress(): Progress {
+  let raw: string | null = null;
+  try {
+    raw = window.localStorage.getItem(KEY);
+  } catch {
+    return cached.value; // private windows and blocked storage keep it for this visit only
+  }
+  if (raw === cached.raw) return cached.value;
+  let value = EMPTY;
+  try {
+    const parsed: unknown = raw ? JSON.parse(raw) : null;
+    if (parsed && typeof parsed === "object") {
+      const p = parsed as { solved?: unknown; toured?: unknown };
+      const known = new Set(FAULTS.map((f) => f.id));
+      const solved = p.solved && typeof p.solved === "object" ? Object.fromEntries(Object.entries(p.solved).filter(([id, v]) => known.has(id) && typeof v === "boolean")) : {};
+      value = { solved: solved as Record<string, boolean>, toured: p.toured === true };
+    }
+  } catch {
+    value = EMPTY;
+  }
+  cached = { raw, value };
+  return value;
+}
+
+export const emptyProgress = (): Progress => EMPTY;
+
+function save(next: Progress) {
+  const raw = JSON.stringify(next);
+  cached = { raw, value: next };
+  try {
+    window.localStorage.setItem(KEY, raw);
+  } catch {
+    cached = { raw: null, value: next };
+  }
+  for (const l of listeners) l();
+}
+
+export function subscribe(listener: () => void): () => void {
+  listeners.add(listener);
+  window.addEventListener("storage", listener);
+  return () => {
+    listeners.delete(listener);
+    window.removeEventListener("storage", listener);
+  };
+}
+
+export function markSolved(id: string, proven: boolean) {
+  const now = readProgress();
+  save({ ...now, solved: { ...now.solved, [id]: proven || now.solved[id] === true } });
+}
+
+export function markToured() {
+  const now = readProgress();
+  if (!now.toured) save({ ...now, toured: true });
+}
+
+export function clearProgress() {
+  save(EMPTY);
+}
+
+export function sectionProgress(p: Progress, section: Section): { readonly proven: number; readonly total: number } {
+  const all = FAULTS.filter((f) => f.section === section);
+  return { proven: all.filter((f) => p.solved[f.id] === true).length, total: all.length };
+}
+
+/** A call at random, leaning toward the ones this learner has not proven. */
+export function pickCall(p: Progress, section: Section | null, avoid: string | null, random: () => number = Math.random): string {
+  const pool = FAULTS.filter((f) => (!section || f.section === section) && f.id !== avoid);
+  const open = pool.filter((f) => p.solved[f.id] !== true);
+  // Start people on the plainer calls; the traps come once a few are behind them.
+  const proven = Object.values(p.solved).filter(Boolean).length;
+  const gentle = !section && proven < 4 ? open.filter((f) => f.level < 3) : open;
+  const from = gentle.length ? gentle : open.length ? open : pool.length ? pool : FAULTS;
+  return from[Math.floor(random() * from.length) % from.length].id;
+}

@@ -1,0 +1,158 @@
+"use client";
+
+import { Maximize2, Minus, Plus } from "lucide-react";
+import { type CSSProperties, type ReactNode, useCallback, useEffect, useRef, useState } from "react";
+import styles from "./lab.module.css";
+
+type View = { readonly k: number; readonly x: number; readonly y: number };
+
+/**
+ * A picture or diagram the learner can zoom and drag: wheel, pinch, buttons
+ * or keyboard. `--k` is the zoom, so marks on top can stay one size.
+ */
+export function ZoomBox({
+  width,
+  height,
+  label,
+  children,
+  overlay,
+  onZoom,
+  focus,
+  max = 6,
+}: {
+  readonly width: number;
+  readonly height: number;
+  readonly label: string;
+  readonly children: ReactNode;
+  readonly overlay?: ReactNode;
+  /** The zoom, and how many screen pixels wide the whole picture is at it. */
+  readonly onZoom?: (k: number, pixels: number) => void;
+  /** Fractions of the picture to bring into view, with a zoom. */
+  readonly focus?: { readonly x: number; readonly y: number; readonly k: number; readonly key: string } | null;
+  readonly max?: number;
+}) {
+  const box = useRef<HTMLDivElement>(null);
+  const [size, setSize] = useState({ w: 1, h: 1 });
+  const [view, setView] = useState<View>({ k: 1, x: 0, y: 0 });
+  const fit = Math.min(size.w / width, size.h / height);
+
+  const clamp = useCallback(
+    (v: View): View => {
+      const k = Math.min(max, Math.max(1, v.k));
+      const w = width * fit * k;
+      const h = height * fit * k;
+      const limit = (extent: number, room: number) => Math.max(0, (extent - room) / 2);
+      return { k, x: Math.max(-limit(w, size.w), Math.min(limit(w, size.w), v.x)), y: Math.max(-limit(h, size.h), Math.min(limit(h, size.h), v.y)) };
+    },
+    [fit, height, max, size.h, size.w, width],
+  );
+
+  useEffect(() => {
+    const el = box.current;
+    if (!el) return;
+    const watch = new ResizeObserver(() => setSize({ w: el.clientWidth, h: el.clientHeight }));
+    watch.observe(el);
+    return () => watch.disconnect();
+  }, []);
+
+  const zoomAt = useCallback(
+    (factor: number, px = 0, py = 0) =>
+      setView((v) => {
+        const k = Math.min(max, Math.max(1, v.k * factor));
+        const f = k / v.k;
+        return clamp({ k, x: px - (px - v.x) * f, y: py - (py - v.y) * f });
+      }),
+    [clamp, max],
+  );
+
+  useEffect(() => {
+    const el = box.current;
+    if (!el) return;
+    const wheel = (e: WheelEvent) => {
+      e.preventDefault();
+      const r = el.getBoundingClientRect();
+      zoomAt(Math.exp(-e.deltaY * 0.0016), e.clientX - r.left - r.width / 2, e.clientY - r.top - r.height / 2);
+    };
+    el.addEventListener("wheel", wheel, { passive: false });
+    return () => el.removeEventListener("wheel", wheel);
+  }, [zoomAt]);
+
+  const pixels = Math.round(width * fit * view.k);
+  useEffect(() => onZoom?.(view.k, pixels), [onZoom, pixels, view.k]);
+
+  const focusKey = focus?.key;
+  useEffect(() => {
+    if (!focus || size.w < 2) return;
+    const id = requestAnimationFrame(() =>
+      setView(clamp({ k: focus.k, x: (0.5 - focus.x) * width * fit * focus.k, y: (0.5 - focus.y) * height * fit * focus.k })),
+    );
+    return () => cancelAnimationFrame(id);
+    // Only a new focus moves the picture; resizing must not fight the learner.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [focusKey, size.w < 2]);
+
+  const touches = useRef(new Map<number, { x: number; y: number }>());
+  const moved = useRef(false);
+  return (
+    <div
+      ref={box}
+      className={`${styles.zoom} ${view.k > 1.01 ? styles.zoomed : ""}`}
+      role="group"
+      aria-label={label}
+      onPointerDown={(e) => {
+        touches.current.set(e.pointerId, { x: e.clientX, y: e.clientY });
+        moved.current = false;
+      }}
+      onPointerMove={(e) => {
+        const was = touches.current.get(e.pointerId);
+        if (!was) return;
+        const now = { x: e.clientX, y: e.clientY };
+        const others = [...touches.current.entries()].filter(([id]) => id !== e.pointerId).map(([, p]) => p);
+        if (others.length === 1) {
+          const o = others[0];
+          const r = e.currentTarget.getBoundingClientRect();
+          const before = Math.hypot(was.x - o.x, was.y - o.y);
+          const after = Math.hypot(now.x - o.x, now.y - o.y);
+          if (before > 0) zoomAt(after / before, (now.x + o.x) / 2 - r.left - r.width / 2, (now.y + o.y) / 2 - r.top - r.height / 2);
+          moved.current = true;
+        } else if (view.k > 1.01) {
+          const dx = now.x - was.x;
+          const dy = now.y - was.y;
+          if (!moved.current && Math.hypot(dx, dy) < 4) return;
+          if (!moved.current) e.currentTarget.setPointerCapture(e.pointerId);
+          moved.current = true;
+          setView((v) => clamp({ ...v, x: v.x + dx, y: v.y + dy }));
+        }
+        touches.current.set(e.pointerId, now);
+      }}
+      onPointerUp={(e) => touches.current.delete(e.pointerId)}
+      onPointerCancel={(e) => touches.current.delete(e.pointerId)}
+      onPointerLeave={(e) => touches.current.delete(e.pointerId)}
+      onClickCapture={(e) => {
+        if (moved.current) {
+          e.stopPropagation();
+          moved.current = false;
+        }
+      }}
+    >
+      <div
+        className={styles.canvas}
+        style={{ width: width * fit, height: height * fit, "--k": view.k, transform: `translate(-50%, -50%) translate(${view.x}px, ${view.y}px) scale(${view.k})` } as CSSProperties}
+      >
+        {children}
+      </div>
+      {overlay}
+      <div className={styles.zoomKeys}>
+        <button type="button" aria-label="Zoom in" onClick={() => zoomAt(1.6)}>
+          <Plus aria-hidden="true" size={17} />
+        </button>
+        <button type="button" aria-label="Zoom out" onClick={() => zoomAt(1 / 1.6)} disabled={view.k <= 1.01}>
+          <Minus aria-hidden="true" size={17} />
+        </button>
+        <button type="button" aria-label="Show the whole picture" onClick={() => setView({ k: 1, x: 0, y: 0 })} disabled={view.k <= 1.01}>
+          <Maximize2 aria-hidden="true" size={15} />
+        </button>
+      </div>
+    </div>
+  );
+}
