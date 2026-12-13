@@ -7,6 +7,7 @@ import { COMPANY_PAGE_PATHS } from "@/shared/lib/site/about";
 import { UTAH_PAGE_PATHS } from "@/shared/lib/site/utah-pages";
 import { HOW_TO_PATH } from "@/shared/lib/help/paths";
 import { SCHOOL_PATH } from "@/shared/lib/resources/school";
+import { HVAC_LAB_PATH } from "@/shared/lib/site/hvac-lab-path";
 import { INDEXNOW_KEY_PATH } from "@/shared/lib/site/indexnow";
 
 /**
@@ -54,6 +55,7 @@ export default function robots(): MetadataRoute.Robots {
           VIDEO_PAGE_PATH,
           // The HVAC School (shared/lib/resources/school.ts), by its exact path.
           SCHOOL_PATH,
+          HVAC_LAB_PATH,
           ...COMPETITOR_PAGE_PATHS,
           "/insights",
           "/resources",
