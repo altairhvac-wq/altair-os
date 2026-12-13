@@ -163,7 +163,7 @@ export default function HvacLabPage() {
                   moment of the cycle.
                 </>,
                 <>
-                  <strong>The picture and the wiring diagram work together.</strong> Put a lead on one and it shows on the other. Turn on {"“"}Show power{"”"} to see where the
+                  <strong>The picture and the wiring diagram work together.</strong> Put a lead on one and it shows on the other. Turn on {"“"}Show live wires{"”"} to see where the
                   voltage stops.
                 </>,
                 <>

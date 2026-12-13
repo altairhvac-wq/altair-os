@@ -15,8 +15,9 @@
 import { isLiveAt, WIRES } from "@/shared/lib/hvac-lab/circuit";
 import * as F from "@/shared/lib/hvac-lab/furnace";
 import { callNumber, DIAGNOSES, faultForCall, FAULTS, partsFor, SECTIONS } from "@/shared/lib/hvac-lab/faults";
+import { complaint, readBack, SAY } from "@/shared/lib/hvac-lab/customer";
 import * as E from "@/shared/lib/hvac-lab/evidence";
-import { HINT_TESTS, TEST_PAIRS, TERMINALS } from "@/shared/lib/hvac-lab/points";
+import { HINT_TESTS, POINTS, pressSpot, TEST_PAIRS, TERMINALS } from "@/shared/lib/hvac-lab/points";
 
 let half0 = false;
 let passed = 0;
@@ -274,6 +275,68 @@ check("every wire joins two terminals", Object.values(WIRES).every((w) => w.ends
     if (process.argv.includes("--paths")) console.log(`  ${fault.id.padEnd(22)} ${symptoms} suspects -> ${path.map((p) => `${p.test.tool} ${p.test.a ? `${p.test.a}-${p.test.b}` : p.test.port ?? p.test.wire ?? p.test.item ?? ""}=${p.span ? `held ${p.span.min.toFixed(1)}..${p.span.max.toFixed(1)}` : typeof p.value === "number" ? p.value.toFixed(2) : p.value}`).join(" -> ")}`);
   }
   console.log(`  ${FAULTS.length} faults proven by readings alone, ${(total / FAULTS.length).toFixed(1)} readings on average, ${most} at most`);
+}
+
+// ------------------------------------------------- a press puts the leads where it says
+{
+  const at = (id) => POINTS.find((p) => p.id === id);
+  const two = POINTS.filter((p) => p.spot.kind === "terminal");
+  const node = (p) => p?.spot.node ?? null;
+  const key = (l) => `${node(l.red)}/${node(l.black)}`;
+  const none = { red: null, black: null };
+  let finger = "", mouse = "", off = "";
+  for (const a of two) for (const b of two) {
+    if (node(a) === node(b)) continue;
+    const want = `${node(a)}/${node(b)}`;
+    // Whatever the last test left behind, two taps on two new spots must test those two spots.
+    for (const left of [none, { red: at("str"), black: at("stc") }]) {
+      if ([node(left.red), node(left.black)].some((n) => n && (n === node(a) || n === node(b)))) continue;
+      if (key(pressSpot(pressSpot(left, a, "finger"), b, "finger")) !== want) finger = want;
+      if (key(pressSpot(pressSpot(left, a, "red"), b, "black")) !== want) mouse = want;
+      if (key(pressSpot(pressSpot(left, b, "black"), a, "red")) !== want) mouse = want;
+    }
+    const on = { red: a, black: b };
+    if (pressSpot(on, a, "red").red || pressSpot(on, b, "black").black || pressSpot(on, a, "finger").red || pressSpot(on, b, "finger").black) off = want;
+  }
+  check("two taps always test the two spots that were tapped", !finger, finger);
+  check("left then right click, in either order, tests those two spots", !mouse, mouse);
+  check("the same press on the same spot takes that lead off", !off, off);
+}
+
+// ------------------------------------------------- the thermostat tells one story
+{
+  // Read each thermostat terminal to C, then every pair: the two must agree, for every problem, the whole time it runs.
+  const T = ["STR", "STW", "STY", "STG"];
+  for (const fault of FAULTS) {
+    let wrong = "";
+    run(partsFor(fault), ON, 200, (f) => {
+      if (wrong || Math.round(f.time * 10) % 20) return;
+      for (const a of T) for (const b of T) {
+        const said = V(f, a, b);
+        const should = Math.abs(V(f, a, "STC") - V(f, b, "STC"));
+        if (Math.abs(said - should) > 0.4) wrong = `${a}-${b} reads ${said.toFixed(1)}, to C they differ by ${should.toFixed(1)} at ${f.time.toFixed(0)} s`;
+      }
+    });
+    check(`${fault.id}: every pair at the thermostat agrees with the readings to C`, !wrong, wrong);
+  }
+}
+
+// ---------------------------------------------------- the customer's side of it
+{
+  for (const fault of FAULTS) {
+    const said = SAY[fault.id];
+    check(`${fault.id}: there is a way to tell the customer`, Boolean(said));
+    const back = readBack(said ?? "", fault.answer);
+    check(`${fault.id}: it says what was wrong, what was done and what comes next`, back.named && back.did && back.next, JSON.stringify(back));
+    check(`${fault.id}: it is in plain words`, back.shop.length === 0, back.shop.join(", "));
+    // The caller may only say what the house can see and hear, so calls that look alike must sound alike.
+    const words = complaint(fault).toLowerCase();
+    check(`${fault.id}: the caller doesn't name the part`, !/switch|igniter|sensor|valve|board|limit|filter|thermostat wire|hose|flue|inducer|transformer|fuse/.test(words), words);
+    const lit = E.moments(fault, ON).some((m) => m.scene.lit);
+    check(`${fault.id}: "dead" is said only of a dead furnace`, words.includes("completely dead") === !lit);
+  }
+  check("every way to tell the customer belongs to a problem", Object.keys(SAY).length === FAULTS.length);
+  console.log(`  callers describe ${new Set(FAULTS.map(complaint)).size} different symptoms`);
 }
 
 // ------------------------------------------------- 5. people working a call

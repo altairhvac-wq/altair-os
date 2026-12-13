@@ -3,7 +3,7 @@
 import Image from "next/image";
 import { type CSSProperties, useCallback, useMemo, useRef, useState } from "react";
 import { displayText, type FurnaceState } from "@/shared/lib/hvac-lab/furnace";
-import { type Point, pointById, POINTS, type ViewId, VIEWS } from "@/shared/lib/hvac-lab/points";
+import { type Hand, type Point, pointById, POINTS, type ViewId, VIEWS } from "@/shared/lib/hvac-lab/points";
 import styles from "./lab.module.css";
 import { fits, nearest, nodeOf, nodesNear, type Over } from "./link";
 import type { MeterMode } from "./useBench";
@@ -30,7 +30,7 @@ type Props = {
   /** What a close look just showed, and where. */
   readonly finding: { readonly point: Point; readonly words: string } | null;
   readonly onOver: (over: Over | null) => void;
-  readonly onPick: (id: string) => void;
+  readonly onPick: (id: string, hand: Hand) => void;
   readonly onView: (view: ViewId) => void;
   readonly onSwitch: () => void;
 };
@@ -96,12 +96,19 @@ export function Stage({ view, f, mode, looseWire, red, black, showCodes, glow, m
     [here, onOver, view],
   );
   const tap = useCallback(
-    (x: number, y: number, touch: boolean) => {
+    (x: number, y: number, hand: Hand) => {
       const root = box.current;
-      const hit = root ? nearest(root, "[data-spot][data-fits]", x, y, touch ? 34 : 24, root.getBoundingClientRect()) : null;
-      if (hit?.el.dataset.spot) onPick(hit.el.dataset.spot);
+      const hit = root ? nearest(root, "[data-spot][data-fits]", x, y, hand === "finger" ? 34 : 24, root.getBoundingClientRect()) : null;
+      // The wall switch sits right beside its Line terminal. Left to itself a
+      // phone gives both to the switch, so a finger goes to whichever is closer.
+      const flip = hand === "finger" ? root?.querySelector("[data-flip]")?.getBoundingClientRect() : null;
+      if (flip) {
+        const away = Math.hypot(x - (flip.left + flip.width / 2), Math.max(0, flip.top - y, y - flip.bottom));
+        if (away < 26 && (!hit || away < hit.d)) return onSwitch();
+      }
+      if (hit?.el.dataset.spot) onPick(hit.el.dataset.spot, hand);
     },
-    [onPick],
+    [onPick, onSwitch],
   );
 
   const lit = useMemo(() => new Set(over?.nodes ?? []), [over]);
@@ -158,7 +165,7 @@ export function Stage({ view, f, mode, looseWire, red, black, showCodes, glow, m
             ))
           : null}
         {view === "power" ? (
-          <button type="button" className={styles.flip} style={{ left: "28.1%", top: "45.6%", width: "4.7%", height: "9.2%" }} onClick={(e) => { e.stopPropagation(); onSwitch(); }} aria-label={powerOn ? "Turn the furnace switch off" : "Turn the furnace switch on"}>
+          <button type="button" data-flip className={styles.flip} style={{ left: "28.1%", top: "45.6%", width: "4.7%", height: "9.2%" }} onClick={(e) => { e.stopPropagation(); onSwitch(); }} aria-label={powerOn ? "Turn the furnace switch off" : "Turn the furnace switch on"}>
             <span>{powerOn ? "ON" : "OFF"}</span>
           </button>
         ) : null}
@@ -181,7 +188,7 @@ export function Stage({ view, f, mode, looseWire, red, black, showCodes, glow, m
               style={{ left: `${p.x * 100}%`, top: `${p.y * 100}%` } as CSSProperties}
               onFocus={() => onOver({ from: "unit", nodes: nodesNear(p), exact: true, name: full(p), point: p })}
               onBlur={() => onOver(null)}
-              onClick={(e) => { if (e.detail === 0) onPick(p.id); }}
+              onClick={(e) => { if (e.detail === 0) onPick(p.id, e.shiftKey ? "black" : "red"); }}
             >
               <span>{full(p)}</span>
             </button>

@@ -8,7 +8,7 @@ import {
 } from "@/shared/lib/hvac-lab/evidence";
 import { type Fault, CASES, partsFor } from "@/shared/lib/hvac-lab/faults";
 import { type Controls, type FurnaceState, GOOD_PARTS, type Parts, startFurnace, stepFurnace } from "@/shared/lib/hvac-lab/furnace";
-import { HINT_TESTS, type Point, pointById, POINTS, type Spot } from "@/shared/lib/hvac-lab/points";
+import { type Hand, HINT_TESTS, type Point, pointById, POINTS, pressSpot, type Spot } from "@/shared/lib/hvac-lab/points";
 
 /**
  * Everything the bench knows: the running furnace, the leads, the readings
@@ -34,7 +34,6 @@ export type Screen = {
   readonly mode: MeterMode;
   readonly red: Point | null;
   readonly black: Point | null;
-  readonly nextLead: "red" | "black";
   readonly liftWires: boolean;
   readonly value: number | string | null;
   readonly unit: string;
@@ -149,7 +148,6 @@ type Run = {
   mode: MeterMode;
   red: Point | null;
   black: Point | null;
-  nextLead: "red" | "black";
   liftWires: boolean;
   log: LogEntry[];
   scenes: Map<string, SceneSeen>;
@@ -165,7 +163,7 @@ type Run = {
 function begin(fault: Fault | null, speed: number): Run {
   const parts = partsFor(fault);
   return {
-    fault, parts, f: startFurnace(parts, fresh), controls: fresh, hold: false, speed, mode: "volts", red: null, black: null, nextLead: "red",
+    fault, parts, f: startFurnace(parts, fresh), controls: fresh, hold: false, speed, mode: "volts", red: null, black: null,
     liftWires: false, log: [], scenes: new Map(), sceneSince: 0, sceneNow: "", lastRead: 0, fixed: false, unsafe: 0, nextId: 1,
   };
 }
@@ -207,7 +205,7 @@ function measure(r: Run): { readonly value: number | string | null; readonly not
 function screenOf(r: Run): Screen {
   const m = measure(r);
   return {
-    f: r.f, controls: r.controls, hold: r.hold, speed: r.speed, mode: r.mode, red: r.red, black: r.black, nextLead: r.nextLead, liftWires: r.liftWires,
+    f: r.f, controls: r.controls, hold: r.hold, speed: r.speed, mode: r.mode, red: r.red, black: r.black, liftWires: r.liftWires,
     value: m.value, unit: UNIT[r.mode], note: m.note, danger: m.danger, log: r.log, fixed: r.fixed, unsafe: r.unsafe, volts: solveCircuit(r.f.circuit).volts,
   };
 }
@@ -306,30 +304,26 @@ export function useBench(initial: Fault | null, initialSpeed = 4) {
         run.current = begin(fault, speed ?? run.current.speed);
         refresh();
       },
-      place: (id: string) =>
+      /**
+       * One click or tap on a point. Moving to a tool with one lead, or back
+       * from one, starts with both leads off.
+       */
+      pick: (id: string, hand: Hand) =>
         change((r) => {
           const p = pointById.get(id);
           if (!p) return;
           const mode = modeFor(p.spot, r.mode);
-          const twoLead = (m: MeterMode) => m === "volts" || m === "ohms";
-          if (mode !== r.mode && !(twoLead(mode) && twoLead(r.mode))) {
-            r.red = null;
+          const two = mode === "volts" || mode === "ohms";
+          if (!two) {
+            r.red = r.mode === mode && r.red?.id === p.id ? null : p;
             r.black = null;
-            r.nextLead = "red";
+          } else {
+            const had = r.mode === "volts" || r.mode === "ohms" ? { red: r.red, black: r.black } : { red: null, black: null };
+            const now = pressSpot(had, p, hand);
+            r.red = now.red;
+            r.black = now.black;
           }
           r.mode = mode;
-          if (!twoLead(mode)) {
-            r.red = p;
-            r.black = null;
-          } else if (r.nextLead === "red") {
-            if (r.black?.id === p.id) r.black = null;
-            r.red = p;
-            r.nextLead = "black";
-          } else {
-            if (r.red?.id === p.id) r.red = null;
-            r.black = p;
-            r.nextLead = "red";
-          }
           relift(r);
         }, true),
       /** Puts one lead on a point, or back in its holster. */
@@ -338,7 +332,6 @@ export function useBench(initial: Fault | null, initialSpeed = 4) {
           const p = id ? pointById.get(id) : null;
           if (!p) {
             r[lead] = null;
-            r.nextLead = r.red ? "black" : "red";
             relift(r);
             return;
           }
@@ -353,7 +346,6 @@ export function useBench(initial: Fault | null, initialSpeed = 4) {
             const other = lead === "red" ? "black" : "red";
             if (r[other]?.id === p.id) r[other] = null;
             r[lead] = p;
-            r.nextLead = other;
           } else r.red = p;
           relift(r);
         }, true),
@@ -366,7 +358,6 @@ export function useBench(initial: Fault | null, initialSpeed = 4) {
             r.red = named(test.a);
             r.black = named(test.b);
           } else r.red = POINTS.find((p) => JSON.stringify(testFor(test.tool, p, null)) === JSON.stringify(test)) ?? null;
-          r.nextLead = "red";
         }, true),
       setMode: (mode: MeterMode) =>
         change((r) => {
@@ -374,14 +365,12 @@ export function useBench(initial: Fault | null, initialSpeed = 4) {
           if (!(twoLead(mode) && twoLead(r.mode)) && mode !== r.mode) {
             r.red = null;
             r.black = null;
-            r.nextLead = "red";
           }
           r.mode = mode;
           if (mode === "microamps") r.red = pointById.get("flame") ?? null;
           relift(r);
         }, true),
-      setLead: (nextLead: "red" | "black") => change((r) => { r.nextLead = nextLead; }),
-      clearLeads: () => change((r) => { r.red = null; r.black = null; r.nextLead = "red"; relift(r); }),
+      clearLeads: () => change((r) => { r.red = null; r.black = null; relift(r); }),
       setLift: (on: boolean) => change((r) => { r.liftWires = on; relift(r); }, true),
       setPower: (on: boolean) =>
         change((r) => {

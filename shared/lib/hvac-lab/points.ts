@@ -17,7 +17,7 @@ export type ViewId = "power" | "board" | "blower" | "burner" | "wall" | "system"
 
 export const VIEWS: readonly { readonly id: ViewId; readonly label: string; readonly short: string; readonly alt: string }[] = [
   { id: "system", label: "Whole furnace", short: "Whole", alt: "The furnace with both doors off, its gas pipe, vent and supply duct" },
-  { id: "power", label: "Power", short: "Power", alt: "The furnace power switch and the open junction box" },
+  { id: "power", label: "Power switch", short: "Switch", alt: "The furnace power switch and the open junction box" },
   { id: "board", label: "Controls", short: "Controls", alt: "The control board, transformer and thermostat strip" },
   { id: "burner", label: "Burners", short: "Burners", alt: "The burner section: gas valve, inducer, pressure switch, limit and flame sensor" },
   { id: "blower", label: "Blower", short: "Blower", alt: "The blower section with the control board swung aside" },
@@ -147,3 +147,28 @@ export const HINT_TESTS: readonly Test[] = [
   ...(["indHot", "valveHot"] as const).map((wire): Test => ({ tool: "amps", wire })),
   ...(["gasCock", "valveSwitch", "filter", "thermostatWires", "fuse"] as const).map((item): Test => ({ tool: "look", item })),
 ];
+
+export type Hand = "red" | "black" | "finger";
+export type Leads = { readonly red: Point | null; readonly black: Point | null };
+
+/** Two marks for the same terminal, like a board pin and the plug on it, count as one spot. */
+const sameSpot = (a: Point | null, b: Point) =>
+  a !== null && (a.id === b.id || (a.spot.kind === "terminal" && b.spot.kind === "terminal" && a.spot.node === b.spot.node));
+
+/**
+ * Where the two leads are after one press on a spot. Each mouse button has its
+ * own lead. A finger sets the red, then the black, and with both on it starts
+ * a new pair: if it only moved one of them, the other would stay behind on the
+ * last test and the meter would answer a question nobody asked. The same press
+ * on the same spot takes that lead off.
+ */
+export function pressSpot({ red, black }: Leads, p: Point, hand: Hand): Leads {
+  if (hand === "finger") {
+    if (sameSpot(red, p)) return { red: null, black };
+    if (sameSpot(black, p)) return { red, black: null };
+    if (red && black) return { red: p, black: null };
+    return red ? { red, black: p } : { red: p, black };
+  }
+  if (hand === "red") return sameSpot(red, p) ? { red: null, black } : { red: p, black: sameSpot(black, p) ? null : black };
+  return sameSpot(black, p) ? { red, black: null } : { red: sameSpot(red, p) ? null : red, black: p };
+}

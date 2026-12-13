@@ -228,10 +228,14 @@ export function buildNetwork(s: CircuitState, dc: boolean): Network {
     // about 13 V between R and C instead of zero (manual page 40).
     add("PIN3", "R", 400);
     add("R", "C", 1500);
-    add("W", "C", 1500);
-    add("PIN8", "C", 2700);
-    add("PIN5", "C", 2700);
   }
+  // Every input is tied to common through a resistor, and a resistor doesn't
+  // care whether the board is alive: R to Y reads 24 volts on a dead one too.
+  add("W", "C", 1500);
+  add("PIN8", "C", 2700);
+  add("PIN5", "C", 2700);
+  add("Y", "C", 10000);
+  add("G", "C", 10000);
 
   // ---- Thermostat ----
   wire("statR", 0.6);
@@ -241,10 +245,6 @@ export function buildNetwork(s: CircuitState, dc: boolean): Network {
   add("STR", "STC", 1200); // what the thermostat itself uses
   add("Y", "STY", 0.6);
   add("G", "STG", 0.6);
-  if (!s.boardDead) {
-    add("Y", "C", 10000);
-    add("G", "C", 10000);
-  }
   // The short is inside the cable, so it is still there with the wires lifted off the board.
   if (s.cableShort) add("STR", "STC", 0.7);
 
