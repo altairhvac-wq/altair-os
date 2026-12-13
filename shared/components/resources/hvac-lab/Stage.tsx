@@ -1,10 +1,12 @@
 "use client";
 
 import Image from "next/image";
-import { type CSSProperties, useCallback, useMemo, useState } from "react";
+import { type CSSProperties, useCallback, useMemo, useRef, useState } from "react";
 import { displayText, type FurnaceState } from "@/shared/lib/hvac-lab/furnace";
-import { type Point, POINTS, type ViewId, VIEWS } from "@/shared/lib/hvac-lab/points";
+import { type Point, pointById, POINTS, type ViewId, VIEWS } from "@/shared/lib/hvac-lab/points";
 import styles from "./lab.module.css";
+import { fits, nearest, nodeOf, nodesNear, type Over } from "./link";
+import type { MeterMode } from "./useBench";
 import { ZoomBox } from "./ZoomBox";
 
 const PICTURES = "/marketing/hvac-lab";
@@ -13,6 +15,7 @@ export const PICTURE = { width: 1760, height: 1600 } as const;
 type Props = {
   readonly view: ViewId;
   readonly f: FurnaceState;
+  readonly mode: MeterMode;
   readonly looseWire: boolean;
   readonly red: Point | null;
   readonly black: Point | null;
@@ -20,79 +23,177 @@ type Props = {
   readonly glow: string | null;
   /** Points a hint is talking about. */
   readonly marked: ReadonlySet<string>;
+  /** Everything the hint talks about, placed or not: the picture moves to show it. */
+  readonly aim: readonly Point[];
+  readonly over: Over | null;
+  readonly powerOn: boolean;
+  /** What a close look just showed, and where. */
+  readonly finding: { readonly point: Point; readonly words: string } | null;
+  readonly onOver: (over: Over | null) => void;
   readonly onPick: (id: string) => void;
+  readonly onView: (view: ViewId) => void;
+  readonly onSwitch: () => void;
 };
 
-/** The points of one view, grouped the way the buttons under the picture are. */
-export function groupsOf(view: ViewId): readonly { readonly name: string; readonly points: readonly Point[] }[] {
-  const groups = new Map<string, Point[]>();
-  for (const p of POINTS) if (p.view === view) groups.set(p.group, [...(groups.get(p.group) ?? []), p]);
-  return [...groups].map(([name, points]) => ({ name, points }));
-}
+/** The sections of the whole furnace, as places to click. Fractions of the picture. */
+const DOORS: readonly { readonly view: ViewId; readonly label: string; readonly x: number; readonly y: number; readonly w: number; readonly h: number }[] = [
+  { view: "burner", label: "Burner section", x: 0.4345, y: 0.307, w: 0.2245, h: 0.24 },
+  { view: "board", label: "Control board", x: 0.4475, y: 0.577, w: 0.1445, h: 0.124 },
+  { view: "blower", label: "Blower", x: 0.592, y: 0.577, w: 0.067, h: 0.165 },
+];
+const INSETS: readonly { readonly view: ViewId; readonly label: string; readonly note: string }[] = [
+  { view: "power", label: "Power switch", note: "On the wall by the furnace" },
+  { view: "wall", label: "Thermostat", note: "Upstairs in the hallway" },
+];
 
-export function Stage({ view, f, looseWire, red, black, showCodes, glow, marked, onPick }: Props) {
+const full = (p: Point) => (p.group === "Look" || p.group === "Amps" ? p.label : p.group === p.label ? p.label : `${p.group}, ${p.label}`);
+
+export function Stage({ view, f, mode, looseWire, red, black, showCodes, glow, marked, aim, over, powerOn, finding, onOver, onPick, onView, onSwitch }: Props) {
   const [zoom, setZoom] = useState({ k: 1, pixels: 600 });
+  const box = useRef<HTMLDivElement>(null);
   const onZoom = useCallback((k: number, pixels: number) => setZoom((z) => (z.k === k && z.pixels === pixels ? z : { k, pixels })), []);
   const info = VIEWS.find((v) => v.id === view);
   const file = view === "wall" && looseWire ? "wall-loose" : view;
-  const groups = useMemo(() => groupsOf(view), [view]);
   const focus = useMemo(() => {
     const p = glow ? POINTS.find((x) => x.id === glow && x.view === view) : null;
-    if (p) return { x: p.x, y: p.y, k: view === "board" ? 3.2 : 1.9, key: `${view}/${p.id}` };
-    // The control board is where the crowd is, so that view opens close up.
-    return view === "board" ? { x: 0.455, y: 0.478, k: 2.15, key: view } : { x: 0.5, y: 0.5, k: 1, key: view };
-  }, [glow, view]);
+    if (p) return { x: p.x, y: p.y, k: view === "board" ? 3.2 : view === "burner" ? 2 : 1.6, key: `${view}/${p.id}` };
+    const look = aim.filter((x) => x.view === view);
+    if (look.length && (view === "board" || view === "burner")) {
+      const x = look.reduce((a, q) => a + q.x, 0) / look.length;
+      const y = look.reduce((a, q) => a + q.y, 0) / look.length;
+      return { x, y, k: view === "board" ? 2.4 : 1.9, key: `${view}/${look.map((q) => q.id).join("+")}` };
+    }
+    // The crowded pictures open close up.
+    return view === "board" ? { x: 0.455, y: 0.478, k: 2.15, key: view } : view === "burner" ? { x: 0.515, y: 0.5, k: 1.75, key: view } : { x: 0.5, y: 0.5, k: 1, key: view };
+  }, [aim, glow, view]);
+
+  const here = useMemo(() => POINTS.filter((p) => p.view === view), [view]);
   /** Marks that would touch at this zoom shrink until there is room for them. */
   const crowded = useMemo(() => {
-    const here = POINTS.filter((p) => p.view === view && p.spot.kind !== "look" && p.spot.kind !== "clamp");
+    const open = here.filter((p) => fits(p, mode));
     const gap = (a: Point, b: Point) => Math.hypot((a.x - b.x) * zoom.pixels, (a.y - b.y) * zoom.pixels * (PICTURE.height / PICTURE.width));
-    return new Set(here.filter((p) => here.some((q) => q.id !== p.id && gap(p, q) < 13)).map((p) => p.id));
-  }, [view, zoom.pixels]);
+    return new Set(open.filter((p) => open.some((q) => q.id !== p.id && gap(p, q) < 15)).map((p) => p.id));
+  }, [here, mode, zoom.pixels]);
+
+  /** Which terminal the mouse is on, or which part it is near. */
+  const point = useCallback(
+    (x: number, y: number) => {
+      const root = box.current;
+      if (!root || view === "system") return;
+      const area = root.getBoundingClientRect();
+      const hit = nearest(root, "[data-spot][data-fits]", x, y, 22, area);
+      if (hit) {
+        const p = pointById.get(hit.el.dataset.spot ?? "");
+        if (p) onOver({ from: "unit", nodes: nodesNear(p), exact: true, name: full(p), point: p });
+        return;
+      }
+      const close = nearest(root, "[data-spot][data-fits]", x, y, 95, area) ?? nearest(root, "[data-spot]", x, y, 95, area);
+      const p = close ? pointById.get(close.el.dataset.spot ?? "") : null;
+      if (!p) return onOver(null);
+      const group = here.filter((q) => q.group === p.group && q.spot.kind === "terminal").map((q) => nodeOf(q)).filter((n) => n !== null);
+      onOver({ from: "unit", nodes: group.length ? group : nodesNear(p), exact: false, name: p.group === "Look" || p.group === "Amps" ? p.label : p.group, point: p });
+    },
+    [here, onOver, view],
+  );
+  const tap = useCallback(
+    (x: number, y: number, touch: boolean) => {
+      const root = box.current;
+      const hit = root ? nearest(root, "[data-spot][data-fits]", x, y, touch ? 34 : 24, root.getBoundingClientRect()) : null;
+      if (hit?.el.dataset.spot) onPick(hit.el.dataset.spot);
+    },
+    [onPick],
+  );
+
+  const lit = useMemo(() => new Set(over?.nodes ?? []), [over]);
   const code = displayText(f);
   return (
-    <ZoomBox
-      width={PICTURE.width}
-      height={PICTURE.height}
-      label={info?.alt ?? ""}
-      onZoom={onZoom}
-      focus={focus}
-      overlay={view === "burner" ? <Burners f={f} /> : null}
-    >
-      <Image key={file} src={`${PICTURES}/${file}.webp`} alt={info?.alt ?? ""} fill unoptimized priority draggable={false} sizes="60vw" className={styles.picture} />
-      {zoom.k > 1.4 ? <Image key={`${file}-sharp`} src={`${PICTURES}/${file}-3520.webp`} alt="" fill unoptimized draggable={false} sizes="100vw" className={styles.picture} /> : null}
-      {view === "board" ? (
-        <span className={styles.display} aria-hidden="true">
-          {showCodes || !code ? code : "•"}
-        </span>
-      ) : null}
-      {groups.map((g, i) => {
-        const x = g.points.reduce((a, p) => a + p.x, 0) / g.points.length;
-        const top = Math.min(...g.points.map((p) => p.y));
-        return g.name === "Look" || g.name === "Amps" ? null : (
-          <b key={g.name} className={styles.badge} style={{ left: `${x * 100}%`, top: `${top * 100}%` }} aria-hidden="true">
-            {i + 1}
-          </b>
-        );
-      })}
-      {POINTS.filter((p) => p.view === view).map((p) => {
-        const lead = p.id === red?.id || sameNode(p, red) ? styles.red : p.id === black?.id || sameNode(p, black) ? styles.black : "";
-        const quiet = (p.spot.kind === "look" || p.spot.kind === "clamp") && !lead;
-        return (
-          <button
-            key={p.id}
-            type="button"
-            tabIndex={-1}
-            aria-hidden="true"
-            title={`${p.group}: ${p.label}`}
-            className={`${styles.spot} ${lead} ${quiet ? styles.quiet : ""} ${crowded.has(p.id) && !lead && !marked.has(p.id) ? styles.tiny : ""} ${glow === p.id || marked.has(p.id) ? styles.glow : ""}`}
-            style={{ left: `${p.x * 100}%`, top: `${p.y * 100}%` } as CSSProperties}
-            onClick={() => onPick(p.id)}
-          >
-            <span>{p.label}</span>
+    <div ref={box} className={styles.stage} data-stage>
+      <ZoomBox
+        width={PICTURE.width}
+        height={PICTURE.height}
+        label={info?.alt ?? ""}
+        name={file}
+        onZoom={onZoom}
+        onPoint={point}
+        onTap={tap}
+        onLeave={() => onOver(null)}
+        focus={focus}
+        overlay={
+          view === "burner" ? (
+            <Burners f={f} />
+          ) : view === "system" ? (
+            <div className={styles.insets}>
+              {INSETS.map((i) => (
+                <button key={i.view} type="button" data-region={i.view} onClick={(e) => { e.stopPropagation(); onView(i.view); }}>
+                  <Image src={`${PICTURES}/${i.view}.webp`} alt="" width={176} height={160} unoptimized />
+                  <span>
+                    <b>{i.label}</b>
+                    {i.note}
+                  </span>
+                </button>
+              ))}
+            </div>
+          ) : null
+        }
+      >
+        <Image key={file} src={`${PICTURES}/${file}.webp`} alt={info?.alt ?? ""} fill unoptimized priority draggable={false} sizes="60vw" className={styles.picture} />
+        {zoom.k > 1.4 ? <Image key={`${file}-sharp`} src={`${PICTURES}/${file}-3520.webp`} alt="" fill unoptimized draggable={false} sizes="100vw" className={styles.picture} /> : null}
+        {view === "board" ? (
+          <span className={styles.display} aria-hidden="true">
+            {showCodes || !code ? code : "•"}
+          </span>
+        ) : null}
+        {view === "system"
+          ? DOORS.map((d) => (
+              <button
+                key={d.view}
+                type="button"
+                data-region={d.view}
+                className={styles.door}
+                style={{ left: `${d.x * 100}%`, top: `${d.y * 100}%`, width: `${d.w * 100}%`, height: `${d.h * 100}%` }}
+                onClick={(e) => { e.stopPropagation(); onView(d.view); }}
+              >
+                <span>{d.label}</span>
+              </button>
+            ))
+          : null}
+        {view === "power" ? (
+          <button type="button" className={styles.flip} style={{ left: "28.1%", top: "45.6%", width: "4.7%", height: "9.2%" }} onClick={(e) => { e.stopPropagation(); onSwitch(); }} aria-label={powerOn ? "Turn the furnace switch off" : "Turn the furnace switch on"}>
+            <span>{powerOn ? "ON" : "OFF"}</span>
           </button>
-        );
-      })}
-    </ZoomBox>
+        ) : null}
+        {here.map((p) => {
+          const open = fits(p, mode);
+          const node = nodeOf(p);
+          const lead = p.id === red?.id || sameNode(p, red) ? styles.red : p.id === black?.id || sameNode(p, black) ? styles.black : "";
+          const on = over?.exact && over.from === "unit" ? over.point?.id === p.id : Boolean(node && lit.has(node));
+          return (
+            <button
+              key={p.id}
+              type="button"
+              data-spot={p.id}
+              data-fits={open || undefined}
+              tabIndex={open ? 0 : -1}
+              aria-hidden={!open}
+              aria-label={full(p)}
+              aria-pressed={Boolean(lead)}
+              className={`${styles.spot} ${open ? "" : styles.shut} ${lead} ${p.spot.kind === "look" ? styles.quiet : ""} ${crowded.has(p.id) && !lead && !marked.has(p.id) ? styles.tiny : ""} ${glow === p.id || marked.has(p.id) ? styles.glow : ""} ${on ? (over?.exact ? styles.here : styles.near) : ""}`}
+              style={{ left: `${p.x * 100}%`, top: `${p.y * 100}%` } as CSSProperties}
+              onFocus={() => onOver({ from: "unit", nodes: nodesNear(p), exact: true, name: full(p), point: p })}
+              onBlur={() => onOver(null)}
+              onClick={(e) => { if (e.detail === 0) onPick(p.id); }}
+            >
+              <span>{full(p)}</span>
+            </button>
+          );
+        })}
+        {finding && finding.point.view === view ? (
+          <p key={finding.point.id} className={styles.finding} role="status" style={{ left: `${finding.point.x * 100}%`, top: `${finding.point.y * 100}%` }}>
+            {finding.words}
+          </p>
+        ) : null}
+      </ZoomBox>
+    </div>
   );
 }
 

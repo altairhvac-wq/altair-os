@@ -3,6 +3,7 @@
 import { memo, type ReactNode } from "react";
 import type { CircuitState, NodeId } from "@/shared/lib/hvac-lab/circuit";
 import styles from "./lab.module.css";
+import { farEnds, nameOf, type Over, pointOf } from "./link";
 
 /**
  * The training furnace's ladder diagram, laid out like the one inside the
@@ -18,20 +19,52 @@ import styles from "./lab.module.css";
 type Props = {
   readonly red: NodeId | null;
   readonly black: NodeId | null;
-  readonly onPick: (node: NodeId) => void;
   /** Voltages to colour the lines by, or null for a plain printed diagram. */
   readonly volts: Readonly<Record<NodeId, number>> | null;
   readonly circuit: CircuitState;
   /** Terminals the lesson is pointing at. */
   readonly glow?: readonly NodeId[];
+  /** What the mouse is on, here or on the furnace. */
+  readonly over: Over | null;
+  readonly onOver: (over: Over | null) => void;
+  /** Readings, written where they were taken. */
+  readonly notes: readonly Note[];
 };
+
+export type Note = { readonly id: number; readonly at: NodeId; readonly to: NodeId | null; readonly words: string; readonly tone: "hot" | "low" | "dead" | "plain"; readonly newest: boolean };
+
+/** The parts, as places to point at. Their terminals light up on the furnace. */
+const PARTS: readonly { readonly name: string; readonly x: number; readonly y: number; readonly w: number; readonly h: number; readonly nodes: readonly NodeId[] }[] = [
+  { name: "Power switch", x: 20, y: 24, w: 250, h: 74, nodes: ["SW1", "SW2"] },
+  { name: "Junction box", x: 56, y: 104, w: 200, h: 36, nodes: ["JBL", "JBN"] },
+  { name: "Door switch", x: 20, y: 146, w: 160, h: 64, nodes: ["DS1", "DS2"] },
+  { name: "Cabinet ground", x: 296, y: 154, w: 190, h: 72, nodes: ["CHASSIS"] },
+  { name: "Inducer motor", x: 234, y: 250, w: 132, h: 66, nodes: ["IM1", "IM2"] },
+  { name: "Igniter", x: 234, y: 318, w: 132, h: 60, nodes: ["IG1", "IG2"] },
+  { name: "Blower motor", x: 234, y: 380, w: 132, h: 62, nodes: ["BM1", "BM2"] },
+  { name: "Transformer", x: 234, y: 446, w: 132, h: 84, nodes: ["TP1", "TP2", "TS1", "TS2"] },
+  { name: "Fuse", x: 62, y: 580, w: 68, h: 52, nodes: ["PIN3", "PIN6"] },
+  { name: "Rollout switches", x: 196, y: 556, w: 212, h: 64, nodes: ["RO1A", "RO1B", "RO2A", "RO2B"] },
+  { name: "Thermostat", x: 140, y: 650, w: 146, h: 72, nodes: ["STR", "STW"] },
+  { name: "Auxiliary limit", x: 140, y: 734, w: 84, h: 58, nodes: ["AL1", "AL2"] },
+  { name: "High limit", x: 264, y: 734, w: 84, h: 58, nodes: ["PL1", "PL2"] },
+  { name: "Pressure switch", x: 130, y: 800, w: 150, h: 68, nodes: ["PSC", "PSNO"] },
+  { name: "Gas valve", x: 234, y: 904, w: 132, h: 64, nodes: ["GVH", "GVC"] },
+  { name: "Flame sensor", x: 186, y: 984, w: 164, h: 60, nodes: ["FSR"] },
+  { name: "Blower speed signal", x: 234, y: 1062, w: 132, h: 48, nodes: ["MT5", "MTC"] },
+];
 
 export const DIAGRAM_SIZE = { width: 640, height: 1112 } as const;
 
 const L = 40;
 const R = 600;
 
-function Diagram({ red, black, onPick, volts, circuit, glow = [] }: Props) {
+function Diagram({ red, black, volts, circuit, glow = [], over, onOver, notes }: Props) {
+  const where = new Map<NodeId, { x: number; y: number }>();
+  const lit = new Set(over?.nodes ?? []);
+  // The whole wire lights up, to the terminal at its other end.
+  const along = new Set(over?.exact ? [...lit, ...[...lit].flatMap((n) => farEnds(n).map((e) => e.node))] : lit);
+  const trail: ReactNode[] = [];
   const lines: ReactNode[] = [];
   const marks: ReactNode[] = [];
   const dots: ReactNode[] = [];
@@ -46,7 +79,10 @@ function Diagram({ red, black, onPick, volts, circuit, glow = [] }: Props) {
     if (v > 3) return `${styles.wire} ${styles.weak}`;
     return `${styles.wire} ${styles.dead}`;
   };
-  const path = (node: NodeId, d: string, heavy = false) => lines.push(<path key={key()} d={d} className={`${tone(node)}${heavy ? ` ${styles.heavy}` : ""}`} />);
+  const path = (node: NodeId, d: string, heavy = false) => {
+    if (along.has(node)) trail.push(<path key={key()} d={d} className={styles.trail} />);
+    lines.push(<path key={key()} d={d} className={`${tone(node)}${heavy ? ` ${styles.heavy}` : ""}`} />);
+  };
   /** A wire between two terminals: each half shows its own end. */
   const run = (a: NodeId, b: NodeId, x1: number, x2: number, y: number, heavy = false) => {
     const mid = (x1 + x2) / 2;
@@ -56,9 +92,16 @@ function Diagram({ red, black, onPick, volts, circuit, glow = [] }: Props) {
   const text = (x: number, y: number, words: string, kind: "name" | "note" | "pin" = "name", anchor: "start" | "middle" | "end" = "middle") =>
     marks.push(<text key={key()} x={x} y={y} textAnchor={anchor} className={kind === "name" ? styles.name : kind === "pin" ? styles.pin : styles.note}>{words}</text>);
   const dot = (node: NodeId, x: number, y: number) => {
+    if (!where.has(node)) where.set(node, { x, y });
     const on = node === red ? styles.red : node === black ? styles.black : "";
     dots.push(
-      <g key={key()} className={`${styles.node} ${on} ${glow.includes(node) ? styles.glow : ""}`} onClick={() => onPick(node)}>
+      <g
+        key={key()}
+        data-node={node}
+        className={`${styles.node} ${on} ${glow.includes(node) ? styles.glow : ""} ${lit.has(node) ? styles.litNode : along.has(node) ? styles.farNode : ""}`}
+        onPointerEnter={(e) => { if (e.pointerType === "mouse") onOver({ from: "paper", nodes: [node], exact: true, name: nameOf(node), point: pointOf(node) }); }}
+        onPointerLeave={() => onOver(null)}
+      >
         <circle cx={x} cy={y} r={19} className={styles.hit} />
         <circle cx={x} cy={y} r={on ? 10 : 6.5} className={styles.dot} />
       </g>,
@@ -331,11 +374,53 @@ function Diagram({ red, black, onPick, volts, circuit, glow = [] }: Props) {
   text(450, y7 - 16, "Com", "pin");
   text(540, y7 - 12, "blower signal", "note");
 
+  const areas = PARTS.map((p) => (
+    <rect
+      key={p.name}
+      x={p.x}
+      y={p.y}
+      width={p.w}
+      height={p.h}
+      rx={10}
+      className={`${styles.partArea} ${over && !over.exact && p.nodes.some((n) => lit.has(n)) ? styles.partOn : ""}`}
+      onPointerEnter={(e) => { if (e.pointerType === "mouse") onOver({ from: "paper", nodes: p.nodes, exact: false, name: p.name, point: pointOf(p.nodes[0]) }); }}
+      onPointerLeave={() => onOver(null)}
+      data-part={p.nodes[0]}
+    />
+  ));
+  const tags = notes.map((n) => {
+    const a = where.get(n.at);
+    const b = n.to ? where.get(n.to) : null;
+    if (!a) return null;
+    const near = b && Math.abs(a.y - b.y) < 30 && Math.abs(a.x - b.x) < 170;
+    const w = n.words.length * 9.2 + 14;
+    const x = near && b ? (a.x + b.x) / 2 : Math.max(w / 2 + 4, a.x + 8 - w / 2);
+    const y = a.y + 21;
+    return (
+      <g key={n.id} className={`${styles.noteTag} ${styles[`note_${n.tone}`]} ${n.newest ? styles.newest : ""}`}>
+        {near && b ? <path d={`M${a.x} ${a.y + 8}V${y}H${b.x}V${b.y + 8}`} /> : <path d={`M${a.x} ${a.y + 8}V${y}`} />}
+        <rect x={x - w / 2} y={y - 10} width={w} height={22} rx={5} />
+        <text x={x} y={y + 6} textAnchor="middle">{n.words}</text>
+      </g>
+    );
+  });
+  const spot = over?.exact && over.from === "unit" && over.nodes[0] ? where.get(over.nodes[0]) : null;
+  const flag = spot && over ? { x: Math.max(over.name.length * 4.6 + 16, Math.min(DIAGRAM_SIZE.width - over.name.length * 4.6 - 16, spot.x)), y: spot.y - 34, w: over.name.length * 9.2 + 22 } : null;
+
   return (
     <svg viewBox={`0 0 ${DIAGRAM_SIZE.width} ${DIAGRAM_SIZE.height}`} className={styles.diagram} role="img" aria-label="Wiring diagram of the training furnace. Every terminal on it can also be picked from the list of test points.">
+      {trail}
       {lines}
       {marks}
+      {areas}
+      {tags}
       {dots}
+      {flag && over ? (
+        <g className={styles.flag}>
+          <rect x={flag.x - flag.w / 2} y={flag.y - 14} width={flag.w} height={28} rx={7} />
+          <text x={flag.x} y={flag.y + 6} textAnchor="middle">{over.name}</text>
+        </g>
+      ) : null}
     </svg>
   );
 }

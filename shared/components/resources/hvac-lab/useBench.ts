@@ -191,13 +191,13 @@ function settle(r: Run) {
 const sceneOfRun = (r: Run): Scene => ({ ...sceneOf(r.f), age: r.f.time - r.sceneSince });
 
 const ASK: Record<MeterMode, string> = {
-  volts: "Tap a test point to place a lead", ohms: "Tap a test point to place a lead", microamps: "Put the meter in series at the flame sensor", amps: "Pick a wire to clamp",
-  pressure: "Pick a gas, draft, vent or duct port", temperature: "Pick the supply or return air", look: "Pick something to look at",
+  volts: "Leads not placed", ohms: "Leads not placed", microamps: "Goes on the flame sensor", amps: "Clamp one wire",
+  pressure: "Put the hose on a port", temperature: "Supply or return air", look: "Click a blue square",
 };
 
 function measure(r: Run): { readonly value: number | string | null; readonly note: string; readonly danger: boolean; readonly test: Test | null } {
   const test = testFor(r.mode, r.red, r.black);
-  if (!test) return { value: null, note: (r.red || r.black) && (r.mode === "volts" || r.mode === "ohms") ? "Now place the other lead" : ASK[r.mode], danger: false, test: null };
+  if (!test) return { value: null, note: (r.red || r.black) && (r.mode === "volts" || r.mode === "ohms") ? "One more lead" : ASK[r.mode], danger: false, test: null };
   if (test.tool === "ohms" && isLiveAt(r.f.circuit, test.a, test.b)) {
     return { value: null, note: "There is voltage here. Never put an ohmmeter on a live circuit.", danger: true, test: null };
   }
@@ -330,6 +330,31 @@ export function useBench(initial: Fault | null, initialSpeed = 4) {
             r.black = p;
             r.nextLead = "red";
           }
+          relift(r);
+        }, true),
+      /** Puts one lead on a point, or back in its holster. */
+      putLead: (lead: "red" | "black", id: string | null) =>
+        change((r) => {
+          const p = id ? pointById.get(id) : null;
+          if (!p) {
+            r[lead] = null;
+            r.nextLead = r.red ? "black" : "red";
+            relift(r);
+            return;
+          }
+          const mode = modeFor(p.spot, r.mode);
+          const two = mode === "volts" || mode === "ohms";
+          if (!two || (r.mode !== "volts" && r.mode !== "ohms")) {
+            r.red = null;
+            r.black = null;
+          }
+          r.mode = mode;
+          if (two) {
+            const other = lead === "red" ? "black" : "red";
+            if (r[other]?.id === p.id) r[other] = null;
+            r[lead] = p;
+            r.nextLead = other;
+          } else r.red = p;
           relift(r);
         }, true),
       placeTest: (test: Test) =>
