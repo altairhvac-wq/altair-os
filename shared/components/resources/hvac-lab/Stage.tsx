@@ -99,9 +99,16 @@ export function Stage({ view, f, mode, looseWire, red, black, showCodes, glow, m
     (x: number, y: number, hand: Hand) => {
       const root = box.current;
       const hit = root ? nearest(root, "[data-spot][data-fits]", x, y, hand === "finger" ? 34 : 24, root.getBoundingClientRect()) : null;
+      // The wall switch sits right beside its Line terminal. Left to itself a
+      // phone gives both to the switch, so a finger goes to whichever is closer.
+      const flip = hand === "finger" ? root?.querySelector("[data-flip]")?.getBoundingClientRect() : null;
+      if (flip) {
+        const away = Math.hypot(x - (flip.left + flip.width / 2), Math.max(0, flip.top - y, y - flip.bottom));
+        if (away < 26 && (!hit || away < hit.d)) return onSwitch();
+      }
       if (hit?.el.dataset.spot) onPick(hit.el.dataset.spot, hand);
     },
-    [onPick],
+    [onPick, onSwitch],
   );
 
   const lit = useMemo(() => new Set(over?.nodes ?? []), [over]);
@@ -158,7 +165,7 @@ export function Stage({ view, f, mode, looseWire, red, black, showCodes, glow, m
             ))
           : null}
         {view === "power" ? (
-          <button type="button" className={styles.flip} style={{ left: "28.1%", top: "45.6%", width: "4.7%", height: "9.2%" }} onClick={(e) => { e.stopPropagation(); onSwitch(); }} aria-label={powerOn ? "Turn the furnace switch off" : "Turn the furnace switch on"}>
+          <button type="button" data-flip className={styles.flip} style={{ left: "28.1%", top: "45.6%", width: "4.7%", height: "9.2%" }} onClick={(e) => { e.stopPropagation(); onSwitch(); }} aria-label={powerOn ? "Turn the furnace switch off" : "Turn the furnace switch on"}>
             <span>{powerOn ? "ON" : "OFF"}</span>
           </button>
         ) : null}

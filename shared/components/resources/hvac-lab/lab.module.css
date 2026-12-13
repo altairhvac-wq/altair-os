@@ -2473,3 +2473,10 @@
     display: none;
   }
 }
+
+/* A finger near the wall switch is sorted out by the picture, see Stage. */
+@media (pointer: coarse) {
+  .flip {
+    pointer-events: none;
+  }
+}
