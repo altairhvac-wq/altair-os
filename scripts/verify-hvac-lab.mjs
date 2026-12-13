@@ -17,7 +17,7 @@ import * as F from "@/shared/lib/hvac-lab/furnace";
 import { callNumber, DIAGNOSES, faultForCall, FAULTS, partsFor, SECTIONS } from "@/shared/lib/hvac-lab/faults";
 import { complaint, readBack, SAY } from "@/shared/lib/hvac-lab/customer";
 import * as E from "@/shared/lib/hvac-lab/evidence";
-import { HINT_TESTS, TEST_PAIRS, TERMINALS } from "@/shared/lib/hvac-lab/points";
+import { HINT_TESTS, POINTS, pressSpot, TEST_PAIRS, TERMINALS } from "@/shared/lib/hvac-lab/points";
 
 let half0 = false;
 let passed = 0;
@@ -275,6 +275,32 @@ check("every wire joins two terminals", Object.values(WIRES).every((w) => w.ends
     if (process.argv.includes("--paths")) console.log(`  ${fault.id.padEnd(22)} ${symptoms} suspects -> ${path.map((p) => `${p.test.tool} ${p.test.a ? `${p.test.a}-${p.test.b}` : p.test.port ?? p.test.wire ?? p.test.item ?? ""}=${p.span ? `held ${p.span.min.toFixed(1)}..${p.span.max.toFixed(1)}` : typeof p.value === "number" ? p.value.toFixed(2) : p.value}`).join(" -> ")}`);
   }
   console.log(`  ${FAULTS.length} faults proven by readings alone, ${(total / FAULTS.length).toFixed(1)} readings on average, ${most} at most`);
+}
+
+// ------------------------------------------------- a press puts the leads where it says
+{
+  const at = (id) => POINTS.find((p) => p.id === id);
+  const two = POINTS.filter((p) => p.spot.kind === "terminal");
+  const node = (p) => p?.spot.node ?? null;
+  const key = (l) => `${node(l.red)}/${node(l.black)}`;
+  const none = { red: null, black: null };
+  let finger = "", mouse = "", off = "";
+  for (const a of two) for (const b of two) {
+    if (node(a) === node(b)) continue;
+    const want = `${node(a)}/${node(b)}`;
+    // Whatever the last test left behind, two taps on two new spots must test those two spots.
+    for (const left of [none, { red: at("str"), black: at("stc") }]) {
+      if ([node(left.red), node(left.black)].some((n) => n && (n === node(a) || n === node(b)))) continue;
+      if (key(pressSpot(pressSpot(left, a, "finger"), b, "finger")) !== want) finger = want;
+      if (key(pressSpot(pressSpot(left, a, "red"), b, "black")) !== want) mouse = want;
+      if (key(pressSpot(pressSpot(left, b, "black"), a, "red")) !== want) mouse = want;
+    }
+    const on = { red: a, black: b };
+    if (pressSpot(on, a, "red").red || pressSpot(on, b, "black").black || pressSpot(on, a, "finger").red || pressSpot(on, b, "finger").black) off = want;
+  }
+  check("two taps always test the two spots that were tapped", !finger, finger);
+  check("left then right click, in either order, tests those two spots", !mouse, mouse);
+  check("the same press on the same spot takes that lead off", !off, off);
 }
 
 // ------------------------------------------------- the thermostat tells one story

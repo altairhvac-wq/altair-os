@@ -3,11 +3,11 @@
 import Image from "next/image";
 import { type CSSProperties, useCallback, useMemo, useRef, useState } from "react";
 import { displayText, type FurnaceState } from "@/shared/lib/hvac-lab/furnace";
-import { type Point, pointById, POINTS, type ViewId, VIEWS } from "@/shared/lib/hvac-lab/points";
+import { type Hand, type Point, pointById, POINTS, type ViewId, VIEWS } from "@/shared/lib/hvac-lab/points";
 import styles from "./lab.module.css";
 import { fits, nearest, nodeOf, nodesNear, type Over } from "./link";
 import type { MeterMode } from "./useBench";
-import { type Hand, ZoomBox } from "./ZoomBox";
+import { ZoomBox } from "./ZoomBox";
 
 const PICTURES = "/marketing/hvac-lab";
 export const PICTURE = { width: 1760, height: 1600 } as const;

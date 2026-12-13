@@ -1,11 +1,10 @@
 "use client";
 
 import { type PointerEvent as ReactPointerEvent, type RefObject, useCallback, useEffect, useRef, useState } from "react";
-import { type Point, pointById, type ViewId } from "@/shared/lib/hvac-lab/points";
+import { type Hand, type Point, pointById, type ViewId } from "@/shared/lib/hvac-lab/points";
 import styles from "./lab.module.css";
 import { nameOf, nearest, type Over, pointOf } from "./link";
 import type { MeterMode } from "./useBench";
-import type { Hand } from "./ZoomBox";
 import type { NodeId } from "@/shared/lib/hvac-lab/circuit";
 
 /**

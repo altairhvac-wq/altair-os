@@ -117,7 +117,7 @@ export function CallChat({ fault, part, guess, told, supplyTemp, onGuess, onTold
                 <li>
                   <b>Tap</b> a terminal for the red lead, then one for the black
                 </li>
-                <li>Tap the same spot again to take it off</li>
+                <li>Tap the same spot again to take it off, or a new spot to start over</li>
               </ul>
             </div>
           ) : null}

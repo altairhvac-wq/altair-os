@@ -7,7 +7,7 @@ import { complaint } from "@/shared/lib/hvac-lab/customer";
 import type { Grade } from "@/shared/lib/hvac-lab/evidence";
 import { callNumber, DIAGNOSES, type Diagnosis, type Fault, FAULTS, SECTIONS } from "@/shared/lib/hvac-lab/faults";
 import { displayText } from "@/shared/lib/hvac-lab/furnace";
-import { type Point, pointById, POINTS, type ViewId, VIEWS } from "@/shared/lib/hvac-lab/points";
+import { type Hand, type Point, pointById, POINTS, type ViewId, VIEWS } from "@/shared/lib/hvac-lab/points";
 import { markSolved, markToured } from "@/shared/lib/hvac-lab/progress";
 import { TOUR } from "@/shared/lib/hvac-lab/tour";
 import styles from "./lab.module.css";
@@ -17,7 +17,7 @@ import { makeSound, type Sound } from "./sound";
 import { Stage } from "./Stage";
 import { type LogEntry, type MeterMode, type Screen, type Hint, useBench } from "./useBench";
 import { DIAGRAM_SIZE, type Note, WiringDiagram } from "./WiringDiagram";
-import { type Hand, ZoomBox } from "./ZoomBox";
+import { ZoomBox } from "./ZoomBox";
 import { CallChat } from "./CallChat";
 
 export type LabMode = "help" | "solo" | "live" | "tour";

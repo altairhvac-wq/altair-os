@@ -2,10 +2,9 @@
 
 import { Maximize2, Minus, Plus } from "lucide-react";
 import { type CSSProperties, type ReactNode, useCallback, useEffect, useRef, useState } from "react";
+import type { Hand } from "@/shared/lib/hvac-lab/points";
 import styles from "./lab.module.css";
 
-/** Left click is the red lead, right click the black one, and a finger is whichever is free. */
-export type Hand = "red" | "black" | "finger";
 type View = { readonly k: number; readonly x: number; readonly y: number };
 
 /**
