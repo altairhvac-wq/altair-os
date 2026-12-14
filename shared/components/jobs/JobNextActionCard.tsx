@@ -149,8 +149,8 @@ export function JobNextActionCard({
   const shellClass = isCompact
     ? "min-w-0 scroll-mt-6"
     : northStar
-      ? `${altairMcCardClass} ${altairMcCardPadClass} sticky top-0 z-20 scroll-mt-6`
-      : `${resolveJobDetailSectionClass(false)} sticky top-0 z-20 scroll-mt-6 border-cyan-200/80 bg-gradient-to-br from-cyan-50/90 via-white to-slate-50 dark:border-cyan-700/50 dark:from-cyan-950/40 dark:via-slate-950 dark:to-slate-900`;
+      ? `${altairMcCardClass} ${altairMcCardPadClass} sticky-page-top z-20 scroll-mt-6`
+      : `${resolveJobDetailSectionClass(false)} sticky-page-top z-20 scroll-mt-6 border-cyan-200/80 bg-gradient-to-br from-cyan-50/90 via-white to-slate-50 dark:border-cyan-700/50 dark:from-cyan-950/40 dark:via-slate-950 dark:to-slate-900`;
 
   const eyebrowClass = inline
     ? "sr-only"

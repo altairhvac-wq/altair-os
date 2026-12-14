@@ -43,7 +43,7 @@ export function QuickNavigationDrawer({
     >
       <div
         id="quick-navigation-drawer"
-        className="flex h-full min-h-0 flex-col pt-[max(0.75rem,env(safe-area-inset-top,0px))] pb-[max(0.75rem,env(safe-area-inset-bottom,0px))]"
+        className="flex h-full min-h-0 flex-col pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom,0px))]"
       >
         <div className="flex shrink-0 items-center gap-3 border-b border-white/10 px-4 pb-3.5 pt-1.5">
           <AltairLogo variant="gold" size="sm" showWordmark={false} />

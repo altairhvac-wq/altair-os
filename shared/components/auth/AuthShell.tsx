@@ -371,7 +371,7 @@ export function AuthShell({
         <div className="pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-[#C2A05A]/25 to-transparent lg:hidden" />
 
         <div
-          className={`relative flex min-h-full flex-1 flex-col justify-center px-4 pb-[max(1.75rem,env(safe-area-inset-bottom))] pt-[max(1.5rem,env(safe-area-inset-top,0px))] sm:px-8 sm:pb-8 sm:pt-8 lg:justify-start lg:px-10 lg:pb-10 xl:px-14 ${
+          className={`relative flex min-h-full flex-1 flex-col justify-center px-4 pb-[max(1.75rem,env(safe-area-inset-bottom))] pt-6 sm:px-8 sm:pb-8 sm:pt-8 lg:justify-start lg:px-10 lg:pb-10 xl:px-14 ${
             size === "wide" ? "lg:pt-[clamp(1.5rem,5vh,3.5rem)]" : "lg:pt-[clamp(2.5rem,11vh,5.5rem)]"
           }`}
         >

@@ -408,9 +408,9 @@ function CostPanel({
           aria-describedby={descriptionId}
           tabIndex={-1}
           data-testid="company-costs-panel"
-          className="relative flex h-[100dvh] w-full flex-col bg-[#FFFDF8] shadow-[0_0_40px_rgba(23,19,14,0.25)] outline-none sm:max-w-[30rem] sm:border-l sm:border-[rgba(119,89,27,0.16)]"
+          className="relative flex h-full w-full flex-col bg-[#FFFDF8] shadow-[0_0_40px_rgba(23,19,14,0.25)] outline-none sm:max-w-[30rem] sm:border-l sm:border-[rgba(119,89,27,0.16)]"
         >
-          <div className="flex items-start justify-between gap-3 px-5 pb-3 pt-[max(1.25rem,env(safe-area-inset-top))] sm:px-6">
+          <div className="flex items-start justify-between gap-3 px-5 pb-3 pt-5 sm:px-6">
             <div className="min-w-0">
               <h2 id={titleId} className={`text-xl font-bold ${ink}`}>
                 {record ? `Edit ${record.paidTo}` : "Add a cost"}

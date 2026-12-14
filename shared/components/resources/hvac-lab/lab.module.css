@@ -12,7 +12,8 @@
   --panel: #12150f;
   --mono: var(--font-geist-mono), ui-monospace, monospace;
   position: fixed;
-  inset: 0;
+  /* Below the clock on an installed iPhone app, see globals.css. */
+  inset: var(--safe-area-top) 0 0;
   z-index: 60;
   display: grid;
   grid-template-rows: 56px minmax(0, 1fr);
@@ -225,28 +226,28 @@
 }
 .spot {
   position: absolute;
-  width: 26px;
-  height: 26px;
-  margin: -13px 0 0 -13px;
+  width: 30px;
+  height: 30px;
+  margin: -15px 0 0 -15px;
   transform: scale(calc(1 / var(--k)));
   border-radius: 50%;
 }
 .spot::before {
   content: "";
   position: absolute;
-  inset: 8px;
+  inset: 8.5px;
   border-radius: 50%;
   background: var(--gold2);
   border: 2px solid #14120e;
   box-shadow: 0 0 0 1px rgba(255, 249, 234, 0.35);
 }
 .spot.quiet::before {
-  inset: 9px;
+  inset: 9.5px;
   background: #7fb6d8;
   border-radius: 2px;
 }
 .spot.tiny::before {
-  inset: 10.5px;
+  inset: 11px;
   border-width: 1px;
   box-shadow: none;
 }
@@ -1297,7 +1298,7 @@
 }
 .spot.here::before {
   opacity: 1;
-  inset: 5px;
+  inset: 6px;
   background: #ffd98a;
   box-shadow: 0 0 0 3px rgba(255, 217, 138, 0.4), 0 0 16px 5px rgba(255, 200, 90, 0.75);
 }
@@ -2474,8 +2475,32 @@
   }
 }
 
-/* A finger near the wall switch is sorted out by the picture, see Stage. */
+/* A finger near the wall switch is sorted out by the picture, see Stage.
+ * Fingers also get bigger terminals, on the furnace and on the schematic. */
 @media (pointer: coarse) {
+  .spot {
+    width: 38px;
+    height: 38px;
+    margin: -19px 0 0 -19px;
+  }
+  .spot::before {
+    inset: 10px;
+  }
+  .spot.quiet::before {
+    inset: 11px;
+  }
+  .spot.tiny::before {
+    inset: 13px;
+    border-width: 1.5px;
+  }
+  .spot.red::before,
+  .spot.black::before {
+    inset: 10px;
+  }
+  .dot {
+    r: 9.5px;
+    stroke-width: 3;
+  }
   .flip {
     pointer-events: none;
   }
