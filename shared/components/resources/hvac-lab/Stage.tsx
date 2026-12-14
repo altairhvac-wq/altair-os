@@ -51,6 +51,8 @@ const full = (p: Point) => (p.group === "Look" || p.group === "Amps" ? p.label :
 export function Stage({ view, f, mode, looseWire, red, black, showCodes, glow, marked, aim, over, powerOn, finding, onOver, onPick, onView, onSwitch }: Props) {
   const [zoom, setZoom] = useState({ k: 1, pixels: 600 });
   const box = useRef<HTMLDivElement>(null);
+  // The bench only ever renders in the browser. A finger's marks are bigger, so they need more room.
+  const [room] = useState(() => (window.matchMedia("(pointer: coarse)").matches ? 20 : 16));
   const onZoom = useCallback((k: number, pixels: number) => setZoom((z) => (z.k === k && z.pixels === pixels ? z : { k, pixels })), []);
   const info = VIEWS.find((v) => v.id === view);
   const file = view === "wall" && looseWire ? "wall-loose" : view;
@@ -72,8 +74,8 @@ export function Stage({ view, f, mode, looseWire, red, black, showCodes, glow, m
   const crowded = useMemo(() => {
     const open = here.filter((p) => fits(p, mode));
     const gap = (a: Point, b: Point) => Math.hypot((a.x - b.x) * zoom.pixels, (a.y - b.y) * zoom.pixels * (PICTURE.height / PICTURE.width));
-    return new Set(open.filter((p) => open.some((q) => q.id !== p.id && gap(p, q) < 15)).map((p) => p.id));
-  }, [here, mode, zoom.pixels]);
+    return new Set(open.filter((p) => open.some((q) => q.id !== p.id && gap(p, q) < room)).map((p) => p.id));
+  }, [here, mode, room, zoom.pixels]);
 
   /** Which terminal the mouse is on, or which part it is near. */
   const point = useCallback(

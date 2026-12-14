@@ -36,6 +36,9 @@ function lockBodyScroll() {
   body.style.left = "0";
   body.style.right = "0";
   body.style.width = "100%";
+  // A locked body is its own scroll box and its padding already clears the
+  // status bar, so a sticky top bar must not clear it a second time.
+  body.style.setProperty("--page-top", "0px");
 
   if (scrollbarWidth > 0) {
     body.style.paddingRight = `${scrollbarWidth}px`;
@@ -56,6 +59,7 @@ function unlockBodyScroll() {
   body.style.left = savedBodyStyles.left;
   body.style.right = savedBodyStyles.right;
   body.style.width = savedBodyStyles.width;
+  body.style.removeProperty("--page-top");
   body.style.paddingRight = savedBodyStyles.paddingRight;
   savedBodyStyles = null;
 

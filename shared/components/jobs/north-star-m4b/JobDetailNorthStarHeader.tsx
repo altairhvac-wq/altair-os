@@ -177,7 +177,7 @@ export function JobDetailNorthStarHeader({
         <JobWorkflowControls {...sharedWorkflowProps} section="banners" />
 
         <div className="flex flex-wrap items-start justify-between gap-2.5">
-          <div className="min-w-0 flex-1">
+          <div className="min-w-0 flex-1 max-sm:basis-full">
             <div className="flex flex-wrap items-center gap-2">
               <h1 className="text-lg font-bold tracking-tight text-altair-ink-on-paper sm:text-xl">
                 {job.jobNumber}
@@ -190,7 +190,7 @@ export function JobDetailNorthStarHeader({
             </p>
           </div>
 
-          <div className="flex shrink-0 flex-wrap items-start gap-2">
+          <div className="flex flex-wrap items-start gap-2 sm:shrink-0">
             {canEditJob ? (
               <button
                 type="button"

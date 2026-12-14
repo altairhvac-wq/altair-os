@@ -78,7 +78,7 @@ export function SwitchAppTabs() {
       <p id="switch-picker-label" className="text-sm font-semibold text-stone-600">
         What do you use now?
       </p>
-      <div className="sticky top-[65px] z-20 -mx-5 mt-3 border-b border-[#e4d9c4] bg-[#f6efe2]/95 px-5 py-2.5 backdrop-blur sm:mx-0 sm:rounded-2xl sm:border sm:top-[69px] sm:px-2.5">
+      <div className="sticky top-[calc(65px+var(--safe-area-top))] z-20 -mx-5 mt-3 border-b border-[#e4d9c4] bg-[#f6efe2]/95 px-5 py-2.5 backdrop-blur sm:mx-0 sm:rounded-2xl sm:border sm:top-[69px] sm:px-2.5">
         <div
           role="tablist"
           aria-labelledby="switch-picker-label"

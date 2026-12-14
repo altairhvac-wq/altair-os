@@ -241,11 +241,6 @@ export function HomepageNav() {
           ? "border-b border-[rgba(251,247,239,0.08)] bg-[#080907] shadow-[0_1px_0_rgba(251,247,239,0.04)]"
           : "border-b border-[rgba(251,247,239,0.08)] bg-[#080907] lg:border-transparent lg:bg-transparent",
       ].join(" ")}
-      /* Installed on an iPhone (standalone, viewport-fit=cover) the page runs
-         under the status bar, so a bar fixed at top:0 sat behind the clock
-         and signal icons and its first row could not be tapped. Pad it by
-         the safe-area inset; in a normal browser tab the inset is 0. */
-      style={{ paddingTop: "var(--safe-area-top)" }}
       onPointerLeave={(event) => {
         if (event.pointerType === "mouse") hover(null, 180);
       }}
@@ -362,7 +357,7 @@ export function HomepageNav() {
       {menuOpen ? (
         <div
           id={menuId}
-          className="max-h-[calc(100dvh-4rem)] overflow-y-auto overscroll-contain border-t border-[rgba(251,247,239,0.08)] bg-[rgba(8,9,7,0.97)] backdrop-blur-xl lg:hidden"
+          className="max-h-[calc(100dvh-4rem-var(--safe-area-top))] overflow-y-auto overscroll-contain border-t border-[rgba(251,247,239,0.08)] bg-[rgba(8,9,7,0.97)] backdrop-blur-xl lg:hidden"
         >
           <nav aria-label="Mobile" className="mx-auto max-w-3xl px-5 pb-8 pt-4">
             <div className="grid grid-cols-2 gap-2">

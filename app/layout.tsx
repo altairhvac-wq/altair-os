@@ -86,7 +86,11 @@ export const metadata: Metadata = {
   appleWebApp: {
     capable: true,
     title: "Altair",
-    statusBarStyle: "black-translucent",
+    /* Not "black-translucent": that runs the page underneath the clock and
+     * battery, where iOS blurs it and swallows taps. Anyone who added the app
+     * to their home screen before this still has the old style, so
+     * `.status-bar-guard` in globals.css protects them too. */
+    statusBarStyle: "black",
   },
   formatDetection: {
     telephone: false,
@@ -121,6 +125,9 @@ export default function RootLayout({
         className="flex min-h-full max-w-full flex-col overflow-x-clip"
         style={{ backgroundColor: APP_SHELL_BACKGROUND }}
       >
+        {/* Installed on an iPhone: a solid strip behind the clock and battery.
+            Nothing is ever drawn or tapped up there. Zero height elsewhere. */}
+        <div className="status-bar-guard no-print" aria-hidden="true" />
         {/* Gold bar on internal link clicks; Suspense because it reads search params. */}
         <Suspense fallback={null}>
           <NavigationProgress />

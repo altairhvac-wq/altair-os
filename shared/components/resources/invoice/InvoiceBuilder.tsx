@@ -424,7 +424,7 @@ export function InvoiceBuilder({ doc = "invoice" }: { readonly doc?: DocKind } =
         </div>
 
         {/* ---------- phone: form / preview switch ---------- */}
-        <div className={`sticky top-16 z-20 border-b border-stone-200 bg-white lg:hidden print:hidden ${guided ? "hidden" : "flex"}`} role="tablist" aria-label="Builder view">
+        <div className={`sticky top-[calc(4rem+var(--safe-area-top))] z-20 border-b border-stone-200 bg-white lg:hidden print:hidden ${guided ? "hidden" : "flex"}`} role="tablist" aria-label="Builder view">
           {(
             [
               { id: "form", label: "Edit", icon: PencilLine },

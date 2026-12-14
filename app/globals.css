@@ -950,48 +950,90 @@ progress {
 }
 
 /*
- * Safe area (notch / status bar). env() is 0 on typical desktop browsers.
- * Use shared classes on fixed full-screen shells and mobile chrome headers only.
+ * The status bar (clock, signal, battery) on an installed iPhone app.
+ *
+ * ONE rule, in one place: nothing in the app is ever placed behind it. Until
+ * 2026-12-14 every screen had to pad its own header by the inset, so each new
+ * screen that forgot had a blurred top row that could not be tapped.
+ *
+ *   1. `.status-bar-guard` (app/layout.tsx) paints a solid strip there.
+ *   2. The page itself starts below it.
+ *   3. Everything `fixed` to the top of the screen starts below it: the rule
+ *      covers every Tailwind overlay, including ones not written yet.
+ *
+ * So headers inside a page, sheet or dialog need NO inset of their own. In a
+ * browser tab, on Android and on a computer the inset is 0 and all of this is
+ * inert. `scripts/verify-status-bar.mjs` checks it.
  */
 :root {
   --safe-area-top: env(safe-area-inset-top, 0px);
   --safe-area-bottom: env(safe-area-inset-bottom, 0px);
 }
 
-.safe-area-top {
+body {
   padding-top: var(--safe-area-top);
 }
 
-@media (max-width: 1023px) {
-  .safe-area-top-mobile {
-    padding-top: var(--safe-area-top);
+.status-bar-guard {
+  position: fixed;
+  inset: 0 0 auto;
+  z-index: 2147483000;
+  height: var(--safe-area-top);
+  background: #1c211a;
+  pointer-events: none;
+}
+
+.fixed.inset-0,
+.fixed.top-0,
+.fixed.inset-y-0,
+dialog:modal {
+  top: var(--safe-area-top);
+}
+
+/* Sticks to the top of the page (not of a scroll box inside it). */
+.sticky-page-top {
+  position: sticky;
+  top: var(--page-top, var(--safe-area-top));
+}
+
+/* "The whole screen" is what is left below the strip. */
+.min-h-dvh {
+  min-height: calc(100dvh - var(--safe-area-top));
+}
+.min-h-screen {
+  min-height: calc(100vh - var(--safe-area-top));
+}
+@media (min-width: 768px) {
+  .md\:min-h-dvh {
+    min-height: calc(100dvh - var(--safe-area-top));
+  }
+  .md\:h-dvh {
+    height: calc(100dvh - var(--safe-area-top));
+  }
+}
+@media (min-width: 1024px) {
+  .lg\:h-dvh {
+    height: calc(100dvh - var(--safe-area-top));
   }
 }
 
 .overlay-header-safe {
-  padding-top: max(0.625rem, var(--safe-area-top));
+  padding-top: 0.625rem;
 }
 
 @media (max-width: 1023px) {
   .overlay-header-safe-mobile {
-    padding-top: max(0.625rem, var(--safe-area-top));
+    padding-top: 0.625rem;
   }
 }
 
 .mobile-chrome-header-safe {
-  padding-top: var(--safe-area-top);
-  min-height: calc(3.75rem + var(--safe-area-top));
-}
-
-@media (min-width: 768px) {
-  .mobile-chrome-header-safe {
-    padding-top: 0;
-    min-height: 3.75rem;
-  }
+  padding-top: 0;
+  min-height: 3.75rem;
 }
 
 .tech-header-safe {
-  padding-top: max(0.75rem, var(--safe-area-top));
+  padding-top: 0.75rem;
 }
 
 /*
@@ -1729,7 +1771,7 @@ a[href] {
 @media (max-width: 767.98px) {
   .admin-top-shell {
     position: sticky;
-    top: 0;
+    top: var(--page-top, var(--safe-area-top));
     z-index: 40;
     flex-shrink: 0;
   }
@@ -5003,6 +5045,12 @@ a[href] {
 }
 
 /* Mobile admin shell — content-sized scroll; desktop keeps viewport fill. */
+@media (min-width: 768px) {
+  /* From here up the office shell scrolls inside itself, below the strip. */
+  .admin-shell-main .sticky-page-top {
+    top: 0;
+  }
+}
 @media (max-width: 767px) {
   .admin-shell-main {
     flex: 0 1 auto;
@@ -5119,7 +5167,7 @@ a[href] {
   width: 100%;
   min-height: 100%;
   min-height: -webkit-fill-available;
-  min-height: 100dvh;
+  min-height: calc(100dvh - var(--safe-area-top));
 }
 
 @supports not (min-height: 100dvh) {

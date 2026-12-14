@@ -48,6 +48,7 @@
     "verify:integration-migrations": "node scripts/verify-integration-migrations.mjs",
     "verify:integration-rows": "node scripts/verify-integration-rows.mjs",
     "verify:customer-integrations": "node scripts/verify-customer-integrations.mjs",
+    "verify:status-bar": "node scripts/verify-status-bar.mjs",
     "verify:hvac-lab": "node --experimental-strip-types --import ./scripts/lib/ts-alias-loader-register.mjs scripts/verify-hvac-lab.mjs",
     "verify:help-notes": "node --experimental-strip-types --import ./scripts/lib/ts-alias-loader-register.mjs scripts/verify-help-notes.mjs",
     "verify:integration-credentials": "node scripts/verify-integration-credentials.mjs",

@@ -48,8 +48,8 @@ export function LoginPageShell({ children, heroPanel, variant = "login" }: Login
         className={[
           "login-access-panel relative flex min-w-0 flex-col overflow-x-clip border-l border-white/[0.06] bg-[#0e100d] text-white lg:fixed lg:right-0 lg:z-20 lg:w-[35vw] lg:min-w-[390px] lg:overflow-x-hidden lg:overflow-y-auto",
           landing
-            ? "min-h-[calc(100dvh-4.25rem)] lg:top-[4.25rem] lg:h-[calc(100dvh-4.25rem)]"
-            : "min-h-dvh lg:top-0 lg:h-dvh",
+            ? "min-h-[calc(100dvh-4.25rem-var(--safe-area-top))] lg:top-[calc(4.25rem+var(--safe-area-top))] lg:h-[calc(100dvh-4.25rem-var(--safe-area-top))]"
+            : "min-h-dvh lg:top-[var(--safe-area-top)] lg:h-dvh",
         ].join(" ")}
       >
         <div className="auth-grid pointer-events-none absolute inset-0 opacity-35" />
@@ -58,7 +58,7 @@ export function LoginPageShell({ children, heroPanel, variant = "login" }: Login
         <div className="pointer-events-none absolute -right-28 top-20 h-80 w-80 rounded-full bg-[radial-gradient(circle,rgba(194,160,90,0.09)_0%,transparent_70%)]" />
         <div className="pointer-events-none absolute -bottom-32 -left-24 h-96 w-96 rounded-full bg-[radial-gradient(circle,rgba(116,106,81,0.07)_0%,transparent_72%)]" />
 
-        <div className="relative flex min-h-full flex-1 flex-col px-5 pb-[max(1.5rem,env(safe-area-inset-bottom))] pt-[max(1.25rem,env(safe-area-inset-top,0px))] sm:px-8 sm:py-8 lg:justify-center lg:px-8 lg:py-8 xl:px-12">
+        <div className="relative flex min-h-full flex-1 flex-col px-5 pb-[max(1.5rem,env(safe-area-inset-bottom))] pt-5 sm:px-8 sm:py-8 lg:justify-center lg:px-8 lg:py-8 xl:px-12">
           {landing ? null : (
             <header className="hidden items-center justify-between border-b border-white/[0.07] pb-4">
               <AltairLogo variant="white" size="md" showWordmark />

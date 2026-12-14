@@ -55,7 +55,7 @@ export function TechnicianMobileShell({
       >
       <div className="tech-canvas min-h-dvh max-w-full overflow-x-clip">
         <div className="tech-shell mx-auto flex min-h-dvh min-w-0 flex-col">
-          <header className="tech-header tech-header-safe sticky top-0 z-30">
+          <header className="tech-header tech-header-safe sticky-page-top z-30">
             {/* No menu button and no bell here. The bottom tab bar is the
               * one navigation (UI audit 2026-11-12), and the unread alert
               * count rides on its Alerts tab. */}

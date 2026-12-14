@@ -55,7 +55,7 @@ export function SendReferralDialog({
     >
       <AltairDialogContent
         size="lg"
-        className="h-[min(100dvh,100%)] max-h-[100dvh] sm:h-auto sm:max-h-[85dvh]"
+        className="h-full max-h-full sm:h-auto sm:max-h-[85dvh]"
       >
         <AltairDialogHeader>
           <div className="min-w-0">

@@ -258,7 +258,7 @@ export function JobWorkflowOverview({
     <div className={`flex flex-col ${northStar ? "gap-2.5" : "gap-2"}`}>
       {northStar ? (
         <div
-          className={`${altairMcCardClass} ${altairMcCardPadClass} py-2.5 sticky top-0 z-20`}
+          className={`${altairMcCardClass} ${altairMcCardPadClass} py-2.5 sticky-page-top z-20`}
         >
           <div className="flex flex-col gap-2.5 lg:flex-row lg:items-center lg:gap-4">
             <div className="min-w-0 flex-1 overflow-hidden">{timeline}</div>
