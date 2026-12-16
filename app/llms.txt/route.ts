@@ -3,6 +3,8 @@ import { HOW_TO_PATH } from "@/shared/lib/help/paths";
 import { HOW_TO_SECTION_NAME } from "@/shared/lib/help/structured-data";
 import { SAAS_SUBSCRIPTION_CATALOG, SAAS_TRIAL_CONFIG } from "@/lib/saas-billing/catalog";
 import { RESOURCE_CALCULATORS, RESOURCES_BUSINESS_PLAN_PATH, RESOURCES_EPA608_PATH, RESOURCES_ESTIMATE_PATH, RESOURCES_FLAT_RATE_PATH, RESOURCES_FORMS_PATH, RESOURCES_LEAK_RATE_PATH, RESOURCES_PROPOSAL_PATH, RESOURCES_SEER2_PATH, RESOURCES_SUPERHEAT_PATH, calculatorPath, ptChartPath } from "@/shared/lib/resources/catalog";
+import { SCHOOL_LEVELS, SCHOOL_PATH, STRAND_LABEL, isOpen, openLessons, schoolLessonPath } from "@/shared/lib/resources/school";
+import { lessonIsWrittenOut } from "@/shared/lib/resources/school-search";
 import { INVOICE_BUILDER_PATH, LABOR_WORKSPACE_PATH } from "@/shared/lib/resources/tool-hub";
 import { COMPANY_FACTS, FOUNDER } from "@/shared/lib/site/about";
 import { GUIDES } from "@/shared/lib/site/next-steps";
@@ -102,6 +104,23 @@ function buildLlmsText(): string {
     `- [Printable forms](${url(RESOURCES_FORMS_PATH)}): tune-up checklist, service van stocking list, technician interview scorecard, marketing calendar, refrigerant recovery log and refrigerant service record, each as a one-page sheet and a Word file.`,
     `- [Templates](${url("/resources/templates")}): estimate, pricing worksheet, maintenance agreement outline and daily checklist, as PDF, Excel and Word.`,
     `- [All free tools](${url("/resources")})`,
+    "",
+    "## HVAC School: learn HVAC free, step by step",
+    "",
+    `[Altair HVAC School](${url(SCHOOL_PATH)}) teaches HVAC from the beginning to commercial plants in ${SCHOOL_LEVELS.length} levels, free and with no account. ${openLessons().length} lessons are open. Theory and electrical are taught side by side from level 1, and every lesson names the lessons it builds on.`,
+    "",
+    "- Someone new to HVAC: start at lesson 1 and follow the Next button. No earlier knowledge is needed.",
+    "- Someone already in the field: start at level 5, Troubleshooting, then practice in the HVAC Lab.",
+    "- Someone studying for a test: take the EPA 608 practice test and use the lessons for what they miss.",
+    "- What a lesson has: a 3D video or a written lesson with something to try, then questions with the reason behind each answer. It is not an accredited school, and it does not issue a license or an EPA certification.",
+    "",
+    ...SCHOOL_LEVELS.map((level, index) => {
+      const open = level.lessons.filter(isOpen);
+      const list = open.length ? open.map((lesson) => (lessonIsWrittenOut(lesson.slug) ? `[${lesson.title}](${url(schoolLessonPath(lesson.slug))})` : lesson.title)).join("; ") : "being made now";
+      return `- Level ${index + 1}, ${level.title}: ${level.goal} Lessons: ${list}.`;
+    }),
+    "",
+    `Good first lessons: ${openLessons().filter((lesson) => lesson.status === "written").map((lesson) => `[${lesson.title}](${url(schoolLessonPath(lesson.slug))}) (${STRAND_LABEL[lesson.strand].toLowerCase()})`).join(", ")}.`,
     "",
     "## Guides",
     "",

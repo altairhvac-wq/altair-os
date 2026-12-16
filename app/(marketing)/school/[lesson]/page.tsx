@@ -249,7 +249,12 @@ export default async function SchoolLessonRoute({ params }: { params: Promise<{ 
                   </div>
                 ))
               ) : (
-                <div className={prose}>{transcript.map((text) => <p key={text}>{text}</p>)}</div>
+                transcript.map((part, index) => (
+                  <div key={part.title || index}>
+                    {part.title ? <h3 className="text-[1.1rem] font-semibold tracking-tight text-[#0A0A0A]">{part.title}</h3> : null}
+                    <div className={`${part.title ? "mt-2 " : ""}${prose}`}>{part.paragraphs.map((text) => <p key={text}>{text}</p>)}</div>
+                  </div>
+                ))
               )}
               {page ? <p className="max-w-[44rem] text-[14.5px] leading-relaxed text-stone-600">{page.note}</p> : null}
             </div>
