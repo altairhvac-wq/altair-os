@@ -62,6 +62,7 @@
     "verify:site-publishing": "node scripts/verify-site-publishing.mjs",
     "verify:article-markdown": "node scripts/verify-article-markdown.mjs",
     "verify:site-menu": "node scripts/verify-site-menu.mjs",
+    "verify:school": "node scripts/verify-school.mjs",
     "verify:marketing-command": "node scripts/verify-marketing-command.mjs",
     "verify:work-requests": "node scripts/verify-work-requests.mjs",
     "verify:queue-integrity": "node scripts/verify-agent-queue-integrity.mjs",

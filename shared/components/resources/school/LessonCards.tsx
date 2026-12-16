@@ -1,21 +1,15 @@
-import Link from "next/link";
-import { ArrowRight, ArrowUpRight, Clapperboard } from "lucide-react";
+import { ArrowUpRight } from "lucide-react";
 import {
-  PLACEHOLDER_LABEL,
   lessonMinutes,
   youtubeThumbnail,
   youtubeWatchUrl,
-  type SchoolLesson,
-  type SchoolPlaceholder,
+  type VideoLesson,
 } from "@/shared/lib/resources/school";
-import { schoolLessonPage, schoolLessonPath } from "@/shared/lib/resources/school-lesson-pages";
 import { TrackedLessonLink } from "./TrackedLessonLink";
 
 /**
- * The two cards a course row holds: a live lesson (its YouTube cover, opens
- * YouTube) and a placeholder (the same footprint, not a link) for a spot
- * whose video is still being made or planned. Server components; only the
- * link that records the play is a client island.
+ * A business video on /resources/library: its YouTube cover, opens YouTube.
+ * (The School's own lessons have pages on this site; see /school.)
  *
  * ============ WHY A PLAIN <img> ============
  * YouTube already serves small, cached JPEG covers (320x180 is about 10 KB).
@@ -31,17 +25,11 @@ const focusRing = "focus-visible:outline-none focus-visible:ring-2 focus-visible
 export function LessonCard({
   lesson,
   number,
-  trackPrefix = "school",
 }: {
-  readonly lesson: SchoolLesson;
+  readonly lesson: VideoLesson;
   readonly number: number;
-  /** Analytics label prefix: "school" on /school, "library" on the business shelf. */
-  readonly trackPrefix?: "school" | "library";
 }) {
   const { youtubeId, seconds } = lesson.video;
-  // A lesson that is written out on the site opens its own page (the video is
-  // the first thing on it); the others still open YouTube.
-  const hasPage = Boolean(schoolLessonPage(lesson.slug));
   const cardClass = `group flex h-full flex-col overflow-hidden rounded-2xl border border-stone-200/80 bg-white shadow-sm transition-colors hover:border-[#C2A05A] ${focusRing}`;
   const body = (
     <>
@@ -69,63 +57,20 @@ export function LessonCard({
         </span>
         <span className="mt-1.5 text-[13px] leading-relaxed text-stone-600">{lesson.learn}</span>
         <span className="mt-auto inline-flex items-center gap-1 pt-3 text-[13px] font-semibold text-[#77591B]">
-          {hasPage ? "Watch and read the lesson" : "Watch on YouTube"}
-          {hasPage ? <ArrowRight aria-hidden="true" className="h-3.5 w-3.5" /> : <ArrowUpRight aria-hidden="true" className="h-3.5 w-3.5" />}
+          Watch on YouTube
+          <ArrowUpRight aria-hidden="true" className="h-3.5 w-3.5" />
         </span>
       </span>
     </>
   );
-  if (hasPage) {
-    return (
-      <Link
-        href={schoolLessonPath(lesson.slug)}
-        data-track={`${trackPrefix}-page-${lesson.slug}`.slice(0, 64)}
-        aria-label={`Lesson ${number}: ${lesson.title}, ${lessonMinutes(seconds)}: watch and read the lesson`}
-        className={cardClass}
-      >
-        {body}
-      </Link>
-    );
-  }
   return (
     <TrackedLessonLink
       href={youtubeWatchUrl(youtubeId)}
-      label={`${trackPrefix}-${lesson.slug}`}
+      label={`library-${lesson.slug}`}
       ariaLabel={`Lesson ${number}: ${lesson.title}, ${lessonMinutes(seconds)} (opens YouTube in a new tab)`}
       className={cardClass}
     >
       {body}
     </TrackedLessonLink>
-  );
-}
-
-const STATUS_TONE: Record<SchoolPlaceholder["status"], string> = {
-  production: "bg-[#C2A05A] text-[#0d0f0c]",
-  planned: "bg-white/15 text-[#e8d9ac]",
-  coming: "bg-white/10 text-stone-300",
-};
-
-export function PlaceholderCard({ slot, number }: { readonly slot: SchoolPlaceholder; readonly number: number }) {
-  return (
-    <div className="flex h-full flex-col overflow-hidden rounded-2xl border border-dashed border-stone-300 bg-stone-50/80">
-      <div
-        aria-hidden="true"
-        className="relative flex aspect-video items-center justify-center bg-[#16191a] [background-image:linear-gradient(rgba(194,160,90,0.12)_1px,transparent_1px),linear-gradient(90deg,rgba(194,160,90,0.12)_1px,transparent_1px)] [background-size:20px_20px]"
-      >
-        <Clapperboard className="h-8 w-8 text-[#C2A05A]/70" />
-        <span className={`absolute bottom-2.5 right-2.5 rounded-md px-2 py-0.5 text-[11px] font-semibold ${STATUS_TONE[slot.status]}`}>
-          {PLACEHOLDER_LABEL[slot.status]}
-        </span>
-      </div>
-      <div className="flex flex-1 flex-col px-4 pb-4 pt-3">
-        <p className="text-[11px] font-semibold uppercase tracking-[0.12em] text-stone-500">Lesson {number}</p>
-        <p className="mt-1 text-[15px] font-semibold leading-snug tracking-tight text-stone-700">{slot.title}</p>
-        <p className="mt-1.5 text-[13px] leading-relaxed text-stone-500">{slot.learn}</p>
-        <p className="mt-auto pt-3 text-[13px] text-stone-500">
-          <span className="sr-only">{PLACEHOLDER_LABEL[slot.status]}. </span>
-          Not published yet
-        </p>
-      </div>
-    </div>
   );
 }

@@ -107,7 +107,7 @@ export const SITE_MENU: readonly SiteMenuGroup[] = [
     links: [
       { href: "/insights", label: "Guides", text: "Pricing, invoicing and running an HVAC shop, with worked numbers." },
       { href: "/resources/guides", label: "Build your business", text: "Every guide and tool a new owner needs, in order, with a checklist." },
-      { href: "/school", label: "HVAC School", text: "Free 3D lessons in 12 courses, from the basics to chillers." },
+      { href: "/school", label: "HVAC School", text: "Free lessons in seven levels, from heat and volts to chillers." },
       { href: "/hvac-lab", label: "HVAC Lab", text: "Troubleshoot a gas furnace in your browser, with a meter. 44 problems." },
       { href: "/resources/library", label: "Videos and articles", text: "Guides and short videos on running an HVAC business." },
       { href: "/utah/hvac-labor-rates", label: "Utah HVAC labor rates", text: "What techs earn across Utah, and what a shop has to charge." },
