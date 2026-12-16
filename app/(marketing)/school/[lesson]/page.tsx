@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { Check } from "lucide-react";
+import { Check, Play } from "lucide-react";
 import { LessonCheck } from "@/shared/components/resources/school/LessonCheck";
 import { LessonVideo } from "@/shared/components/resources/school/LessonVideo";
 import { NextLesson } from "@/shared/components/resources/school/SchoolProgress";
@@ -26,6 +26,7 @@ import { SCHOOL_CHAPTERS } from "@/shared/lib/resources/school-chapters";
 import { SCHOOL_CHECKS, checkChoices } from "@/shared/lib/resources/school-checks";
 import { schoolLessonPage } from "@/shared/lib/resources/school-lesson-pages";
 import { lessonIsWrittenOut, lessonSearchText } from "@/shared/lib/resources/school-search";
+import { SCHOOL_PICTURES } from "@/shared/lib/resources/school-pictures";
 import { SCHOOL_TRANSCRIPTS } from "@/shared/lib/resources/school-transcripts";
 import { SCHOOL_WRITTEN, type TryIt } from "@/shared/lib/resources/school-written";
 import { ARTICLE_AUTHOR } from "@/shared/lib/site/about";
@@ -103,11 +104,24 @@ type LessonPart = { readonly id?: string; readonly title: string; readonly parag
 
 const countWords = (part: LessonPart) => part.paragraphs.join(" ").split(/\s+/).length;
 
-function lessonPart(part: LessonPart, index: number) {
+const clock = (seconds: number) => `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, "0")}`;
+
+/** One part of the written lesson, with its picture from the video when there is one. */
+function LessonPartBlock({ part, n, slug, youtubeId, start, wide }: { readonly part: LessonPart; readonly n: number; readonly slug: string; readonly youtubeId?: string; readonly start?: number | null; readonly wide?: boolean }) {
+  const pictured = youtubeId && typeof start === "number";
   return (
-    <div key={part.title || index} id={part.id} className="scroll-mt-24">
-      {part.title ? <h3 className="text-[1.1rem] font-semibold tracking-tight text-[#0A0A0A]">{part.title}</h3> : null}
-      <div className={`${part.title ? "mt-2 " : ""}${prose}`}>{part.paragraphs.map((text) => <p key={text}>{text}</p>)}</div>
+    <div id={part.id} className={`scroll-mt-24 ${pictured ? "lg:grid lg:grid-cols-[minmax(0,1fr)_minmax(0,25rem)] lg:items-start lg:gap-x-9" : ""}`}>
+      {part.title ? <h3 className="text-[1.1rem] font-semibold tracking-tight text-[#0A0A0A] lg:col-start-1">{part.title}</h3> : null}
+      {pictured ? (
+        <a href={`https://www.youtube.com/watch?v=${youtubeId}&t=${start}s`} data-lesson-part={start} className={`group/pic mt-2.5 block overflow-hidden rounded-xl border border-stone-200 bg-[#0d0f0c] lg:col-start-2 lg:row-span-2 lg:row-start-1 lg:mt-1 ${focusRing}`}>
+          {/* eslint-disable-next-line @next/next/no-img-element -- a small still, already sized, loaded only when it is near the screen */}
+          <img src={`/images/school/${slug}/${n}.webp`} alt={part.title} width={960} height={wide ? 416 : 540} loading="lazy" decoding="async" className="h-auto w-full" />
+          <span className="flex min-h-10 items-center gap-2 px-3.5 text-[13px] font-semibold text-stone-100 group-hover/pic:text-[#E3C887]">
+            <Play aria-hidden="true" className="h-3.5 w-3.5 fill-current" /> Watch this part <span className="ml-auto font-medium tabular-nums text-stone-400">{clock(start)}</span>
+          </span>
+        </a>
+      ) : null}
+      <div className={`${part.title ? "mt-2 " : ""}${prose} lg:col-start-1`}>{part.paragraphs.map((text) => <p key={text}>{text}</p>)}</div>
     </div>
   );
 }
@@ -125,6 +139,8 @@ export default async function SchoolLessonRoute({ params }: { params: Promise<{ 
   let shown = 0;
   for (let words = 0; shown < parts.length && words < 90; shown += 1) words += countWords(parts[shown]);
   const readMinutes = Math.max(1, Math.round(parts.slice(shown).reduce((sum, part) => sum + countWords(part), 0) / 220));
+  const pictures = SCHOOL_PICTURES[slug];
+  const blocks = parts.map((part, index) => <LessonPartBlock key={part.title || index} part={part} n={index + 1} slug={slug} youtubeId={lesson.video?.youtubeId} start={pictures?.parts[index]} wide={pictures?.wide} />);
   const check = SCHOOL_CHECKS[slug];
   const answer = written?.answer ?? page?.answer ?? lesson.learn;
   const terms = written?.terms ?? page?.terms;
@@ -245,13 +261,13 @@ export default async function SchoolLessonRoute({ params }: { params: Promise<{ 
         {parts.length ? (
           <section aria-labelledby="read-title" id="read" className={`scroll-mt-24 ${card}`}>
             <h2 id="read-title" className={h2}>Read the lesson</h2>
-            <div className="mt-5 space-y-7">{parts.slice(0, shown).map(lessonPart)}</div>
+            <div className="mt-5 space-y-8">{blocks.slice(0, shown)}</div>
             {parts.length > shown ? (
               <details className="group mt-5">
                 <summary className={`flex min-h-12 cursor-pointer list-none items-center justify-center gap-2 rounded-xl border border-[#C2A05A] bg-[#FBF7EC] px-5 text-[15.5px] font-semibold text-[#5C4413] transition-colors hover:bg-[#F6EED9] [&::-webkit-details-marker]:hidden group-open:hidden ${focusRing}`}>
                   Keep reading: {parts.length - shown} more part{parts.length - shown === 1 ? "" : "s"}, {readMinutes} min
                 </summary>
-                <div className="space-y-7 pt-2">{parts.slice(shown).map(lessonPart)}</div>
+                <div className="space-y-8 pt-2">{blocks.slice(shown)}</div>
               </details>
             ) : null}
             {page ? <p className="mt-6 max-w-[44rem] text-[14.5px] leading-relaxed text-stone-600">{page.note}</p> : null}

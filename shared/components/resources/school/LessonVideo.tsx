@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { ArrowUpRight, Play } from "lucide-react";
 import { trackEngagement } from "@/shared/lib/analytics/client";
 
@@ -13,6 +13,9 @@ import { trackEngagement } from "@/shared/lib/analytics/client";
  * never presses play never downloads it. The video streams from YouTube, not
  * from us. Before this script loads, or if it fails, every control is still a
  * plain link to the same moment on YouTube.
+ *
+ * Links elsewhere on the page with `data-lesson-part` (the pictures in the
+ * written lesson) play that part here too.
  */
 
 const focusRing = "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#C2A05A]/60 focus-visible:ring-offset-2";
@@ -36,7 +39,7 @@ export function LessonVideo({
   const top = useRef<HTMLDivElement>(null);
   const watch = `https://www.youtube.com/watch?v=${youtubeId}`;
 
-  const play = (event: React.MouseEvent, start: number) => {
+  const play = (event: Pick<MouseEvent, "metaKey" | "ctrlKey" | "shiftKey" | "preventDefault">, start: number) => {
     // Let "open in new tab" do what the visitor asked for.
     if (event.metaKey || event.ctrlKey || event.shiftKey) return;
     event.preventDefault();
@@ -48,6 +51,15 @@ export function LessonVideo({
       top.current?.scrollIntoView({ block: "start", behavior: reduce ? "auto" : "smooth" });
     }
   };
+
+  useEffect(() => {
+    const onClick = (event: MouseEvent) => {
+      const part = event.target instanceof Element ? event.target.closest<HTMLElement>("a[data-lesson-part]") : null;
+      if (part && event.button === 0) play(event, Number(part.dataset.lessonPart));
+    };
+    document.addEventListener("click", onClick);
+    return () => document.removeEventListener("click", onClick);
+  });
 
   return (
     <div className="overflow-hidden rounded-2xl border border-stone-200 bg-white shadow-sm lg:grid lg:grid-cols-[minmax(0,1.9fr)_minmax(0,1fr)]">

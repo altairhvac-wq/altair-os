@@ -293,14 +293,14 @@ export const SCHOOL_CHAPTERS: Readonly<Record<string, readonly (readonly [number
     [306, "The test order"],
   ],
   "compressor-wont-start": [
-    [0, "Cold open: 208 V across a closed contact"],
-    [31, "Chapter 1: The symptom and the map"],
+    [0, "208 V across a closed contact"],
+    [31, "The symptom and the map"],
     [83, "Case 1: Nobody's asking"],
     [139, "Case 2: The reading that lies"],
     [224, "Case 3: Pulled in, not closed"],
     [309, "Case 4: Everything perfect, zero amps"],
-    [404, "The Fingerprints: Four cases, side by side"],
-    [446, "Next time: AC won't shut off?"],
+    [404, "Four cases, side by side"],
+    [446, "The next mystery: it won't shut off"],
   ],
   "rtu-fails-at-3pm": [
     [0, "The three o'clock trip"],
