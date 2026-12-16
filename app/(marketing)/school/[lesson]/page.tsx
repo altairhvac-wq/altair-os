@@ -99,6 +99,19 @@ const TRY_TITLE: Record<TryIt, string> = {
   "pt-chart": "Try it: read a gauge",
 };
 
+type LessonPart = { readonly id?: string; readonly title: string; readonly paragraphs: readonly string[] };
+
+const countWords = (part: LessonPart) => part.paragraphs.join(" ").split(/\s+/).length;
+
+function lessonPart(part: LessonPart, index: number) {
+  return (
+    <div key={part.title || index} id={part.id} className="scroll-mt-24">
+      {part.title ? <h3 className="text-[1.1rem] font-semibold tracking-tight text-[#0A0A0A]">{part.title}</h3> : null}
+      <div className={`${part.title ? "mt-2 " : ""}${prose}`}>{part.paragraphs.map((text) => <p key={text}>{text}</p>)}</div>
+    </div>
+  );
+}
+
 export default async function SchoolLessonRoute({ params }: { params: Promise<{ lesson: string }> }) {
   const { lesson: slug } = await params;
   const found = findOpenLesson(slug);
@@ -107,6 +120,11 @@ export default async function SchoolLessonRoute({ params }: { params: Promise<{ 
   const page = schoolLessonPage(slug);
   const written = SCHOOL_WRITTEN[slug];
   const transcript = SCHOOL_TRANSCRIPTS[slug];
+  const parts: readonly LessonPart[] = page ? page.chapters : (transcript ?? []);
+  // The first parts are in plain view, up to about 90 words; the rest is one press away.
+  let shown = 0;
+  for (let words = 0; shown < parts.length && words < 90; shown += 1) words += countWords(parts[shown]);
+  const readMinutes = Math.max(1, Math.round(parts.slice(shown).reduce((sum, part) => sum + countWords(part), 0) / 220));
   const check = SCHOOL_CHECKS[slug];
   const answer = written?.answer ?? page?.answer ?? lesson.learn;
   const terms = written?.terms ?? page?.terms;
@@ -224,6 +242,22 @@ export default async function SchoolLessonRoute({ params }: { params: Promise<{ 
           </>
         ) : null}
 
+        {parts.length ? (
+          <section aria-labelledby="read-title" id="read" className={`scroll-mt-24 ${card}`}>
+            <h2 id="read-title" className={h2}>Read the lesson</h2>
+            <div className="mt-5 space-y-7">{parts.slice(0, shown).map(lessonPart)}</div>
+            {parts.length > shown ? (
+              <details className="group mt-5">
+                <summary className={`flex min-h-12 cursor-pointer list-none items-center justify-center gap-2 rounded-xl border border-[#C2A05A] bg-[#FBF7EC] px-5 text-[15.5px] font-semibold text-[#5C4413] transition-colors hover:bg-[#F6EED9] [&::-webkit-details-marker]:hidden group-open:hidden ${focusRing}`}>
+                  Keep reading: {parts.length - shown} more part{parts.length - shown === 1 ? "" : "s"}, {readMinutes} min
+                </summary>
+                <div className="space-y-7 pt-2">{parts.slice(shown).map(lessonPart)}</div>
+              </details>
+            ) : null}
+            {page ? <p className="mt-6 max-w-[44rem] text-[14.5px] leading-relaxed text-stone-600">{page.note}</p> : null}
+          </section>
+        ) : null}
+
         {check ? (
           <section aria-labelledby="check-title" id="check" className={`scroll-mt-24 ${card}`}>
             <h2 id="check-title" className={h2}>Check yourself</h2>
@@ -232,33 +266,6 @@ export default async function SchoolLessonRoute({ params }: { params: Promise<{ 
               <LessonCheck slug={slug} questions={check.map((item) => ({ q: item.q, ...checkChoices(item), why: item.why }))} next={next ? { href: schoolLessonPath(next.slug), title: next.title } : undefined} />
             </div>
           </section>
-        ) : null}
-
-        {page || transcript ? (
-          <details open={Boolean(page)} className={`group ${card}`}>
-            <summary className={`flex cursor-pointer list-none items-center justify-between gap-4 [&::-webkit-details-marker]:hidden ${focusRing}`}>
-              <h2 className={h2}>Read the lesson</h2>
-              <span className="shrink-0 text-[14px] font-semibold text-[#77591B]"><span className="group-open:hidden">Open</span><span className="hidden group-open:inline">Close</span></span>
-            </summary>
-            <div className="mt-5 space-y-7">
-              {page ? (
-                page.chapters.map((chapter) => (
-                  <div key={chapter.id} id={chapter.id} className="scroll-mt-24">
-                    <h3 className="text-[1.1rem] font-semibold tracking-tight text-[#0A0A0A]">{chapter.title}</h3>
-                    <div className={`mt-2 ${prose}`}>{chapter.paragraphs.map((text) => <p key={text}>{text}</p>)}</div>
-                  </div>
-                ))
-              ) : (
-                transcript.map((part, index) => (
-                  <div key={part.title || index}>
-                    {part.title ? <h3 className="text-[1.1rem] font-semibold tracking-tight text-[#0A0A0A]">{part.title}</h3> : null}
-                    <div className={`${part.title ? "mt-2 " : ""}${prose}`}>{part.paragraphs.map((text) => <p key={text}>{text}</p>)}</div>
-                  </div>
-                ))
-              )}
-              {page ? <p className="max-w-[44rem] text-[14.5px] leading-relaxed text-stone-600">{page.note}</p> : null}
-            </div>
-          </details>
         ) : null}
 
         {terms ? (
@@ -307,7 +314,7 @@ export default async function SchoolLessonRoute({ params }: { params: Promise<{ 
           headline="Run an HVAC company?"
           text="The school is made by the people who build Altair Operating System: software that keeps every job, from the first call to the paid invoice, on one record."
           softwareHref="/hvac-software"
-          softwareLabel="See the software"
+          softwareLabel="the software"
         />
       </div>
     </ToolPageShell>

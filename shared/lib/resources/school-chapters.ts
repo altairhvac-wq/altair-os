@@ -150,7 +150,7 @@ export const SCHOOL_CHAPTERS: Readonly<Record<string, readonly (readonly [number
     [478, "The desuperheater (hot water)"],
     [500, "Ducts, thermostat, backup heat"],
     [524, "First start-up and common loop problems"],
-    [577, "The numbers: efficiency, lifespan, tax credit"],
+    [577, "The numbers: efficiency and lifespan"],
   ],
   "duct-sizing-install": [
     [0, "Why 4 tons was wrong"],
@@ -548,5 +548,31 @@ export const SCHOOL_CHAPTERS: Readonly<Record<string, readonly (readonly [number
     [340, "The pipes and every valve"],
     [470, "What goes wrong"],
     [507, "Recap"],
+  ],
+  // Not on YouTube: written 2026-12-15 from the narration.
+  "vfd-how-it-works": [
+    [0, "The pump that slowed down by itself"],
+    [31, "Frequency sets the motor's speed"],
+    [84, "Stage 1: the rectifier"],
+    [121, "Stage 2: the DC bus"],
+    [175, "Stage 3: the inverter and PWM"],
+    [263, "From 60 hertz to 30"],
+    [285, "Who told it to slow down?"],
+    [353, "Why it saves so much energy"],
+    [428, "Recap, and the danger that stays inside"],
+  ],
+  // Not on YouTube: written 2026-12-15 from the narration.
+  "chiller-plant-room": [
+    [0, "The whole plant in one minute"],
+    [67, "The chilled water loop"],
+    [123, "Expansion tank and air separator"],
+    [145, "Inside the chiller"],
+    [223, "Condenser water and the cooling tower"],
+    [273, "How the plant follows the load"],
+    [314, "Reading the room: the two approaches"],
+    [360, "Gauges and thermometers"],
+    [391, "What the numbers are telling you"],
+    [469, "Refrigerant safety"],
+    [502, "Recap"],
   ],
 };
