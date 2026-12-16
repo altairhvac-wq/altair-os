@@ -7,6 +7,16 @@
  */
 export type LessonPictures = { readonly wide?: true; readonly parts: readonly (number | null)[] };
 
+/**
+ * Lessons whose video is still being made: how many of the written sections have a labeled still
+ * from the new video, in order, at the same /images/school/<lesson>/<number>.webp address.
+ */
+export const SCHOOL_STILLS: Readonly<Record<string, number>> = {
+  "refrigeration-cycle": 5,
+  "volts-amps-ohms": 5,
+  "switches-and-loads": 4,
+};
+
 export const SCHOOL_PICTURES: Readonly<Record<string, LessonPictures>> = {
   "ai-data-center-cooling": { parts: [0, 7, 37, 62, 93, 111, 126, 143, 173, 186, 205, 232, 243, 260, 276, 287, 307, null] },
   "air-handler": { wide: true, parts: [0, 15, 45, null, 95, 123, 181, 210, 236, 250, 293, null] },
