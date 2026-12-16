@@ -581,6 +581,48 @@ export const SCHOOL_TRANSCRIPTS: Readonly<Record<string, readonly TranscriptPart
       "Thanks for following the whole series. Each part of this plant has its own episode, if you want to go deeper.",
     ] },
   ],
+  "compressor-wont-start": [
+    { title: "208 V across a closed contact", paragraphs: [
+      "This contactor just pulled in. The compressor still won't start. So I measure across one of its contacts. Two hundred and eight volts. Across a contact that's supposed to be closed. So what's going on? Four suspects. Pick one. Hold onto that number. Because before we're done, you'll see three more faults that look exactly like this one from the roof... and the one reading that tells each of them apart.",
+    ] },
+    { title: "The symptom and the map", paragraphs: [
+      "Here's the unit. A rooftop package unit with two compressors. There's a call for cooling, and compressor A won't start. From the outside, nothing tells you why. So let's go to the drawing. Power comes in up here. Three lines: L1, L2 and L3. Red means the drawing says that wire has power right now.",
+      "Two of those lines run through this contactor. That's the switch that hands the compressor its power. A small coil inside pulls it closed, and the coil is fed from the control board, over here. And look at this. The third line skips the contactor completely. It runs straight to the compressor. Keep that in mind. It's going to matter.",
+      "So we'll ask four questions, in order. Is the board telling the contactor to close? Did it close? Did power reach the compressor? And is anything actually flowing?",
+    ] },
+    { title: "Case 1: Nobody's asking", paragraphs: [
+      "Question one. Is the board telling the contactor to close? Meter across the coil. These two terminals. Zero volts. Now, zero only means something if power is around. So check the line side of the contactor. Two hundred and forty. Power is sitting right there, waiting.",
+      "Across each contact... two forty. And two forty. Both open. That's exactly what an open contactor should read. And down at the compressor, between its terminals? Zero, zero and zero. Remember those zeros. So the contactor isn't broken. Nobody asked it to close. That sends you backward, not forward. Toward the board, and whatever the board is waiting for: a thermostat call, a time delay, or a safety switch that's open. This board even shows a code when a safety stops it.",
+      "Case one: no signal. The contactor is innocent.",
+    ] },
+    { title: "Case 2: The reading that lies", paragraphs: [
+      "Same unit. Same complaint. Different day. Across the coil... twenty-four volts. The board is asking. And the contactor... hasn't moved. Look at it. Still open. Across the contacts: two forty and two forty. Open and open. At the compressor: zero, zero, zero. The same as Case one, except for that coil.",
+      "Pause it here for a second. Twenty-four volts on the coil. And the contactor won't budge. What would you check next? Then let's see if you're right. Now here's the weird part. Your meter just told you the coil has its twenty-four volts. Sounds healthy. But a coil with a broken wire inside reads twenty-four volts too.",
+      "Think about why. A meter measures the push between two points. It doesn't see whether anything is flowing. A good coil and a broken coil get the same push from the board. So they read the same. That's our first Reading That Lies. Voltage at a load proves the supply. It doesn't prove the load.",
+      "So kill the power. Lift one coil wire, so the board can't give the meter a path. Switch to ohms. O-L. Open. No path through that coil at all. A good coil reads some resistance here. Usually a few ohms to a few dozen, depending on the coil. This one reads nothing, because there's nothing there.",
+      "Case two: the board did its job. The coil didn't.",
+    ] },
+    { title: "Case 3: Pulled in, not closed", paragraphs: [
+      "Different day again. This time you hear it. The contactor pulls in. Twenty-four volts on the coil. And the compressor still won't start. It just hums. Line side first. Power's there, right where it should be. So, the trick. Measure across each contact, line side to load side.",
+      "This one... zero. Zero means closed. And it means something, because we already proved the line side is live. Now this one. Two hundred and eight volts. Across a contact that's supposed to be closed. The coil pulled the armature in, but this contact never touched. Burned, pitted contacts can do that.",
+      "So why two oh eight, and not two forty? Because the far side of that contact isn't really dead. It's tied through the compressor's windings to the other two lines, and it settles halfway between them. And halfway between two phases sits exactly two hundred and eight volts away from the third.",
+      "Go down to the compressor and you'll see the fingerprint. One pair of terminals: two hundred and forty. The other two pairs: one hundred and twenty each. Exactly half. That half-voltage is a phase the compressor isn't getting, leaking back through its own windings. Two phases out of three. It can't start like that. It just sits and hums.",
+      "Pulled in doesn't mean closed. Measure across the contacts.",
+    ] },
+    { title: "Case 4: Everything perfect, zero amps", paragraphs: [
+      "Last one. And this is the one that fools people. Coil: twenty-four. Contactor: pulled in. Across both contacts: zero, and zero. Both closed. For real, this time. Down at the compressor: two forty. Two forty. Two forty. All three phases, perfectly balanced. Every voltage on this drawing is exactly right. And the compressor... won't run. No hum. Nothing.",
+      "Pause again. Every voltage is perfect. What's your next move? So stop looking at volts. Clamp an amp meter around each compressor lead. Zero amps. Zero. Zero. Full voltage, and no current. That only happens one way: the circuit is open somewhere you can't see. Inside the compressor.",
+      "Put your hand near the shell. It's hot. A lot of three-phase compressors carry an overload protector buried inside, right where the three windings meet. When the motor gets too hot, it snaps open. And from the outside, the compressor looks completely dead. Power off. Ohms between the terminals. O-L. O-L. O-L. Every pair is open, because the break sits right in the middle, where all three windings join.",
+      "That looks like a dead compressor. Usually, it isn't. Give it time to cool. That can take an hour or more. Then measure again. And then find out why it got hot. A low charge. A dirty condenser coil. Or a contact like the one in Case three, starving it of a phase.",
+    ] },
+    { title: "Four cases, side by side", paragraphs: [
+      "Put all four side by side. Same complaint every time. Compressor won't start. From the roof, you can't tell them apart. The meter can. No volts on the coil: nobody's asking. Look upstream. Volts on the coil, and the contactor never moved: it's the coil. Pulled in, with volts across a contact: that contact never closed.",
+      "Everything perfect, and zero amps: something is open inside the compressor. Four questions. Is it being told? Did it obey? Did power arrive? Is anything flowing? Walk the power from the source toward the load. The fault lives where the reading changes.",
+    ] },
+    { title: "The next mystery: it won't shut off", paragraphs: [
+      "The thermostat's off. The board's off. And the compressor... keeps running. Across the contactor: zero, and zero. And this time, that zero is the clue.",
+    ] },
+  ],
   "condenser-fan-not-spinning": [
     { title: "Humming, but the fan won't spin", paragraphs: [
       "The compressor is running, but the fan on top isn't. How long can this unit keep going? Not long. By the end, you'll know the safe order to test it.",
@@ -616,6 +658,103 @@ export const SCHOOL_TRANSCRIPTS: Readonly<Record<string, readonly TranscriptPart
     ] },
     { title: "The test order", paragraphs: [
       "So: power off, locked out, and proven dead. A quick look. Voltage at the motor. Then the capacitor. Then a free spin. Then the windings. That order finds the problem with the fewest wasted parts.",
+    ] },
+  ],
+  "duct-sizing-install": [
+    { title: "Why 4 tons was wrong", paragraphs: [
+      "This house is 2,000 square feet. The old rule of thumb says it needs 4 tons. It needs 2.5. And that changes every duct in the building. A 4-ton moves about 1,600 cubic feet of air a minute. These ducts are built for 1,000. Put in the 4-ton and it's about 170 percent of what this house needs. It short-cycles, the air stays sticky, and it costs more to run.",
+      "So this house gets real numbers instead of a rule of thumb.",
+    ] },
+    { title: "The heat load", paragraphs: [
+      "On the hottest normal day, this house picks up 27,000 Btu an hour of heat. That's the cooling load. A ton of cooling is 12,000, so that's 2.25 tons, and 2.5 is the size that covers it. It comes from a Manual J, a room-by-room heat load calculation.",
+      "You don't design for the worst day in a hundred years. Cooling here designs to 92 degrees outside, and heating to 18. Inside, it's 75 for cooling and 70 for heating, unless your local code says otherwise. Heat moves through walls, ceilings and windows by one formula. The letter U, times the area, times the temperature difference. U is just how easily heat gets through that surface.",
+      "Manual J runs that on every wall, the ceiling and each window, and figures the slab edge by the foot, one room at a time. Windows are the big summer heat source, and direction matters. A west window takes direct sun in the late afternoon. A north window barely sees any.",
+      "Then there's outside air leaking in, and it brings moisture along with the heat. Fresh air from the ventilation system gets counted the same way. People count too. Manual J uses the number of bedrooms plus 1, so 4 bedrooms means 5 people. Lights, appliances and cooking go on top.",
+      "So do the ducts. A duct in a hot attic picks up heat. In this house every duct is inside, so that piece stays small. Add it all up and you get 27,000. Of that, 22,500 is sensible heat, the part a thermometer sees. The other 4,500 is latent heat, the moisture the coil has to pull out of the air.",
+      "In winter, with 18 degrees outside, the same house loses 38,000 Btu an hour. Those 2.25 tons work out to about 890 square feet per ton, not 500. There's no fixed number, because the load depends on the windows, the insulation and the air sealing. A tight new house needs far less than an old leaky one.",
+      "Padding is how a load like this grows on paper. Nudge the design temperatures, add extra people, throw a safety factor on top. ACCA's position is that those practices are not supported. So run it on the house you're really building, because each room's heat load becomes that room's airflow.",
+    ] },
+    { title: "Picking the equipment", paragraphs: [
+      "The capacity on the box doesn't count. The number that picks this unit is 107 percent of the load. The rating on the box is measured at 95 degrees outside and 80 inside, and this house is designed to 92 and 75. So you open the manufacturer's expanded tables and read the capacity at your conditions. If you land between two rows, you work out the value in between.",
+      "At design, this unit puts out 28,800 Btu an hour. Divide that by the 27,000 load and you get 107 percent. For a single-stage air conditioner, ENERGY STAR recommends 90 to 115. Both halves have to fit too. It covers the sensible side and the moisture side.",
+      "The 3-ton is 128 percent. ENERGY STAR allows it, but it's over the recommended 115. The 4-ton, at 170, fails every limit. Bigger isn't safer. An oversized unit cools the air fast, satisfies the thermostat, and shuts off before the coil has pulled much water out. The house ends up cold and damp.",
+      "A two-stage or variable-speed unit gets wider limits, because it can slow down instead of cycling off. This one is single-stage, so we stay at or under the recommended 115. The furnace gets sized against the heat loss, and ENERGY STAR recommends 100 to 140 percent. This one lands at 101: about 38,400 out against a 38,000 loss. It's tight, but the next common size up would be 152.",
+      "The coil gets a TXV, a valve that feeds refrigerant into the coil to hold a steady superheat. That choice decides how you charge the system at startup. The pieces have to match. This condenser runs on R-454B, one of the new A2L refrigerants, with lower toxicity and low flammability. It pairs only with a coil approved for R-454B, and that coil carries a refrigerant leak sensor, called the RDS.",
+      "On an A2L system, nothing that can make a spark or a hot surface goes inside the duct unless the equipment maker approves it. Then you pull the AHRI certificate. It shows that exact outdoor unit, coil and furnace are certified together, with their rated capacity and efficiency.",
+      "Here's what lands on the truck. The condenser, the coil, and the furnace with a multi-speed blower. A line set sized from the manufacturer's table: three-eighths liquid, three-quarter vapor, 30 feet long. Then the sheet metal, the sealants, the condensate pump, the pad and disconnect, the vent kit, and a thermostat the manual approves. If the manual calls for a field filter drier, it changes the charge.",
+    ] },
+    { title: "Designing the ducts", paragraphs: [
+      "The equipment is picked. Now we have to distribute 1,000 CFM throughout the house, and that's where the duct design comes in. Get one number wrong and every duct in this house comes out too small. Here that number is 0.102, the friction rate. Start with airflow. This blower moves 1,000 cubic feet a minute, 1,000 CFM. That's 400 CFM per ton on 2.5 tons.",
+      "That 400 per ton is a starting point, not a law. A humid climate may call for closer to 350, so the coil runs colder and pulls out more water. Dry climates often run 450 or more. Check it against the load. That airflow covers the sensible load, about 22,700 against 22,500.",
+      "Now the pressure budget. Think of the blower's push as money. At 1,000 CFM on the speed we picked, it can push against 0.60 inches of water column. That comes right off the furnace's blower table. An inch of water column is tiny. It's the push it takes to lift water one inch up a tube.",
+      "Every part the air goes through spends some of that. The wet coil takes 0.20. The filter takes 0.08. A register, a return grille and a damper take 0.03 each. What's left is 0.23. That's the available static pressure, and it's all the ducts get to use.",
+      "Next, find the longest path the air takes, from the blower to the farthest register and back. That length, with the fittings counted in, is the total effective length. Here's the trick. Straight duct is the small part. Every elbow, takeoff and boot adds equivalent feet. On this path, 55 feet of real duct turns into 225 once the fittings are counted.",
+      "Three quarters of that length is fittings. A flex duct 90 can count as 20 feet on its own. One bad fitting choice can cost more pressure than a long straight run. Now the formula. Friction rate is the available pressure times 100, divided by the total effective length. Take 0.23 times 100, divide by 225, and you get 0.102.",
+      "So every 100 feet of duct gets to use 0.102 inches of pressure. More length or more fittings means a lower friction rate, and that means bigger ducts. That's why you can't look at a duct and guess its size. Two ducts carrying the same air can need different sizes, depending on how far the air travels and how many fittings are in the way.",
+      "That's what the ducts get to spend. Now split up the air. Each room gets airflow in proportion to its own sensible load. The master has 14 percent of the sensible load, so it gets 14 percent of the air: 140 CFM. Do that for all 11 rooms and the total has to equal the blower. Here it's exactly 1,000. If your rooms don't add up to the blower, the design isn't done.",
+      "Then the sizes. You read them off a friction chart or a duct slide rule. Find the CFM, find the 0.102 line, and take the smallest standard size that stays at or under it. The master lands between 6 and 7 inches, so you take the 7. You never round down.",
+      "On round metal, the 85 CFM bedrooms take 6-inch, and the 35 CFM hall bath takes 4-inch. Those sizes are for round metal. Flex gets sized from the flex maker's own friction data. Use a friction rate that's too high and every duct comes out too small. The blower can't move the design airflow, and the static pressure climbs.",
+      "The air splits right at the plenum. About 750 CFM heads down the bedroom hall, and the trunk steps down as the branches peel air off. About 250 heads the other way. The registers are high sidewall, mounted on the room side of the hall wall, just under the ceiling. They throw air across the ceiling toward the outside wall. Pick them from the maker's data so the air reaches most of the way there without whistling.",
+      "When the maker gives no noise data, a common rule of thumb keeps face velocity under about 700 feet a minute. That's the air going out. All of it has to come back. The return brings all 1,000 CFM back through one 20 by 25 filter grille on the hall wall, right next to the closet door, into a sealed metal return box. The filter face speed stays under the 300 feet a minute our example manufacturer allows.",
+      "A 14-inch return would pass the chart, but we run a 16-inch, because the blower is right behind this grille and the bigger duct is quieter. A bedroom with the door shut still needs a way to get its air back. Without one, the room gets pressurized and its airflow drops, so it runs warm. Meanwhile the hallway pulls air in through every crack.",
+      "So each bedroom gets a transfer sleeve: a short sealed metal sleeve through the wall above the door, with a grille on each side. With the blower on, the room stays within 3 pascals of the hall. That's the ENERGY STAR target. Size each sleeve for all the air that room gets, so the master, which also carries the master bath, gets two. Offset the two grilles so sound doesn't walk straight through, and keep the room's grille away from the supply register.",
+      "Now every duct has a size.",
+    ] },
+    { title: "Where the ducts go", paragraphs: [
+      "It still needs somewhere to go. The best duct system is inside the house. On a one-story slab, that takes planning, because the only thing above the ceiling is the attic. So this house gets one long soffit down its spine, over the hall. The furnace closet sits at the end of the bedroom hall. The trunk runs inside the soffit, and every branch is a short stub out the side to a register.",
+      "The one room that can't reach it is the master bath. Its branch runs through a dropped ceiling over the hall bath. A soffit only counts as inside if it's sealed from the attic. So the air barrier goes across the top and sides first, before the trunk goes in. The dropped ceiling gets the same treatment. Skip that, and it's just an attic duct with a nicer view.",
+      "Now a small leak at a joint blows into the house you're already cooling, not into a 130-degree attic. Attic ducts are still allowed in most places with insulation. But any leak goes outside, and a cooling duct out there needs a vapor retarder so it doesn't sweat.",
+      "Walk this path with the framer before the walls go up, so the soffit gets built where the trunk needs it. And the framing itself can't be a duct. The 2021 energy code says it plainly: building framing cavities shall not be used as ducts or plenums.",
+      "Older codes were looser, so check what your area adopted. On this house, the return is a real, sealed duct. Where the return goes matters too. The model code doesn't allow return air from bathrooms, closets, the garage or the mechanical room. A kitchen is out too, with one narrow exception.",
+      "A return in a bathroom pulls moisture and odor into the system. A return in a garage can pull exhaust and carbon monoxide into the house. Any duct in the garage, or through the wall between the garage and the house, has to be at least 26-gauge steel with no openings into the garage.",
+      "Where a duct or a line set goes through a fire-blocked wall, the blocking stays intact, and duct wrap doesn't run through it. A soffit counts too. Wherever its hidden space meets a stud bay, that connection gets fire-blocked. And leave room to work. Our example air-handler manual wants 24 inches for service. Check your furnace manual for its number.",
+    ] },
+    { title: "Rough-in, done right", paragraphs: [
+      "That's the plan. This is where it gets built, and where good designs get ruined. Every duct joint gets fastened and sealed. Tape doesn't hold a joint together, screws do. And cloth duct tape is the worst choice there is. Wear gloves, because cut sheet metal is sharp, and eye protection for cutting and drilling.",
+      "Start at the equipment. The supply plenum sets on the coil cabinet, gets screwed to the flange, and gets sealed. The return gets the same treatment. Those joints sit right at the blower, where the duct pressure is strongest: pushing out on the supply, pulling in on the return.",
+      "Next, the takeoffs. Cut the hole with your snips. Red snips cut curves to the left, green cut to the right, yellow cut straight. A crimper tapers the male end of round duct, hand seamers bend the tabs, and a line laser keeps each run straight and level.",
+      "Set the collar, screw it, seal it, and give each branch a balancing damper. That handle has to be reachable after the drywall is up. An access panel in the soffit works, but with this many in one hall, remote cables are the cleaner way. Those dampers are how the airflow gets balanced at startup.",
+      "Round metal joints follow a simple rule. Crimp the male end. Overlap at least 1 inch, put in at least 3 screws, and point the crimped end downstream, the way the air goes. Then seal every seam. Mastic goes on with a brush, thick enough that you can't see the metal through it. Read the label. Mastic should say UL 181B-M, and foil tape should say UL 181B-FX.",
+      "The label matters. Lawrence Berkeley National Lab aged duct sealants under heat and cold. Foil tape and mastic held. Plain cloth duct tape was the only one that failed. Snap-lock seams look tight from the factory. Outside conditioned space they still have to be sealed. We seal them here anyway, because it's one pass with the brush.",
+      "Each boot gets screwed to the framing, and the gap around it gets sealed once the drywall is on. That gap is a common air leak, and the rough-in test can't see it. This house is all metal, but most jobs you walk onto have flex. Flex isn't the problem. Bad flex installs are. Here's what to look for. Pull it all the way out. Squash it 30 percent and the pressure drop goes up about 4 times.",
+      "Support it at least every 4 feet, keep the sag small, and never let a bend kink. Seal and clamp the core, then tape the jacket. The return gets the same care as the supply. Seal the return box, the duct and the filter grille. The filter lives at that one grille only, with no second filter at the furnace.",
+      "Now the refrigerant lines. The line set goes up the closet wall, through a boxed chase along the top of the wall in the room behind it, and out the back wall to the pad, all in one piece. No joints in the walls, so the only brazed joints end up out in the open at the coil and the condenser. Before drywall, cap both ends and put nitrogen on it, with nail plates anywhere the copper runs close to the face of a stud.",
+      "The vapor line is insulated its full length, at least half an inch of closed-cell in this manufacturer's instructions. Then the water. The coil makes water every hour it cools, and an interior closet on a slab has no drain to fall to. So the coil drain and the furnace drain each get a trap, and both go to a condensate pump rated for furnace condensate. It sends the water to the laundry standpipe, where your code and the equipment manuals allow it.",
+      "This closet is surrounded by finished floors and walls. A dead pump floods that floor long before water backs up to the coil. So the pump gets its own overflow switch that shuts the system down, and a float switch at the coil's overflow port shuts the cooling down if the drain backs up.",
+      "The trap sits close to the unit, 3 inches deep in this manufacturer's example, and any gravity run falls at least an eighth of an inch per foot. The pump's discharge line drops into the standpipe with an air gap and is never sealed to it.",
+      "The furnace vent and combustion-air pipes go in now too, along with the gas stub and the thermostat wire. Everything that hides behind drywall goes in at rough-in. Everything's in, and it all looks tight.",
+    ] },
+    { title: "The duct test and inspection", paragraphs: [
+      "Looking tight doesn't count. The duct test reads 45 CFM at 25 pascals, against a limit of 80. It passes with room to spare. Here's the test. Tape over every boot and the return opening, and hook a calibrated fan to the duct system. Pressurize it to 25 pascals. However much air the fan has to push to hold that pressure, that's your leakage.",
+      "The 2021 model code's standard limit at rough-in, with the air handler installed, is 4 CFM per 100 square feet of floor. This house is 2,000 square feet, so that's 80. Test without the air handler and the limit drops to 3 per 100. ACCA's quality standard uses a percent of airflow, so don't compare it to this number.",
+      "The code gives you two times to test: at rough-in, or after construction. Test now, because a leak today is a brush of mastic. The same leak after drywall means cutting a hole in a finished soffit. If it reads high, keep the fan running and find the leak by feel or with a smoke puffer. Check the plenum seams, the takeoffs and the boots. Seal it and test again.",
+      "Then the rough inspection, with everything still exposed. What gets checked varies by area. On this house, the inspector sees the design reports, sealed joints, intact fire blocking, a real return duct and the duct test result. Now the duct system disappears, and that's exactly why we tested it first.",
+    ] },
+    { title: "Insulation, drywall and trim-out", paragraphs: [
+      "Once the drywall is up, each boot gets sealed to the finished surface and checked by eye. The rough-in test couldn't catch that gap. Then the registers go on, and the outdoor unit gets set on its pad behind the house. Then the brazing, out in the open, with nitrogen flowing through the lines. That keeps black scale from forming inside the copper, where it can flake off and travel through the system. The lines aren't pressurized while you braze.",
+      "A wet rag or heat-sink paste protects the TXV and the service valves. Next, a pressure test with dry nitrogen, never oxygen. In our example manual, it holds for about an hour. Field joints on the indoor side of an A2L system also get a tightness test from the manufacturer's instructions, once there's refrigerant or a tracer gas in the lines. Your gauges have to read R-454B, your leak detector has to be rated for A2L, and a halide torch stays off the job.",
+      "Then the vacuum. Pull it to 500 microns or lower, isolate the pump, and watch the gauge. In this manufacturer's instructions, it has to stay at 500 or below for at least 15 minutes. If it climbs, there's a leak or moisture in the system. Open the service valves to release the factory charge, then weigh in what the manual calls for on this line length. R-454B is a blend, so it goes in as a liquid. That weigh-in is only a starting point.",
+      "The final charge happens at startup. Total static 0.62, airflow 980 CFM, subcooling right on the chart.",
+    ] },
+    { title: "Startup and the final test", paragraphs: [
+      "This system passes. On paper, this house was always going to work. The ducts are in, the joints are sealed, and the equipment is running. Now you find out if it's really getting the air we designed for. Airflow comes first. The charge reads wrong when the airflow is wrong, so you don't touch the refrigerant until the air side checks out.",
+      "Start with total external static pressure, measured with a digital manometer. Drill two test ports. The return port goes between the filter and the blower, so the filter's drop gets counted. The supply port goes between the furnace and the coil. On a furnace, the coil sits outside the cabinet, so its pressure drop counts as external, and that port catches it.",
+      "The return reads minus 0.19. The supply reads plus 0.43. Add them, ignoring the signs, and you get 0.62. The design was 0.60. ACCA's spec, in the edition we checked, allows 25 percent over or 0.10, whichever is greater. That puts the ceiling at 0.75, and it also has to fit the furnace's rating plate. At 0.62, it passes.",
+      "If the return side alone reads 0.4 or more, look for a dirty filter or a return that's too small. If the supply side is high, look for an undersized or restricted supply duct. So the ducts aren't choking the blower. Now see how much air it's really moving. Total airflow reads 980 at the filter grille, on a flow grid. The target is 1,000 within 15 percent, so 850 to 1,150 passes.",
+      "A low reading points to the wrong speed tap, a dirty filter or high static. A watt meter on the blower shows what it's drawing. So the blower is doing its job. That doesn't automatically mean every bedroom is getting its share. The master reads 131 with a flow hood, and it was designed for 140. Every register gets the same check. The tolerance is 20 percent or 25 CFM, whichever is wider, so the range is 112 to 168.",
+      "A low room usually means a closed damper or a crushed boot. Fix it, and measure again. With the bedroom doors shut and the blower on, each bedroom stays inside its pressure limit. The transfer sleeves are doing their job. The air side checks out, so now the charge means something. A good charge on bad airflow is still a bad charge.",
+      "In this manufacturer's instructions, it has to be 55 degrees or warmer outside to charge in cooling, and the system runs 15 minutes first. Check the indoor air too. The charging chart assumes the return air is inside its range, and a house still hot and damp from construction can throw the readings off.",
+      "This system has a TXV, so you charge by subcooling. That's how far the liquid line sits below its condensing temperature. The chart target here is 10 degrees, within 3 either way, and it reads 10. A temperature split across the coil is a quick look, but it isn't what this job is accepted on. Measured airflow, static pressure and subcooling are.",
+      "A fixed-orifice system gets charged by superheat instead, within 5 degrees of the chart. Any refrigerant you add goes in as liquid, slowly, until the reading hits the chart. Cooling's proven. Now the same house has to heat. Before first fire, the furnace's own condensate trap gets primed with water. Then, on the gas side, check the pressure at the furnace with the other gas appliances running. On our example furnace, the inlet has to land inside its range. The manifold is set to 3.5.",
+      "A low inlet pressure with every appliance running usually points to undersized gas piping. That gets fixed before the furnace gets fired for good. Then shut off every other gas appliance and clock the gas meter with a stopwatch. The firing rate has to be within 5 percent of the nameplate. Over-firing usually means the wrong orifice or the wrong manifold pressure.",
+      "The gas is right. Now see what the air does with it. The temperature rise reads about 44 degrees at the heating blower speed, return air to supply air. It has to sit inside the range on the rating plate. A rise that's too high usually means too little airflow. The heat exchanger runs hot and the limit switch starts shutting the burners off. With the firing rate already checked, the fix is more blower speed, not less gas.",
+      "Run the combustion analyzer and compare the readings with the manufacturer's limits. The readings are done. Now make sure this system shuts itself down when something goes wrong. Trip the float switch, then the pump's overflow switch, and the system shuts off both times. Then pour water into the drain pan and watch it run through the trap to the pump.",
+      "Last, the leak sensor. If it detects refrigerant, any call for heating or cooling shuts off and the blower runs to clear it. Check that sequence against the manual and note it on the startup sheet.",
+    ] },
+    { title: "The handoff", paragraphs: [
+      "One page that proves this system was installed right. It has every number we measured on this job, plus the filter size, 20 by 25, and how often to change it. The load, equipment and duct design reports, Manual J, S and D, go in the same folder, so the next technician can see what this system was designed to do.",
+      "Tell the homeowner one more thing. The indoor unit stays powered all the time, because the leak sensor needs power to protect them. The rule of thumb said 4 tons. This house got 2.5, and every number on that page backs it up. That page is the difference between a system that should work and one that's been measured to work.",
+      "That subcooling reading tells you a lot more than pass or fail. This one shows you what it means.",
     ] },
   ],
   "electric-motor": [
@@ -654,6 +793,41 @@ export const SCHOOL_TRANSCRIPTS: Readonly<Record<string, readonly TranscriptPart
     ] },
     { title: "Recap", paragraphs: [
       "So: current makes magnetism. The stator's windings make a field that rotates. That field induces current in the rotor and drags it around, always a little behind.",
+    ] },
+  ],
+  "five-home-systems": [
+    { title: "The five systems and three questions", paragraphs: [
+      "These are the five common home HVAC systems. If you plan to go into the HVAC industry, these are the units you need to fully understand. Let's go through them one at a time, learn the role of each one, and how to tell which one you're working with.",
+      "It starts with three questions. One. Is there a unit on the wall inside, with no ducts? That's a mini-split. Two. Do big ducts plug straight into a box outside? That's a packaged unit. Three. If it's neither, you've got a split system, one box outside and one inside. So what makes your heat?",
+      "Gas is a furnace. The outdoor unit is a heat pump. Both is dual fuel.",
+    ] },
+    { title: "Split AC with a gas furnace", paragraphs: [
+      "This is the classic. Two boxes, one outside, one inside, joined by two copper lines. Heat comes from the furnace. Burners fire into a heat exchanger, and a blower pushes your house air across the outside of it. The flame and your air never touch. The burned gases stay inside that metal and leave through the vent.",
+      "Cooling is a whole separate job. The coil sitting on top of the furnace gets cold, and your air gives up its heat to it. Refrigerant carries that heat outside, and the condenser dumps it into the yard. And that coil comes after the furnace in the airflow for a reason. Put it before, and cold, wet air runs straight into the heat exchanger and rusts it out.",
+      "How to spot it: a vent pipe on the furnace, and an outdoor unit that only runs when you're cooling. Now take the gas out of that house completely.",
+    ] },
+    { title: "Split heat pump", paragraphs: [
+      "Outside, this looks almost exactly the same. Inside, there's no flame anywhere. A heat pump is an air conditioner that can run the other way. It doesn't make heat. It moves heat. Even in cold air, there's heat to grab. The outdoor coil pulls it in, and the indoor coil lets it go.",
+      "Here's the part most people get wrong. The compressor never runs backward. This valve just swaps which coil gets the hot gas. Same compressor, same direction, opposite result. Moving heat instead of making it can deliver up to about three times the energy you pay for. That drops off as it gets colder outside.",
+      "And when it can't keep up, electric heat strips in the air handler fill the gap. How to spot it: no gas vent, and the outdoor unit runs when the heat is on. To be sure, look up its model number.",
+    ] },
+    { title: "Dual fuel", paragraphs: [
+      "Now take that heat pump, and give it a gas furnace instead of electric strips. That's dual fuel. And the two take turns. When it's mild out, the heat pump runs. When it gets cold enough, the heat pump locks out and the furnace takes over.",
+      "On a typical setup, the controls won't let them heat at the same time. Furnace heat blowing across a running heat pump coil can overheat it and trip it out on high pressure. Where it switches isn't one magic temperature. It gets set for that house, based on what the heat pump can do and what gas and power cost there.",
+      "How to spot it: a furnace with a vent, and a heat pump outside. Both, on one house. Now lose the ducts completely.",
+    ] },
+    { title: "Ductless mini-split", paragraphs: [
+      "Just a head on the wall, and a hole about three inches across. Through that hole go two small copper lines, a drain, and the wiring. Room air comes in the top, passes through a folded coil, and gets thrown back out by this long spinning drum.",
+      "No return duct. It just recirculates the air in that room. The outdoor unit blows out the front instead of the top. And inside, the compressor speeds up and slows down to match what the room needs, instead of slamming on and off. Most are heat pumps, though cooling-only models exist too.",
+      "It's a great fit for an addition, a garage, or a house that never had ducts. One outdoor unit can feed one room, or on multi-zone systems, several. How to spot it: you've already seen it. It's the thing on the wall.",
+    ] },
+    { title: "Packaged unit", paragraphs: [
+      "Last one, and this is the one people mistake for a regular condenser. Everything is in one box. Compressor, both coils, the blower, and on gas models, the burners too. So there are no copper lines to the house at all. The refrigerant circuit is sealed at the factory.",
+      "Instead, two big ducts carry your house air out to the box and back. House air and outdoor air stay on opposite sides of a partition. And on a gas unit, you'll see the flue on the side panel, not out the top. Packaged also doesn't mean rooftop. Plenty of them sit on a slab right beside the house.",
+      "It makes sense when there's no room inside for equipment. How to spot it: ducts going into the outdoor unit, and no line set.",
+    ] },
+    { title: "All five side by side", paragraphs: [
+      "Five systems, and the same job: move heat to where you want it. Go look at yours.",
     ] },
   ],
   "furnace-overheating": [
@@ -1079,6 +1253,32 @@ export const SCHOOL_TRANSCRIPTS: Readonly<Record<string, readonly TranscriptPart
       "Air in one end, heat out the top, and one controller deciding every step.",
     ] },
   ],
+  "lights-then-shuts-off": [
+    { title: "Lights, then quits: the answer", paragraphs: [
+      "Your furnace lights. A few seconds later, the flame goes out. That's a furnace with a flame it can't prove. And the part that proves it is this thin metal rod sitting in the flame. The flame sensor.",
+    ] },
+    { title: "How a flame proves itself", paragraphs: [
+      "The flame sensor has one job: to tell the control board the burners really are lit. It doesn't measure heat. It uses the flame itself. A flame isn't just hot. It conducts electricity. Think of it as a very thin, very temporary wire made of burning gas. When the flame wraps around the rod, a tiny direct current can flow through it, from the rod to the burner.",
+      "And because the burner is so much bigger than the rod, more current flows one way than the other. The control reads that as a signal. A few microamps. On a Goodman-style control like this one, about one to four. No flame, no current. And no current means the control has no proof, even if the burners are blazing right in front of it. So within a couple of seconds, it closes the gas valve. Then it waits, clears the chamber, and tries again.",
+      "On this control, three tries, and it locks out. That's the blinking light on the board. And the blower never starts, because on this furnace it waits thirty seconds, and the flame never lasts that long.",
+    ] },
+    { title: "Check this before you replace anything", paragraphs: [
+      "So, new flame sensor? Not yet. That's the common mistake. The other one is going straight for the gas valve. But the valve opened. Gas got to the burners, enough to light them. So the valve is probably not where this starts. And notice what's already ruled out. It lit, so it has power. The board ran every step up to the flame. And the vent isn't blocked, or the pressure switch would have stopped it before the igniter ever glowed.",
+      "A weak flame signal has three possible causes. One, the flame itself, if low gas pressure or a draft problem leaves it lazy. Two, the path the current takes back, which means a poor ground, or the hundred-and-twenty-volt supply wired backwards. Three, the sensor itself, coated or out of position. So you look at the flame first. Then you measure. A technician measures flame current with a meter in series with the sensor lead, with line voltage present.",
+      "That's work for a qualified person, and it starts by proving the meter on something known. On this call, the flame looks normal, and the ground and the polarity check out. But the signal is below what this control calls for. Now the sensor is the best suspect.",
+    ] },
+    { title: "Clean the flame sensor", paragraphs: [
+      "Power off, and out it comes, carefully. That igniter next to it is fragile. And look at that. A film on the rod, right where the flame touches it. It builds up over seasons of running, and a coating like that is an insulator. It gets in the way of the current. Clean it the way the manufacturer says, with a fine abrasive, not a file, and put it back with the connection snug.",
+    ] },
+    { title: "The retest, step by step", paragraphs: [
+      "Now run the call again, and watch every step. The inducer starts. That's the small fan that pulls air through the heat exchanger and out the flue. The pressure switch feels that pull and closes, which is the furnace proving the exhaust has somewhere to go. A short purge. The igniter glows. The gas valve opens, and the burners light. And this time, the flame stays. The signal is inside the range.",
+      "Thirty seconds, and the blower starts, and the air at the register comes up warm. Let the call end. Watch the flame go out, and the blower finish its off-delay. Now it's fixed.",
+    ] },
+    { title: "One honest note", paragraphs: [
+      "One honest note. A clean sensor fixes the common case, not every case. That's why the ground, the polarity and the flame itself stay on the list, and why you measure before you touch anything, and again after. If you're the homeowner, your lane is the filter, the breaker, the furnace switch and the thermostat batteries. Measuring a flame signal belongs to a technician, and nobody should ever bypass a safety to make a furnace run.",
+      "And a furnace that never lights at all is a different problem, earlier in that same sequence. That's the next lesson.",
+    ] },
+  ],
   "mini-split": [
     { title: "A mini split, working", paragraphs: [
       "This quiet white box on the wall is cooling this whole room, with no ductwork at all. Just two small copper pipes through a hole in the wall. So what's actually inside it?",
@@ -1126,6 +1326,42 @@ export const SCHOOL_TRANSCRIPTS: Readonly<Record<string, readonly TranscriptPart
     ] },
     { title: "Recap", paragraphs: [
       "So the next time you see that little box on the wall, you'll know what's inside. A rolling compressor, an inverter that changes its speed, a needle valve moving in tiny steps, and a fan shaped like a drum, all working so this room stays cool.",
+    ] },
+  ],
+  "read-any-schematic": [
+    { title: "The diagram looks like a mess", paragraphs: [
+      "Pull the panel off almost any air conditioner, and you'll find one of these. A wiring diagram. And yeah, it looks like a mess. But watch this. Same parts. Same wires. I just straightened them out. That's called a ladder diagram, and it's how the wiring in almost every HVAC unit gets drawn. A ladder only has three rules. Learn them, and you can read this one, and pretty much any one you open after it.",
+    ] },
+    { title: "Rule 1: power has two sides", paragraphs: [
+      "So let's wipe the page and build it from nothing. Rule one. Power always has two sides. Here they're called L1 and L2. That's the 240 volts coming into the unit. I'll make one side red, and the other side blue. Now put something between them. This circle is the compressor. It's touching red on one side and blue on the other, so it runs. That's the rule. Nothing runs unless it's connected to both sides.",
+      "Now, this is alternating current, so it's really pushing back and forth sixty times a second. But tracing it one way, red to blue, is how techs read a drawing.",
+    ] },
+    { title: "Rule 2: one load, the rest are switches", paragraphs: [
+      "Rule two. Every rung of the ladder has one load, and everything else on it is a switch. The load is the part that does the work. A motor. A coil. A light. So let's cut a switch into this rung. With it open, red stops right there. And blue fills in from the other side, so the compressor has blue on both sides. No difference, no work. Close it, red gets through, and it runs. Open it, and it stops.",
+      "So on any rung, you ask two things. What's the load? And what switches are in its way? That's all reading a rung is.",
+    ] },
+    { title: "The second ladder: 24 volts", paragraphs: [
+      "Most units have a second, smaller ladder. This is a transformer. It takes the 240 and steps it down to twenty-four volts. Same rule. Two sides. This one's called R, and this one's C, for common. Twenty-four volts is the control side. It's what the thermostat uses to tell the unit what to do.",
+    ] },
+    { title: "The control rung, and why it is drawn open", paragraphs: [
+      "Here's a rung on that ladder. Start with the load. This circle is a coil. It's a small pressure switch, there to protect the compressor. Notice the thermostat is drawn open, and the pressure switch is drawn closed. That's how each one sits with the power off, like a part sitting on a shelf. Every schematic is drawn that way. Everything off.",
+    ] },
+    { title: "Rule 3: same name, same part", paragraphs: [
+      "Rule three. Same name, same part. That coil is labeled CC. Now look up top. That switch was never a hand switch. It's a set of contacts, and it's labeled CC too. So is this one, on the other side. They're all one part. A contactor. With no power on the coil, the contacts sit open, and the compressor's off. On the drawing, they're on different rungs. Even different voltages. The name is what ties them together.",
+      "And the legend on the diagram tells you what each name stands for.",
+    ] },
+    { title: "Watch it all run", paragraphs: [
+      "Now watch it all work. The house warms up, and the thermostat closes. Red goes through the thermostat, through the pressure switch, and reaches the coil. Blue's already waiting on the other side. So the coil pulls in. Up top, both contacts close, and the compressor runs. A small ladder, switching a big one.",
+    ] },
+    { title: "Your turn: find the open switch", paragraphs: [
+      "Now you try. One thing first. A real drawing is paper. It can't move. So I'm putting every switch back the way it's printed. From here, only the colors tell the truth. The thermostat's calling for cooling. But the compressor isn't running. Which switch is actually open?",
+      "Red goes straight through the thermostat. So it's closed, even though it's printed open. And red stops at the high pressure switch. That's your open switch, even though it's printed closed. And see how blue reaches all the way back to it, right through the coil? Nothing's flowing, so that whole side sits at blue.",
+    ] },
+    { title: "What a meter shows you", paragraphs: [
+      "That's exactly what a meter shows you. It reads the difference between two points. Across the thermostat. Red and red. Zero volts. Across the pressure switch. Red and blue. Twenty-four volts. So with a meter, you're just hunting for the switch with red on one side and blue on the other. Why it opened is your next question. But now you know right where to look.",
+    ] },
+    { title: "Back to the diagram", paragraphs: [
+      "So here's that mess from the start. Same parts. Same wires. Only now you can see the two sides, the load, and the one open switch. A real drawing adds more rungs. A fan motor. A capacitor. More safety switches. They all follow the same three rules. And when you're ready to try them on a full rooftop unit, that lesson's next.",
     ] },
   ],
   "reciprocating-compressor": [
@@ -1295,6 +1531,34 @@ export const SCHOOL_TRANSCRIPTS: Readonly<Record<string, readonly TranscriptPart
     ] },
     { title: "Recap", paragraphs: [
       "So, sensible heat changes temperature, and a thermometer shows it. Latent heat changes state, and the temperature holds still while it happens. Your air conditioner does both. It cools the air, and it pulls water out of it.",
+    ] },
+  ],
+  "superheat-subcooling": [
+    { title: "Superheat and subcooling: the answer", paragraphs: [
+      "Superheat is how far the vapor has warmed past its boiling point, after the last drop of liquid boils off. Subcooling is how far the liquid has cooled below its condensing point. Both are differences, measured in degrees. And you can watch both of them happen inside the coil.",
+    ] },
+    { title: "How you measure them", paragraphs: [
+      "You measure both at the outdoor unit, with the system running. The big copper line is the suction line. It carries vapor back to the compressor. The small one is the liquid line. It carries liquid out to the indoor coil. Connect the hoses with the unit off, then run it ten to twenty minutes before you read. For superheat, you pair the suction pressure with the suction line. The low-side gauge goes on the suction service port.",
+      "That pressure tells you the boiling temperature, called the saturation temperature. You read it off a PT chart, or the digital gauge does it for you. For example, R four ten A at about a hundred and eighteen on the low side is boiling at about forty degrees. Then clamp a thermometer on the suction line. On bare copper, close to the service valve, with good contact, and insulated over. Say the suction line reads fifty. Fifty minus forty is ten degrees of superheat.",
+      "For subcooling, you pair the high-side pressure with the liquid line. Say the high-side pressure reads about three hundred and forty. That's a saturation temperature of about a hundred and five. Clamp the small line right where it leaves the unit. Say the liquid line reads ninety-five. A hundred and five minus ninety-five is ten degrees of subcooling. Those are example readings, not targets. The targets come from the unit's own literature. And set the chart or the gauge to the refrigerant in the system.",
+      "The wrong refrigerant makes every number after it wrong.",
+    ] },
+    { title: "What each number tells you", paragraphs: [
+      "Before either number means anything, three things have to be true. The system has run long enough to settle, makers say about ten to twenty minutes. It's warm enough outside, makers say around fifty-five to sixty degrees. And the indoor airflow is right. Superheat tells you how well the evaporator is being fed. Subcooling tells you how much liquid is backed up in the condenser. Which one you charge by depends on the metering device. A fixed orifice, like a piston, can't adjust its feed.",
+      "So superheat moves with the charge, and you charge it to a target superheat from the maker's table, using the indoor wet bulb and the outdoor dry bulb. A TXV adjusts its feed to hold superheat steady. So on a TXV, superheat can't judge the charge. You charge by subcooling, to the maker's design number. Unless the unit's own manual says otherwise. Some makers spell out their own method, and theirs wins.",
+    ] },
+    { title: "Inside the evaporator", paragraphs: [
+      "Here's where superheat comes from. This is the evaporator, the indoor coil. Refrigerant comes out of the metering device as mostly liquid, with some flash gas already mixed in. That white is the flash gas. Warm house air blows across the coil. The liquid soaks up that heat and boils. While it's boiling, its temperature stays locked at saturation. Forty degrees at the inlet, forty degrees halfway through, in our example. Then, near the end of the coil, the last drop boils off.",
+      "From there on it's all vapor, and the same heat warms it above its boiling point. That orange is superheat. And it's your proof that only vapor is going back to the compressor. Liquid coming back can damage it. Starve the coil, and the last drop boils off early. Long orange section, high superheat. Overfeed it, and the liquid runs almost to the outlet. Superheat drops.",
+    ] },
+    { title: "Inside the condenser", paragraphs: [
+      "Subcooling happens on the other side, in the condenser, out in the outdoor unit. Hot vapor comes in from the compressor. That red is the hot vapor. The outdoor fan carries the heat away. The vapor cools to its condensing temperature and turns back into liquid. Droplets form on the tube wall and run down. While it's condensing, the temperature holds at saturation. In the last passes at the bottom, the tube runs full of liquid.",
+      "That liquid keeps giving up heat and gets colder than its condensing temperature. That deep blue is subcooling. It makes sure the metering device gets solid liquid, with no bubbles in it. Add refrigerant, and more liquid stacks up in those bottom passes. Subcooling goes up. Less charge, it goes down.",
+    ] },
+    { title: "The mistakes that cost the most", paragraphs: [
+      "The most common mistake is low pressures, so it must be low on refrigerant. Not always. An undercharge shows high superheat with low subcooling. But low pressures with low superheat point at airflow. A dirty filter, the blower, a dirty indoor coil. There isn't enough warm air across the coil to boil the liquid off. Add refrigerant to that, and now it's overcharged too, which is hard on the compressor. Second, high subcooling doesn't prove an overcharge. A dirty condenser can push it up too.",
+      "Rule that out first. Third, low pressures that look like an undercharge, but subcooling is normal or even high. That's often a restriction, not low charge. And on a TXV, an overcharge shows up as high subcooling and high head pressure, while superheat stays about normal. In the U.S., hooking up gauges and adding or removing refrigerant is EPA six oh eight certified work. Never vent refrigerant, recover it. And liquid refrigerant can give you frostbite.",
+      "To see every part these numbers come from, the compressor, both coils and the fan, watch how a central air conditioner works. That's the next lesson.",
     ] },
   ],
   "supermarket-refrigeration": [
@@ -1481,6 +1745,46 @@ export const SCHOOL_TRANSCRIPTS: Readonly<Record<string, readonly TranscriptPart
     { title: "The order", paragraphs: [
       "So, three in the morning. Read the fault, and look it up. If you're qualified, check the supply and the bus. Lock it out, wait, and prove it dead. Then the load, the motor and the cable, with the leads off the drive. Heat. And the signals. The safety steps never change. After that, let the fault tell you where to look first. The codes change from brand to brand. The physics doesn't.",
       "",
+    ] },
+  ],
+  "water-vs-air-cooled-chiller": [
+    { title: "Two ways to reject a chiller's heat", paragraphs: [
+      "Every chiller has to get rid of the heat it pulls out of a building. There are two very different ways to do it. One sends the heat up to a cooling tower in water. The other blows it straight into the outside air. Let's look at both, side by side.",
+    ] },
+    { title: "What both chillers share", paragraphs: [
+      "Both kinds of chiller start the same way. In the evaporator, refrigerant boils and takes heat out of the building's chilled water. A compressor raises the refrigerant's pressure. The difference is all in the condenser: where that heat goes next.",
+    ] },
+    { title: "The water-cooled plant", paragraphs: [
+      "On the left is a water-cooled plant. The chiller sits indoors, in a mechanical room. Its condenser is a barrel full of tubes. Hot refrigerant gas condenses on the outside of those tubes, and hands its heat to condenser water flowing inside them. A pump carries that water up to a cooling tower on the roof. There, a small part of the water evaporates, and evaporation carries the heat away into the air.",
+    ] },
+    { title: "The air-cooled chiller", paragraphs: [
+      "On the right is an air-cooled chiller. The whole machine sits outdoors, on the roof or on a pad, with no tower and no condenser water at all. Its condenser is a set of finned coils. In this one, they're microchannel coils: flat aluminum tubes, each with many tiny passages, with thin fins between them.",
+      "Propeller fans on top pull outdoor air in through the coil faces, and blow it straight up.",
+    ] },
+    { title: "Inside the air-cooled coil", paragraphs: [
+      "Inside the coil, the refrigerant does three things. First, the hot gas cools down to its condensing temperature. Then it condenses into a liquid. And near the bottom, a subcooling section cools that liquid a little further. That extra subcooling means less of the liquid flashes to vapor later, so each pound of refrigerant does more cooling.",
+    ] },
+    { title: "Dry-bulb vs wet-bulb", paragraphs: [
+      "Here's the key difference. Each method has a limit on how cold it can get the refrigerant to condense. The air-cooled condenser can only heat up the air passing through it. So it's limited by the outdoor dry-bulb temperature, the ordinary air temperature. The refrigerant typically condenses ten to thirty degrees above it.",
+      "The cooling tower cools water mostly by evaporation. So it's limited by the wet-bulb temperature, which accounts for how dry the air is. And the wet-bulb is lower than the dry-bulb, except when the air is completely saturated. For example, at the standard rating conditions, a water-cooled chiller might see eighty-five degree water from the tower and condense at about ninety-seven. An air-cooled chiller is rated with ninety-five degree air entering its coil, and has to condense well above that.",
+    ] },
+    { title: "Lift and efficiency, compared fairly", paragraphs: [
+      "That matters, because the compressor's job is to lift the refrigerant from the evaporator's pressure up to the condenser's. A cooler condenser means less lift, and less work. That's the main reason air-cooled chillers use more power to make the same cooling. At full-load rating conditions, they're substantially less efficient than water-cooled machines.",
+      "But compare them fairly. An air-cooled chiller's rating already includes its condenser fans. A water-cooled chiller's rating doesn't include the cooling tower fans or the condenser water pumps. Those have to be added in. And the gap changes with the weather. It's largest on hot design days, it narrows in spring and fall, and in cold weather both kinds run with plenty of relief.",
+    ] },
+    { title: "Cold weather and fan control", paragraphs: [
+      "Cold weather brings its own problem for air-cooled units. The coil can reject heat too well, and the pressure on the high side falls too low to push refrigerant through the expansion valve. So the controls cut the airflow. The lead fan slows down on a variable-speed drive, and the other fans switch off one at a time, all based on the condenser pressure.",
+    ] },
+    { title: "Equipment, water and maintenance", paragraphs: [
+      "Now the equipment. The water-cooled plant needs a cooling tower, condenser water pumps and piping, water treatment, and usually a mechanical room. It also uses make-up water, to replace what the tower evaporates and bleeds off. The air-cooled chiller needs none of that. It usually costs less to buy and install, and it uses no condenser water.",
+      "For maintenance, the water-cooled side means continuous water treatment and regular condenser tube cleaning. The air-cooled side means keeping the coils clean. Leaves and dust in the fins starve the coil of air, and raise the head pressure. Water-cooled chillers generally last longer, especially near the ocean, where salt air can shorten the life of an air-cooled coil.",
+    ] },
+    { title: "Where each one is used", paragraphs: [
+      "So where do you find each one? Air-cooled chillers are used mostly in small and medium plants, usually with scroll or screw compressors. Large plants are mostly water-cooled, often with centrifugal chillers. Designers also choose air-cooled where water is scarce or poor, or where there's no room for a mechanical room.",
+      "Neither type wins everywhere. Water-cooled plants usually use less energy, but the extra equipment and maintenance cost money too, and the payback can be very long. The right choice comes from a life-cycle cost analysis for that building.",
+    ] },
+    { title: "Recap", paragraphs: [
+      "So both chillers do the same job inside. The water-cooled plant sends its heat to a tower in water, and rides the lower wet-bulb temperature. The air-cooled chiller blows its heat straight into the air, with simpler equipment and no water. Each has its place.",
     ] },
   ],
 };
