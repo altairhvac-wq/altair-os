@@ -145,7 +145,7 @@ export const SCHOOL_TRANSCRIPTS: Readonly<Record<string, readonly TranscriptPart
     ] },
     { title: "The whole idea, simple", paragraphs: [
       "Before we open it up, here's the whole idea. Gas burns under a block of cast iron full of water. The hot gases rise between the sections, and the water inside soaks up the heat. A pump pushes that hot water out to the radiators, and the cooler water comes back to be heated again. A control decides when to fire, and a row of safety switches can stop it any time.",
-      "And the pipes on the wall keep the water at the right pressure, with no air in it. So in this video, we'll open the boiler, walk through its start-up one step at a time, look inside a modern condensing boiler, and then every valve on the wall, and what goes wrong. Let's open it up.",
+      "And the pipes on the wall keep the water at the right pressure, with no air in it. So in this lesson, we'll open the boiler, walk through its start-up one step at a time, look inside a modern condensing boiler, and then every valve on the wall, and what goes wrong. Let's open it up.",
     ] },
     { title: "Inside the cast-iron boiler", paragraphs: [
       "Gas comes in through the gas valve. Inside are two valves in a row, and gas only gets through when both are open. Here's the part people get wrong: the gas valve doesn't light anything, and it doesn't decide anything. The control tells it when to open.",
@@ -353,29 +353,52 @@ export const SCHOOL_TRANSCRIPTS: Readonly<Record<string, readonly TranscriptPart
     ] },
   ],
   "chiller-plant-room": [
-    { title: "", paragraphs: [
+    { title: "The whole plant in one minute", paragraphs: [
       "This is a chiller plant. Everything in this room has one job: take heat out of a building and get rid of it outside. Water carries the heat down here. A refrigerant inside these chillers lifts it to a higher temperature. And a second water loop carries it up to the roof, where a cooling tower lets it go into the air. Three loops, one direction, and almost every machine in this room belongs to one of them. Start with a map.",
       "In this plant, the insulated pipes with the blue bands carry chilled water. That loop runs between this room and the air handlers all over the building. The green pipes carry condenser water. That loop runs between this room and the cooling tower on the roof. Those colours are this building's choice, not a law, so on a real job you read the label and the arrow on the pipe. The third loop is the refrigerant, and it never leaves the chiller.",
-      "It lives inside these two big shells and the compressor on top. Heat moves from the building water, into the refrigerant, into the tower water. Each hand-off happens inside a shell where the two fluids never touch. They only share a metal tube wall. Follow the chilled water first. In this example it comes back from the building at about fifty-four degrees, down this riser and into the pump header. These are the chilled-water pumps, each a centrifugal pump on its own concrete base.",
-      "Many plants keep a spare, so another pump can take over when one is down. The pumps push the water into the evaporator. On this chiller it comes in at the lower connection and leaves at the upper one; on a real machine, follow the nameplate. Every connection has the same kit. A flexible connector keeps the chiller's vibration out of the piping. A shut-off valve lets the crew close off the chiller for service.",
-      "And a gauge and a thermometer read the water going in and coming out. The water leaves the chiller about ten degrees colder, at around forty-four, goes up the supply riser, and runs through the coils of every air handler in the building. The air blowing across those cold coils is what actually cools the rooms. Then it comes back down here, warm again, and does it all over. Two more things live on this loop, right by the pumps.",
-      "This tank is an expansion tank. Water grows a little when it warms up, and in a closed loop it has nowhere to go, so the tank gives it room. And this is an air separator. It catches air bubbles riding around the loop and vents them out the top, because air in a water loop makes noise, blocks coils and rusts the steel. Now the chiller itself. It's really three machines bolted together. The shell in front is the evaporator.",
-      "The shell behind it is the condenser. And the machine on top is the compressor. Inside the evaporator, the chilled water runs through a big bundle of straight tubes. Around those tubes, liquid refrigerant is boiling at low pressure, which lets it boil colder than the water. Boiling soaks up heat, and that's where the building's heat goes into the refrigerant. The vapour rises out of the top of the shell, up this elbow, and into the compressor. This is a centrifugal compressor.",
-      "Inlet guide vanes meter the gas in. A spinning impeller flings it outward, and then a diffuser and a scroll-shaped volute slow it back down. Slowing the gas down is what turns its speed into pressure. This machine has two impellers in a row. Many have just one. Squeezing the gas also heats it, so it drops into the condenser hot. In the condenser it's the same trick backwards.",
-      "Tower water runs through the tubes, the hot gas condenses on the outside, and its heat goes into that water. In this example the refrigerant condenses at about ninety-seven degrees. The liquid drains out of the bottom, through a metering device that drops its pressure, and a little of it flashes to gas on the way. That cold mix goes back into the evaporator, and the circle starts again. Now the green loop. The condenser-water pumps send water into the condenser.",
-      "In a common design it goes in around eighty-five degrees and comes out around ninety-five. From there it goes up to the roof. This is the cooling tower. The warm water is spread over plastic fill, and this fan pulls air up through it. A small part of the water evaporates, and evaporating is what cools the rest. The cooled water collects in the basin and runs back down to the pumps. Here's a number worth knowing.",
-      "The tower doesn't only get rid of the building's heat. It also gets rid of the heat the compressor added. In the classic rating, that's about a quarter more than the cooling the building gets. And a tower can only cool the water toward the wet-bulb temperature of the outside air. It never gets below it. So on a humid day the water coming back is warmer, and the whole plant works harder. A building only needs full cooling on the hottest days.",
-      "Most of the year this plant runs well below its maximum. So it's built to follow the load. The chiller watches the temperature of the water it sends out, and it loads or unloads to hold that setpoint. To make less cooling, this one closes the vanes at the compressor inlet, and on many chillers a drive slows the impeller as well. When one chiller can't keep up, the controls start the second.",
-      "Plants usually have two or more for exactly that reason, and it also means one can be serviced while the other keeps the building cool. The pumps follow too. Many plants put variable-speed drives on their pumps, so they only move as much water as the building needs. Here's how a technician reads this room on a walk-through. Two numbers tell you most of what you need: the approaches. Start with the evaporator. The panel shows the temperature the refrigerant is boiling at.",
-      "Compare it with the water leaving the evaporator. In this example the water leaves at forty-four and the refrigerant boils at forty-two. That gap is the evaporator approach. On a newer chiller near full load, it's often only a degree or two. Now the condenser. Compare the temperature the refrigerant condenses at with the water leaving the condenser. That gap is the condenser approach, and it's often just a couple of degrees too. Small gaps mean heat is moving easily through clean tubes.",
-      "Write them down every visit. When an approach creeps up over weeks, something is getting in the way of the heat. Then the water side. A gauge before and after each pump shows how much push the pump adds, and you can use that to estimate the flow on the pump's curve. And the thermometers give you the temperature change across each shell.",
-      "At full load, if water goes in at fifty-four and comes out at forty-four, that's the ten-degree drop this example plant was designed around. If it's only four, the load is light, or too much water is going through. Same flow, same load, the numbers should look the same every week. Your log is the baseline. Most plant problems show up in those numbers first. Condenser approach climbing? Look for dirty tubes, or air that has got into the machine.",
-      "Scale and sludge inside the tubes act like insulation, so the compressor has to push harder and uses more power to do it. The fix is to take the waterbox cover off and run a brush through each tube. That's what this long, clear space at the end of the chiller is for: it's about the length of the machine, so a tube can be cleaned or pulled straight out.",
-      "On low-pressure chillers like this one, part of the machine runs below atmospheric pressure, so a leak lets air in. This box is the purge unit, and it pulls that air back out. Higher-pressure chillers don't need one. Condenser water coming back too warm? Look up at the tower: a fan that's off, fill that's clogged, or simply a hot, humid afternoon. Chilled water coming back colder than it should?",
-      "Then the chillers can't load up fully, and the plant runs extra pumps and extra chillers to make up for it. Engineers call that low delta T. Three-way valves, dirty coils and setpoints that are off are the usual causes. And on a centrifugal, if it's pushing against too much pressure with too little gas, the gas can briefly rush backwards through the impeller. That's surge. It's loud, and it can damage the compressor if it keeps happening.",
+      "It lives inside these two big shells and the compressor on top. Heat moves from the building water, into the refrigerant, into the tower water. Each hand-off happens inside a shell where the two fluids never touch. They only share a metal tube wall.",
+    ] },
+    { title: "The chilled water loop", paragraphs: [
+      "Follow the chilled water first. In this example it comes back from the building at about fifty-four degrees, down this riser and into the pump header. These are the chilled-water pumps, each a centrifugal pump on its own concrete base. Many plants keep a spare, so another pump can take over when one is down. The pumps push the water into the evaporator.",
+      "On this chiller it comes in at the lower connection and leaves at the upper one; on a real machine, follow the nameplate. Every connection has the same kit. A flexible connector keeps the chiller's vibration out of the piping. A shut-off valve lets the crew close off the chiller for service. And a gauge and a thermometer read the water going in and coming out.",
+      "The water leaves the chiller about ten degrees colder, at around forty-four, goes up the supply riser, and runs through the coils of every air handler in the building. The air blowing across those cold coils is what actually cools the rooms. Then it comes back down here, warm again, and does it all over.",
+    ] },
+    { title: "Expansion tank and air separator", paragraphs: [
+      "Two more things live on this loop, right by the pumps. This tank is an expansion tank. Water grows a little when it warms up, and in a closed loop it has nowhere to go, so the tank gives it room. And this is an air separator. It catches air bubbles riding around the loop and vents them out the top, because air in a water loop makes noise, blocks coils and rusts the steel.",
+    ] },
+    { title: "Inside the chiller", paragraphs: [
+      "Now the chiller itself. It's really three machines bolted together. The shell in front is the evaporator. The shell behind it is the condenser. And the machine on top is the compressor. Inside the evaporator, the chilled water runs through a big bundle of straight tubes. Around those tubes, liquid refrigerant is boiling at low pressure, which lets it boil colder than the water. Boiling soaks up heat, and that's where the building's heat goes into the refrigerant.",
+      "The vapour rises out of the top of the shell, up this elbow, and into the compressor. This is a centrifugal compressor. Inlet guide vanes meter the gas in. A spinning impeller flings it outward, and then a diffuser and a scroll-shaped volute slow it back down. Slowing the gas down is what turns its speed into pressure. This machine has two impellers in a row. Many have just one. Squeezing the gas also heats it, so it drops into the condenser hot.",
+      "In the condenser it's the same trick backwards. Tower water runs through the tubes, the hot gas condenses on the outside, and its heat goes into that water. In this example the refrigerant condenses at about ninety-seven degrees. The liquid drains out of the bottom, through a metering device that drops its pressure, and a little of it flashes to gas on the way. That cold mix goes back into the evaporator, and the circle starts again.",
+    ] },
+    { title: "Condenser water and the cooling tower", paragraphs: [
+      "Now the green loop. The condenser-water pumps send water into the condenser. In a common design it goes in around eighty-five degrees and comes out around ninety-five. From there it goes up to the roof. This is the cooling tower. The warm water is spread over plastic fill, and this fan pulls air up through it. A small part of the water evaporates, and evaporating is what cools the rest. The cooled water collects in the basin and runs back down to the pumps.",
+      "Here's a number worth knowing. The tower doesn't only get rid of the building's heat. It also gets rid of the heat the compressor added. In the classic rating, that's about a quarter more than the cooling the building gets. And a tower can only cool the water toward the wet-bulb temperature of the outside air. It never gets below it. So on a humid day the water coming back is warmer, and the whole plant works harder.",
+    ] },
+    { title: "How the plant follows the load", paragraphs: [
+      "A building only needs full cooling on the hottest days. Most of the year this plant runs well below its maximum. So it's built to follow the load. The chiller watches the temperature of the water it sends out, and it loads or unloads to hold that setpoint. To make less cooling, this one closes the vanes at the compressor inlet, and on many chillers a drive slows the impeller as well. When one chiller can't keep up, the controls start the second.",
+      "Plants usually have two or more for exactly that reason, and it also means one can be serviced while the other keeps the building cool. The pumps follow too. Many plants put variable-speed drives on their pumps, so they only move as much water as the building needs.",
+    ] },
+    { title: "Reading the room: the two approaches", paragraphs: [
+      "Here's how a technician reads this room on a walk-through. Two numbers tell you most of what you need: the approaches. Start with the evaporator. The panel shows the temperature the refrigerant is boiling at. Compare it with the water leaving the evaporator. In this example the water leaves at forty-four and the refrigerant boils at forty-two. That gap is the evaporator approach. On a newer chiller near full load, it's often only a degree or two. Now the condenser.",
+      "Compare the temperature the refrigerant condenses at with the water leaving the condenser. That gap is the condenser approach, and it's often just a couple of degrees too. Small gaps mean heat is moving easily through clean tubes. Write them down every visit. When an approach creeps up over weeks, something is getting in the way of the heat.",
+    ] },
+    { title: "Gauges and thermometers", paragraphs: [
+      "Then the water side. A gauge before and after each pump shows how much push the pump adds, and you can use that to estimate the flow on the pump's curve. And the thermometers give you the temperature change across each shell. At full load, if water goes in at fifty-four and comes out at forty-four, that's the ten-degree drop this example plant was designed around. If it's only four, the load is light, or too much water is going through.",
+      "Same flow, same load, the numbers should look the same every week. Your log is the baseline.",
+    ] },
+    { title: "What the numbers are telling you", paragraphs: [
+      "Most plant problems show up in those numbers first. Condenser approach climbing? Look for dirty tubes, or air that has got into the machine. Scale and sludge inside the tubes act like insulation, so the compressor has to push harder and uses more power to do it. The fix is to take the waterbox cover off and run a brush through each tube.",
+      "That's what this long, clear space at the end of the chiller is for: it's about the length of the machine, so a tube can be cleaned or pulled straight out. On low-pressure chillers like this one, part of the machine runs below atmospheric pressure, so a leak lets air in. This box is the purge unit, and it pulls that air back out. Higher-pressure chillers don't need one. Condenser water coming back too warm?",
+      "Look up at the tower: a fan that's off, fill that's clogged, or simply a hot, humid afternoon. Chilled water coming back colder than it should? Then the chillers can't load up fully, and the plant runs extra pumps and extra chillers to make up for it. Engineers call that low delta T. Three-way valves, dirty coils and setpoints that are off are the usual causes.",
+      "And on a centrifugal, if it's pushing against too much pressure with too little gas, the gas can briefly rush backwards through the impeller. That's surge. It's loud, and it can damage the compressor if it keeps happening.",
+    ] },
+    { title: "Refrigerant safety", paragraphs: [
       "One last thing to look at on every round: the wall by the door. That box is a refrigerant detector. If it senses a leak, it sounds an alarm and turns on fans that pull the room's air outside. Chiller refrigerant vapour is heavier than air. A big leak can pool in low spots and push out the oxygen, so you never walk into an alarming plant room. You wait for it to clear.",
-      "And that pipe running up from the top of the chiller is for its relief device. If the pressure inside ever got too high, the refrigerant goes outside through that pipe, not into this room. So that's the plant. Building water brings the heat down here. The refrigerant lifts it. Tower water carries it out. Every pipe, valve and gauge in this room keeps those three loops moving, and tells you how they're doing.",
-      "If you want to see the compressor on top of this chiller taken apart, wheel by wheel, that lesson is next.",
+      "And that pipe running up from the top of the chiller is for its relief device. If the pressure inside ever got too high, the refrigerant goes outside through that pipe, not into this room.",
+    ] },
+    { title: "Recap", paragraphs: [
+      "So that's the plant. Building water brings the heat down here. The refrigerant lifts it. Tower water carries it out. Every pipe, valve and gauge in this room keeps those three loops moving, and tells you how they're doing. If you want to see the compressor on top of this chiller taken apart, wheel by wheel, that lesson is next.",
     ] },
   ],
   "commercial-boiler": [
@@ -432,38 +455,64 @@ export const SCHOOL_TRANSCRIPTS: Readonly<Record<string, readonly TranscriptPart
     ] },
   ],
   "commercial-building": [
-    { title: "", paragraphs: [
-      "This twenty-story office tower makes heat all day long, from people, lights, computers, and the sun. So how do you keep every room at about seventy-two degrees? Before we build it, here's the whole idea on one simple floor. Heat starts in the room. An air handler pulls the warm air back, and blows it across a cold coil. Ducts and a VAV box send the cool air back into the room. That coil is cold because a chiller sends it chilled water.",
-      "The chiller hands the heat to a second loop of water, and a cooling tower on the roof throws it into the sky. In winter, a boiler sends hot water instead.",
-      "That's the whole system. A tower does the same thing, twenty floors high. So in this video, we'll build one from the ground up, one piece at a time: the chillers, the cooling towers, the pumps and pipes, the air handlers and ducts, the VAV boxes, the boilers, and the controls that run it all. Let's build it. We start with a hole. The basement will hold the central plant: the big machines that make the cold water and the hot water.",
-      "Then the core: a concrete tube right up the middle of the tower, with the elevators, the stairs, and something just as important for us: the shafts. Those are vertical highways for pipes and air, top to bottom.",
-      "The floors go up around the core, about thirteen feet apart, and then the glass goes on. Each floor gets a hung ceiling, and the space above that ceiling, between it and the slab, is called the plenum. That's where most of the HVAC on each floor lives: the ducts, the VAV boxes, and the flexible runs that feed every vent. Now the machines: down in the basement, two chillers.",
-      "Heat pours into a tower like this from everywhere: sun through the glass, lights, computers, and people. On a hot afternoon, it needs somewhere around a thousand tons of cooling, so in our building, each chiller is about five hundred tons. A ton of cooling is twelve thousand BTU an hour. The name goes back to ice: it's the heat it takes to melt one ton of ice over a full day.",
+    { title: "How do you keep a tower at 72 degrees?", paragraphs: [
+      "This twenty-story office tower makes heat all day long, from people, lights, computers, and the sun. So how do you keep every room at about seventy-two degrees?",
+    ] },
+    { title: "The whole system on one simple floor", paragraphs: [
+      "Before we build it, here's the whole idea on one simple floor. Heat starts in the room. An air handler pulls the warm air back, and blows it across a cold coil. Ducts and a VAV box send the cool air back into the room. That coil is cold because a chiller sends it chilled water.",
+      "The chiller hands the heat to a second loop of water, and a cooling tower on the roof throws it into the sky. In winter, a boiler sends hot water instead. That's the whole system. A tower does the same thing, twenty floors high.",
+      "So in this lesson, we'll build one from the ground up, one piece at a time: the chillers, the cooling towers, the pumps and pipes, the air handlers and ducts, the VAV boxes, the boilers, and the controls that run it all. Let's build it.",
+    ] },
+    { title: "Building the tower", paragraphs: [
+      "We start with a hole. The basement will hold the central plant: the big machines that make the cold water and the hot water. Then the core: a concrete tube right up the middle of the tower, with the elevators, the stairs, and something just as important for us: the shafts. Those are vertical highways for pipes and air, top to bottom.",
+      "The floors go up around the core, about thirteen feet apart, and then the glass goes on. Each floor gets a hung ceiling, and the space above that ceiling, between it and the slab, is called the plenum. That's where most of the HVAC on each floor lives: the ducts, the VAV boxes, and the flexible runs that feed every vent.",
+    ] },
+    { title: "The chillers", paragraphs: [
+      "Now the machines: down in the basement, two chillers. Heat pours into a tower like this from everywhere: sun through the glass, lights, computers, and people. On a hot afternoon, it needs somewhere around a thousand tons of cooling, so in our building, each chiller is about five hundred tons. A ton of cooling is twelve thousand BTU an hour. The name goes back to ice: it's the heat it takes to melt one ton of ice over a full day.",
       "A chiller makes cold water. Inside, it's the same refrigeration cycle as the air conditioner on a house, just much bigger. Building water flows through the tubes in this lower barrel, the evaporator. Refrigerant boils around those tubes and pulls the heat out of the water. The compressor squeezes that refrigerant vapour, and sends it to the second barrel, the condenser. There, the refrigerant gives up its heat to a second loop of water, and turns back into a liquid.",
       "In the classic setup, the water leaves the chiller at about forty-four degrees, and comes back from the building at about fifty-four. That ten-degree rise is the heat it picked up on its trip through the building. Newer designs often let it come back even warmer, which saves pumping. New chillers in the US also run newer refrigerants, like R twelve thirty-three ZD, with a much lower global-warming impact than the old ones.",
-      "And here's the key idea: a chiller doesn't make cold. It moves heat. It takes the heat out of the building's water and hands it to a second loop of water, in the condenser. That second loop is the condenser water, and it has to dump its heat somewhere. So it rides a pipe all the way up the shaft to the roof, to the cooling towers.",
-      "It leaves the chiller at about ninety-five degrees. In the tower, that warm water sprays down over plastic fill, while a big fan pulls outside air up through it. A little of the water evaporates, and evaporation carries off a lot of heat. The water that's left falls into the basin at about eighty-five, and heads back down to the chiller.",
-      "Two things people get wrong about towers. That white cloud isn't smoke. It's water vapour. And the tower never touches the building's air. It only cools the condenser water. It also has to get rid of more heat than the building makes, because the compressor's own work turns into heat too. Designers usually figure about fifteen thousand BTU an hour for every ton of cooling.",
+      "And here's the key idea: a chiller doesn't make cold. It moves heat. It takes the heat out of the building's water and hands it to a second loop of water, in the condenser.",
+    ] },
+    { title: "Cooling towers", paragraphs: [
+      "That second loop is the condenser water, and it has to dump its heat somewhere. So it rides a pipe all the way up the shaft to the roof, to the cooling towers. It leaves the chiller at about ninety-five degrees. In the tower, that warm water sprays down over plastic fill, while a big fan pulls outside air up through it. A little of the water evaporates, and evaporation carries off a lot of heat.",
+      "The water that's left falls into the basin at about eighty-five, and heads back down to the chiller. Two things people get wrong about towers. That white cloud isn't smoke. It's water vapour. And the tower never touches the building's air. It only cools the condenser water. It also has to get rid of more heat than the building makes, because the compressor's own work turns into heat too. Designers usually figure about fifteen thousand BTU an hour for every ton of cooling.",
       "And a tower can never cool the water below the outdoor wet-bulb temperature, so on a hot, muggy day, it has to work a lot harder. All that evaporation costs water: a little under one percent of the flow for every ten degrees of cooling. In our building that's around twenty-five gallons a minute on a hot afternoon, so the tower keeps topping itself up with fresh make-up water.",
+    ] },
+    { title: "Pumps and risers", paragraphs: [
       "Now we've got cold water in the basement, and people on the twentieth floor. Getting it up there is a job for pumps. Chilled-water pumps push the cold water out to the building, and condenser-water pumps push the other loop up to the towers. Most new pumps run on variable frequency drives, so they slow down when the building needs less.",
       "How much water? Here's the rule every chiller tech knows: tons equals gallons per minute, times the temperature difference, divided by twenty-four. For our thousand tons at a ten-degree rise, that's about twenty-four hundred gallons a minute. The pumps send it up the risers, big insulated pipes in the shaft, with a branch at every floor. A supply riser goes up, and a return riser comes back down.",
       "Why water, and not just giant air ducts? Air is a terrible way to carry heat over long distances. Water holds about thirty-five hundred times more heat than the same volume of air. So big buildings carry the heat with water, and only use air for the last short trip into each room.",
       "But pushing water up a tall building brings a new problem: pressure. A column of water twenty floors tall presses down on the bottom of the pipe with over a hundred PSI, just from its own weight, before the pump adds anything. That's why much taller towers split the water into stacked zones, with heat exchangers between them.",
+    ] },
+    { title: "The air handler", paragraphs: [
       "Now every floor has cold water, but people need cool air. So on every floor, right next to the core, there's a mechanical room with an air handler. That's a big metal box with a fan in it. In our tower, every floor gets its own.",
       "Air comes in the back: return air from the floor, mixed with some fresh outside air. It goes through filters, then through the cooling coil, where the forty-four degree water is flowing in the tubes. The fan pushes the air out at about fifty-five degrees. Why fifty-five? Because cold coils pull water out of the air. The moisture condenses on the coil and drips into a drain pan. Cooling the air that far keeps the floor dry and comfortable, not just cool.",
+    ] },
+    { title: "The duct run", paragraphs: [
       "From the fan, a big supply duct climbs into the plenum and runs a loop all the way around the core. Off that loop come branches, and every branch feeds a small box. From the box, flexible ducts run to the diffusers, the square vents you see in the ceiling.",
-      "And the air coming back? Most office towers don't even use return ducts. The air goes up through grilles in the ceiling, into the plenum, and drifts back over the ceiling to the mechanical room. The plenum itself is the return. But a sunny corner office and a shaded meeting room don't need the same amount of air. That's what those small boxes are for. They're called VAV boxes: variable air volume.",
-      "The air coming in is always about fifty-five degrees. What changes is how much air gets through. Inside each box there's a damper, an airflow sensor, and a little controller wired to a thermostat in the room it serves. If the room gets warm, the damper opens and more cold air goes in. When the room cools off, the damper closes down, but never all the way, because the people in there still need fresh air.",
-      "Our floor has twenty of these boxes, each one running its own zone. Now heating. And here's the part most people never think about: the middle of the building, far from the windows, needs cooling all year, even in January, because people, lights, and computers never stop making heat. But the rooms along the glass lose heat to the cold outside. So on a winter morning, this building needs cooling in the middle and heating at the edges, at the same time.",
+      "And the air coming back? Most office towers don't even use return ducts. The air goes up through grilles in the ceiling, into the plenum, and drifts back over the ceiling to the mechanical room. The plenum itself is the return.",
+    ] },
+    { title: "VAV boxes", paragraphs: [
+      "But a sunny corner office and a shaded meeting room don't need the same amount of air. That's what those small boxes are for. They're called VAV boxes: variable air volume. The air coming in is always about fifty-five degrees. What changes is how much air gets through. Inside each box there's a damper, an airflow sensor, and a little controller wired to a thermostat in the room it serves. If the room gets warm, the damper opens and more cold air goes in.",
+      "When the room cools off, the damper closes down, but never all the way, because the people in there still need fresh air. Our floor has twenty of these boxes, each one running its own zone.",
+    ] },
+    { title: "Heating: middle vs edges, boilers and reheat", paragraphs: [
+      "Now heating. And here's the part most people never think about: the middle of the building, far from the windows, needs cooling all year, even in January, because people, lights, and computers never stop making heat. But the rooms along the glass lose heat to the cold outside. So on a winter morning, this building needs cooling in the middle and heating at the edges, at the same time.",
       "That's the job of the boilers. Down in the basement, next to the chillers, they heat water, and pumps send it up its own pair of risers. On every floor, a hot-water loop runs around the plenum, and it feeds a small coil on each VAV box along the glass. That's called a reheat coil.",
       "So on a winter morning, the middle of the floor gets the same fifty-five degree air it always gets. The boxes along the windows take that same air, warm it up through their coils, and blow it out warm. Cooling and heating, on the same floor, at the same time.",
-      "And because those boxes never close all the way, a room that doesn't need much cooling can get too cold, even in July. So in a lot of buildings, the boilers run a little all summer long, just to feed those reheat coils.",
-      "Most new boilers are condensing boilers. When the water coming back to them is cool enough, below about a hundred and thirty degrees, they pull extra heat out of their own exhaust and run above ninety percent efficient. That's why a lot of new buildings run cooler heating water than the old hundred-and-eighty-degree systems.",
+      "And because those boxes never close all the way, a room that doesn't need much cooling can get too cold, even in July. So in a lot of buildings, the boilers run a little all summer long, just to feed those reheat coils. Most new boilers are condensing boilers. When the water coming back to them is cool enough, below about a hundred and thirty degrees, they pull extra heat out of their own exhaust and run above ninety percent efficient.",
+      "That's why a lot of new buildings run cooler heating water than the old hundred-and-eighty-degree systems.",
+    ] },
+    { title: "Fresh air, exhaust and the stack effect", paragraphs: [
       "People need fresh air, not just cool air, and codes set a minimum. For an office, ASHRAE says about five cubic feet per minute for each person, plus a little more for every square foot of floor. In our tower, outside air comes in through a louvre on the roof and down a shaft, to every air handler. At the same time, exhaust fans pull air out of the restrooms and send it up another shaft and out the roof.",
       "The trick is to bring in a little more air than you exhaust. That keeps the building at a slight positive pressure, so outside air doesn't sneak in through every door and crack. And on a cool day, the air handlers can do something even better. It's called an economizer. When the air outside is cool enough, the dampers open up and pull in mostly outside air, and the chillers get to rest. That's free cooling.",
-      "Tall buildings have one more problem: the stack effect. In winter, warm air inside rises like it's in a chimney. It pushes out at the top, and pulls cold air in at the bottom. That's why lobby doors in tall towers are revolving doors or vestibules. Everything is installed, but none of it knows when to run. Two chillers, two towers, two boilers, twenty air handlers, and hundreds of VAV boxes all need one brain: the building automation system.",
-      "Every box, every air handler, and every machine in the plant gets its own small controller. They all talk over a network, most often using a standard called BACnet, back to a front-end screen in the engineer's office.",
+      "Tall buildings have one more problem: the stack effect. In winter, warm air inside rises like it's in a chimney. It pushes out at the top, and pulls cold air in at the bottom. That's why lobby doors in tall towers are revolving doors or vestibules.",
+    ] },
+    { title: "The building automation system", paragraphs: [
+      "Everything is installed, but none of it knows when to run. Two chillers, two towers, two boilers, twenty air handlers, and hundreds of VAV boxes all need one brain: the building automation system. Every box, every air handler, and every machine in the plant gets its own small controller. They all talk over a network, most often using a standard called BACnet, back to a front-end screen in the engineer's office.",
       "The system doesn't just turn things on and off: on a mild day, it lets the chilled water run a little warmer, slows the pumps, and lowers the fan speed. That matters, because a pump or a fan at half speed uses only about an eighth of the power. It starts the building early on Monday morning, trends every temperature, and calls the engineer when something drifts.",
+    ] },
+    { title: "Everything running", paragraphs: [
       "Now switch it all on at once. Heat from every desk on twenty floors rides the air to the coils, the water down to the chillers, and the condenser water up to the towers, and out into the sky. Heating, cooling, and ventilation use about half of all the energy in American commercial buildings. That's why every one of these pieces matters.",
       "So the next time you walk into an office tower, remember: there's a whole plant in the basement, a set of towers on the roof, and a few miles of pipe and duct in between, all working so that room stays at seventy-two.",
     ] },
@@ -692,33 +741,64 @@ export const SCHOOL_TRANSCRIPTS: Readonly<Record<string, readonly TranscriptPart
     ] },
   ],
   "geothermal": [
-    { title: "", paragraphs: [
+    { title: "The whole system, working", paragraphs: [
       "This is a geothermal heat pump system. It heats and cools this whole house with the ground under the back yard. Three holes, two hundred feet deep. No outdoor unit, and no flame. Let's follow the heat through it, and then build the whole thing from the ground up.",
+    ] },
+    { title: "How it works: follow the heat", paragraphs: [
       "Here's how it works on a winter day. The air outside is eight degrees. Over a year, it swings from below zero to the nineties. But two hundred feet down, the ground stays in the forties, all year long. A loop of plastic pipe runs down each hole and back up, filled with water and a little antifreeze. The fluid goes down cold, and it comes back up a few degrees warmer, carrying the earth's heat.",
       "Two pipes carry it under the yard and up into the house, to the flow center. Those are the pumps that keep it moving. Then the heat pump. The loop fluid hands its heat to the refrigerant, and the compressor squeezes that refrigerant until it's hot enough to heat the house. The blower pushes warm air through the ducts, out to every room. And the cooled fluid goes back down to the ground to pick up more.",
-      "In summer, it all runs backwards. Heat comes out of the house and goes into the ground. It doesn't make heat out of the dirt. It just moves heat. Now let's build it. Here's the job: a new house, about two thousand square feet, in a cold climate. It needs about three tons of heating and cooling, that's thirty-six thousand BTUs an hour.",
-      "With a lot of land, you can lay the pipe flat in long trenches; we'll see that version later. This lot is small, so we're going down: three holes, each about two hundred feet deep, spaced about twenty feet apart, so they don't steal heat from each other. How much hole a house really needs depends on the soil, the rock and the house, so a loop designer works it out for every job.",
+      "In summer, it all runs backwards. Heat comes out of the house and goes into the ground. It doesn't make heat out of the dirt. It just moves heat.",
+    ] },
+    { title: "Now let's build it: the job", paragraphs: [
+      "Now let's build it. Here's the job: a new house, about two thousand square feet, in a cold climate. It needs about three tons of heating and cooling, that's thirty-six thousand BTUs an hour. With a lot of land, you can lay the pipe flat in long trenches; we'll see that version later. This lot is small, so we're going down: three holes, each about two hundred feet deep, spaced about twenty feet apart, so they don't steal heat from each other.",
+      "How much hole a house really needs depends on the soil, the rock and the house, so a loop designer works it out for every job.",
+    ] },
+    { title: "Drilling the boreholes", paragraphs: [
       "First, the drill rig: a tracked machine with a tall mast. A rotary head rides up and down the mast and spins a string of steel drill pipe, with a bit on the end. When one length of pipe is down, the crew screws on the next.",
       "While it drills, a pump pushes drilling fluid down the inside of the pipe. That's mostly water with bentonite clay mixed in. It cools the bit, it helps hold the walls of the hole open, and it carries the cuttings back up around the outside of the pipe, to the surface, where they're caught and hauled away.",
       "Near the top, the ground is loose: soil, clay, sand and gravel. So the crew drives steel casing through that loose ground, down to the rock, to keep the hole from caving in. Then the bit keeps going, down into the rock. The finished hole is only about six inches wide, and two hundred feet deep.",
+    ] },
+    { title: "The U-bend loop goes in", paragraphs: [
       "Now the loop. It's high-density polyethylene pipe, the tough black plastic that's also used for buried gas and water lines. Each loop is one pipe folded in half, with a U-bend at the bottom that's fused on at the factory. So there are two pipes in every hole: one going down, and one coming back up.",
       "Before it goes in, the crew fills the loop with water and pressure tests it. A loop full of water sinks instead of floating, and a steel bar is often taped to the U-bend so it reaches the bottom first. Then it unrolls off the reel and slides down the hole.",
+    ] },
+    { title: "Grouting the hole", paragraphs: [
       "Then the hole gets grouted. A small pipe called a tremie goes all the way to the bottom, and the crew pumps grout down it, filling the hole from the bottom up, and pulling the tremie up as it fills. The grout is usually bentonite clay, often mixed with silica sand so it carries heat better.",
       "Grout does two jobs. It packs the pipe tight against the ground, so heat can move between the earth and the fluid. And it seals the hole, so surface water can't run straight down it, and water from one underground layer can't leak into another. That's why so many states require the whole hole to be grouted. Then the loop gets another pressure test. And the rig moves twenty feet over and does it all again. Three holes, three loops.",
+    ] },
+    { title: "Header trench, heat fusion, into the house", paragraphs: [
       "Now we tie the loops together. An excavator digs a trench from the house out past the holes, about five feet deep, below the frost line. In the trench, every loop connects to two bigger pipes called headers. The supply header feeds fluid out to all three loops at once, and the return header collects it back. Each loop gets the same share of the flow.",
       "Every joint is heat-fused. The crew heats both ends of the plastic and presses them together, so they melt into one piece. No clamps and no glue. Nothing under that yard can work loose. The headers run under the footing, through a sleeve, and up through the slab into the mechanical closet. One more pressure test, and the trench gets backfilled. From here on, all you'll ever see are two pipes coming out of the floor.",
-      "Here's the other way, the horizontal loop, on a bigger piece of land. An excavator or a trencher digs long trenches, about six to eight feet deep in cold country, below the frost, and the pipe is laid flat. Some crews lay straight pipe. Others lay it in overlapping coils, called a slinky, to fit more pipe into less trench. Digging trenches costs less than drilling. But it takes a lot more yard: for a house like ours, something like a thousand to fifteen hundred feet of pipe, and at least a third of an acre of ground to put it in. And nearer the surface, the ground temperature swings more with the seasons, so a horizontal loop needs more pipe for the same house.",
-      "And where there's a pond, or a good supply of well water, some systems use that instead. But for homes, the closed loop is the common choice. Back inside the house, the two pipes from the yard come up into the flow center. That's a box with the circulating pumps, usually two of them, and the ports to fill and flush the loop. For three tons, it moves roughly nine gallons a minute, about three gallons per ton.",
+    ] },
+    { title: "The horizontal (slinky) loop", paragraphs: [
+      "Here's the other way, the horizontal loop, on a bigger piece of land. An excavator or a trencher digs long trenches, about six to eight feet deep in cold country, below the frost, and the pipe is laid flat. Some crews lay straight pipe. Others lay it in overlapping coils, called a slinky, to fit more pipe into less trench. Digging trenches costs less than drilling.",
+      "But it takes a lot more yard: for a house like ours, something like a thousand to fifteen hundred feet of pipe, and at least a third of an acre of ground to put it in. And nearer the surface, the ground temperature swings more with the seasons, so a horizontal loop needs more pipe for the same house.",
+      "And where there's a pond, or a good supply of well water, some systems use that instead. But for homes, the closed loop is the common choice.",
+    ] },
+    { title: "Flow center, flushing and antifreeze", paragraphs: [
+      "Back inside the house, the two pipes from the yard come up into the flow center. That's a box with the circulating pumps, usually two of them, and the ports to fill and flush the loop. For three tons, it moves roughly nine gallons a minute, about three gallons per ton.",
       "Before anything starts, the loop gets flushed and purged. A flush cart, basically a tank with a big pump, pushes water through every loop fast, at least two feet per second, until every bubble of air is out. Air in a loop blocks flow and hurts heat transfer. Then the antifreeze goes in. In a cold climate, the loop fluid can drop below freezing in late winter, so it gets antifreeze, like propylene glycol, enough to protect it down to about fifteen degrees.",
-      "Next to it, the heat pump. And here's the big difference from an air-source system: there's no outdoor unit. No condenser in the yard, no outdoor fan, no defrost cycle. Everything is in this one cabinet, and the ground loop does the outdoor unit's job.",
-      "Inside, it's a regular refrigerant heat pump. A scroll compressor. A reversing valve, the same kind as in any heat pump. An expansion valve. An air coil with a blower. And a water coil. It's a coaxial heat exchanger: a tube inside a tube, wound into a coil. The loop fluid runs through one side and the refrigerant runs through the other, in opposite directions. They never touch, but heat moves through the metal between them.",
+    ] },
+    { title: "Inside the water-to-air heat pump", paragraphs: [
+      "Next to it, the heat pump. And here's the big difference from an air-source system: there's no outdoor unit. No condenser in the yard, no outdoor fan, no defrost cycle. Everything is in this one cabinet, and the ground loop does the outdoor unit's job. Inside, it's a regular refrigerant heat pump. A scroll compressor. A reversing valve, the same kind as in any heat pump. An expansion valve. An air coil with a blower. And a water coil.",
+      "It's a coaxial heat exchanger: a tube inside a tube, wound into a coil. The loop fluid runs through one side and the refrigerant runs through the other, in opposite directions. They never touch, but heat moves through the metal between them.",
+    ] },
+    { title: "Heating mode, then cooling", paragraphs: [
       "Follow it in heating mode. Loop fluid comes in from the yard at around forty degrees. In the water coil, cold liquid refrigerant boils, and it pulls heat out of that fluid. The fluid leaves a few degrees colder and goes back out to the ground to pick up more.",
       "The refrigerant, now a gas, goes to the compressor. The scroll squeezes it, and it leaves hot. That hot gas goes to the air coil. The blower pushes house air across it, the refrigerant gives up its heat and condenses back to a liquid, and warm air goes up into the ducts. Then the liquid goes through the expansion valve, its pressure drops, and it goes back to the water coil to boil again.",
-      "In summer, the reversing valve flips the flow. The air coil becomes the cold side, pulling heat and moisture out of the house. The water coil becomes the hot side, and it dumps that heat into the loop. The ground soaks it up.",
-      "One more piece of equipment. Right after the compressor, the hot gas can pass through a small extra heat exchanger, called a desuperheater. A little pump moves water from the water heater through it. Whenever the compressor runs, it heats some of the house's hot water, often a quarter to half of it over a year. In summer, that's heat the system was going to put in the ground anyway.",
+      "In summer, the reversing valve flips the flow. The air coil becomes the cold side, pulling heat and moisture out of the house. The water coil becomes the hot side, and it dumps that heat into the loop. The ground soaks it up. One more piece of equipment.",
+    ] },
+    { title: "The desuperheater (hot water)", paragraphs: [
+      "Right after the compressor, the hot gas can pass through a small extra heat exchanger, called a desuperheater. A little pump moves water from the water heater through it. Whenever the compressor runs, it heats some of the house's hot water, often a quarter to half of it over a year. In summer, that's heat the system was going to put in the ground anyway.",
+    ] },
+    { title: "Ducts, thermostat, backup heat", paragraphs: [
       "From there, it's a normal forced-air house. The plenum on top of the heat pump feeds the same kind of duct system as a furnace or an air handler, out to every room, with returns back to the unit. A two-stage unit runs on low most of the time and steps up on the coldest days. Many also have an electric heat strip as backup, for the coldest hours, or for an emergency. And a thermostat runs it all.",
+    ] },
+    { title: "First start-up and common loop problems", paragraphs: [
       "Now, first start-up. The tech checks the loop: the fluid temperature going into the unit and coming out, and the pressure drop across the water coil, which shows how much fluid is flowing. In heating, the fluid should leave a few degrees colder than it came in. They check the airflow and the temperature rise across the air coil. And they write it all down, so next winter there's a baseline to compare against.",
       "When a geothermal system has problems, a lot of them trace back to the loop. A loop that's too short gets a little colder every winter. Air left in the loop chokes the flow. And not enough antifreeze can let the water coil freeze. That's why the loop design, the flush and the fluid mix matter so much.",
+    ] },
+    { title: "The numbers: efficiency and lifespan", paragraphs: [
       "Here are the numbers. Geothermal heat pumps are rated at about three to six units of heat for every unit of electricity, and real homes often measure around three. The indoor unit lasts about twenty-four years, and the ground loop is commonly expected to last fifty years or more. It costs more up front than most systems, mostly because of the drilling. It pays back best where winters are long and cold, or summers are long and hot.",
       "So here's the whole system on a winter night. No flame, and no outdoor unit. Just the steady temperature of the ground, every day of the year.",
     ] },
@@ -782,61 +862,140 @@ export const SCHOOL_TRANSCRIPTS: Readonly<Record<string, readonly TranscriptPart
     ] },
   ],
   "hydronic-system": [
-    { title: "", paragraphs: [
-      "This is a hot-water heating system, with every part running. One flame in the basement heats every room in this house, and water carries the heat up to them. First, a quick trip around the loop. Then we'll build it, from the ground up. Follow the heat. It starts in the boiler, down in the basement. Gas burners heat the water inside it. Next to it, a tank and a few valves keep the pressure safe.",
-      "Then a small pump, the circulator, pushes the hot water out the supply pipe, and up to the rooms. On the first floor, it runs through baseboard, under the windows. Upstairs, through cast-iron radiators. And down in the basement, through tubing buried in the floor. Each one hands its heat to the room. Then the cooler water comes back down the return, to the boiler, to be heated again. The same water, around and around, for years.",
-      "Now let's take it all out, and build it from the ground up, one part at a time. We start with the boiler. And here's the first surprise: a hot-water boiler doesn't boil the water. It just heats it.",
-      "Gas burners fire in the base. The flames heat cast-iron sections stacked above them, each one hollow and full of water, and the hot gases rise up between the sections, handing their heat to the water. A control turns the burner on and off to hold the temperature, and a separate high limit shuts it down if the water ever gets too hot.",
-      "The gases that are left go up through a draft hood, into the vent pipe, and out the chimney. In this older style of boiler, they rise on their own, because hot gas floats. Now the water needs a road. Why water? Because water holds far more heat than air. A pipe about as thick as your thumb can carry as much heat as an air duct the size of a shoebox.",
-      "Hot water leaves the top of the boiler. That's the supply. It runs up to the rooms, gives away its heat, and comes back down cooler to the bottom of the boiler. That's the return. And it's a closed loop. The same water goes around and around, for years. On its own, hot water would barely drift through these pipes. So a circulator goes in: a small pump with its motor built right onto the pipe.",
-      "And here's something people get wrong. This pump doesn't lift the water up to the second floor. In a closed loop full of water, the water going up is balanced by the water coming back down, so the pump only fights the friction of the pipes. For our house, that's about four gallons a minute.",
+    { title: "This is a hot-water heating system, working", paragraphs: [
+      "This is a hot-water heating system, with every part running. One flame in the basement heats every room in this house, and water carries the heat up to them. First, a quick trip around the loop. Then we'll build it, from the ground up.",
+    ] },
+    { title: "A quick trip around the loop", paragraphs: [
+      "Follow the heat. It starts in the boiler, down in the basement. Gas burners heat the water inside it. Next to it, a tank and a few valves keep the pressure safe. Then a small pump, the circulator, pushes the hot water out the supply pipe, and up to the rooms. On the first floor, it runs through baseboard, under the windows. Upstairs, through cast-iron radiators. And down in the basement, through tubing buried in the floor. Each one hands its heat to the room.",
+      "Then the cooler water comes back down the return, to the boiler, to be heated again. The same water, around and around, for years. Now let's take it all out, and build it from the ground up, one part at a time.",
+    ] },
+    { title: "The boiler (it doesn't boil the water)", paragraphs: [
+      "We start with the boiler. And here's the first surprise: a hot-water boiler doesn't boil the water. It just heats it. Gas burners fire in the base. The flames heat cast-iron sections stacked above them, each one hollow and full of water, and the hot gases rise up between the sections, handing their heat to the water. A control turns the burner on and off to hold the temperature, and a separate high limit shuts it down if the water ever gets too hot.",
+    ] },
+    { title: "The vent and chimney", paragraphs: [
+      "The gases that are left go up through a draft hood, into the vent pipe, and out the chimney. In this older style of boiler, they rise on their own, because hot gas floats.",
+    ] },
+    { title: "Why water: supply, return and the closed loop", paragraphs: [
+      "Now the water needs a road. Why water? Because water holds far more heat than air. A pipe about as thick as your thumb can carry as much heat as an air duct the size of a shoebox. Hot water leaves the top of the boiler. That's the supply. It runs up to the rooms, gives away its heat, and comes back down cooler to the bottom of the boiler. That's the return. And it's a closed loop.",
+      "The same water goes around and around, for years.",
+    ] },
+    { title: "The circulator (it doesn't lift the water)", paragraphs: [
+      "On its own, hot water would barely drift through these pipes. So a circulator goes in: a small pump with its motor built right onto the pipe. And here's something people get wrong. This pump doesn't lift the water up to the second floor. In a closed loop full of water, the water going up is balanced by the water coming back down, so the pump only fights the friction of the pipes. For our house, that's about four gallons a minute.",
+    ] },
+    { title: "Water expands: the expansion tank", paragraphs: [
       "Now we fire it up, and we hit a problem. Heat water and it grows, about three percent on its way to a hundred and eighty degrees. In a closed, full loop, that extra water has nowhere to go, so the pressure shoots up. The fix is the expansion tank. Inside, a rubber diaphragm holds back a cushion of air. As the water grows, it pushes into the tank and squeezes that air a little, so the pressure only rises a little.",
+    ] },
+    { title: "The pressure relief valve", paragraphs: [
       "If the pressure ever does climb too far, the relief valve opens at thirty PSI and dumps water, so the boiler can't build up dangerous pressure. Nothing ever goes between the boiler and this valve, and its discharge pipe runs down toward the floor with no cap on the end. And if you ever see it dripping, check the expansion tank first. A tank that's lost its air cushion is the usual cause, not a bad valve.",
-      "Over the years, the loop loses a little water, so a fill line comes in from the house's cold water. The fill valve keeps the system topped up at a set pressure, and the backflow preventer right before it makes sure boiler water can never flow back into the drinking water. Next problem: air. Fresh water carries dissolved air, and when it heats up, that air comes out as tiny bubbles. Bubbles mean gurgling, cold radiators, and a pump that can't move water.",
-      "So right after the boiler, where the water is hottest, an air separator slows the water down, the bubbles rise, and an automatic vent lets them out. Now watch the order: boiler, separator, then the tank's tee, then the pump. Where the tank connects, the pressure doesn't change when the pump starts, because the pump can't push water into that air cushion. So the pump goes right after the tank, pumping away from it, and it raises the pressure everywhere else.",
-      "Put the pump on the other side, and the pressure near it can drop so low that the air vents suck air back in. Up on the first floor, baseboard goes along the outside walls, under the windows, where the house loses the most heat.",
-      "Inside the cover, hot water runs through a copper tube packed with thin aluminum fins. The fins heat the air, warm air rises out the top, and cool air from the floor slides in at the bottom, so the room's air keeps turning over on its own. And the cooler the water, the less heat each foot gives off.",
+    ] },
+    { title: "Fill valve and backflow preventer", paragraphs: [
+      "Over the years, the loop loses a little water, so a fill line comes in from the house's cold water. The fill valve keeps the system topped up at a set pressure, and the backflow preventer right before it makes sure boiler water can never flow back into the drinking water.",
+    ] },
+    { title: "Air, the air separator and pumping away", paragraphs: [
+      "Next problem: air. Fresh water carries dissolved air, and when it heats up, that air comes out as tiny bubbles. Bubbles mean gurgling, cold radiators, and a pump that can't move water. So right after the boiler, where the water is hottest, an air separator slows the water down, the bubbles rise, and an automatic vent lets them out. Now watch the order: boiler, separator, then the tank's tee, then the pump.",
+      "Where the tank connects, the pressure doesn't change when the pump starts, because the pump can't push water into that air cushion. So the pump goes right after the tank, pumping away from it, and it raises the pressure everywhere else. Put the pump on the other side, and the pressure near it can drop so low that the air vents suck air back in.",
+    ] },
+    { title: "Finned baseboard", paragraphs: [
+      "Up on the first floor, baseboard goes along the outside walls, under the windows, where the house loses the most heat. Inside the cover, hot water runs through a copper tube packed with thin aluminum fins. The fins heat the air, warm air rises out the top, and cool air from the floor slides in at the bottom, so the room's air keeps turning over on its own. And the cooler the water, the less heat each foot gives off.",
+    ] },
+    { title: "Cast-iron radiators (and steam)", paragraphs: [
       "Upstairs are cast-iron radiators. They warm the air moving over them, and they also send heat straight out to you, like the sun does. They're heavy and full of water, so they warm up slowly and keep giving gentle heat long after the boiler stops. Many radiators like these were first built for steam. A steam boiler actually boils its water. The steam rises to the radiators at very low pressure, gives up its heat, turns back into water, and drains home.",
-      "And if one of these ever stays cold, think air first. One thermostat can't keep every room happy, so we split the house into zones. Each floor gets its own thermostat and its own zone valve. When a thermostat calls, its valve opens, and when it's fully open, a small switch inside tells the boiler and the pump to start. When every zone is satisfied, everything stops.",
+      "And if one of these ever stays cold, think air first.",
+    ] },
+    { title: "Zones: zone valves and thermostats", paragraphs: [
+      "One thermostat can't keep every room happy, so we split the house into zones. Each floor gets its own thermostat and its own zone valve. When a thermostat calls, its valve opens, and when it's fully open, a small switch inside tells the boiler and the pump to start. When every zone is satisfied, everything stops.",
+    ] },
+    { title: "Radiant floor heat in a concrete slab", paragraphs: [
       "Down in the basement, we're building the most comfortable heat of all: a radiant floor. Foam insulation goes down first, so the heat goes up instead of into the dirt. Then pex tubing in long loops. This pex has an oxygen barrier, so oxygen can't sneak through the plastic and rust the iron parts. The loops come back to a manifold, and the concrete gets poured right over them.",
       "Now the whole floor is the radiator, and it only needs warm water, because a floor should never feel hot under your feet. The boiler makes much hotter water, so this zone gets a mixing valve that blends it down. With a cast-iron boiler like ours, that also keeps the water going back to the boiler hot enough that its flue gases don't condense and eat away at the iron.",
-      "The same boiler can heat the house's hot water, too. This is an indirect water heater. Boiler water runs through a coil inside it and heats the drinking water around it, but the two never touch. When someone takes a long shower, the tank gets the boiler's heat first, for a while. And a mixing valve on the outlet keeps the tap from running scalding hot. A small sensor on the outside wall tells the boiler how cold it is outside.",
-      "On the coldest night, the boiler makes its hottest water. On a mild day, it makes cooler water and lets the rooms heat longer and gentler. That's outdoor reset: less heat wasted up the chimney, and steadier comfort. Many new homes use a modulating, condensing boiler, a mod con. Modulating means it can turn its flame down low instead of only on or off.",
-      "Condensing is the clever part. Burning gas makes water vapor. If the water coming back to the boiler is cool enough, that vapor turns to liquid inside the boiler and hands over extra heat. If the water comes back too hot, it doesn't condense, and a field study found many mod cons missing that bonus for exactly that reason.",
+    ] },
+    { title: "Indirect water heater", paragraphs: [
+      "The same boiler can heat the house's hot water, too. This is an indirect water heater. Boiler water runs through a coil inside it and heats the drinking water around it, but the two never touch. When someone takes a long shower, the tank gets the boiler's heat first, for a while. And a mixing valve on the outlet keeps the tap from running scalding hot.",
+    ] },
+    { title: "Outdoor reset", paragraphs: [
+      "A small sensor on the outside wall tells the boiler how cold it is outside. On the coldest night, the boiler makes its hottest water. On a mild day, it makes cooler water and lets the rooms heat longer and gentler. That's outdoor reset: less heat wasted up the chimney, and steadier comfort.",
+    ] },
+    { title: "The modern boiler: mod-con", paragraphs: [
+      "Many new homes use a modulating, condensing boiler, a mod con. Modulating means it can turn its flame down low instead of only on or off. Condensing is the clever part. Burning gas makes water vapor. If the water coming back to the boiler is cool enough, that vapor turns to liquid inside the boiler and hands over extra heat. If the water comes back too hot, it doesn't condense, and a field study found many mod cons missing that bonus for exactly that reason.",
       "That's why they love radiant floors and outdoor reset. Their exhaust is cool enough for plastic pipe, and the acidic condensate runs through a neutralizer on its way to the drain. So that's the whole system on a winter night. The pump sends the hot water away from the tank, to every zone that calls, and every part is there because of the one before it.",
+    ] },
+    { title: "The same idea in a commercial building", paragraphs: [
       "A big building runs on the same idea. Several large boilers share the load, big pumps push the hot water out to the coils in the air handlers, and the expansion tank, the air separator, the fill line and the relief valves are all still there, just bigger. That's how one flame in a basement heats a whole house.",
     ] },
   ],
   "ice-rink": [
-    { title: "", paragraphs: [
-      "This is an ice rink, running. And every part of it is working to keep one inch of ice frozen. The ice. About ten miles of pipe under it. And a whole refrigeration plant next door. In the next minute, you'll see how it all works. Then we'll build one, from the dirt up. Follow the heat. Lights, warm air, and a few thousand fans all pour heat into the ice.",
-      "It soaks down into the floor. Cold brine, salty water at about twenty degrees, runs through the pipes and picks that heat up. Pumps carry the brine to the machine room, through the chiller. In there, ammonia boils and pulls the heat back out. And the brine heads back to the floor, cold again.",
-      "Compressors squeeze that ammonia into a hot gas, and the condenser on the roof throws the heat outside. Some of it gets saved, to keep the ground under the floor from freezing. That's the whole loop. Now, let's build it. Here's the job. A sheet two hundred feet by eighty-five, about seventeen thousand square feet of ice, held around twenty-two degrees all season. And it starts with a floor that can live under frozen ice for years.",
-      "We start with dirt. The crew digs out the pad and lays down compacted gravel and sand: a solid base that drains. Here's the catch. Keep a floor frozen long enough, and the cold soaks down into the ground. Water in the soil freezes into layers of ice that keep growing, and they push the whole floor up. That's frost heave. One rink in Vancouver heaved three to eight inches, broke its pipes, and had to close.",
-      "So the first pipes in this floor are heating pipes. Warm fluid runs through them in a layer of sand, about a foot below the ice floor, and keeps the ground underneath from ever freezing. And the heat for it? We'll get that for free later on. Hang on to that.",
-      "On top of that goes rigid foam insulation: two layers, two inches each, with the joints staggered so the cold can't sneak through the seams. It keeps the cold up top and the warmth down below. Then a plastic vapour barrier, so moisture can't soak into that insulation.",
+    { title: "The whole ice rink, running", paragraphs: [
+      "This is an ice rink, running. And every part of it is working to keep one inch of ice frozen. The ice. About ten miles of pipe under it. And a whole refrigeration plant next door. In the next minute, you'll see how it all works. Then we'll build one, from the dirt up.",
+    ] },
+    { title: "Follow the heat: how the system works", paragraphs: [
+      "Follow the heat. Lights, warm air, and a few thousand fans all pour heat into the ice. It soaks down into the floor. Cold brine, salty water at about twenty degrees, runs through the pipes and picks that heat up. Pumps carry the brine to the machine room, through the chiller. In there, ammonia boils and pulls the heat back out. And the brine heads back to the floor, cold again.",
+      "Compressors squeeze that ammonia into a hot gas, and the condenser on the roof throws the heat outside. Some of it gets saved, to keep the ground under the floor from freezing. That's the whole loop. Now, let's build it.",
+    ] },
+    { title: "Building it: the job and the ground", paragraphs: [
+      "Here's the job. A sheet two hundred feet by eighty-five, about seventeen thousand square feet of ice, held around twenty-two degrees all season. And it starts with a floor that can live under frozen ice for years. We start with dirt. The crew digs out the pad and lays down compacted gravel and sand: a solid base that drains.",
+    ] },
+    { title: "Frost heave and the heated sub-floor", paragraphs: [
+      "Here's the catch. Keep a floor frozen long enough, and the cold soaks down into the ground. Water in the soil freezes into layers of ice that keep growing, and they push the whole floor up. That's frost heave. One rink in Vancouver heaved three to eight inches, broke its pipes, and had to close.",
+      "So the first pipes in this floor are heating pipes. Warm fluid runs through them in a layer of sand, about a foot below the ice floor, and keeps the ground underneath from ever freezing. And the heat for it? We'll get that for free later on.",
+    ] },
+    { title: "Insulation and vapour barrier", paragraphs: [
+      "Hang on to that. On top of that goes rigid foam insulation: two layers, two inches each, with the joints staggered so the cold can't sneak through the seams. It keeps the cold up top and the warmth down below. Then a plastic vapour barrier, so moisture can't soak into that insulation.",
+    ] },
+    { title: "Ten miles of pipe: the grid and headers", paragraphs: [
       "Now the heart of the floor. One-inch plastic pipe, laid three to four inches apart, running the whole length of the rink. Each pipe goes out two hundred feet, turns around, and comes right back. In our floor that's a hundred and twenty-five loops. Add it all up and you get about ten miles of pipe.",
       "Every loop starts and ends at the same end of the rink, on two big headers in a trench. The supply header feeds the cold fluid out, and the return header collects it back. Then a steel mesh goes over the top of the pipes, so the concrete is strong.",
+    ] },
+    { title: "The concrete slab", paragraphs: [
       "Then the concrete: a slab about five to six inches thick, poured flat to within about three-sixteenths of an inch, with every one of those pipes cast inside it. Once it sets, those pipes are there for the life of the building. That's the rink floor. Everything above it is just water.",
+    ] },
+    { title: "Brine: what flows in the pipes", paragraphs: [
       "So what flows through those pipes? Not refrigerant. It's brine: salt water, usually calcium chloride, or in some rinks, glycol. Brine stays liquid far below thirty-two degrees, down to around minus five to minus ten. The pumps send it out at about fifteen to twenty-two degrees, depending on the ice you want. It soaks up heat from the slab and comes back a few degrees warmer. There's about nine thousand gallons of it, going around and around, all day.",
+    ] },
+    { title: "The ammonia machine room", paragraphs: [
       "Something has to pull that heat back out of the brine. That's the machine room. This rink runs on ammonia, the most common refrigerant in big rinks. And here's the key idea: the ammonia never leaves this room. It cools the brine, and the brine goes out to the floor.",
-      "Follow one trip around. The warm brine flows through the chiller, a steel shell packed with tubes. Liquid ammonia boils around those tubes at about five degrees and pulls the heat out of the brine. The compressors suck that ammonia vapour away and squeeze it, and it leaves hot, over two hundred degrees. That hot gas goes up to the condenser on the roof, gives up its heat, and turns back into a liquid. Then it comes back down and does it all again. For a sheet this size, that's about a hundred and fifty to two hundred tons of refrigeration.",
+      "Follow one trip around. The warm brine flows through the chiller, a steel shell packed with tubes. Liquid ammonia boils around those tubes at about five degrees and pulls the heat out of the brine. The compressors suck that ammonia vapour away and squeeze it, and it leaves hot, over two hundred degrees. That hot gas goes up to the condenser on the roof, gives up its heat, and turns back into a liquid. Then it comes back down and does it all again.",
+      "For a sheet this size, that's about a hundred and fifty to two hundred tons of refrigeration.",
+    ] },
+    { title: "Ammonia safety", paragraphs: [
       "Ammonia is excellent at moving heat, but it's toxic. So the machine room has ammonia detectors that sound an alarm and start a dedicated ventilation system. It matters. In 2017, in Fernie, British Columbia, ammonia leaked into the brine side of a rink's system and then into the room. Three workers died. That's why the rules for these rooms are strict.",
-      "Now remember all that heat we pulled out of the ice? It doesn't just disappear. The condenser on the roof sprays water over a coil full of hot gas, and the fans carry that heat away. But a smart rink keeps a lot of it. That hot gas can warm the fluid for those heating pipes under the floor. It can melt the snow the resurfacer scrapes up. It can preheat the resurfacer's water. One rink in Minnesota reuses about ninety-five percent of its waste heat. So the cold for the ice and the warmth for the building come out of the same machine.",
+    ] },
+    { title: "Where the heat goes (and how rinks reuse it)", paragraphs: [
+      "Now remember all that heat we pulled out of the ice? It doesn't just disappear. The condenser on the roof sprays water over a coil full of hot gas, and the fans carry that heat away. But a smart rink keeps a lot of it. That hot gas can warm the fluid for those heating pipes under the floor. It can melt the snow the resurfacer scrapes up. It can preheat the resurfacer's water.",
+      "One rink in Minnesota reuses about ninety-five percent of its waste heat. So the cold for the ice and the warmth for the building come out of the same machine.",
+    ] },
+    { title: "The building closes in, then the ice goes on", paragraphs: [
       "Before we can make ice, we need a roof over it. You can't hold a flat sheet of ice in the sun and rain, so the building goes up around the floor. Now the fun part. The crew starts the plant and pulls the slab down slowly, to about fourteen to sixteen degrees. Go too fast and the concrete can crack. Then water goes on in fine mists, about a thirty-second of an inch at a time, and each layer freezes almost instantly.",
-      "And here's something most people don't know: ice isn't white. It's clear. The white is paint, a white powder mixed into water and sprayed on in three or four coats. It has to stay thin, so the cold from below still reaches the top.",
-      "More fine mists seal the paint in. Then the lines get painted by hand, with a string for the straight lines and a cable for the circles. Seal again, and keep building, layer after layer, until the ice is about an inch to an inch and a half thick. The whole job takes two to four days and about twelve to fifteen thousand gallons of water.",
-      "Why not just make it thicker? Because ice is an insulator. Every extra inch makes the compressors work harder, using roughly eight to fifteen percent more energy. Then the boards go in, forty-two inches tall with the yellow kick plate along the bottom, and glass on top: eight feet at the ends, at least six along the sides. Then seats, lights and a scoreboard.",
-      "And every one of those things is trying to melt the ice. The lights add heat. Thousands of fans add heat. Warm, damp air rolls across the surface. And the biggest one is often the roof itself: heat radiating down from the ceiling can be a quarter to a third of the whole load.",
-      "So rinks hang a low-emissivity ceiling, a shiny aluminum fabric that barely radiates heat at all, so the ice doesn't feel the warm roof. One rink's energy bills dropped about thirty percent after putting one in. And newer LED lights put much less heat on the ice than the old lamps did.",
+      "And here's something most people don't know: ice isn't white. It's clear. The white is paint, a white powder mixed into water and sprayed on in three or four coats. It has to stay thin, so the cold from below still reaches the top. More fine mists seal the paint in. Then the lines get painted by hand, with a string for the straight lines and a cable for the circles.",
+      "Seal again, and keep building, layer after layer, until the ice is about an inch to an inch and a half thick. The whole job takes two to four days and about twelve to fifteen thousand gallons of water.",
+    ] },
+    { title: "Why the ice is so thin", paragraphs: [
+      "Why not just make it thicker? Because ice is an insulator. Every extra inch makes the compressors work harder, using roughly eight to fifteen percent more energy.",
+    ] },
+    { title: "The arena and everything that heats the ice", paragraphs: [
+      "Then the boards go in, forty-two inches tall with the yellow kick plate along the bottom, and glass on top: eight feet at the ends, at least six along the sides. Then seats, lights and a scoreboard. And every one of those things is trying to melt the ice. The lights add heat. Thousands of fans add heat. Warm, damp air rolls across the surface.",
+      "And the biggest one is often the roof itself: heat radiating down from the ceiling can be a quarter to a third of the whole load. So rinks hang a low-emissivity ceiling, a shiny aluminum fabric that barely radiates heat at all, so the ice doesn't feel the warm roof. One rink's energy bills dropped about thirty percent after putting one in. And newer LED lights put much less heat on the ice than the old lamps did.",
+    ] },
+    { title: "Humidity and the desiccant dehumidifier", paragraphs: [
       "Then there's the air. Cold ice plus humid air means fog over the ice, water dripping from the ceiling and freezing into bumps, and rusting steel. Moisture condensing on the ice also dumps more heat into it. So rinks keep the air dry, with a dew point around thirty-five to forty-five degrees.",
       "Many rinks use a desiccant dehumidifier. Inside, a wheel turns slowly. It's a honeycomb coated with silica gel. Arena air passes through one side and comes out dry. A heater dries out the other side of the wheel, like a clothes dryer, and that moisture gets blown outside. Big arenas often do the same job with very cold coils and a lot of air.",
-      "Now the machine everyone watches between periods. Most people call it a Zamboni, but that's a brand name. It's an ice resurfacer, and it does three jobs in one pass. At the back, a sharp blade shaves a thin layer off the top, and an auger carries the shavings up into the snow tank. Wash water can rinse the grooves, and it gets squeegeed back up. Then hot water, about a hundred and forty to a hundred and sixty degrees, goes down through a towel dragged behind, filling every scratch. That's about a hundred to a hundred and fifty gallons per flood, and it freezes into a brand-new skin of ice.",
-      "Hot water flows out more evenly and bonds to the old ice. Some rinks do use cold, but hot is the norm. And the snow it scraped up gets dumped in a melt pit, warmed by that same waste heat from the plant.",
-      "So here's the whole rink on game night. Under the ice, brine at around twenty degrees runs through ten miles of pipe. In the machine room, ammonia pulls the heat out of that brine. On the roof, the condenser throws the heat outside, while recovered heat warms the ground under the floor and melts the snow. The ceiling keeps the roof's heat off the ice, the dehumidifier keeps the air dry, and between periods the resurfacer lays down a fresh layer. Every piece is there because of the one before it. And all of it is there so that an inch of ice stays hard.",
+    ] },
+    { title: "How the ice resurfacer works", paragraphs: [
+      "Now the machine everyone watches between periods. Most people call it a Zamboni, but that's a brand name. It's an ice resurfacer, and it does three jobs in one pass. At the back, a sharp blade shaves a thin layer off the top, and an auger carries the shavings up into the snow tank. Wash water can rinse the grooves, and it gets squeegeed back up.",
+      "Then hot water, about a hundred and forty to a hundred and sixty degrees, goes down through a towel dragged behind, filling every scratch. That's about a hundred to a hundred and fifty gallons per flood, and it freezes into a brand-new skin of ice. Hot water flows out more evenly and bonds to the old ice. Some rinks do use cold, but hot is the norm.",
+      "And the snow it scraped up gets dumped in a melt pit, warmed by that same waste heat from the plant.",
+    ] },
+    { title: "Game night: the whole system", paragraphs: [
+      "So here's the whole rink on game night. Under the ice, brine at around twenty degrees runs through ten miles of pipe. In the machine room, ammonia pulls the heat out of that brine. On the roof, the condenser throws the heat outside, while recovered heat warms the ground under the floor and melts the snow. The ceiling keeps the roof's heat off the ice, the dehumidifier keeps the air dry, and between periods the resurfacer lays down a fresh layer.",
+      "Every piece is there because of the one before it. And all of it is there so that an inch of ice stays hard.",
+    ] },
+    { title: "What a rink tech watches + the numbers", paragraphs: [
       "If you work on rinks, here's what you watch every day: brine supply and return temperatures, the ice surface temperature, which big arenas now scan with a thermal camera, and the ice thickness, because too thick wastes energy and too thin lets skates cut through. Then the compressors, the condenser, the ammonia detectors, and the daily logs.",
       "Here are the numbers to know for a hockey rink. Brine going out at around fifteen to twenty-two degrees. An ice surface around twenty to twenty-three degrees for the pros, and warmer for community hockey and figure skating. Air around fifty-five to sixty-three, with a dew point around thirty-five to forty-five.",
+    ] },
+    { title: "Ammonia vs CO2", paragraphs: [
       "And where rinks are going: most rinks today run ammonia and brine, and more and more new ones use CO2. Columbus got the NHL's first CO2 plant in 2023, and Washington followed in 2024. Different refrigerant, same idea: pull the heat out of the floor, and put it to work somewhere else.",
+    ] },
+    { title: "Concert night: the ice stays", paragraphs: [
       "One more thing you might not expect. When the arena hosts a concert or a basketball game, the ice usually doesn't come out. Crews cover it with insulated floor panels and keep the plant running underneath, holding the ice around twenty-four degrees. Some arenas only take the ice out once a season. So next time you watch a game, remember there's a whole refrigeration plant working under that ice the entire time.",
     ] },
   ],
@@ -927,7 +1086,7 @@ export const SCHOOL_TRANSCRIPTS: Readonly<Record<string, readonly TranscriptPart
     { title: "The whole idea, simple", paragraphs: [
       "Before we open it up, here's the whole idea. There are two halves: the head on the wall, and the outdoor unit. The head pulls in warm room air and blows it across a cold coil. That coil is cold because refrigerant is boiling inside it, soaking up the room's heat.",
       "The refrigerant carries that heat out through the wall, in a little copper line. Outside, a compressor squeezes it hot, and a fan blows the heat away. Then the refrigerant comes back in, cold again, and does it all over. In winter, the whole thing runs backwards, and it carries heat from the outside air into your room.",
-      "That's the whole system. So in this video, we'll take apart the head, the pipes through the wall, and the outdoor unit, and follow the refrigerant through every part. Let's open it up.",
+      "That's the whole system. So in this lesson, we'll take apart the head, the pipes through the wall, and the outdoor unit, and follow the refrigerant through every part. Let's open it up.",
     ] },
     { title: "Inside the wall head", paragraphs: [
       "The front panel lifts right up, and the first thing you see is the filters. They're just fine mesh, and they slide out so you can rinse them in the sink. Here's the trick most people miss: the air goes in the top, not the front.",
@@ -966,7 +1125,7 @@ export const SCHOOL_TRANSCRIPTS: Readonly<Record<string, readonly TranscriptPart
       "And a slow leak at a flare shows up as poor cooling, frost in odd places, and an oily spot on the fitting.",
     ] },
     { title: "Recap", paragraphs: [
-      "So the next time you see that little box on the wall, you'll know what's inside. A rolling compressor, an inverter that changes its speed, a needle valve moving in tiny steps, and a fan shaped like a drum, all working so this room stays Next, we're going inside a boiler, how it fires up, step by step, and every valve on the pipes around it. cool.",
+      "So the next time you see that little box on the wall, you'll know what's inside. A rolling compressor, an inverter that changes its speed, a needle valve moving in tiny steps, and a fan shaped like a drum, all working so this room stays cool.",
     ] },
   ],
   "reciprocating-compressor": [
@@ -1139,21 +1298,61 @@ export const SCHOOL_TRANSCRIPTS: Readonly<Record<string, readonly TranscriptPart
     ] },
   ],
   "supermarket-refrigeration": [
-    { title: "", paragraphs: [
-      "This is a supermarket's refrigeration system. Every cold case in this store runs off one machine in a back room. Follow the heat. It starts in the ice cream. Cold CO2 boils in this coil and carries the heat away. Back in this room, a rack of compressors squeezes that gas. Up on the roof, this coil throws the heat into the night air. And cold liquid runs back out to every case, to do it again.",
-      "It all starts with a building. In the back, a block room for the machine, and a row of walk-in boxes. Here's the case you know best, the open dairy case. There's no door, so how does it stay cold? Watch the air.",
-      "Fans push air through a cold coil in the base. It rises up the back, pours out of a slot at the top, and falls straight down across the open front, like an invisible curtain. Your hand goes right through it, but the cold stays on the shelves. Meat, produce and deli cases work the same way, each a little colder or warmer.",
-      "Frozen food is a different problem. An open front would pull in far too much warm air, so these cases get glass doors. Even the door frames are heated, so they don't fog up or freeze shut. Behind the wall, the walk-ins, each with a fan coil hung from the ceiling. Every one of those coils needs cold refrigerant, and something has to pull the warm vapor back out. That's this rack.",
-      "Why so many compressors? Because the load never holds still. Doors open, the afternoon warms up, cases defrost. So the rack runs one compressor or all of them, whatever the store needs right now. Every case's return line ends at these two headers: one for the medium-temperature cases, one for the freezers. This store runs on carbon dioxide, the same CO2 that's in soda. If it leaks, it warms the planet about four thousand times less than the refrigerant older stores use.",
-      "The catch is pressure. On a summer day the hot side runs around thirteen hundred psi, so everything up here is built for it. And because CO2 is heavier than air, the leak detectors sit low, and an alarm turns on the fans.",
-      "Here's the trick that gives this system its name. The freezer compressors don't send their gas to the roof. They only lift it up to the medium-temperature side, and dump it right in here. Then the big compressors take everything and lift it all the way. That's why it's called a booster, and why the compressors are so different in size. Some oil always leaves with the hot gas. This separator catches it and sends it back to each compressor.",
+    { title: "A supermarket's refrigeration system, working", paragraphs: [
+      "This is a supermarket's refrigeration system. Every cold case in this store runs off one machine in a back room.",
+    ] },
+    { title: "Follow the heat: ice cream to the roof and back", paragraphs: [
+      "Follow the heat. It starts in the ice cream. Cold CO2 boils in this coil and carries the heat away. Back in this room, a rack of compressors squeezes that gas. Up on the roof, this coil throws the heat into the night air. And cold liquid runs back out to every case, to do it again.",
+    ] },
+    { title: "The building", paragraphs: [
+      "It all starts with a building. In the back, a block room for the machine, and a row of walk-in boxes.",
+    ] },
+    { title: "How an open dairy case stays cold", paragraphs: [
+      "Here's the case you know best, the open dairy case. There's no door, so how does it stay cold? Watch the air. Fans push air through a cold coil in the base. It rises up the back, pours out of a slot at the top, and falls straight down across the open front, like an invisible curtain. Your hand goes right through it, but the cold stays on the shelves. Meat, produce and deli cases work the same way, each a little colder or warmer.",
+    ] },
+    { title: "Frozen food and walk-ins", paragraphs: [
+      "Frozen food is a different problem. An open front would pull in far too much warm air, so these cases get glass doors. Even the door frames are heated, so they don't fog up or freeze shut. Behind the wall, the walk-ins, each with a fan coil hung from the ceiling.",
+    ] },
+    { title: "The rack: why so many compressors", paragraphs: [
+      "Every one of those coils needs cold refrigerant, and something has to pull the warm vapor back out. That's this rack. Why so many compressors? Because the load never holds still. Doors open, the afternoon warms up, cases defrost. So the rack runs one compressor or all of them, whatever the store needs right now. Every case's return line ends at these two headers: one for the medium-temperature cases, one for the freezers.",
+    ] },
+    { title: "Why CO2, and the catch: pressure", paragraphs: [
+      "This store runs on carbon dioxide, the same CO2 that's in soda. If it leaks, it warms the planet about four thousand times less than the refrigerant older stores use. The catch is pressure. On a summer day the hot side runs around thirteen hundred psi, so everything up here is built for it. And because CO2 is heavier than air, the leak detectors sit low, and an alarm turns on the fans.",
+    ] },
+    { title: "The booster trick", paragraphs: [
+      "Here's the trick that gives this system its name. The freezer compressors don't send their gas to the roof. They only lift it up to the medium-temperature side, and dump it right in here. Then the big compressors take everything and lift it all the way. That's why it's called a booster, and why the compressors are so different in size.",
+    ] },
+    { title: "Oil", paragraphs: [
+      "Some oil always leaves with the hot gas. This separator catches it and sends it back to each compressor.",
+    ] },
+    { title: "The gas cooler: why CO2 can't condense above 88 F", paragraphs: [
       "Up on the roof, it goes into this. On a normal system you'd call it a condenser. Here it's called a gas cooler, and here's why. Above about eighty-eight degrees, CO2 can't turn into a liquid, no matter how hard you squeeze it. So on a hot afternoon this coil doesn't condense anything. It just cools a very hot, very dense gas. On a cool night, the same coil condenses like any other. Same coil, two jobs, depending on the weather.",
+    ] },
+    { title: "The flash tank: four of every ten pounds", paragraphs: [
       "Above that point, the controller picks the best pressure, and this valve holds it. Then the pressure drops into the flash tank. Some of the CO2 turns to liquid. The rest flashes into gas. On a hot day, that's about four out of every ten pounds. That gas never goes near a case. A second valve sends it straight back to the compressors. Only the cold liquid goes out to the store.",
+    ] },
+    { title: "Lines out to every case", paragraphs: [
       "One liquid line goes out to every case, and two suction lines come back. Even the liquid line is insulated, because every bit of heat it picks up makes more flash gas.",
+    ] },
+    { title: "The electronic expansion valve", paragraphs: [
       "At every case, an electronic expansion valve opens just enough to let liquid into the coil, where it boils and soaks up the heat. The case controller watches the coil and keeps every bit of it working. The rack runs cold enough for the coldest case, and the warmer cases simply let in less.",
-      "Damp store air freezes onto the fins, and frost blocks the air. So every case defrosts on a schedule. A dairy case just stops the refrigerant and lets the store air melt it. A freezer coil is too cold for that, so heater rods melt it off. Every case controller reports to the rack controller, which runs the compressors, the valve and the roof fans. And the whole store can be watched from anywhere, around the clock.",
+    ] },
+    { title: "Defrost", paragraphs: [
+      "Damp store air freezes onto the fins, and frost blocks the air. So every case defrosts on a schedule. A dairy case just stops the refrigerant and lets the store air melt it. A freezer coil is too cold for that, so heater rods melt it off.",
+    ] },
+    { title: "Controls", paragraphs: [
+      "Every case controller reports to the rack controller, which runs the compressors, the valve and the roof fans. And the whole store can be watched from anywhere, around the clock.",
+    ] },
+    { title: "The power-cut problem only CO2 has", paragraphs: [
       "Here's a problem other refrigerants don't have. Say the power goes out. The CO2 in that tank warms up, and its pressure climbs past what the relief valves allow. If nothing stops it, the whole charge vents out through the roof. So stores add a small backup cooler, on the generator, to keep that tank cold.",
-      "In winter, that hot gas does one more job. On its way to the roof, it warms a loop of water that heats the store. So the heat you pulled out of the ice cream is what keeps the shoppers warm. One honest weak spot: in very hot weather, a plain CO2 system loses efficiency. So stores in hot places add wet pads in front of the gas cooler, an extra compressor for the flash gas, or an ejector.",
+    ] },
+    { title: "Heat reclaim: the ice cream heats the shoppers", paragraphs: [
+      "In winter, that hot gas does one more job. On its way to the roof, it warms a loop of water that heats the store. So the heat you pulled out of the ice cream is what keeps the shoppers warm.",
+    ] },
+    { title: "Hot climates", paragraphs: [
+      "One honest weak spot: in very hot weather, a plain CO2 system loses efficiency. So stores in hot places add wet pads in front of the gas cooler, an extra compressor for the flash gas, or an ejector.",
+    ] },
+    { title: "One full trip around the system", paragraphs: [
       "So here's one trip. Heat from the ice cream boils CO2 in the freezer coil. The little compressors boost it, the big ones lift it all, and the roof throws the heat away. The tank drops it back to a cold liquid, and it heads out to every case to do it again. One machine in the back, a coil on the roof, and a pipe to every case.",
     ] },
   ],
@@ -1200,24 +1399,43 @@ export const SCHOOL_TRANSCRIPTS: Readonly<Record<string, readonly TranscriptPart
     ] },
   ],
   "vfd-how-it-works": [
-    { title: "", paragraphs: [
+    { title: "The pump that slowed down by itself", paragraphs: [
       "It's two in the morning, and something just happened to this pump. It slowed down. Nobody walked into the room. Nobody touched a switch. And the power coming into the building hasn't changed at all. So how did this motor know to slow down? This box is a variable frequency drive. A VFD. And it doesn't just turn the power down. It takes the electricity apart, and rebuilds it into something the motor runs at a completely different speed. How? Let's open it up.",
+    ] },
+    { title: "Frequency sets the motor's speed", paragraphs: [
       "But first, there's one thing you need to know about this motor. Inside a three-phase motor, the power creates a magnetic field that rotates around the inside. That field is what drags the rotor around. And how fast the field turns depends on one thing: the frequency of the electricity. Take a four-pole motor on sixty-hertz power. The field turns at eighteen hundred RPM. The rotor follows it, just a little slower. That gap is called slip, and it's what lets the motor make torque.",
       "Cut the frequency in half, to thirty hertz, and the field slows to nine hundred. That's the trick. Control the frequency, and you control the speed. Except the power company sends sixty hertz, all day, every day. It doesn't care that the building needs less water tonight. So how does this box make a different frequency out of the power coming in?",
+    ] },
+    { title: "Stage 1: the rectifier", paragraphs: [
       "The power comes in through a disconnect and fuses, and on a lot of installs, a line reactor that cuts down the electrical noise the drive puts back onto the building's wiring. All important. But none of them changes the speed. Inside the drive, there are three stages. A rectifier, a DC bus, and an inverter. Let's follow the electricity. First, the rectifier. On a drive like this one, it's a bridge of diodes. Think of them as one-way valves for current.",
-      "The incoming AC keeps reversing direction. The diodes steer it so it only comes out one way. That's DC. But it's bumpy. That's where the DC bus comes in. These capacitors smooth out the bumps and store the energy, and on a lot of drives a choke helps too. And here's the part that catches people off guard. On a typical four-eighty supply, this bus sits at about six hundred fifty volts DC. Higher than the four-eighty you'd read coming in.",
-      "Your meter reads the AC as an RMS value, its effective value. The peaks of that wave go higher, and the DC charges up toward the peaks. When the drive first powers up, it doesn't just slam those capacitors on. A charging circuit brings them up. And those capacitors can hold that energy after the power is shut off. Hang on to that. It's the whole reason for part two. But notice something. So far, this box hasn't changed the speed at all.",
-      "All it's done is turn our AC into DC. And you can't run a three-phase AC motor on DC. This is where the inverter takes over. Six high-speed electronic switches. On most drives like this, they're IGBTs. Two for each wire going out to the motor. The control board turns them on and off, incredibly fast. For each motor wire, one switch connects it to the positive side of the bus, the other to the negative.",
-      "Flip between them, and that wire swings positive, then negative. That's AC again. But there's a catch. Flip slowly, and you get a rough, square waveform. So the drive flips these switches thousands of times every second. Some pulses narrow. Some wide. And the pattern keeps changing. That's pulse width modulation. PWM. The voltage leaving the drive is still made of pulses. But the motor's windings smooth the current out, and the motor follows the underlying three-phase pattern. Now here's the clever part.",
-      "Change how fast that pattern repeats, and you change the output frequency. Change the pulse widths, and you change the voltage. The simplest way to run it is volts per hertz: voltage and frequency move together. More advanced drives use other control methods too. And all that switching makes heat. That's why those switches sit on a big aluminum heatsink, with a fan pushing air through it. The drive even keeps an eye on that fan.",
-      "So: fixed-frequency power in, DC in the middle, and a brand-new, variable-frequency output to the motor. Now watch what happens when we put it all together. At sixty hertz, the field in this motor turns at eighteen hundred RPM. Now let's ask for thirty. The field slows down, and the rotor follows it. Half the frequency, about half the speed. We didn't change the motor. We didn't swap a pulley or choke down a valve. We just changed the electricity feeding it.",
+      "The incoming AC keeps reversing direction. The diodes steer it so it only comes out one way. That's DC.",
+    ] },
+    { title: "Stage 2: the DC bus", paragraphs: [
+      "But it's bumpy. That's where the DC bus comes in. These capacitors smooth out the bumps and store the energy, and on a lot of drives a choke helps too. And here's the part that catches people off guard. On a typical four-eighty supply, this bus sits at about six hundred fifty volts DC. Higher than the four-eighty you'd read coming in. Your meter reads the AC as an RMS value, its effective value.",
+      "The peaks of that wave go higher, and the DC charges up toward the peaks. When the drive first powers up, it doesn't just slam those capacitors on. A charging circuit brings them up. And those capacitors can hold that energy after the power is shut off. Hang on to that. It's the whole reason for part two. But notice something. So far, this box hasn't changed the speed at all. All it's done is turn our AC into DC.",
+      "And you can't run a three-phase AC motor on DC.",
+    ] },
+    { title: "Stage 3: the inverter and PWM", paragraphs: [
+      "This is where the inverter takes over. Six high-speed electronic switches. On most drives like this, they're IGBTs. Two for each wire going out to the motor. The control board turns them on and off, incredibly fast. For each motor wire, one switch connects it to the positive side of the bus, the other to the negative. Flip between them, and that wire swings positive, then negative. That's AC again. But there's a catch. Flip slowly, and you get a rough, square waveform.",
+      "So the drive flips these switches thousands of times every second. Some pulses narrow. Some wide. And the pattern keeps changing. That's pulse width modulation. PWM. The voltage leaving the drive is still made of pulses. But the motor's windings smooth the current out, and the motor follows the underlying three-phase pattern. Now here's the clever part. Change how fast that pattern repeats, and you change the output frequency. Change the pulse widths, and you change the voltage.",
+      "The simplest way to run it is volts per hertz: voltage and frequency move together. More advanced drives use other control methods too. And all that switching makes heat. That's why those switches sit on a big aluminum heatsink, with a fan pushing air through it. The drive even keeps an eye on that fan. So: fixed-frequency power in, DC in the middle, and a brand-new, variable-frequency output to the motor.",
+    ] },
+    { title: "From 60 hertz to 30", paragraphs: [
+      "Now watch what happens when we put it all together. At sixty hertz, the field in this motor turns at eighteen hundred RPM. Now let's ask for thirty. The field slows down, and the rotor follows it. Half the frequency, about half the speed. We didn't change the motor. We didn't swap a pulley or choke down a valve. We just changed the electricity feeding it.",
+    ] },
+    { title: "Who told it to slow down?", paragraphs: [
       "Which brings us back to our mystery. Who actually told the drive to slow down? Remember, nobody walked into the room. But this did. This little pressure sensor. Late at night the building isn't using much chilled water. So the pressure in the pipe climbs above where the controller wants it. The sensor reports that pressure to the building controller. The controller compares it with its setpoint, and sends the drive a lower speed signal.",
       "That signal can arrive on a pair of wires, usually zero to ten volts or four to twenty milliamps, right here on these terminals. Or over the building's network, with protocols like BACnet or Modbus. The drive lowers its frequency. The motor slows. The pump moves less water. And the pressure settles back to its setpoint. That's what Auto means on this keypad: the speed comes from outside the drive. In Hand, the person standing here is in charge.",
-      "And some drives can run that pressure loop themselves, with the sensor wired straight in. So that pump slowing down at two in the morning wasn't random. It was doing exactly what the building needed. And here's why building owners love these things. Slowing a pump down doesn't just control flow. On the right kind of system, it saves a huge amount of energy. For centrifugal fans and pumps, in the ideal case with no static lift, flow follows speed.",
-      "Eighty percent speed, about eighty percent flow. But the power doesn't drop by twenty percent. In that same ideal case, the shaft power follows the cube of speed. Point eight, times point eight, times point eight. About fifty-one percent. Twenty percent slower. Nearly half the power at the pump shaft. Half speed? About an eighth. Now, real buildings aren't that tidy.",
-      "Static head, the piping system itself, and motor and drive losses all change the real savings, and in the end it comes down to how many hours the system spends at each speed. And this cube rule doesn't fit every kind of load. But on the right centrifugal fan or pump, running slower instead of running flat out and throttling it back can make a huge difference. Which is why you find VFDs all through commercial HVAC. Chilled-water pumps. Air-handler fans. Cooling towers.",
-      "Anything that doesn't need full speed all day. So the next time you see a VFD on the wall, you'll know what's happening inside it. The rectifier turns AC into DC. The DC bus smooths it and stores it. And the inverter rebuilds it into a three-phase output at whatever speed the building asks for. But there's another side to these drives. What happens when you walk in here and the pump isn't running at all? Is it the motor? The power coming in?",
-      "The drive itself? Or is something just telling it not to run? And before you even think about opening one, remember those capacitors. A drive can hold dangerous voltage after the power's been turned off. That's why a qualified technician follows the manufacturer's instructions, locks it out, waits, and proves the voltage is gone before touching anything inside. That's part two. How to troubleshoot a VFD, step by step.",
+      "And some drives can run that pressure loop themselves, with the sensor wired straight in. So that pump slowing down at two in the morning wasn't random. It was doing exactly what the building needed.",
+    ] },
+    { title: "Why it saves so much energy", paragraphs: [
+      "And here's why building owners love these things. Slowing a pump down doesn't just control flow. On the right kind of system, it saves a huge amount of energy. For centrifugal fans and pumps, in the ideal case with no static lift, flow follows speed. Eighty percent speed, about eighty percent flow. But the power doesn't drop by twenty percent. In that same ideal case, the shaft power follows the cube of speed. Point eight, times point eight, times point eight. About fifty-one percent.",
+      "Twenty percent slower. Nearly half the power at the pump shaft. Half speed? About an eighth. Now, real buildings aren't that tidy. Static head, the piping system itself, and motor and drive losses all change the real savings, and in the end it comes down to how many hours the system spends at each speed. And this cube rule doesn't fit every kind of load.",
+      "But on the right centrifugal fan or pump, running slower instead of running flat out and throttling it back can make a huge difference. Which is why you find VFDs all through commercial HVAC. Chilled-water pumps. Air-handler fans. Cooling towers. Anything that doesn't need full speed all day.",
+    ] },
+    { title: "Recap, and the danger that stays inside", paragraphs: [
+      "So the next time you see a VFD on the wall, you'll know what's happening inside it. The rectifier turns AC into DC. The DC bus smooths it and stores it. And the inverter rebuilds it into a three-phase output at whatever speed the building asks for. But there's another side to these drives. What happens when you walk in here and the pump isn't running at all? Is it the motor? The power coming in? The drive itself?",
+      "Or is something just telling it not to run? And before you even think about opening one, remember those capacitors. A drive can hold dangerous voltage after the power's been turned off. That's why a qualified technician follows the manufacturer's instructions, locks it out, waits, and proves the voltage is gone before touching anything inside. That's part two. How to troubleshoot a VFD, step by step.",
     ] },
   ],
   "vfd-troubleshooting": [
@@ -1262,7 +1480,7 @@ export const SCHOOL_TRANSCRIPTS: Readonly<Record<string, readonly TranscriptPart
     ] },
     { title: "The order", paragraphs: [
       "So, three in the morning. Read the fault, and look it up. If you're qualified, check the supply and the bus. Lock it out, wait, and prove it dead. Then the load, the motor and the cable, with the leads off the drive. Heat. And the signals. The safety steps never change. After that, let the fault tell you where to look first. The codes change from brand to brand. The physics doesn't.",
-      "And if you want to know what's going on inside that box while you do all this, part one is right here.",
+      "",
     ] },
   ],
 };
