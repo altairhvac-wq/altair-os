@@ -26,7 +26,7 @@ import { SCHOOL_CHAPTERS } from "@/shared/lib/resources/school-chapters";
 import { SCHOOL_CHECKS, checkChoices } from "@/shared/lib/resources/school-checks";
 import { schoolLessonPage } from "@/shared/lib/resources/school-lesson-pages";
 import { lessonIsWrittenOut, lessonSearchText } from "@/shared/lib/resources/school-search";
-import { SCHOOL_PICTURES } from "@/shared/lib/resources/school-pictures";
+import { SCHOOL_PICTURES, SCHOOL_STILLS } from "@/shared/lib/resources/school-pictures";
 import { SCHOOL_TRANSCRIPTS } from "@/shared/lib/resources/school-transcripts";
 import { SCHOOL_WRITTEN, type TryIt } from "@/shared/lib/resources/school-written";
 import { ARTICLE_AUTHOR } from "@/shared/lib/site/about";
@@ -247,12 +247,19 @@ export default async function SchoolLessonRoute({ params }: { params: Promise<{ 
             </section>
             <section aria-label="The lesson" className={card}>
               <div className="space-y-7">
-                {written.sections.map((section) => (
-                  <div key={section.title}>
-                    <h2 className={h2}>{section.title}</h2>
-                    <div className={`mt-2.5 ${prose}`}>{section.paragraphs.map((text) => <p key={text}>{text}</p>)}</div>
-                  </div>
-                ))}
+                {written.sections.map((section, index) => {
+                  const still = index < (SCHOOL_STILLS[slug] ?? 0);
+                  return (
+                    <div key={section.title} className={still ? "lg:grid lg:grid-cols-[minmax(0,1fr)_minmax(0,27rem)] lg:items-start lg:gap-x-9" : undefined}>
+                      <h2 className={`${h2} lg:col-start-1`}>{section.title}</h2>
+                      {still ? (
+                        // eslint-disable-next-line @next/next/no-img-element -- a small still, already sized, loaded only when it is near the screen
+                        <img src={`/images/school/${slug}/${index + 1}.webp`} alt={section.title} width={960} height={540} loading="lazy" decoding="async" className="mt-3 h-auto w-full rounded-xl border border-stone-200 lg:col-start-2 lg:row-span-2 lg:row-start-1 lg:mt-1" />
+                      ) : null}
+                      <div className={`mt-2.5 ${prose} lg:col-start-1`}>{section.paragraphs.map((text) => <p key={text}>{text}</p>)}</div>
+                    </div>
+                  );
+                })}
               </div>
             </section>
           </>
