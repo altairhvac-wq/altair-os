@@ -92,7 +92,7 @@ const topics = lastCommitDate(["shared/lib/resources/exam-prep", "app/(marketing
 if (topics) dates["/utah/practice-exam/*"] = topics;
 
 // The written School lessons share one data file and one template.
-const lessons = lastCommitDate(["shared/lib/resources/school-lesson-pages.ts", "app/(marketing)/school/[lesson]"]);
+const lessons = lastCommitDate(["shared/lib/resources/school-lesson-pages.ts", "shared/lib/resources/school-written.ts", "shared/lib/resources/school-transcripts.ts", "shared/lib/resources/school-checks.ts", "app/(marketing)/school/[lesson]"]);
 if (lessons) dates["/school/*"] = lessons;
 
 const sorted = Object.fromEntries(Object.entries(dates).sort(([a], [b]) => a.localeCompare(b)));

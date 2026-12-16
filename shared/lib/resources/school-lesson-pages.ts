@@ -35,8 +35,6 @@ export type SchoolLessonPage = {
   readonly answer: string;
   /** The caveat the video's own description carries. */
   readonly note: string;
-  /** The lesson to go to next (a slug in school.ts). */
-  readonly nextSlug: string;
   readonly chapters: readonly SchoolLessonChapter[];
   readonly terms: readonly { readonly term: string; readonly meaning: string }[];
   readonly quiz: readonly { readonly question: string; readonly answer: string }[];
@@ -51,7 +49,6 @@ export const SCHOOL_LESSON_PAGES: readonly SchoolLessonPage[] = [
     "pageTitle": "How a Chiller Evaporator Works",
     "answer": "A chiller evaporator is a shell full of copper tubes. Warm water from the building flows through the tubes while low-pressure refrigerant boils around them at about 40°F. The boiling refrigerant pulls heat through the tube walls, so the water leaves about 10 degrees colder. The two fluids never touch.",
     "note": "Temperatures (about 54°F in, 44°F out, refrigerant boiling around 40°F) are typical design values. Real chillers vary by design and load.",
-    "nextSlug": "centrifugal-chiller",
     "chapters": [
       {
         "id": "intro",
@@ -181,7 +178,6 @@ export const SCHOOL_LESSON_PAGES: readonly SchoolLessonPage[] = [
     "pageTitle": "How a Cooling Tower Works",
     "answer": "A cooling tower cools the chiller's condenser water by evaporating a small part of it. Warm water is sprayed over plastic fill while a fan pulls outside air up through it. Each pound of water that evaporates carries away roughly 1,000 BTU, so the rest of the water falls into the basin about 10 degrees cooler.",
     "note": "Temperatures (95°F in, 85°F out, 78°F wet-bulb) are the common rating condition. Real towers vary with load and weather.",
-    "nextSlug": "water-vs-air-cooled-chiller",
     "chapters": [
       {
         "id": "intro",
@@ -335,7 +331,6 @@ export const SCHOOL_LESSON_PAGES: readonly SchoolLessonPage[] = [
     "pageTitle": "How a Centrifugal Chiller Works",
     "answer": "A centrifugal chiller boils refrigerant at low pressure to take heat out of the building's water, then uses a fast-spinning impeller to speed the vapor up and a diffuser to turn that speed into pressure. At high pressure the refrigerant condenses and gives its heat to the cooling tower water. A metering device drops the pressure and the cycle repeats.",
     "note": "The compressor shown is one documented design (two-stage, direct drive, hermetic motor). Many chillers use a single geared impeller, an open motor, or magnetic bearings.",
-    "nextSlug": "cooling-tower",
     "chapters": [
       {
         "id": "intro",
@@ -517,7 +512,6 @@ export const SCHOOL_LESSON_PAGES: readonly SchoolLessonPage[] = [
     "pageTitle": "How a Centrifugal Pump Works",
     "answer": "A centrifugal pump is a spinning wheel, the impeller, inside a spiral casing, the volute. Water enters at the center of the impeller, the vanes fling it outward and give it speed, and the widening volute slows it down so that speed becomes pressure. The pump runs where its own curve crosses the piping system's curve.",
     "note": "The pump curve in the video is drawn without units on purpose: every pump has its own curve. Savings from variable-speed drives depend on the system.",
-    "nextSlug": "complete-chiller-plant",
     "chapters": [
       {
         "id": "intro",
@@ -679,7 +673,6 @@ export const SCHOOL_LESSON_PAGES: readonly SchoolLessonPage[] = [
     "pageTitle": "The 5 Types of HVAC Compressors",
     "answer": "There are five types of HVAC compressor: reciprocating, rotary, scroll, screw and centrifugal. All five pull in low-pressure gas from the evaporator and push hot, high-pressure gas to the condenser. Four of them trap a pocket of gas and make it smaller. The centrifugal traps nothing: it speeds the gas up with a spinning wheel, then slows it down to turn that speed into pressure.",
     "note": "The models are generic and unbranded, built from published manufacturer documentation and HVAC textbooks. Internal sizes are estimated where they are not published. Always follow the manufacturer's documentation for the equipment in front of you.",
-    "nextSlug": "scroll-compressor",
     "chapters": [
       {
         "id": "c1-hook",
@@ -809,8 +802,4 @@ export const SCHOOL_LESSON_PAGES: readonly SchoolLessonPage[] = [
 
 export function schoolLessonPage(slug: string): SchoolLessonPage | undefined {
   return SCHOOL_LESSON_PAGES.find((lesson) => lesson.slug === slug);
-}
-
-export function schoolLessonPath(slug: string): string {
-  return `/school/${slug}`;
 }

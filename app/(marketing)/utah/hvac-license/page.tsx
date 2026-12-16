@@ -463,7 +463,7 @@ export default function UtahHvacLicensePage() {
               <>
                 <strong>Systems and sizing (16%) and plan reading (8%):</strong> work a load and a duct design with Manual
                 J and Manual D until the tables feel familiar. Our{" "}
-                <Link href={`${SCHOOL_PATH}#home-systems`} className={linkClass}>
+                <Link href={`${SCHOOL_PATH}/duct-sizing-install`} className={linkClass}>
                   duct sizing and install lesson
                 </Link>{" "}
                 walks a real house.
@@ -471,23 +471,23 @@ export default function UtahHvacLicensePage() {
               <>
                 <strong>Refrigeration (7%):</strong> pressure-temperature, superheat and subcooling, and the compressors,
                 in the{" "}
-                <Link href={`${SCHOOL_PATH}#basics`} className={linkClass}>
-                  HVAC basics
+                <Link href={`${SCHOOL_PATH}#foundations`} className={linkClass}>
+                  foundations
                 </Link>{" "}
                 and{" "}
-                <Link href={`${SCHOOL_PATH}#compressors`} className={linkClass}>
-                  compressors
+                <Link href={`${SCHOOL_PATH}#cooling-and-controls`} className={linkClass}>
+                  cooling and controls
                 </Link>{" "}
-                courses.
+                levels.
               </>,
               <>
-                <strong>Electrical (6%) and gas heat:</strong> reading schematics, motors and capacitors in the{" "}
-                <Link href={`${SCHOOL_PATH}#electrical`} className={linkClass}>
-                  electrical course
+                <strong>Electrical (6%) and gas heat:</strong> reading schematics, motors and capacitors, starting with the{" "}
+                <Link href={`${SCHOOL_PATH}/volts-amps-ohms`} className={linkClass}>
+                  first electrical lesson
                 </Link>
                 , and the furnace sequence of operations in the{" "}
-                <Link href={`${SCHOOL_PATH}#furnaces`} className={linkClass}>
-                  gas furnaces course
+                <Link href={`${SCHOOL_PATH}/furnace-sequence`} className={linkClass}>
+                  furnace lesson
                 </Link>
                 .
               </>,

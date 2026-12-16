@@ -63,6 +63,8 @@ const META_PIXEL_IMAGE_HOST = "https://www.facebook.com";
  * TURNSTILE_ORIGIN in shared/lib/auth/captcha.ts.
  */
 const TURNSTILE_HOST = "https://challenges.cloudflare.com";
+/** YouTube's privacy-enhanced player: the only YouTube address allowed in a frame. */
+const YOUTUBE_PLAYER_ORIGIN = "https://www.youtube-nocookie.com";
 
 /** Mapbox GL JS tile, style, geocoding and telemetry hosts. */
 const MAPBOX_HOSTS = ["https://api.mapbox.com", "https://events.mapbox.com"];
@@ -128,7 +130,7 @@ export function buildContentSecurityPolicy(options: {
     ...(supabaseOrigin ? [supabaseOrigin] : []),
     "https://api.mapbox.com",
     META_PIXEL_IMAGE_HOST,
-    // YouTube lesson covers on /school and the library (images only; no YouTube script or frame).
+    // YouTube lesson covers on /school and the library.
     "https://i.ytimg.com",
   ];
 
@@ -153,8 +155,9 @@ export function buildContentSecurityPolicy(options: {
     // embedded, least of all the public invoice payment page. The one
     // exception is the embeddable calculators (see buildEmbedHeaderOverrides).
     ["frame-ancestors", [options.frameAncestors === "any" ? "*" : "'none'"]],
-    // Turnstile renders its challenge in an iframe.
-    ["frame-src", ["'self'", TURNSTILE_HOST]],
+    // Turnstile renders its challenge in an iframe. School lessons play in YouTube's
+    // no-cookie player, which loads only after a visitor presses play (LessonVideo.tsx).
+    ["frame-src", ["'self'", TURNSTILE_HOST, YOUTUBE_PLAYER_ORIGIN]],
     ["manifest-src", ["'self'"]],
     ["upgrade-insecure-requests", []],
   ];
@@ -192,11 +195,12 @@ export function buildSecurityHeaders(options: {
     {
       key: "Permissions-Policy",
       // Geolocation is allowed for the technician dispatch map; autoplay is allowed
-      // for the site's own media (the muted homepage commercial preview); the rest
+      // for the site's own media (the muted homepage commercial preview) and for the
+      // School's YouTube player, so one press on play is enough; the rest
       // are capabilities this application never uses.
       value: [
         "accelerometer=()",
-        "autoplay=(self)",
+        `autoplay=(self "${YOUTUBE_PLAYER_ORIGIN}")`,
         "camera=()",
         "display-capture=()",
         "encrypted-media=()",

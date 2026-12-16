@@ -115,7 +115,7 @@ export default async function ResourceLibraryPage() {
           <CourseRail label="Business lessons">
             {BUSINESS_LESSONS.map((lesson, index) => (
               <li key={lesson.slug} className={cardWidth}>
-                <LessonCard lesson={lesson} number={index + 1} trackPrefix="library" />
+                <LessonCard lesson={lesson} number={index + 1} />
               </li>
             ))}
           </CourseRail>
