@@ -2,6 +2,7 @@
 
 import { ArrowLeft, ArrowRight, Check, ChevronRight, Fan, Lightbulb, List, MessageCircle, Undo2, Volume2, VolumeX, X } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { trackEngagement } from "@/shared/lib/analytics/client";
 import { WIRES, type NodeId } from "@/shared/lib/hvac-lab/circuit";
 import { complaint } from "@/shared/lib/hvac-lab/customer";
 import type { Grade } from "@/shared/lib/hvac-lab/evidence";
@@ -135,6 +136,19 @@ export function LabBench({ fault, mode, onClose, onAnother }: { readonly fault: 
     return () => window.clearTimeout(id);
   }, [grade, mode, newest, screen.fixed, showSuspects, f.phase]);
 
+  // ------------------------------------------------------------------- measuring
+  // What people do inside a call, so we can see where they get stuck (2026-12-17). Labels are fixed
+  // slugs from this file: the mode, never anything the visitor typed. One "first reading" per call.
+  const firstReading = useRef(false);
+  useEffect(() => {
+    trackEngagement("calculator_used", `lab-start-${mode}`, { repeat: true });
+  }, [mode]);
+  useEffect(() => {
+    if (firstReading.current || visible.length === 0 || mode === "tour") return;
+    firstReading.current = true;
+    trackEngagement("calculator_used", `lab-first-reading-${mode}`, { repeat: true });
+  }, [mode, visible.length]);
+
   // ------------------------------------------------------------------- sound
   const sound = useRef<Sound | null>(null);
   useEffect(() => {
@@ -235,6 +249,7 @@ export function LabBench({ fault, mode, onClose, onAnother }: { readonly fault: 
     setResult(g);
     setShown(false);
     if (fault && pick === fault.answer) markSolved(fault.id, g.proven);
+    if (fault) trackEngagement("calculator_used", pick === fault.answer ? (g.proven ? "lab-right-proven" : "lab-right-unproven") : "lab-wrong", { repeat: true });
     setSheet("result");
   };
 
@@ -243,6 +258,9 @@ export function LabBench({ fault, mode, onClose, onAnother }: { readonly fault: 
   const code = displayText(f);
   const looseWire = Boolean(fault && !screen.fixed && fault.parts.openWires?.includes("statW"));
   const done = screen.fixed && f.phase === "heat" && f.phaseTime > 25;
+  useEffect(() => {
+    if (done) trackEngagement("calculator_used", "lab-repaired", { repeat: true });
+  }, [done]);
   const two = screen.mode === "volts" || screen.mode === "ohms";
   const notes = useMemo(() => (stop ? [] : notesFrom(screen.log)), [screen.log, stop]);
   const toolViews = useMemo(() => new Set(POINTS.filter((p) => fits(p, screen.mode)).map((p) => p.view)), [screen.mode]);
