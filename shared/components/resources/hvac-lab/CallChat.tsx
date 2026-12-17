@@ -23,11 +23,13 @@ type Props = {
   readonly onTold: (words: string) => void;
   readonly onClose: () => void;
   readonly onAnother: () => void;
+  /** Opens the call report: offered once the customer has been told. */
+  readonly onReport?: () => void;
 };
 
 const QUICK = ["No power", "Thermostat", "Igniter", "Flame sensor", "Pressure switch", "Gas valve", "Not sure yet"] as const;
 
-export function CallChat({ fault, part, guess, told, supplyTemp, onGuess, onTold, onClose, onAnother }: Props) {
+export function CallChat({ fault, part, guess, told, supplyTemp, onGuess, onTold, onClose, onAnother, onReport }: Props) {
   const caller = callerFor(fault);
   const total = caller.lines.length + 1;
   const [shown, setShown] = useState(part === "arrive" && !guess ? 1 : total);
@@ -88,6 +90,7 @@ export function CallChat({ fault, part, guess, told, supplyTemp, onGuess, onTold
         </header>
 
         <div className={styles.thread} aria-live="polite">
+          {part === "arrive" ? <p className={styles.aside}>{caller.dispatch}</p> : null}
           {caller.lines.slice(0, shown).map((line) => (
             <Them key={line}>{line}</Them>
           ))}
@@ -188,12 +191,25 @@ export function CallChat({ fault, part, guess, told, supplyTemp, onGuess, onTold
           <footer>
             {part === "tell" ? (
               <>
-                <button ref={go} type="button" className={styles.gold} onClick={onAnother}>
-                  Take another call
-                </button>
-                <button type="button" className={styles.plain} onClick={onClose}>
-                  Back to the furnace
-                </button>
+                {onReport ? (
+                  <>
+                    <button ref={go} type="button" className={styles.gold} onClick={onReport}>
+                      See your score
+                    </button>
+                    <button type="button" className={styles.plain} onClick={onAnother}>
+                      Take another call
+                    </button>
+                  </>
+                ) : (
+                  <>
+                    <button ref={go} type="button" className={styles.gold} onClick={onAnother}>
+                      Take another call
+                    </button>
+                    <button type="button" className={styles.plain} onClick={onClose}>
+                      Back to the furnace
+                    </button>
+                  </>
+                )}
               </>
             ) : (
               <button ref={go} type="button" className={styles.gold} onClick={onClose}>

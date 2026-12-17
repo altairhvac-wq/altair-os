@@ -11,9 +11,11 @@ export type Progress = {
   /** Fault id -> whether the readings proved it. */
   readonly solved: Readonly<Record<string, boolean>>;
   readonly toured: boolean;
+  /** Fault id -> best call-report score, 0 to 100 (2026-12-17). */
+  readonly best: Readonly<Record<string, number>>;
 };
 
-const EMPTY: Progress = { solved: {}, toured: false };
+const EMPTY: Progress = { solved: {}, toured: false, best: {} };
 let cached: { readonly raw: string | null; readonly value: Progress } = { raw: null, value: EMPTY };
 const listeners = new Set<() => void>();
 
@@ -29,10 +31,11 @@ export function readProgress(): Progress {
   try {
     const parsed: unknown = raw ? JSON.parse(raw) : null;
     if (parsed && typeof parsed === "object") {
-      const p = parsed as { solved?: unknown; toured?: unknown };
+      const p = parsed as { solved?: unknown; toured?: unknown; best?: unknown };
       const known = new Set(FAULTS.map((f) => f.id));
       const solved = p.solved && typeof p.solved === "object" ? Object.fromEntries(Object.entries(p.solved).filter(([id, v]) => known.has(id) && typeof v === "boolean")) : {};
-      value = { solved: solved as Record<string, boolean>, toured: p.toured === true };
+      const best = p.best && typeof p.best === "object" ? Object.fromEntries(Object.entries(p.best).filter(([id, v]) => known.has(id) && typeof v === "number" && v >= 0 && v <= 100)) : {};
+      value = { solved: solved as Record<string, boolean>, toured: p.toured === true, best: best as Record<string, number> };
     }
   } catch {
     value = EMPTY;
@@ -66,6 +69,14 @@ export function subscribe(listener: () => void): () => void {
 export function markSolved(id: string, proven: boolean) {
   const now = readProgress();
   save({ ...now, solved: { ...now.solved, [id]: proven || now.solved[id] === true } });
+}
+
+/** Keeps the higher score. Returns the best before this call, or null on the first scored try. */
+export function markBest(id: string, points: number): number | null {
+  const now = readProgress();
+  const before = now.best[id] ?? null;
+  if (before === null || points > before) save({ ...now, best: { ...now.best, [id]: points } });
+  return before;
 }
 
 export function markToured() {
