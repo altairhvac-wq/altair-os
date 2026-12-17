@@ -29,7 +29,12 @@ const PAGE_NAMES: Readonly<Record<string, string>> = {
   "/directory": "Contractor directory",
   "/about": "About",
   "/contact": "Contact",
+  "/utah/practice-exam": "Utah license practice exam",
+  "/resources/epa-608-practice-test": "EPA 608 practice test",
 };
+
+/** Words that keep their capitals when a page name is made from its address. */
+const CAPS: Readonly<Record<string, string>> = { hvac: "HVAC", epa: "EPA", pt: "PT", seer: "SEER", seer2: "SEER2", utah: "Utah", qbo: "QBO", vfd: "VFD", rtu: "RTU", ac: "AC" };
 
 /** A page address in plain words: "HVAC School", "School lesson: Volts, Amps and Ohms". */
 export function pageName(path: string): string {
@@ -40,9 +45,11 @@ export function pageName(path: string): string {
     const found = findOpenLesson(lesson[1]);
     return `School lesson: ${found ? found.lesson.title : lesson[1].replace(/-/g, " ")}`;
   }
-  const words = clean.split("/").filter(Boolean).pop() ?? clean;
-  const nice = words.replace(/-/g, " ");
-  return `${clean.startsWith("/resources/") ? "Tool: " : clean.startsWith("/insights/") ? "Article: " : ""}${nice.charAt(0).toUpperCase()}${nice.slice(1)}`;
+  const refrigerant = clean.match(/\/pt-chart\/(r-\d+[a-z]?)$/);
+  if (refrigerant) return `${refrigerant[1].toUpperCase()} PT chart`;
+  const words = (clean.split("/").filter(Boolean).pop() ?? clean).split("-").map((w) => CAPS[w] ?? w);
+  const nice = words.join(" ");
+  return `${clean.startsWith("/resources/") ? "Tool: " : clean.startsWith("/insights/") ? "Article: " : clean.startsWith("/directory/") ? "Directory: " : ""}${nice.charAt(0).toUpperCase()}${nice.slice(1)}`;
 }
 
 const HOSTS: readonly (readonly [RegExp, string])[] = [
@@ -59,6 +66,7 @@ const HOSTS: readonly (readonly [RegExp, string])[] = [
   [/tiktok/, "TikTok"],
   [/linkedin|lnkd/, "LinkedIn"],
   [/reddit/, "Reddit"],
+  [/officeapps|office\.com|sharepoint/, "A link in an Office file (Excel or Word)"],
 ];
 
 /** How a visit found the site, the way a person would say it. */
@@ -79,9 +87,9 @@ export function foundBy(v: TrafficSession): string {
 }
 
 function outcome(v: TrafficSession): { readonly text: string; readonly tone: string } {
-  if (v.signupCompleted) return { text: "Signed up", tone: "bg-emerald-100 text-emerald-900" };
+  if (v.signupCompleted) return { text: "Signed up", tone: "bg-emerald-700 text-white" };
   if (v.signupStarted) return { text: "Started sign-up", tone: "bg-sky-100 text-sky-900" };
-  if (v.engaged) return { text: "Stayed", tone: "bg-[#F3E6C4] text-[#5B4512]" };
+  if (v.engaged) return { text: "Stayed", tone: "bg-emerald-100 text-emerald-900" };
   return { text: "Left quickly", tone: "bg-stone-200 text-stone-700" };
 }
 
