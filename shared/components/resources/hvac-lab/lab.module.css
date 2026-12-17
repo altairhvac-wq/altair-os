@@ -2254,6 +2254,9 @@
   color: var(--gold2);
 }
 .callKey span {
+  /* min-width 0: without it a flex child never shrinks below its text, and a long
+     complaint pushed "I found it" off the top bar (2026-12-17). */
+  min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
