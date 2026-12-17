@@ -9,7 +9,7 @@
  * Time is shown but not scored: a careful call should never lose to a fast
  * guess. Looking at the answer means there is no score, only the lesson.
  */
-import { DIAGNOSES, type Diagnosis, type Section } from "@/shared/lib/hvac-lab/faults";
+import { DIAGNOSES, FAULTS, callNumber, type Diagnosis, type Section } from "@/shared/lib/hvac-lab/faults";
 
 export type CallRecord = {
   /** Wrong answers sent, in order: each is a part a customer would have paid for. */
@@ -81,3 +81,22 @@ export const SECTION_LESSON: Readonly<Record<Section, { readonly slug: string; r
   flame: { slug: "lights-then-shuts-off", title: "Furnace Lights Then Shuts Off? Check This First" },
   airflow: { slug: "furnace-overheating", title: "Furnace Keeps Overheating" },
 };
+
+/**
+ * The Lab call a School lesson sends people to (2026-12-17 search audit: the Lab is new and barely linked).
+ * Picked by hand so the call shows the lesson's own symptom: the easiest pick by section sent "Inducer
+ * runs, but no heat" to an open inducer winding, where the inducer never runs. The lesson shows only the
+ * call number, never the cause. null for a lesson with no matching call.
+ */
+const LESSON_FAULT: Readonly<Record<string, string>> = {
+  "thermostat-calls-no-heat": "switch", // nothing runs at all
+  "furnace-overheating": "filter", // runs, gets hot, trips the limit
+  "inducer-runs-no-heat": "hose", // inducer runs, the pressure switch never closes
+  "furnace-sequence": "igniter", // the sequence stops at ignition
+  "lights-then-shuts-off": "sensor-dirty", // lights, then drops out
+};
+
+export function labCallForLesson(slug: string): number | null {
+  const id = LESSON_FAULT[slug];
+  return id && FAULTS.some((f) => f.id === id) ? callNumber(id) : null;
+}

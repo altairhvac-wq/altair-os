@@ -22,6 +22,7 @@ import { PracticeQuestions, type PracticeQuestion } from "@/shared/components/re
 import { buildPublicSocialMetadata, PUBLIC_SITE_NAME, PUBLIC_SITE_ORIGIN } from "@/shared/lib/site/public-site";
 import { ARTICLE_AUTHOR } from "@/shared/lib/site/about";
 import { SCHOOL_PATH } from "@/shared/lib/resources/school";
+import { ExamTopicLinks } from "@/shared/components/resources/exam-prep/ExamTopicLinks";
 import { UTAH_CONTRACTOR_LICENSE_PATH, UTAH_HVAC_LICENSE_PATH, UTAH_LABOR_RATES_PATH, UTAH_PRACTICE_EXAM_PATH } from "@/shared/lib/site/utah-pages";
 
 /**
@@ -520,6 +521,7 @@ export default function UtahHvacLicensePage() {
                 Open the Utah practice exam
               </Link>
             </p>
+            <ExamTopicLinks exam="hvac" className="mt-3 text-[15px]" />
           </Callout>
         </GuideSection>
 

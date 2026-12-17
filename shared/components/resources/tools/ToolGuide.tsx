@@ -57,6 +57,8 @@ type ToolHeroProps = {
   readonly updated: { readonly iso: string; readonly label: string };
   readonly facts: readonly string[];
   readonly jumpLinks: readonly { readonly href: string; readonly label: string }[];
+  /** A free file the searches ask for (e.g. "... pdf"): one solid button, shown on phones too (2026-12-17 search audit). */
+  readonly download?: { readonly href: string; readonly label: string };
 };
 
 const DEFAULT_TRAIL = [{ label: "Free tools", href: "/resources" }] as const;
@@ -129,6 +131,21 @@ function Needs({ needs }: { readonly needs: string }) {
   );
 }
 
+function DownloadButton({ download }: { readonly download: NonNullable<ToolHeroProps["download"]> }) {
+  return (
+    <a
+      href={download.href}
+      data-download-pdf=""
+      className={`inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-full bg-[#0A0A0A] px-5 text-sm font-semibold text-white transition-colors hover:bg-stone-800 sm:w-auto ${focusRing}`}
+    >
+      <svg aria-hidden="true" viewBox="0 0 20 20" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+        <path d="M10 3v10m0 0 4-4m-4 4-4-4M4 16h12" />
+      </svg>
+      {download.label}
+    </a>
+  );
+}
+
 function JumpLinks({ jumpLinks, className }: { readonly jumpLinks: ToolHeroProps["jumpLinks"]; readonly className: string }) {
   return (
     <nav aria-label="On this page" className={`flex-wrap gap-2 ${className}`}>
@@ -165,6 +182,7 @@ export function ToolHero(props: ToolHeroProps) {
         </div>
         <div className="flex min-w-0 flex-col gap-3 lg:max-w-[34rem] lg:items-end">
           {needs ? <Needs needs={needs} /> : null}
+          {props.download ? <DownloadButton download={props.download} /> : null}
           <JumpLinks jumpLinks={jumpLinks} className="flex lg:justify-end" />
         </div>
       </div>
@@ -200,6 +218,7 @@ function CompactToolHero({
   needs,
   author,
   trail,
+  download,
 }: ToolHeroProps & { readonly question: string; readonly trail: ToolHeroProps["trail"] & object }) {
   return (
     <header className="mx-auto max-w-[90rem] px-4 pb-4 pt-[5.5rem] sm:px-8 sm:pb-5 sm:pt-24 lg:px-12 print:hidden">
@@ -215,6 +234,7 @@ function CompactToolHero({
       </div>
       <div className="mt-3 flex flex-col gap-2.5 sm:mt-4 sm:flex-row sm:flex-wrap sm:items-center">
         {needs ? <Needs needs={needs} /> : null}
+        {download ? <DownloadButton download={download} /> : null}
         <JumpLinks jumpLinks={jumpLinks} className="hidden sm:flex sm:ml-auto" />
       </div>
     </header>

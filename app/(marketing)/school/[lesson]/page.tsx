@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { Check, Play } from "lucide-react";
+import { Play } from "lucide-react";
 import { LessonCheck } from "@/shared/components/resources/school/LessonCheck";
 import { LessonVideo } from "@/shared/components/resources/school/LessonVideo";
 import { NextLesson } from "@/shared/components/resources/school/SchoolProgress";
@@ -31,6 +31,8 @@ import { SCHOOL_TRANSCRIPTS } from "@/shared/lib/resources/school-transcripts";
 import { SCHOOL_WRITTEN, type TryIt } from "@/shared/lib/resources/school-written";
 import { ARTICLE_AUTHOR } from "@/shared/lib/site/about";
 import { HVAC_LAB_PATH } from "@/shared/lib/site/hvac-lab-path";
+import { labCallForLesson } from "@/shared/lib/hvac-lab/score";
+import { FAULTS } from "@/shared/lib/hvac-lab/faults";
 import { PUBLIC_SITE_NAME, PUBLIC_SITE_ORIGIN, buildPublicSocialMetadata } from "@/shared/lib/site/public-site";
 import { buildArticleAuthorStructuredData } from "@/shared/lib/site/structured-data";
 
@@ -126,6 +128,42 @@ function LessonPartBlock({ part, n, slug, youtubeId, start, wide }: { readonly p
   );
 }
 
+/**
+ * Practice for a troubleshooting lesson: a no-heat call in the HVAC Lab (2026-12-17: the Lab is the most visited page
+ * but new to Google, so every lesson that teaches part of its furnace links to it with words, not one line).
+ * Only the call number shows; the cause stays hidden, like on a real call.
+ */
+function LabCard({ call }: { readonly call: number | null }) {
+  return (
+    <section aria-labelledby="lab-practice" className="rounded-2xl bg-[#f8f3e8] p-5 text-[#3b3527] sm:p-6">
+      <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-[#77591B]">Practice it</p>
+      <h2 id="lab-practice" className="mt-1.5 text-lg font-semibold text-[#14120e] sm:text-xl">
+        Work this on a furnace in the free HVAC Lab
+      </h2>
+      <p className="mt-2 max-w-[44rem] text-[15.5px] leading-relaxed">
+        {call
+          ? `Call ${call} is a no-heat call that fits this lesson. Put your meter on the furnace, find the cause, then prove it before you replace anything.`
+          : "Pick a no-heat call, put your meter on the furnace, find the cause, then prove it before you replace anything."}{" "}
+        {FAULTS.length} problems, free, no account.
+      </p>
+      <div className="mt-4 flex flex-col gap-2.5 sm:flex-row sm:items-center">
+        {call ? (
+          <Link
+            href={`${HVAC_LAB_PATH}?call=${call}`}
+            data-track="lesson-lab-call"
+            className={`inline-flex min-h-11 items-center justify-center rounded-full bg-[#14120e] px-5 text-sm font-semibold text-[#fff9ea] transition-colors hover:bg-stone-800 ${focusRing}`}
+          >
+            Take call {call}
+          </Link>
+        ) : null}
+        <Link href={HVAC_LAB_PATH} data-track="lesson-lab" className={`text-sm font-semibold text-[#77591B] underline-offset-4 hover:underline sm:ml-2 ${focusRing}`}>
+          Open the HVAC troubleshooting simulator
+        </Link>
+      </div>
+    </section>
+  );
+}
+
 export default async function SchoolLessonRoute({ params }: { params: Promise<{ lesson: string }> }) {
   const { lesson: slug } = await params;
   const found = findOpenLesson(slug);
@@ -149,6 +187,7 @@ export default async function SchoolLessonRoute({ params }: { params: Promise<{ 
   const { title, description } = lessonSearchText(lesson);
   const before = lesson.needs.map(findSlot).filter((slot) => slot !== undefined);
   const lab = level.id === "troubleshooting" || slug === "furnace-sequence" || slug === "read-any-schematic";
+  const labCall = labCallForLesson(slug);
 
   return (
     <ToolPageShell>
@@ -322,14 +361,7 @@ export default async function SchoolLessonRoute({ params }: { params: Promise<{ 
           </section>
         ) : null}
 
-        {lab ? (
-          <p className="flex items-start gap-2 px-1 text-[15.5px] leading-relaxed text-stone-700">
-            <Check aria-hidden="true" className="mt-1 h-4 w-4 shrink-0 text-[#77591B]" />
-            <span>
-              Want to use this on a real call? Work a no-heat job in the <Link href={HVAC_LAB_PATH} data-track="lesson-lab" className={link}>HVAC Lab</Link>.
-            </span>
-          </p>
-        ) : null}
+        {lab ? <LabCard call={labCall} /> : null}
 
         {next ? <NextLesson slug={slug} href={schoolLessonPath(next.slug)} title={next.title} learn={next.learn} /> : null}
 

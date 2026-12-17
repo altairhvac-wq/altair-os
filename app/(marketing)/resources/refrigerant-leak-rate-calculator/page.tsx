@@ -294,7 +294,7 @@ export default function LeakRateCalculatorPage() {
             links={[
               { href: `${RESOURCES_FORMS_PATH}/refrigerant-service-record`, title: "Refrigerant service record", text: "The record a service company hands the owner after adding or removing refrigerant." },
               { href: `${RESOURCES_FORMS_PATH}/refrigerant-recovery-log`, title: "Refrigerant recovery log", text: "The monthly record of refrigerant recovered from equipment you remove." },
-              { href: RESOURCES_FORMS_PATH, title: "Printable forms", text: "Tune-up checklist, van stocking list and more, with your company name on them." },
+              { href: "/resources/epa-608-practice-test/core", title: "EPA 608 Core practice test", text: "The refrigerant rules, recovery and safety as exam questions, with the rule quoted under each answer." },
             ]}
           />
         </div>
