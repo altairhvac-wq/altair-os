@@ -94,6 +94,8 @@ const HOME_TRAINING = [
     text: "A no-heat call on a 3D gas furnace. Put the meter leads on it, prove the fault, get a score.",
     cta: "Take a call",
     image: "/marketing/hvac-lab/furnace-open.webp",
+    // A close crop of the open cabinet: burners, inducer and board.
+    fit: "object-[54%_50%] scale-[1.7]",
     track: "home-training-lab",
   },
   {
@@ -102,6 +104,7 @@ const HOME_TRAINING = [
     text: "3D video lessons in seven levels, from how heat moves to chiller plants, with questions in every one.",
     cta: "Open the school",
     image: "https://i.ytimg.com/vi/J0k2OtBatww/mqdefault.jpg",
+    fit: "",
     track: "home-training-school",
   },
 ] as const;
@@ -299,8 +302,10 @@ export function HomeLandingPage({ offer = null }: { offer?: FoundingOffer | null
                       data-track={item.track}
                       className="group grid h-full grid-cols-[7.5rem_minmax(0,1fr)] items-center gap-4 rounded-2xl border border-white/12 bg-white/[0.04] p-4 transition-colors hover:border-[#c2a05a] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#c2a05a]/60 sm:grid-cols-[10rem_minmax(0,1fr)]"
                     >
-                      {/* eslint-disable-next-line @next/next/no-img-element -- small static picture, already sized */}
-                      <img src={item.image} alt="" width={320} height={200} loading="lazy" decoding="async" className="aspect-[16/10] w-full rounded-xl bg-black/30 object-contain" />
+                      <span className="block overflow-hidden rounded-xl bg-black/30">
+                        {/* eslint-disable-next-line @next/next/no-img-element -- small static picture, already sized */}
+                        <img src={item.image} alt="" width={320} height={200} loading="lazy" decoding="async" className={`aspect-[16/10] w-full object-cover ${item.fit}`} />
+                      </span>
                       <span className="min-w-0">
                         <span className="block text-base font-semibold text-[#fff9ea]">{item.title}</span>
                         <span className="mt-1.5 block text-sm leading-relaxed text-[#d6ccb6]">{item.text}</span>
