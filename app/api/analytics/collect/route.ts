@@ -17,6 +17,7 @@ import {
   type EngagementEventName,
 } from "@/shared/lib/analytics/engagement";
 import { enforceNewVisitorBurstLimit } from "@/lib/analytics/new-visitor-burst";
+import { isTwinLinkArrival } from "@/lib/analytics/link-check-twins";
 import { isInternalAnalyticsUser } from "@/lib/analytics/internal";
 import { canAccessPlatformAdmin } from "@/lib/database/platform-admin-emails";
 import {
@@ -190,6 +191,15 @@ export async function POST(request: Request): Promise<Response> {
       content: str(body.utmContent, 150),
       term: str(body.utmTerm, 150),
     };
+    // Two fresh browsers on the same tagged link within seconds are a link
+    // checker, not two people (lib/analytics/link-check-twins.ts, 2026-12-17).
+    if (event === "pageview" && body.firstVisit === true && utm.source) {
+      if (await isTwinLinkArrival({ visitorId: body.visitorId as string, path, utm })) {
+        await markInternalVisitor(body.visitorId as string, "automated");
+        return NO_CONTENT();
+      }
+    }
+
     // Recomputed server-side; the client's label is only a hint.
     const clientChannel = typeof body.channel === "string" ? (body.channel as AnalyticsChannel) : null;
     const channel = classifyChannel({
