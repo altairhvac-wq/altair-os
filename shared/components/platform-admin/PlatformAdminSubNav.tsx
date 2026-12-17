@@ -14,18 +14,18 @@ const LINKS = [
     match: (pathname: string) => pathname === "/platform",
   },
   {
+    // The owner's own button for what people did on the site (2026-12-17). Before Analytics: Company costs stays next to it (verify-company-costs).
+    href: "/platform/analytics/visitors",
+    label: "Visitors",
+    icon: Users,
+    match: (pathname: string) => pathname.startsWith("/platform/analytics/visitors"),
+  },
+  {
     href: "/platform/analytics",
     label: "Analytics",
     icon: BarChart3,
     match: (pathname: string) =>
       pathname === "/platform/analytics" || (pathname.startsWith("/platform/analytics/") && !pathname.startsWith("/platform/analytics/visitors")),
-  },
-  {
-    // The owner's own button for what people did on the site (2026-12-17).
-    href: "/platform/analytics/visitors",
-    label: "Visitors",
-    icon: Users,
-    match: (pathname: string) => pathname.startsWith("/platform/analytics/visitors"),
   },
   {
     href: "/platform/costs",
