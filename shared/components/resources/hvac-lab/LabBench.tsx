@@ -576,7 +576,7 @@ export function LabBench({ fault, mode, onClose, onAnother }: { readonly fault: 
         />
       ) : null}
       {fault && (sheet === "arrive" || sheet === "again" || sheet === "tell") ? (
-        <CallChat key={sheet} fault={fault} part={sheet} guess={guess} told={told} supplyTemp={f.supplyTemp} onGuess={setGuess} onTold={setTold} onClose={close} onAnother={onAnother} onReport={mode === "tour" ? undefined : openReport} />
+        <CallChat key={sheet} fault={fault} part={sheet} guess={guess} told={told} supplyTemp={f.supplyTemp} onGuess={setGuess} onTold={setTold} onClose={close} onAnother={onAnother} onReport={mode === "tour" ? undefined : openReport} quiet={quiet} />
       ) : null}
       {sheet === "report" && fault && report ? (
         <CallReport fault={fault} call={callNumber(fault.id)} score={report.score} best={report.best} readings={report.readings} wrong={report.wrong} hints={report.hints} onAnother={onAnother} onBack={close} />

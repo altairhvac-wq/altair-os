@@ -447,6 +447,19 @@ if (FULL) {
   }
 }
 
+// ------------------------------------------------------------- the callers' voices (2026-12-17)
+{
+  const { existsSync } = await import("node:fs");
+  const { CALLER_VOICES, THANKS_ASK, THANKS_DONE, clipFor } = await import("@/shared/lib/hvac-lab/voices");
+  const missing = [];
+  for (const fault of FAULTS) {
+    const c = callerFor(fault);
+    check(`${fault.id}: the caller ${c.name} has a voice`, Boolean(CALLER_VOICES[c.name]));
+    for (const words of [...c.lines, THANKS_ASK, THANKS_DONE]) if (!existsSync(`public${clipFor(c.name, words)}`)) missing.push(`${c.name}: ${words.slice(0, 40)}`);
+  }
+  check("every line a caller says has its clip (run scripts/make-hvac-lab-voices.mjs after changing any words)", missing.length === 0, missing.slice(0, 5).join(" | "));
+}
+
 // ------------------------------------------------------------- the call report (2026-12-17)
 {
   const { scoreCall, SECTION_LESSON } = await import("@/shared/lib/hvac-lab/score");
