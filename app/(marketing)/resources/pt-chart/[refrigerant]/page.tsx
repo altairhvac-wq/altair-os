@@ -68,6 +68,23 @@ function faqFor(r: PtRefrigerant): FaqItem[] {
       answer: `Read the liquid line pressure, find the saturation temperature for that pressure on the chart${r.blend ? " using the liquid (bubble) column" : ""}, and subtract the liquid line temperature from it.`,
     },
   ];
+  // 2026-12-17 search audit: "r-454b vs r-410a" already finds this page near the top, so the comparison is answered
+  // in words, from the same published rows the chart prints.
+  const r410a = ptRefrigerant("r-410a");
+  if (r410a && r.id !== "r-410a") {
+    const mine40 = pressureAt(r.rows, 40, "vapor");
+    const old40 = pressureAt(r410a.rows, 40, "vapor");
+    const mine100 = pressureAt(r.rows, 100, "liquid");
+    const old100 = pressureAt(r410a.rows, 100, "liquid");
+    if (mine40 !== null && old40 !== null && mine100 !== null && old100 !== null) {
+      const lower = mine40 < old40 && mine100 < old100;
+      const higher = mine40 > old40 && mine100 > old100;
+      items.splice(1, 0, {
+        question: `How do ${r.name} pressures compare with R-410A?`,
+        answer: `${r.name} runs ${lower ? "a little lower than" : higher ? "a little higher than" : "close to"} R-410A. At 40 °F (a typical evaporator) ${r.name} reads ${oneDecimal(mine40)} psig against ${oneDecimal(old40)} psig for R-410A, and at 100 °F (a typical condenser) ${oneDecimal(mine100)} psig against ${oneDecimal(old100)} psig. So the R-410A chart gives the wrong superheat and subcooling on an ${r.name} unit. ${r.name} is a class ${r.safety} refrigerant used in equipment built for it; it is not something to put into an R-410A system.`,
+      });
+    }
+  }
   if (r.blend) {
     const liquid = tempAt(r.rows, 120, "liquid");
     const vapor = tempAt(r.rows, 120, "vapor");

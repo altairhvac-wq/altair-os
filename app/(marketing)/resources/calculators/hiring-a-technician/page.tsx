@@ -3,7 +3,7 @@ import Link from "next/link";
 import { CalculatorFrame } from "@/shared/components/resources/CalculatorFrame";
 import { NewHireCalculator } from "@/shared/components/resources/calc/NewHireCalculator";
 import { BulletList } from "@/shared/components/resources/tools/ToolGuide";
-import { calculatorPath } from "@/shared/lib/resources/catalog";
+import { RESOURCES_FORMS_PATH, calculatorPath } from "@/shared/lib/resources/catalog";
 import { NEW_HIRE_DEFAULTS, calculateNewHire } from "@/shared/lib/resources/new-hire";
 import { buildPublicSocialMetadata } from "@/shared/lib/site/public-site";
 
@@ -115,7 +115,11 @@ export default function HiringCalculatorPage() {
                 <Link href={calculatorPath("technician-pay")} className={link}>
                   technician pay calculator
                 </Link>{" "}
-                compares hourly, flat rate and commission on the same week.
+                compares hourly, flat rate and commission on the same week. When the numbers work, the{" "}
+                <Link href={`${RESOURCES_FORMS_PATH}/hvac-technician-interview-questions`} className={link}>
+                  HVAC technician interview questions
+                </Link>{" "}
+                are a printable sheet for the interview itself.
               </p>
             </>
           ),

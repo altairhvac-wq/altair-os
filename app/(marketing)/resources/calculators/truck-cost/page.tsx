@@ -3,7 +3,7 @@ import Link from "next/link";
 import { CalculatorFrame } from "@/shared/components/resources/CalculatorFrame";
 import { TruckCostCalculator } from "@/shared/components/resources/calc/TruckCostCalculator";
 import { BulletList } from "@/shared/components/resources/tools/ToolGuide";
-import { calculatorPath } from "@/shared/lib/resources/catalog";
+import { RESOURCES_FORMS_PATH, calculatorPath } from "@/shared/lib/resources/catalog";
 import { LABOR_WORKSPACE_PATH } from "@/shared/lib/resources/tool-hub";
 import { TRUCK_COST_DEFAULTS, calculateTruckCost } from "@/shared/lib/resources/truck-cost";
 import { buildPublicSocialMetadata } from "@/shared/lib/site/public-site";
@@ -117,7 +117,12 @@ export default function TruckCostCalculatorPage() {
                 <Link href={calculatorPath("hiring-a-technician")} className={link}>
                   hiring calculator
                 </Link>{" "}
-                uses this truck cost when you weigh another technician.
+                uses this truck cost when you weigh another technician. Fewer trips back to the shop start with a
+                stocked truck: the{" "}
+                <Link href={`${RESOURCES_FORMS_PATH}/hvac-service-van-stocking-list`} className={link}>
+                  HVAC service van stocking list
+                </Link>{" "}
+                is a printable checklist for it.
               </p>
             </>
           ),

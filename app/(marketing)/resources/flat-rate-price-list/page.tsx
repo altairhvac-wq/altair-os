@@ -37,6 +37,8 @@ import { buildArticleAuthorStructuredData, buildFaqPageStructuredData } from "@/
  * cannot disagree. Nothing typed into the builder leaves the browser.
  */
 
+// 2026-12-17 (Search Console): the only search clicks this page ever got came from "hvac flat rate pricing pdf" and
+// "residential hvac service price list pdf", so the free PDF is a button in the header, phones included.
 // 2026-12-12: the searches that show this page say "hvac flat rate pricing", then "pdf", "examples",
 // "formula" and "template"; the page said only "price list builder".
 const TITLE = "HVAC Flat-Rate Pricing: Free Builder, Examples and PDF";
@@ -162,9 +164,10 @@ export default function FlatRatePriceListPage() {
         }
         updated={{ iso: MODIFIED, label: "December 12, 2026" }}
         facts={["No sign-up", "Standard and after-hours prices", "Print, save or copy to a spreadsheet"]}
+        download={{ href: PDF_PATH, label: "Free flat-rate pricing PDF" }}
         jumpLinks={[
           { href: "#price-list", label: "Open the builder" },
-          { href: "#examples", label: "Examples and PDF" },
+          { href: "#examples", label: "Examples" },
           { href: "#how-it-works", label: "The formula" },
           { href: "#faq", label: "FAQ" },
         ]}

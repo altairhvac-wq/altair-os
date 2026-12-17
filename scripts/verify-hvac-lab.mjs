@@ -480,6 +480,19 @@ if (FULL) {
   }
 }
 
+// ------------------------------------------------- School lessons send people to a matching call (2026-12-17)
+{
+  const { labCallForLesson, SECTION_LESSON } = await import("@/shared/lib/hvac-lab/score");
+  const lessons = [...new Set(Object.values(SECTION_LESSON).map((l) => l.slug))];
+  for (const slug of lessons) {
+    const n = labCallForLesson(slug);
+    const f = n ? faultForCall(n) : undefined;
+    check(`lesson ${slug}: its Lab card opens a call from the part of the furnace it teaches`, Boolean(f) && SECTION_LESSON[f.section].slug === slug, f?.id);
+  }
+  const inducer = faultForCall(labCallForLesson("inducer-runs-no-heat"));
+  check("lesson inducer-runs-no-heat: its call is one where the inducer really runs", Boolean(inducer) && !["inducer-open", "inducer-seized", "inducer-relay", "inducer-plug"].includes(inducer.id), inducer?.id);
+}
+
 for (const f of failures.slice(0, 60)) console.error(`  FAIL  ${f}`);
 console.log(`\n${passed}/${passed + failures.length} checks passed`);
 process.exit(failures.length ? 1 : 0);
