@@ -620,7 +620,9 @@ const catalog = await loadPureModule(FILES.catalog, "res-cat");
   // A School lesson plays on its own page (owner, 2026-12-15): one component, YouTube's no-cookie
   // player, and only after the visitor presses play, so no page loads YouTube on its own.
   const LESSON_PLAYER = "shared/components/resources/school/LessonVideo.tsx";
-  const iframes = sources.filter((p) => /<iframe/i.test(read(p)) && ![...OWN_EMBED_FILES, LESSON_PLAYER].includes(p.split("\\").join("/")));
+  // The big video at the top of /school: the same rule, one frame after a press.
+  const FEATURED_PLAYER = "shared/components/resources/school/FeaturedLesson.tsx";
+  const iframes = sources.filter((p) => /<iframe/i.test(read(p)) && ![...OWN_EMBED_FILES, LESSON_PLAYER, FEATURED_PLAYER].includes(p.split("\\").join("/")));
   check("no other iframes (other videos are links to YouTube)", iframes.length === 0, iframes);
   const player = read(LESSON_PLAYER);
   check(
@@ -629,6 +631,14 @@ const catalog = await loadPureModule(FILES.catalog, "res-cat");
       /\{playing \? \(\s*<iframe/.test(player) &&
       /useState<[^>]*>\(null\)/.test(player) &&
       player.includes("https://www.youtube-nocookie.com/embed/"),
+  );
+  const featured = read(FEATURED_PLAYER);
+  check(
+    "the School's top video loads only after a press, from YouTube's no-cookie address",
+    (featured.match(/<iframe/g) ?? []).length === 1 &&
+      /\{playing \? \(\s*<iframe/.test(featured) &&
+      /useState\(false\)/.test(featured) &&
+      featured.includes("https://www.youtube-nocookie.com/embed/"),
   );
   check(
     "the only frames are this site's own embed pages",
