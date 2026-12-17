@@ -9,7 +9,8 @@ import type { Grade } from "@/shared/lib/hvac-lab/evidence";
 import { callNumber, DIAGNOSES, type Diagnosis, type Fault, FAULTS, SECTIONS } from "@/shared/lib/hvac-lab/faults";
 import { displayText } from "@/shared/lib/hvac-lab/furnace";
 import { type Hand, type Point, pointById, POINTS, type ViewId, VIEWS } from "@/shared/lib/hvac-lab/points";
-import { markSolved, markToured } from "@/shared/lib/hvac-lab/progress";
+import { markBest, markSolved, markToured } from "@/shared/lib/hvac-lab/progress";
+import { type CallScore, scoreCall } from "@/shared/lib/hvac-lab/score";
 import { TOUR } from "@/shared/lib/hvac-lab/tour";
 import styles from "./lab.module.css";
 import { LeadLayer } from "./LeadLayer";
@@ -20,9 +21,10 @@ import { type LogEntry, type MeterMode, type Screen, type Hint, useBench } from 
 import { DIAGRAM_SIZE, type Note, WiringDiagram } from "./WiringDiagram";
 import { ZoomBox } from "./ZoomBox";
 import { CallChat } from "./CallChat";
+import { CallReport } from "./CallReport";
 
 export type LabMode = "help" | "solo" | "live" | "tour";
-type Sheet = "none" | "answer" | "result" | "arrive" | "again" | "tell";
+type Sheet = "none" | "answer" | "result" | "arrive" | "again" | "tell" | "report";
 type PhoneTab = "picture" | "wiring" | "readings";
 
 const TOOLS: readonly { readonly mode: MeterMode; readonly mark: string; readonly name: string }[] = [
@@ -136,6 +138,25 @@ export function LabBench({ fault, mode, onClose, onAnother }: { readonly fault: 
     return () => window.clearTimeout(id);
   }, [grade, mode, newest, screen.fixed, showSuspects, f.phase]);
 
+  // ------------------------------------------------------------------- the call report
+  // Kept in refs: nothing on screen changes while they count.
+  const [opened] = useState(() => Date.now());
+  const wrongs = useRef<Diagnosis[]>([]);
+  const hintsUsed = useRef(0);
+  const peeked = useRef(false);
+  const solved = useRef<{ readonly seconds: number; readonly proven: boolean; readonly readings: number } | null>(null);
+  const [report, setReport] = useState<{ readonly score: CallScore; readonly best: number | null; readonly readings: number; readonly wrong: number; readonly hints: number } | null>(null);
+  const openReport = () => {
+    if (!fault) return;
+    if (!report) {
+      const s = solved.current ?? { seconds: (Date.now() - opened) / 1000, proven: false, readings: 0 };
+      const score = scoreCall({ wrong: wrongs.current, hints: hintsUsed.current, proven: s.proven, unsafe: screen.unsafe, shown: peeked.current, seconds: s.seconds });
+      const best = score.points === null ? null : markBest(fault.id, score.points);
+      setReport({ score, best, readings: s.readings, wrong: wrongs.current.length, hints: hintsUsed.current });
+    }
+    setSheet("report");
+  };
+
   // ------------------------------------------------------------------- measuring
   // What people do inside a call, so we can see where they get stuck (2026-12-17). Labels are fixed
   // slugs from this file: the mode, never anything the visitor typed. One "first reading" per call.
@@ -222,6 +243,7 @@ export function LabBench({ fault, mode, onClose, onAnother }: { readonly fault: 
 
   /** Says what to test next, turns to the picture that shows it and lights up the points. */
   const askHint = () => {
+    hintsUsed.current += 1;
     const next = hint();
     setTip(next);
     const tool = next.points[0]?.spot.kind;
@@ -249,6 +271,8 @@ export function LabBench({ fault, mode, onClose, onAnother }: { readonly fault: 
     setResult(g);
     setShown(false);
     if (fault && pick === fault.answer) markSolved(fault.id, g.proven);
+    if (fault && pick && pick !== fault.answer) wrongs.current = [...wrongs.current, pick];
+    if (fault && pick === fault.answer) solved.current = { seconds: (Date.now() - opened) / 1000, proven: g.proven, readings: g.steps.filter((x) => !(x.reading as LogEntry).quiet).length };
     if (fault) trackEngagement("calculator_used", pick === fault.answer ? (g.proven ? "lab-right-proven" : "lab-right-unproven") : "lab-wrong", { repeat: true });
     setSheet("result");
   };
@@ -327,7 +351,11 @@ export function LabBench({ fault, mode, onClose, onAnother }: { readonly fault: 
         )}
         {screen.fixed && done ? (
           <div className={styles.acts}>
-            {told ? null : (
+            {told ? (
+              <button type="button" className={styles.plain} onClick={openReport}>
+                Your score
+              </button>
+            ) : (
               <button type="button" className={styles.plain} onClick={() => setSheet("tell")}>
                 Tell the customer
               </button>
@@ -527,7 +555,10 @@ export function LabBench({ fault, mode, onClose, onAnother }: { readonly fault: 
           grade={result}
           shown={shown}
           unsafe={screen.unsafe}
-          onShow={() => setShown(true)}
+          onShow={() => {
+            peeked.current = true;
+            setShown(true);
+          }}
           onBack={backToWork}
           onRepair={() => {
             actions.repair();
@@ -545,7 +576,10 @@ export function LabBench({ fault, mode, onClose, onAnother }: { readonly fault: 
         />
       ) : null}
       {fault && (sheet === "arrive" || sheet === "again" || sheet === "tell") ? (
-        <CallChat key={sheet} fault={fault} part={sheet} guess={guess} told={told} supplyTemp={f.supplyTemp} onGuess={setGuess} onTold={setTold} onClose={close} onAnother={onAnother} />
+        <CallChat key={sheet} fault={fault} part={sheet} guess={guess} told={told} supplyTemp={f.supplyTemp} onGuess={setGuess} onTold={setTold} onClose={close} onAnother={onAnother} onReport={mode === "tour" ? undefined : openReport} quiet={quiet} />
+      ) : null}
+      {sheet === "report" && fault && report ? (
+        <CallReport fault={fault} call={callNumber(fault.id)} score={report.score} best={report.best} readings={report.readings} wrong={report.wrong} hints={report.hints} onAnother={onAnother} onBack={close} />
       ) : null}
     </div>
   );

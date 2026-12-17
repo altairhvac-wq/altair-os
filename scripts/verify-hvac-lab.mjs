@@ -15,7 +15,7 @@
 import { isLiveAt, WIRES } from "@/shared/lib/hvac-lab/circuit";
 import * as F from "@/shared/lib/hvac-lab/furnace";
 import { callNumber, DIAGNOSES, faultForCall, FAULTS, partsFor, SECTIONS } from "@/shared/lib/hvac-lab/faults";
-import { complaint, readBack, SAY } from "@/shared/lib/hvac-lab/customer";
+import { callerFor, complaint, readBack, SAY, SAYS, symptom } from "@/shared/lib/hvac-lab/customer";
 import * as E from "@/shared/lib/hvac-lab/evidence";
 import { HINT_TESTS, POINTS, pressSpot, TEST_PAIRS, TERMINALS } from "@/shared/lib/hvac-lab/points";
 
@@ -330,13 +330,22 @@ check("every wire joins two terminals", Object.values(WIRES).every((w) => w.ends
     check(`${fault.id}: it says what was wrong, what was done and what comes next`, back.named && back.did && back.next, JSON.stringify(back));
     check(`${fault.id}: it is in plain words`, back.shop.length === 0, back.shop.join(", "));
     // The caller may only say what the house can see and hear, so calls that look alike must sound alike.
-    const words = complaint(fault).toLowerCase();
+    const caller = callerFor(fault);
+    const words = [caller.dispatch, ...caller.lines].join(" ").toLowerCase();
     check(`${fault.id}: the caller doesn't name the part`, !/switch|igniter|sensor|valve|board|limit|filter|thermostat wire|hose|flue|inducer|transformer|fuse/.test(words), words);
+    check(`${fault.id}: the caller describes what this furnace really does`, SAYS[symptom(fault)].includes(complaint(fault)) && caller.lines.includes(complaint(fault)));
     const lit = E.moments(fault, ON).some((m) => m.scene.lit);
-    check(`${fault.id}: "dead" is said only of a dead furnace`, words.includes("completely dead") === !lit);
+    check(`${fault.id}: "dead" is said only of a dead furnace`, (symptom(fault) === "dead") === !lit);
   }
+  // Every way of saying a symptom must stay part-free, even the ones no call uses yet.
+  for (const [kind, all] of Object.entries(SAYS)) {
+    for (const w of all) check(`"${kind}" said as "${w.slice(0, 30)}..." names no part`, !/switch|igniter|sensor|valve|board|limit|filter|hose|flue|inducer|transformer|fuse|breaker trip/.test(w.toLowerCase()));
+  }
+  const openings = new Set(FAULTS.map((f) => callerFor(f).lines[0]));
+  check("calls don't all open the same way (owner, 2026-12-17)", openings.size >= 20, `${openings.size} different first lines`);
+  console.log(`  ${openings.size} different openings over ${FAULTS.length} calls`);
   check("every way to tell the customer belongs to a problem", Object.keys(SAY).length === FAULTS.length);
-  console.log(`  callers describe ${new Set(FAULTS.map(complaint)).size} different symptoms`);
+  console.log(`  callers describe ${new Set(FAULTS.map(symptom)).size} different symptoms in ${new Set(FAULTS.map(complaint)).size} different ways`);
 }
 
 // ------------------------------------------------- 5. people working a call
@@ -435,6 +444,39 @@ if (FULL) {
     }
     const g = b.grade();
     check(`${fault.id}: proven by working straight through, half an hour in`, g.proven && g.answers[0] === fault.answer, g.suspects.map((s) => s.id).join(", "));
+  }
+}
+
+// ------------------------------------------------------------- the callers' voices (2026-12-17)
+{
+  const { existsSync } = await import("node:fs");
+  const { CALLER_VOICES, THANKS_ASK, THANKS_DONE, clipFor } = await import("@/shared/lib/hvac-lab/voices");
+  const missing = [];
+  for (const fault of FAULTS) {
+    const c = callerFor(fault);
+    check(`${fault.id}: the caller ${c.name} has a voice`, Boolean(CALLER_VOICES[c.name]));
+    for (const words of [...c.lines, THANKS_ASK, THANKS_DONE]) if (!existsSync(`public${clipFor(c.name, words)}`)) missing.push(`${c.name}: ${words.slice(0, 40)}`);
+  }
+  check("every line a caller says has its clip (run scripts/make-hvac-lab-voices.mjs after changing any words)", missing.length === 0, missing.slice(0, 5).join(" | "));
+}
+
+// ------------------------------------------------------------- the call report (2026-12-17)
+{
+  const { scoreCall, SECTION_LESSON } = await import("@/shared/lib/hvac-lab/score");
+  const { findOpenLesson } = await import("@/shared/lib/resources/school");
+  const base = { wrong: [], hints: 0, proven: true, unsafe: 0, shown: false, seconds: 200 };
+  const clean = scoreCall(base);
+  check("report: a clean, proven, safe call on your own scores 100 and three stars", clean.points === 100 && clean.stars === 3);
+  check("report: each wrong answer costs 15", scoreCall({ ...base, wrong: ["igniter", "board"] }).points === 70);
+  check("report: hints cost a little and never more than 25", scoreCall({ ...base, hints: 2 }).points === 90 && scoreCall({ ...base, hints: 40 }).points === 75);
+  check("report: unproven and unsafe each cost 20", scoreCall({ ...base, proven: false, unsafe: 3 }).points === 60);
+  check("report: time never changes the score", scoreCall({ ...base, seconds: 5 }).points === scoreCall({ ...base, seconds: 3000 }).points);
+  check("report: the score never goes below 0", scoreCall({ ...base, wrong: Array(12).fill("board"), hints: 9, proven: false, unsafe: 1 }).points === 0);
+  check("report: looking at the answer gives no score", scoreCall({ ...base, shown: true }).points === null);
+  for (const s of SECTIONS) {
+    const l = SECTION_LESSON[s.id];
+    const found = l ? findOpenLesson(l.slug) : undefined;
+    check(`report: "${s.title}" links to a School lesson that has a video, with its real title`, Boolean(found?.lesson.video) && found?.lesson.title === l.title, l?.slug);
   }
 }
 

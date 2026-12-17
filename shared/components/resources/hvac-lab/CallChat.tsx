@@ -4,6 +4,7 @@ import { ArrowUp, Check, Mouse, Phone, X } from "lucide-react";
 import { type FormEvent, type ReactNode, useEffect, useRef, useState } from "react";
 import { callerFor, readBack, SAY } from "@/shared/lib/hvac-lab/customer";
 import { callNumber, type Fault } from "@/shared/lib/hvac-lab/faults";
+import { clipFor, THANKS_ASK, THANKS_DONE } from "@/shared/lib/hvac-lab/voices";
 import styles from "./lab.module.css";
 
 /**
@@ -23,11 +24,15 @@ type Props = {
   readonly onTold: (words: string) => void;
   readonly onClose: () => void;
   readonly onAnother: () => void;
+  /** Opens the call report: offered once the customer has been told. */
+  readonly onReport?: () => void;
+  /** The Lab's sound is off: the caller types instead of talking. */
+  readonly quiet?: boolean;
 };
 
 const QUICK = ["No power", "Thermostat", "Igniter", "Flame sensor", "Pressure switch", "Gas valve", "Not sure yet"] as const;
 
-export function CallChat({ fault, part, guess, told, supplyTemp, onGuess, onTold, onClose, onAnother }: Props) {
+export function CallChat({ fault, part, guess, told, supplyTemp, onGuess, onTold, onClose, onAnother, onReport, quiet = false }: Props) {
   const caller = callerFor(fault);
   const total = caller.lines.length + 1;
   const [shown, setShown] = useState(part === "arrive" && !guess ? 1 : total);
@@ -36,13 +41,60 @@ export function CallChat({ fault, part, guess, told, supplyTemp, onGuess, onTold
   const field = useRef<HTMLTextAreaElement & HTMLInputElement>(null);
   const go = useRef<HTMLButtonElement>(null);
 
-  // The messages come in one at a time, the way they do on a phone.
+  // The messages come in one at a time, the way they do on a phone. With the
+  // sound on, the caller says each one (2026-12-17) and the next waits until
+  // they finish; if a clip can't play (sound off, no tap yet, slow network)
+  // the old pace takes over, so the call never stalls.
+  const voice = useRef<HTMLAudioElement | null>(null);
+  const say = (words: string, then: () => void, pace: number) => {
+    let done = false;
+    const next = () => {
+      if (done) return;
+      done = true;
+      then();
+    };
+    const fallback = window.setTimeout(next, pace);
+    if (quiet || typeof Audio === "undefined") return () => window.clearTimeout(fallback);
+    window.clearTimeout(fallback);
+    const audio = new Audio(clipFor(caller.name, words));
+    voice.current?.pause();
+    voice.current = audio;
+    let guard = window.setTimeout(next, 12_000);
+    audio.onended = () => {
+      window.clearTimeout(guard);
+      guard = window.setTimeout(next, 350);
+    };
+    audio.onerror = () => {
+      window.clearTimeout(guard);
+      guard = window.setTimeout(next, pace);
+    };
+    audio.play().catch(() => {
+      window.clearTimeout(guard);
+      guard = window.setTimeout(next, pace);
+    });
+    return () => {
+      window.clearTimeout(guard);
+      audio.onended = audio.onerror = null;
+      audio.pause();
+    };
+  };
   useEffect(() => {
-    if (shown >= total) return;
+    if (shown > total || part !== "arrive" || guess) return;
     const quick = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    const id = window.setTimeout(() => setShown((n) => n + 1), quick ? 0 : 650);
-    return () => window.clearTimeout(id);
-  }, [shown, total]);
+    const line = caller.lines[shown - 1];
+    if (!line) return;
+    return say(line, () => setShown((n) => Math.min(total, n + 1)), quick ? 0 : 650);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- one clip per line shown
+  }, [shown]);
+  useEffect(() => {
+    if (part !== "tell") return;
+    return say(told ? THANKS_DONE : THANKS_ASK, () => undefined, 0);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- one clip per step of the thank-you
+  }, [part, Boolean(told)]);
+  useEffect(() => () => voice.current?.pause(), []);
+  useEffect(() => {
+    if (quiet) voice.current?.pause();
+  }, [quiet]);
   const asking = part === "arrive" ? !guess && shown >= total : part === "tell" && !told;
   useEffect(() => {
     end.current?.scrollIntoView({ block: "end" });
@@ -88,6 +140,7 @@ export function CallChat({ fault, part, guess, told, supplyTemp, onGuess, onTold
         </header>
 
         <div className={styles.thread} aria-live="polite">
+          {part === "arrive" ? <p className={styles.aside}>{caller.dispatch}</p> : null}
           {caller.lines.slice(0, shown).map((line) => (
             <Them key={line}>{line}</Them>
           ))}
@@ -128,13 +181,13 @@ export function CallChat({ fault, part, guess, told, supplyTemp, onGuess, onTold
                 <Check aria-hidden="true" size={14} /> Repaired. The furnace is heating, {supplyTemp.toFixed(0)}
                 {"\u00b0"}F at the vents.
               </p>
-              <Them>Oh, I can feel warm air! Thank you. What was wrong with it?</Them>
+              <Them>{THANKS_ASK}</Them>
               {told ? <p className={styles.you}>{told}</p> : null}
             </>
           ) : null}
           {back ? (
             <>
-              <Them>Thanks for explaining it. It&apos;s good to have heat again.</Them>
+              <Them>{THANKS_DONE}</Them>
               <div className={styles.review}>
                 <h3>How that came across</h3>
                 <ul>
@@ -188,12 +241,25 @@ export function CallChat({ fault, part, guess, told, supplyTemp, onGuess, onTold
           <footer>
             {part === "tell" ? (
               <>
-                <button ref={go} type="button" className={styles.gold} onClick={onAnother}>
-                  Take another call
-                </button>
-                <button type="button" className={styles.plain} onClick={onClose}>
-                  Back to the furnace
-                </button>
+                {onReport ? (
+                  <>
+                    <button ref={go} type="button" className={styles.gold} onClick={onReport}>
+                      See your score
+                    </button>
+                    <button type="button" className={styles.plain} onClick={onAnother}>
+                      Take another call
+                    </button>
+                  </>
+                ) : (
+                  <>
+                    <button ref={go} type="button" className={styles.gold} onClick={onAnother}>
+                      Take another call
+                    </button>
+                    <button type="button" className={styles.plain} onClick={onClose}>
+                      Back to the furnace
+                    </button>
+                  </>
+                )}
               </>
             ) : (
               <button ref={go} type="button" className={styles.gold} onClick={onClose}>
