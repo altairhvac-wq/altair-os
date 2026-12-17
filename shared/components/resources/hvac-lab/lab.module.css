@@ -17,6 +17,9 @@
   z-index: 60;
   display: grid;
   grid-template-rows: 56px minmax(0, 1fr);
+  /* One column no wider than the screen: an auto column grew to fit the longest
+     complaint and cut off the right edge of the bench (2026-12-17). */
+  grid-template-columns: minmax(0, 1fr);
   background: #080907;
   color: var(--body);
   font-size: 14px;
@@ -40,6 +43,7 @@
 }
 
 .top {
+  min-width: 0;
   display: flex;
   align-items: center;
   gap: 16px;
