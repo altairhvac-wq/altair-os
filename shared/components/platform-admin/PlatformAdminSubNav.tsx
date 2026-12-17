@@ -4,7 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { isNorthStarShellEnabled } from "@/lib/beta/north-star-shell";
 import { pt } from "@/shared/components/platform-admin/north-star-m13/platform-north-star-styles";
-import { BarChart3, Bug, Building2, Handshake, LayoutDashboard, Palette, Wallet } from "lucide-react";
+import { BarChart3, Bug, Building2, Handshake, LayoutDashboard, Palette, Users, Wallet } from "lucide-react";
 
 const LINKS = [
   {
@@ -18,7 +18,14 @@ const LINKS = [
     label: "Analytics",
     icon: BarChart3,
     match: (pathname: string) =>
-      pathname === "/platform/analytics" || pathname.startsWith("/platform/analytics/"),
+      pathname === "/platform/analytics" || (pathname.startsWith("/platform/analytics/") && !pathname.startsWith("/platform/analytics/visitors")),
+  },
+  {
+    // The owner's own button for what people did on the site (2026-12-17).
+    href: "/platform/analytics/visitors",
+    label: "Visitors",
+    icon: Users,
+    match: (pathname: string) => pathname.startsWith("/platform/analytics/visitors"),
   },
   {
     href: "/platform/costs",

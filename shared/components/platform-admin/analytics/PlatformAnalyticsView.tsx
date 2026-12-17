@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { BarChart3 } from "lucide-react";
+import { BarChart3, Users } from "lucide-react";
 import {
   MasterContentStack,
   MasterPageHeader,
@@ -503,6 +503,19 @@ export function PlatformAnalyticsView({ data, tab }: { data: PlatformAnalytics; 
         subtitleClassName={pt.pageHeaderSubtitle}
       />
       <MasterContentStack density="compact" className={pt.workspaceStack}>
+        <Link
+          href="/platform/analytics/visitors"
+          className="flex min-h-12 items-center justify-between gap-3 rounded-xl bg-[#17130E] px-4 py-2.5 text-[#FFF9EA] hover:bg-[#2A2318]"
+        >
+          <span className="flex items-center gap-2.5">
+            <Users aria-hidden="true" className="h-5 w-5 text-[#E2C27E]" />
+            <span>
+              <span className="block text-[15px] font-semibold">Visitors</span>
+              <span className="block text-[12.5px] text-[#D9CFB8]">How each person found the site, what they opened, how long they stayed</span>
+            </span>
+          </span>
+          <span aria-hidden="true" className="text-[18px] text-[#E2C27E]">→</span>
+        </Link>
         <Controls data={data} tab={tab} />
         <TrackingNotice data={data} />
         {data.diagnostics.length ? (
