@@ -87,6 +87,28 @@ const lightFocus =
 const lightLink =
   "font-semibold text-[#77591B] underline-offset-4 hover:text-[#14120e] hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#a4823a]/60";
 
+const HOME_TRAINING = [
+  {
+    href: "/hvac-lab",
+    title: "HVAC Lab",
+    text: "A no-heat call on a 3D gas furnace. Put the meter leads on it, prove the fault, get a score.",
+    cta: "Take a call",
+    image: "/marketing/hvac-lab/furnace-open.webp",
+    // A close crop of the open cabinet: burners, inducer and board.
+    fit: "object-[54%_50%] scale-[1.7]",
+    track: "home-training-lab",
+  },
+  {
+    href: "/school",
+    title: "HVAC School",
+    text: "3D video lessons in seven levels, from how heat moves to chiller plants, with questions in every one.",
+    cta: "Open the school",
+    image: "https://i.ytimg.com/vi/J0k2OtBatww/mqdefault.jpg",
+    fit: "",
+    track: "home-training-school",
+  },
+] as const;
+
 function lowestMonthlyPrice(): number | null {
   const prices = listPublicSaasCatalogPlans()
     .map((plan) => plan.monthlyPriceUsd)
@@ -265,6 +287,35 @@ export function HomeLandingPage({ offer = null }: { offer?: FoundingOffer | null
               intro="Each one opens with a worked example you can change. Your numbers stay in your browser."
               hubLabel={`All ${INTERACTIVE_TOOL_COUNT} free tools`}
             />
+
+            {/* The School and the Lab draw most of the site's people (2026-12-17): owners should see them as something their techs get. */}
+            <section aria-labelledby="home-training-heading" className="mt-14 border-t border-white/10 pt-12">
+              <p className="text-[12px] font-semibold uppercase tracking-[0.16em] text-[#c2a05a]">Free for your techs</p>
+              <h2 id="home-training-heading" className="mt-3 text-[1.4rem] font-semibold tracking-tight text-[#fff9ea] sm:text-[1.75rem]">
+                Train your crew on the same site.
+              </h2>
+              <ul className="mt-6 grid gap-4 md:grid-cols-2">
+                {HOME_TRAINING.map((item) => (
+                  <li key={item.href}>
+                    <Link
+                      href={item.href}
+                      data-track={item.track}
+                      className="group grid h-full grid-cols-[7.5rem_minmax(0,1fr)] items-center gap-4 rounded-2xl border border-white/12 bg-white/[0.04] p-4 transition-colors hover:border-[#c2a05a] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#c2a05a]/60 sm:grid-cols-[10rem_minmax(0,1fr)]"
+                    >
+                      <span className="block overflow-hidden rounded-xl bg-black/30">
+                        {/* eslint-disable-next-line @next/next/no-img-element -- small static picture, already sized */}
+                        <img src={item.image} alt="" width={320} height={200} loading="lazy" decoding="async" className={`aspect-[16/10] w-full object-cover ${item.fit}`} />
+                      </span>
+                      <span className="min-w-0">
+                        <span className="block text-base font-semibold text-[#fff9ea]">{item.title}</span>
+                        <span className="mt-1.5 block text-sm leading-relaxed text-[#d6ccb6]">{item.text}</span>
+                        <span className="mt-2 block text-[13px] font-semibold text-[#e2c27e] group-hover:text-[#fff9ea]">{item.cta} →</span>
+                      </span>
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            </section>
           </div>
         </div>
 
