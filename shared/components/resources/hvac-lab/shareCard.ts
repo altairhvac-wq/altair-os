@@ -80,12 +80,13 @@ export async function drawShareCard(f: CardFacts): Promise<Blob | null> {
 
   const furnace = await loadImage("/marketing/hvac-lab/furnace-open.webp");
   if (furnace) {
-    // The cabinet sits in the middle 35-72% of the picture; its gas pipe sticks out to the left.
-    // Placed so the pipe ends right of the words and the cabinet fills the right side.
-    const h = 940;
-    const w = (furnace.width / furnace.height) * h;
-    ctx.globalAlpha = 0.96;
-    ctx.drawImage(furnace, 600, 230, w, h);
+    // Only the cabinet (x 380-806 and y 0-1265 of the 1100x1380 picture): the gas pipe that
+    // sticks out to the left would run through the words. Tall, on the right, uncropped.
+    const sx = 380, sw = 426, sh = 1265;
+    const h = 930;
+    const w = (sw / sh) * h;
+    ctx.globalAlpha = 0.97;
+    ctx.drawImage(furnace, sx, 0, sw, sh, W - w - 50, 215, w, h);
     ctx.globalAlpha = 1;
   }
   // Keep the words readable over the furnace's left edge.
