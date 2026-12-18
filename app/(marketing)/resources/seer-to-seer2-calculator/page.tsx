@@ -16,11 +16,11 @@ import { buildArticleAuthorStructuredData, buildFaqPageStructuredData } from "@/
  * the page shows is labelled an estimate.
  */
 
-const TITLE = "SEER to SEER2 Conversion Calculator and Chart";
+const TITLE = "SEER to SEER2 Conversion Chart and Calculator (Both Ways)";
 const H1 = "SEER to SEER2 conversion calculator";
 const DESCRIPTION =
   "Convert SEER to SEER2, EER to EER2 and HSPF to HSPF2 from the Department of Energy's own figures, and see the federal minimum for your state.";
-const MODIFIED = { iso: "2026-12-08T00:00:00.000Z", label: "December 8, 2026" } as const;
+const MODIFIED = { iso: "2026-12-18T00:00:00.000Z", label: "December 18, 2026" } as const;
 const SOURCES_CHECKED = "December 8, 2026";
 
 export const metadata: Metadata = {
@@ -31,11 +31,15 @@ export const metadata: Metadata = {
 
 /** A chart of common old ratings through the page's own estimate function. */
 const CHART_SEER = [13, 14, 15, 16, 17, 18, 20] as const;
-const chartCell = (equipment: "split-ac" | "split-hp", seer: number) => {
-  const estimate = estimateSeer2(equipment, "SEER", seer, "to-new");
+const chartCell = (equipment: "split-ac" | "split-hp", seer: number, direction: "to-new" | "to-old" = "to-new") => {
+  const estimate = estimateSeer2(equipment, "SEER", seer, direction);
   if (!estimate) return "";
   return estimate.official !== null ? `${estimate.official} (DOE)` : ratingRange(estimate);
 };
+
+/** The SEER2 ratings people look up most often, back to the old SEER. */
+const CHART_SEER2 = [13.4, 14.3, 15.2, 16, 17, 18, 20] as const;
+const backToSeer = (seer2: number) => ratingRange(estimateSeer2("split-ac", "SEER", seer2, "to-old")!);
 
 const FAQ: readonly FaqItem[] = [
   {
@@ -50,6 +54,14 @@ const FAQ: readonly FaqItem[] = [
   {
     question: "What is 16 SEER in SEER2?",
     answer: `About ${ratingRange(estimateSeer2("split-ac", "SEER", 16, "to-new")!)} SEER2 for a split air conditioner, as an estimate scaled from the Department of Energy's pairs. The exact figure depends on the system and is on its AHRI certificate.`,
+  },
+  {
+    question: "What is 15.2 SEER2 in SEER?",
+    answer: `About ${backToSeer(15.2)} SEER for a split air conditioner, as an estimate scaled from the Department of Energy's pairs. 15.2 SEER2 matters in the Southwest: at that rating or above, the minimum EER2 for a split air conditioner drops to 9.8.`,
+  },
+  {
+    question: "What is 16 SEER2 in SEER?",
+    answer: `About ${backToSeer(16)} SEER for a split air conditioner, as an estimate scaled from the Department of Energy's pairs. The certified figure for a matched system is on its AHRI certificate.`,
   },
   {
     question: "Why is SEER2 lower than SEER for the same unit?",
@@ -72,6 +84,7 @@ const NAV = [
   { id: "how-to-use", label: "How to use it" },
   { id: "pairs", label: "The official pairs" },
   { id: "chart", label: "SEER to SEER2 chart" },
+  { id: "chart-back", label: "SEER2 to SEER chart" },
   { id: "why", label: "Why the numbers changed" },
   { id: "minimums", label: "The minimums in force" },
   { id: "faq", label: "Questions people ask" },
@@ -134,7 +147,8 @@ export default function Seer2Page() {
         facts={["No sign-up", "DOE's own figures", "Minimum by state"]}
         jumpLinks={[
           { href: "#calculator", label: "Open the calculator" },
-          { href: "#chart", label: "The chart" },
+          { href: "#chart", label: "SEER to SEER2 chart" },
+          { href: "#chart-back", label: "SEER2 to SEER chart" },
           { href: "#faq", label: "FAQ" },
         ]}
       />
@@ -185,7 +199,20 @@ export default function Seer2Page() {
           />
         </GuideSection>
 
-        <GuideSection id="why" n={4} title="Why the numbers changed">
+        <GuideSection id="chart-back" n={4} title="SEER2 to SEER chart">
+          <p>
+            The other way round: a SEER2 rating from a new spec sheet, written in the old SEER that older literature,
+            rebate forms and homeowners still use. Same method, same caveat: rows marked DOE are official pairs, the
+            rest are estimates.
+          </p>
+          <DataTable
+            caption="Common SEER2 ratings in SEER"
+            head={["SEER2", "Split air conditioner, SEER", "Split heat pump, SEER"]}
+            rows={CHART_SEER2.map((seer2) => [String(seer2), chartCell("split-ac", seer2, "to-old"), chartCell("split-hp", seer2, "to-old")])}
+          />
+        </GuideSection>
+
+        <GuideSection id="why" n={5} title="Why the numbers changed">
           <p>
             SEER2, EER2 and HSPF2 come from a newer test procedure, known as appendix M1. The biggest change for a
             ducted system is the static pressure the indoor blower has to push against during the test.
@@ -206,7 +233,7 @@ export default function Seer2Page() {
           </p>
         </GuideSection>
 
-        <GuideSection id="minimums" n={5} title="The minimums in force">
+        <GuideSection id="minimums" n={6} title="The minimums in force">
           <DataTable
             caption="National minimums, units manufactured on or after January 1, 2023 (10 CFR 430.32(c)(5))"
             head={["Product", "SEER2", "HSPF2"]}
@@ -238,11 +265,11 @@ export default function Seer2Page() {
           <p>State and local energy codes and utility rebate programs can ask for more than the federal minimum.</p>
         </GuideSection>
 
-        <GuideSection id="faq" n={6} title="Questions people ask">
+        <GuideSection id="faq" n={7} title="Questions people ask">
           <FaqList items={FAQ} />
         </GuideSection>
 
-        <GuideSection id="sources" n={7} title="Sources">
+        <GuideSection id="sources" n={8} title="Sources">
           <p>Read on {SOURCES_CHECKED}.</p>
           <SourceList
             sources={[
