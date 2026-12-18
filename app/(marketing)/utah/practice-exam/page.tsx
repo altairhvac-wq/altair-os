@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { UtahOwnersGroupCard } from "@/shared/components/site/UtahOwnersGroupCard";
 import Link from "next/link";
 import { JsonLdScript } from "@/shared/components/site/JsonLdScript";
 import { ExamPractice } from "@/shared/components/resources/exam-prep/ExamPractice";
@@ -268,6 +269,8 @@ export default function UtahPracticeExamPage() {
           </p>
           <SourceList sources={SOURCES} />
         </GuideSection>
+
+        <UtahOwnersGroupCard placement="practice-exam" className="mb-8" />
 
         <RelatedGrid
           title="Keep going"
