@@ -256,7 +256,10 @@ export async function signupAction(
     String(formData.get("inviteToken") ?? "").trim() || null;
   const next = String(formData.get("next") ?? "").trim() || null;
   const setupInviteFlow = sanitizeNextPath(next) === "/setup";
-  const trade = normalizeTradeKey(tradeRaw);
+  // A new company with no trade picked is set up as "other" rather than turned away (2026-12-17):
+  // the field looks optional on the form, and the refusal came only after the security check.
+  // The trade only chooses the example services a new workspace starts with.
+  const trade = normalizeTradeKey(tradeRaw) ?? (setupInviteFlow ? null : "other");
 
   // ============================== BEFORE ANYTHING IS CREATED ==============================
   // Two dimensions. The address stops one client opening accounts in bulk,

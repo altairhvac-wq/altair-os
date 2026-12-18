@@ -38,6 +38,8 @@ type TurnstileRenderOptions = {
   "expired-callback"?: () => void;
   "timeout-callback"?: () => void;
   "error-callback"?: (code?: string) => boolean | void;
+  "before-interactive-callback"?: () => void;
+  "after-interactive-callback"?: () => void;
 };
 
 type TurnstileApi = {
@@ -81,7 +83,10 @@ function loadTurnstile(): Promise<TurnstileApi> {
   return scriptPromise;
 }
 
-type Status = "idle" | "loading" | "waiting" | "solved" | "error";
+type Status = "idle" | "loading" | "waiting" | "interactive" | "solved" | "error";
+
+/** What the surrounding form may want to know (2026-12-17: the sign-up form counts where people stop). */
+export type TurnstileStatus = Status;
 
 /** Anything that shows a person is using the form (autofill fires `input`). */
 const INTERACTION_EVENTS = ["focusin", "pointerdown", "keydown", "input"] as const;
@@ -92,6 +97,7 @@ export function TurnstileField({
   resetSignal,
   onTokenChange,
   startOnInteraction = false,
+  onStatusChange,
 }: {
   /** Shown in Cloudflare analytics: "signup", "login", "password_reset". */
   action: string;
@@ -110,6 +116,8 @@ export function TurnstileField({
    * token exactly as before.
    */
   startOnInteraction?: boolean;
+  /** Called whenever the check's state changes (loading, waiting, the checkbox shown, solved, error). */
+  onStatusChange?: (status: TurnstileStatus) => void;
 }) {
   const containerRef = useRef<HTMLDivElement | null>(null);
   const widgetIdRef = useRef<string | null>(null);
@@ -141,6 +149,14 @@ export function TurnstileField({
   useEffect(() => {
     onTokenChangeRef.current = onTokenChange;
   }, [onTokenChange]);
+
+  const onStatusChangeRef = useRef(onStatusChange);
+  useEffect(() => {
+    onStatusChangeRef.current = onStatusChange;
+  }, [onStatusChange]);
+  useEffect(() => {
+    onStatusChangeRef.current?.(status);
+  }, [status]);
 
   const updateToken = useCallback((next: string | null) => {
     setToken(next);
@@ -175,6 +191,10 @@ export function TurnstileField({
             updateToken(null);
             setStatus("waiting");
           },
+          // 2026-12-17: when Cloudflare is unsure it shows a "Verify you are human" box, and the line
+          // under it still said "Running a quick security check…", so nobody was told to tick it.
+          "before-interactive-callback": () => setStatus("interactive"),
+          "after-interactive-callback": () => setStatus((current) => (current === "interactive" ? "waiting" : current)),
           "error-callback": () => {
             updateToken(null);
             setStatus("error");
@@ -239,6 +259,10 @@ export function TurnstileField({
             try again
           </button>
           .
+        </p>
+      ) : status === "interactive" ? (
+        <p className="text-sm font-medium text-stone-800" role="status" aria-live="polite">
+          Tick the box above to show you&apos;re a person.
         </p>
       ) : status === "loading" || status === "waiting" ? (
         <p className={mutedClass} aria-live="polite">

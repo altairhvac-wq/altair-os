@@ -20,9 +20,11 @@ export const FOR_TECHS_PATH = "/for-techs";
  * Action that checks everything itself (app/actions/affiliates.ts).
  */
 export const AFFILIATES_PATH = "/affiliates";
+/** "Talk to the tech who built it" (2026-12-17 growth deep dive): the call form on a page of its own, linked from the site header. */
+export const TALK_PATH = "/talk";
 
 /** Public pages added with the About page; listed once for middleware, robots and the sitemap. */
-export const COMPANY_PAGE_PATHS: readonly string[] = [ABOUT_PATH, FOR_TECHS_PATH, AFFILIATES_PATH];
+export const COMPANY_PAGE_PATHS: readonly string[] = [ABOUT_PATH, FOR_TECHS_PATH, AFFILIATES_PATH, TALK_PATH];
 
 export const FOUNDER = {
   name: "Jeremiah Arn",
