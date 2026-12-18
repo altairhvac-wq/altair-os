@@ -90,12 +90,19 @@ export function isDirectoryStepLabel(label: string | null | undefined): label is
  */
 export const NEXT_STEP_PREFIX = "next-";
 export const TOOL_ACTION_PREFIX = "tool-";
+/**
+ * Steps inside the sign-up form (2026-12-17): "form-signup-press", "form-signup-check-box"
+ * (Cloudflare asked for a tick), "form-signup-error-<kind>", "form-signup-sent". Two of three
+ * December starts ended with no account and nothing said why; these do. Not trial buttons.
+ */
+export const SIGNUP_FORM_PREFIX = "form-signup-";
 
 /** The Platform analytics name for a `cta_click` label that is not a trial button, or null. */
 export function pressDisplayName(label: string | null | undefined): string | null {
   if (typeof label !== "string") return null;
   if (label.startsWith(NEXT_STEP_PREFIX)) return `Next step · ${label.slice(NEXT_STEP_PREFIX.length)}`;
   if (label.startsWith(TOOL_ACTION_PREFIX)) return `Tool action · ${label.slice(TOOL_ACTION_PREFIX.length)}`;
+  if (label.startsWith(SIGNUP_FORM_PREFIX)) return `Sign-up form · ${label.slice(SIGNUP_FORM_PREFIX.length)}`;
   return null;
 }
 

@@ -1,10 +1,12 @@
 "use client";
 
-import { Suspense, useActionState, useEffect, useState } from "react";
+import { Suspense, useActionState, useEffect, useRef, useState, type FormEvent } from "react";
 import {
   signupAnalyticsFields,
+  trackEngagement,
   trackSignupStarted,
 } from "@/shared/lib/analytics/client";
+import { SIGNUP_FORM_PREFIX } from "@/shared/lib/analytics/engagement";
 import { useSearchParams } from "next/navigation";
 import { BrowserTimeZoneField } from "./BrowserTimeZoneField";
 import { NextRedirectField } from "./NextRedirectField";
@@ -24,18 +26,33 @@ import {
   AuthLink,
 } from "./AuthShell";
 import { TradeSelectField } from "./TradeSelectField";
-import { TurnstileField } from "./TurnstileField";
+import { TurnstileField, type TurnstileStatus } from "./TurnstileField";
 import { isCaptchaConfigured } from "@/shared/lib/auth/captcha";
 import type { PublicNetworkInvitePreview } from "@/shared/types/network-invite";
 import { FoundingOfferNote } from "@/shared/components/marketing/FoundingOfferBlocks";
 import { FoundingOfferProvider } from "@/shared/components/marketing/FoundingOfferContext";
 import { SAAS_TRIAL_CONFIG } from "@/lib/saas-billing/catalog";
 import { PRICING_FACTS } from "@/shared/lib/pricing/plan-calculator";
-import { FOUNDER } from "@/shared/lib/site/about";
-import { CALL_FORM_HREF } from "@/shared/lib/site/call-request";
+import { FOUNDER, TALK_PATH } from "@/shared/lib/site/about";
 import { offerLastDay, offerLength, type FoundingOffer } from "@/shared/lib/site/founding-offer";
 
 const initialState: AuthActionState = {};
+
+/** A short, label-safe name for why the server said no, so the analytics can show where sign-ups stop. */
+function errorKind(message: string): string {
+  const m = message.toLowerCase();
+  if (/security check|captcha/.test(m)) return "check";
+  if (/too many|try again in|rate/.test(m)) return "rate";
+  if (/password/.test(m)) return "password";
+  if (/already|registered|exists/.test(m)) return "exists";
+  if (/company name/.test(m)) return "company";
+  if (/trade/.test(m)) return "trade";
+  if (/email/.test(m)) return "email";
+  if (/unavailable/.test(m)) return "down";
+  return "other";
+}
+
+const track = (step: string) => trackEngagement("cta_click", `${SIGNUP_FORM_PREFIX}${step}`, { repeat: true });
 
 /** The same three steps the computer's left panel shows; a phone has no left panel. */
 const AFTER_THE_FORM = [
@@ -75,7 +92,7 @@ function SignUpPanel({ offer }: { offer: FoundingOffer | null }) {
             </p>
           </div>
           <a
-            href={CALL_FORM_HREF}
+            href={TALK_PATH}
             data-track="signup-panel-call"
             className="shrink-0 rounded-lg border border-[#c9b88f] bg-white px-3.5 py-2 text-[13px] font-semibold text-[#14120e] transition-colors hover:border-[#a4823a] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#C2A05A]/50"
           >
@@ -107,7 +124,9 @@ export function SignUpForm({
   // fields the moment anything went wrong. State keeps what was typed.
   const [fullName, setFullName] = useState("");
   const [companyName, setCompanyName] = useState("");
-  const [trade, setTrade] = useState("");
+  // HVAC is chosen for a new company (2026-12-17): the field looked optional, but the server
+  // refused a new company without a trade, after the visitor had waited out the security check.
+  const [trade, setTrade] = useState(setupInviteFlow ? "" : "hvac");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   // A long password typed blind, on a phone especially, is where sign-up forms lose people.
@@ -122,6 +141,36 @@ export function SignUpForm({
     setAnalytics(signupAnalyticsFields());
   }, []);
   const captchaPending = isCaptchaConfigured && !captchaToken;
+  // Pressed before the security check finished: say so and send the form the moment it does,
+  // instead of a grey button that looks broken (2026-12-17).
+  const formRef = useRef<HTMLFormElement | null>(null);
+  const [sendWhenReady, setSendWhenReady] = useState(false);
+  const [checkStatus, setCheckStatus] = useState<TurnstileStatus | null>(null);
+  useEffect(() => {
+    if (!sendWhenReady || !captchaToken || pending) return;
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- one send, the moment the check finishes
+    setSendWhenReady(false);
+    formRef.current?.requestSubmit();
+  }, [sendWhenReady, captchaToken, pending]);
+  const onCheckStatus = (status: TurnstileStatus) => {
+    setCheckStatus(status);
+    if (status === "interactive") track("check-box");
+    if (status === "error") track("check-error");
+  };
+  const onSubmit = (event: FormEvent<HTMLFormElement>) => {
+    if (captchaPending) {
+      event.preventDefault();
+      if (!sendWhenReady) track("press-early");
+      setSendWhenReady(true);
+      return;
+    }
+    track("press");
+  };
+  // What the server said, counted once per answer.
+  useEffect(() => {
+    if (state.error) track(`error-${errorKind(state.error)}`);
+    else if (state.needsEmailConfirmation) track("sent");
+  }, [state]);
   const isValidInvite = invitePreview?.state === "valid";
   const defaultCompanyName =
     isValidInvite && invitePreview?.invitedCompanyName
@@ -181,9 +230,11 @@ export function SignUpForm({
       }
     >
       <form
+        ref={formRef}
         action={formAction}
         className="space-y-4"
         onFocusCapture={trackSignupStarted}
+        onSubmit={onSubmit}
       >
         <input type="hidden" name="analyticsVisitorId" value={analytics.visitorId} />
         <input type="hidden" name="analyticsSessionId" value={analytics.sessionId} />
@@ -202,7 +253,18 @@ export function SignUpForm({
         ) : null}
         {state.error ? <AuthMessage tone="error">{state.error}</AuthMessage> : null}
         {state.success ? (
-          <AuthMessage tone="success">{state.success}</AuthMessage>
+          <AuthMessage tone="success">
+            {state.success}
+            {state.needsEmailConfirmation && email ? (
+              <span className="mt-1.5 block">
+                It went to <strong className="font-semibold">{email}</strong>. Not there in two minutes? Look in spam or junk, or{" "}
+                <a href={TALK_PATH} className="font-semibold underline underline-offset-2">
+                  ask for a call
+                </a>{" "}
+                and we will set it up with you.
+              </span>
+            ) : null}
+          </AuthMessage>
         ) : null}
 
         {invitePreview && invitePreview.state !== "valid" ? (
@@ -282,7 +344,8 @@ export function SignUpForm({
 
         <div>
           <div className="grid gap-4 sm:grid-cols-2 sm:gap-3.5">
-            <AuthField label="Work email" id="email">
+            {/* "Work email" put off owners whose business runs on a Gmail address (2026-12-17). */}
+            <AuthField label="Email" id="email">
               <AuthInput
                 id="email"
                 name="email"
@@ -338,12 +401,20 @@ export function SignUpForm({
           action="signup"
           resetSignal={state}
           onTokenChange={setCaptchaToken}
+          onStatusChange={onCheckStatus}
         />
 
         <div className="pt-1">
-          <AuthSubmitButton pending={pending} disabled={captchaPending}>
+          <AuthSubmitButton pending={pending || (sendWhenReady && checkStatus !== "interactive")} disabled={Boolean(state.needsEmailConfirmation)}>
             {state.needsEmailConfirmation ? "Account created" : "Create my account"}
           </AuthSubmitButton>
+          {sendWhenReady ? (
+            <p className="mt-2 text-center text-[13px] text-stone-600" role="status" aria-live="polite">
+              {checkStatus === "interactive"
+                ? "Tick the security box above and your account is created right after."
+                : "Finishing a quick security check. Your account is created the moment it’s done."}
+            </p>
+          ) : null}
           <p className="mt-3 text-center text-xs leading-relaxed text-stone-500">
             By creating an account you agree to the{" "}
             <AuthLink href="/terms">Terms of Service</AuthLink> and{" "}
@@ -352,7 +423,7 @@ export function SignUpForm({
           {!isValidInvite && !setupInviteFlow ? (
             <p className="mt-3 text-center text-xs leading-relaxed text-stone-500">
               Rather talk to a person first?{" "}
-              <AuthLink href={CALL_FORM_HREF}>Request a 10-minute call</AuthLink>
+              <AuthLink href={TALK_PATH}>Request a 10-minute call</AuthLink>
             </p>
           ) : null}
         </div>

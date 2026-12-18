@@ -19,6 +19,8 @@ export const CALL_SOURCES = {
   estimating: "the estimating software page",
   dispatch: "the dispatch software page",
   quickbooks: "the QuickBooks page",
+  // The page of its own the header links to (2026-12-17).
+  talk: "the talk-to-the-tech page",
 } as const;
 
 export type CallSource = keyof typeof CALL_SOURCES;

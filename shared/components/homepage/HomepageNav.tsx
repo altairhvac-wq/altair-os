@@ -4,7 +4,8 @@ import { GOLD_PRIMARY_BUTTON, GOLD_PRIMARY_BUTTON_SMALL } from "@/shared/lib/sit
 import { useCallback, useEffect, useId, useRef, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { ArrowRight, ChevronDown, Menu, X } from "lucide-react";
+import { ArrowRight, ChevronDown, Menu, PhoneCall, X } from "lucide-react";
+import { TALK_PATH } from "@/shared/lib/site/about";
 import { AltairLogo } from "@/shared/components/brand/AltairLogo";
 import { FoundingOfferLookup, TrialButtonLabel } from "@/shared/components/marketing/FoundingOfferContext";
 import {
@@ -299,6 +300,16 @@ export function HomepageNav() {
         </nav>
 
         <div className="relative z-10 hidden items-center gap-3 md:flex">
+          {/* 2026-12-17: owners trust a person; every page now offers the call, not only the home page. */}
+          <Link
+            href={TALK_PATH}
+            data-track="nav-talk"
+            aria-current={pathname === TALK_PATH ? "page" : undefined}
+            className={`hidden items-center gap-1.5 rounded-sm px-2 py-1.5 text-[14px] font-medium text-[#f3ebdd]/80 transition-colors duration-200 hover:text-[#fff9ea] motion-reduce:transition-none xl:inline-flex ${focusRing}`}
+          >
+            <PhoneCall aria-hidden="true" className="h-3.5 w-3.5 text-[#c2a05a]" />
+            Talk to the tech
+          </Link>
           <Link
             href="/login"
             className={`rounded-sm px-2 py-1.5 text-[14px] font-medium text-[#f3ebdd]/80 transition-colors duration-200 hover:text-[#fff9ea] motion-reduce:transition-none ${focusRing}`}
@@ -377,6 +388,15 @@ export function HomepageNav() {
                 Sign In
               </Link>
             </div>
+            <Link
+              href={TALK_PATH}
+              data-track="nav-mobile-talk"
+              onClick={closeAll}
+              className={`mt-2 flex min-h-12 items-center justify-center gap-2 rounded-lg border border-[rgba(194,160,90,0.45)] px-3 text-sm font-semibold text-[#fff9ea] ${focusRing}`}
+            >
+              <PhoneCall aria-hidden="true" className="h-4 w-4 text-[#c2a05a]" />
+              Talk to the tech who built it
+            </Link>
             <Link
               href={SITE_MENU_PRICING.href}
               onClick={closeAll}
