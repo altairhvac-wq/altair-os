@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { UtahOwnersGroupCard } from "@/shared/components/site/UtahOwnersGroupCard";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { JsonLdScript } from "@/shared/components/site/JsonLdScript";
@@ -175,6 +176,7 @@ export default async function PracticeTopicPage({ params }: { params: Promise<Pa
       </section>
 
       <div className="mx-auto max-w-[90rem] px-4 pb-6 sm:px-8 lg:px-12">
+        <UtahOwnersGroupCard placement="exam-topic" className="mb-8" />
         <RelatedGrid
           title="Keep going"
           links={[

@@ -15,3 +15,9 @@ export const UTAH_CONTRACTOR_LICENSE_PATH = "/utah/contractor-license";
 export const UTAH_PRACTICE_EXAM_PATH = "/utah/practice-exam";
 
 export const UTAH_PAGE_PATHS: readonly string[] = [UTAH_LABOR_RATES_PATH, UTAH_HVAC_LICENSE_PATH, UTAH_CONTRACTOR_LICENSE_PATH, UTAH_PRACTICE_EXAM_PATH];
+
+/**
+ * The Utah HVAC owners Facebook group (created 2026-12-17, run by the founder from his own profile):
+ * "Utah HVAC Contractors - Business Owners". Private and visible; owners join on Facebook.
+ */
+export const UTAH_OWNERS_GROUP_URL = "https://www.facebook.com/groups/2376538259767146";

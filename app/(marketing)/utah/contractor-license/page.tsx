@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { UtahOwnersGroupCard } from "@/shared/components/site/UtahOwnersGroupCard";
 import Link from "next/link";
 import { JsonLdScript } from "@/shared/components/site/JsonLdScript";
 import { buildArticleAuthorStructuredData } from "@/shared/lib/site/structured-data";
@@ -470,6 +471,8 @@ export default function UtahContractorLicensePage() {
           </p>
           <SourceList sources={SOURCES} />
         </GuideSection>
+
+        <UtahOwnersGroupCard placement="contractor-license" className="mb-8" />
 
         <RelatedGrid
           title="Keep going"

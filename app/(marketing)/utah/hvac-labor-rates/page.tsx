@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { UtahOwnersGroupCard } from "@/shared/components/site/UtahOwnersGroupCard";
 import Link from "next/link";
 import { ArrowRight } from "lucide-react";
 import { JsonLdScript } from "@/shared/components/site/JsonLdScript";
@@ -533,6 +534,8 @@ export default function UtahHvacLaborRatesPage() {
           </p>
           <SourceList sources={SOURCES} />
         </GuideSection>
+
+        <UtahOwnersGroupCard placement="labor-rates" className="mb-8" />
 
         <RelatedGrid
           title="Keep going"
