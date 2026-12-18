@@ -33,11 +33,18 @@ import { CUSTOMER_IMPORT_MAX_ROWS } from "@/shared/lib/customer-import-mapping";
  * are quoted billed monthly with the annual figures beside them; Workiz lists
  * its Genius Phone add-on as sold separately. Removed then, because no page
  * says it: "Housecall Pro's trade packages are priced separately".
+ *
+ * Re-checked 2026-12-17 (78 claims). Changed then: Jobber's trial is 14 days
+ * of the Plus plan (paid add-ons excluded), teams of 16+ pay the 15-user
+ * price plus $29/mo per extra user, and the add-on is called Marketing Tools;
+ * Workiz's phone system and texting sit in the Genius Phone add-on, not every
+ * plan; Altair says "timesheet review" (entries auto-approve after 72 hours,
+ * there is no approve button); the cheaper-than FAQ now notes yearly billing.
  */
 
-export const COMPETITOR_FACTS_CHECKED = "November 21, 2026";
+export const COMPETITOR_FACTS_CHECKED = "December 17, 2026";
 /** The same day, machine-readable, for the <time> element on the pages. */
-export const COMPETITOR_FACTS_CHECKED_ISO = "2026-11-21";
+export const COMPETITOR_FACTS_CHECKED_ISO = "2026-12-17";
 
 export type ComparisonPageContent = {
   readonly path: ComparisonPagePath;
@@ -439,7 +446,7 @@ const JOBBER_HOUSECALL: ComparisonPageContent = {
         label: "Extra users",
         cells: [
           `${usd(PRO_EXTRA_USER_USD)}/mo each past ${PRO.includedAccounts} (Pro)`,
-          "$29/mo each. Teams of 16 or more get a custom quote.",
+          "$29/mo each. Teams of 16 or more pay the 15-user price plus $29/mo for each extra user.",
           "$35/mo each on MAX. No extra-user price is listed for Basic or Essentials.",
         ],
       },
@@ -461,7 +468,7 @@ const JOBBER_HOUSECALL: ComparisonPageContent = {
       },
       {
         label: "Free trial",
-        cells: [ALTAIR_TRIAL, "14 days on the Grow plan, no credit card.", "14 days with full MAX access, no credit card."],
+        cells: [ALTAIR_TRIAL, "14 days with full access to the Plus plan (paid add-ons excluded), no credit card.", "14 days with full MAX access, no credit card."],
       },
       {
         label: "Contract",
@@ -503,7 +510,7 @@ const JOBBER_HOUSECALL: ComparisonPageContent = {
         name: "Altair Operating System",
         highlight: true,
         summary:
-          "One connected system for HVAC and field service companies: leads, customers and their equipment, estimates customers approve from their phone, dispatch, a technician phone view, invoices with Stripe payment links, time clock, timesheet approval, expenses and reports. Built by an HVAC company owner.",
+          "One connected system for HVAC and field service companies: leads, customers and their equipment, estimates customers approve from their phone, dispatch, a technician phone view, invoices with Stripe payment links, time clock, timesheet review, expenses and reports. Built by an HVAC company owner.",
         goodFor: `Small and growing shops that want public prices (${monthly(STARTER)} for 1 user, ${monthly(GROWTH)} for 5, ${monthly(PRO)} for 10), one record per job and no contract.`,
         worthKnowing:
           "It's a newer system. It connects to QuickBooks Online but not QuickBooks Desktop, has no built-in phone system, drag-and-drop scheduling, automatic routing or live GPS today, and customer imports bring over contacts and addresses but not equipment or job history.",
@@ -512,9 +519,9 @@ const JOBBER_HOUSECALL: ComparisonPageContent = {
         name: "Jobber",
         summary:
           "A long-established field service system with four plans (Core, Connect, Grow and Plus) priced by team size. HVAC is one of the industries it lists.",
-        goodFor: "Shops that want tiered plans and optional add-ons: Marketing Suite ($99/mo), Receptionist ($99/mo) and Pipeline ($49/mo).",
+        goodFor: "Shops that want tiered plans and optional add-ons: Marketing Tools ($99/mo), Receptionist ($99/mo) and Pipeline ($49/mo).",
         worthKnowing:
-          "Core includes 1 user. QuickBooks sync starts on Connect ($139/mo for 1 user), and job costing and two-way texting on Grow. Extra users are $29/mo each, and teams of 16 or more get a custom quote.",
+          "Core includes 1 user. QuickBooks sync starts on Connect ($139/mo for 1 user), and job costing and two-way texting on Grow. Extra users are $29/mo each, and teams of 16 or more pay the 15-user price plus $29/mo for each extra user.",
       },
       {
         name: "Housecall Pro",
@@ -527,7 +534,7 @@ const JOBBER_HOUSECALL: ComparisonPageContent = {
       },
       {
         name: "Workiz",
-        summary: "Three plans (Standard, Pro and Ultimate), each listing an integrated phone system, two-way texting and QuickBooks Online sync.",
+        summary: "Three plans (Standard, Pro and Ultimate), each listing QuickBooks Online sync. Its phone system and two-way texting come with the Genius Phone add-on.",
         goodFor: "Phone-heavy shops. Workiz labels its plans for growing teams, mid-size teams and multi-location companies.",
         worthKnowing:
           "Prices aren't published: every plan says \"Request pricing\". The free trial is 7 days. Its Genius Phone add-on is listed as sold separately, with no price shown.",
@@ -551,7 +558,7 @@ const JOBBER_HOUSECALL: ComparisonPageContent = {
     themTitle: "Jobber or Housecall Pro may be the better fit if:",
     them: [
       "You need QuickBooks Desktop sync, a phone system, route optimization or GPS tracking today. Altair doesn't have those yet.",
-      "You want add-ons and integrations, such as Jobber's Marketing Suite or Housecall Pro's Zapier and open API on MAX.",
+      "You want add-ons and integrations, such as Jobber's Marketing Tools or Housecall Pro's Zapier and open API on MAX.",
       "You're already set up on one and it works. Switching has a cost too.",
     ],
     usTitle: "Altair is likely the better fit if:",
@@ -571,7 +578,7 @@ const JOBBER_HOUSECALL: ComparisonPageContent = {
       },
       {
         question: "Is Altair cheaper than Jobber or Housecall Pro?",
-        answer: `On their published monthly prices, yes, at each team size. 1 user is ${usd(STARTER.monthlyPriceUsd)} on Altair, $49 on Jobber Core and $79 on Housecall Pro Basic. 5 users is ${usd(GROWTH.monthlyPriceUsd)} on Altair, ${usd(JOBBER_CONNECT_5_USERS_USD)} on Jobber Connect and ${usd(HOUSECALL_PRO_ESSENTIALS_5_USERS_USD)} on Housecall Pro Essentials. The plans don't include the same features, so compare the tools you'll actually use.`,
+        answer: `On their published monthly prices, yes, at each team size. 1 user is ${usd(STARTER.monthlyPriceUsd)} on Altair, $49 on Jobber Core and $79 on Housecall Pro Basic. 5 users is ${usd(GROWTH.monthlyPriceUsd)} on Altair, ${usd(JOBBER_CONNECT_5_USERS_USD)} on Jobber Connect and ${usd(HOUSECALL_PRO_ESSENTIALS_5_USERS_USD)} on Housecall Pro Essentials. On yearly billing, Jobber Core comes in lower for 1 user: $29/mo billed yearly, against about $${(STARTER.annualPriceUsd / 12).toFixed(2)}/mo for Altair Starter. The plans don't include the same features, so compare the tools you'll actually use.`,
       },
       {
         question: "Does Altair connect to QuickBooks?",
