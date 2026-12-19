@@ -14,6 +14,7 @@ import { TOUR } from "@/shared/lib/hvac-lab/tour";
 import { SCHOOL_PATH } from "@/shared/lib/resources/school";
 import { ARTICLE_AUTHOR } from "@/shared/lib/site/about";
 import { HVAC_LAB_PATH } from "@/shared/lib/site/hvac-lab-path";
+import { PRICE_THE_CALL_PATH } from "@/shared/lib/site/price-the-call-path";
 import { buildPublicSocialMetadata, PUBLIC_SITE_NAME, PUBLIC_SITE_ORIGIN } from "@/shared/lib/site/public-site";
 
 /**
@@ -239,6 +240,7 @@ export default function HvacLabPage() {
               { href: SCHOOL_PATH, title: "HVAC School", text: "Free 3D lessons on furnaces, refrigeration, electrical and more." },
               { href: "/resources/epa-608-practice-test", title: "EPA 608 practice test", text: "Core and Types I, II and III, with the rule quoted under each answer." },
               { href: "/resources/superheat-subcooling-calculator", title: "Superheat and subcooling", text: "From your gauge and clamp readings." },
+              { href: PRICE_THE_CALL_PATH, title: "Own a shop? Price the Call", text: "Price five real service calls against your own cost per hour." },
             ]}
           />
         </GuideLayout>

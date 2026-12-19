@@ -29,6 +29,7 @@ import type { AltairFeatureKey } from "@/shared/lib/resources/feature-links";
 import { SAVED_NUMBERS_LINKS, SAVED_NUMBERS_NOTES } from "@/shared/lib/resources/saved-numbers";
 import { buildResourceWebPageStructuredData } from "@/shared/lib/resources/structured-data";
 import { HUB_TOOLS } from "@/shared/lib/resources/tool-hub";
+import { PRICE_THE_CALL_PATH } from "@/shared/lib/site/price-the-call-path";
 import { CALCULATOR_SOFTWARE, SOFTWARE_PAGES } from "@/shared/lib/site/internal-links";
 import { CALCULATOR_NEXT_STEPS } from "@/shared/lib/site/next-steps";
 import { PUBLIC_SITE_NAME, PUBLIC_SITE_ORIGIN } from "@/shared/lib/site/public-site";
@@ -267,6 +268,7 @@ export function CalculatorFrame({
           links={[
             ...WORKSPACES.map((tool) => ({ href: tool.href, title: tool.title, text: tool.youGet })),
             ...others.map((calculator) => ({ href: calculatorPath(calculator.slug), title: calculator.title, text: calculator.description })),
+            { href: PRICE_THE_CALL_PATH, title: "Price the Call", text: "Price five real service calls against your own shop's cost per hour." },
             { href: RESOURCES_TEMPLATES_PATH, title: "Free templates", text: "Estimate, pricing worksheet, agreement outline and checklist: PDF, Excel and Word." },
           ]}
         />

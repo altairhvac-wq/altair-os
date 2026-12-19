@@ -18,6 +18,7 @@ import {
 import { SavedNumbersNote } from "@/shared/components/resources/SavedNumbersNote";
 import { JsonLdScript } from "@/shared/components/site/JsonLdScript";
 import { NextStep } from "@/shared/components/site/NextStep";
+import { PRICE_THE_CALL_PATH } from "@/shared/lib/site/price-the-call-path";
 import { RESOURCES_FLAT_RATE_PATH, RESOURCES_PATH, calculatorPath } from "@/shared/lib/resources/catalog";
 import { FLAT_RATE_SAMPLE_AFTER_HOURS, FLAT_RATE_SAMPLE_RATE, FLAT_RATE_SAMPLE_TASKS, markupToMargin, priceListLine } from "@/shared/lib/resources/flat-rate-list";
 import { FLAT_RATE_SAVED_NUMBERS_NOTE } from "@/shared/lib/resources/saved-numbers";
@@ -250,6 +251,13 @@ export default function FlatRatePriceListPage() {
               use the builder
             </a>{" "}
             and print it or save it as a PDF.
+          </p>
+          <p>
+            Want to test your prices before you print them?{" "}
+            <Link href={PRICE_THE_CALL_PATH} className={link}>
+              Price the Call
+            </Link>{" "}
+            walks through five real service calls at your own shop&apos;s cost per hour and shows the ones that lose money.
           </p>
         </GuideSection>
 
