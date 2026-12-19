@@ -201,6 +201,9 @@ steps.push(
   // every "take me there" link is a real page. Executes the shipped catalog.
   { name: "help-notes", script: "scripts/verify-help-notes.mjs", typescript: true },
   { name: "hvac-lab", script: "scripts/verify-hvac-lab.mjs", typescript: true },
+  // Price the Call: the owners' pricing game, worked by hand, its price book file
+  // read by the real import, and its wiring and "methods, not prices" rule.
+  { name: "price-the-call", script: "scripts/verify-price-the-call.mjs", typescript: true },
   { name: "status-bar", script: "scripts/verify-status-bar.mjs" },
   // QuickBooks Online: the real sync engine against a practice QuickBooks that
   // enforces unique names, SyncTokens, its own sales tax and idempotency keys.
