@@ -22,6 +22,7 @@ import {
   directoryListingPath,
   formatPermissionDate,
   formatPhone,
+  listingPlace,
   languageLabel,
   serviceLabel,
   summarizeHours,
@@ -123,7 +124,7 @@ function Details({ fields }: { readonly fields: DirectoryListingFields }) {
   return (
     <>
       <p className="mt-1 text-sm text-stone-600">
-        {fields.tradeType} · {fields.city}, {fields.state}
+        {fields.tradeType} · {listingPlace(fields.city, fields.state)}
         {fields.postalCode ? ` ${fields.postalCode}` : ""}
         {fields.acceptsSubWork ? " · Takes subcontract work" : ""}
       </p>

@@ -44,6 +44,7 @@ import {
   directoryBadgeSnippet,
   formatPermissionDate,
   directoryListingPath,
+  listingPlace,
   type DirectoryListingStatus,
 } from "@/shared/types/directory";
 import { TrialButtonLabel } from "@/shared/components/marketing/FoundingOfferContext";
@@ -238,8 +239,7 @@ export default async function DirectoryManagePage({
                 {record.fields.businessName}
               </h1>
               <p className="mt-2 text-sm text-[#cfc6b6]">
-                {record.fields.tradeType} · {record.fields.city},{" "}
-                {record.fields.state}
+                {record.fields.tradeType} · {listingPlace(record.fields.city, record.fields.state)}
               </p>
             </div>
             <div className="flex flex-col gap-2.5 sm:flex-row">

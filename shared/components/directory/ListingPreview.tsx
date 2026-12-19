@@ -2,10 +2,11 @@ import { CalendarDays, Clock, Globe, MapPin, Navigation, Phone, Siren } from "lu
 import { ListingMark, Tag } from "@/shared/components/directory/DirectoryUi";
 import {
   formatPhone,
+  isRemoteState,
+  listingPlaceLong,
   normalizePhone,
   normalizeWebsite,
   serviceLabel,
-  stateName,
   summarizeHours,
   websiteLabel,
   type DirectoryHours,
@@ -40,9 +41,9 @@ function Placeholder({ children }: { readonly children: React.ReactNode }) {
 
 export function ListingPreview({ values, compact = false }: { readonly values: PreviewValues; readonly compact?: boolean }) {
   const name = values.businessName.trim();
-  const phone = normalizePhone(values.phone);
+  const phone = normalizePhone(values.phone, { international: isRemoteState(values.state) });
   const website = values.website.trim() ? normalizeWebsite(values.website) : null;
-  const place = values.city.trim() ? `${values.city.trim()}${values.state ? `, ${stateName(values.state)}` : ""}` : "";
+  const place = values.city.trim() ? (values.state ? listingPlaceLong(values.city.trim(), values.state) : values.city.trim()) : "";
   const hours = values.hours ? summarizeHours(values.hours) : [];
   const year = /^\d{4}$/.test(values.yearFounded.trim()) ? values.yearFounded.trim() : null;
 

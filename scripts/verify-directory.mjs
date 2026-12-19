@@ -718,5 +718,44 @@ console.log("\nWorks before migration 214 is applied");
   check("public listings read without 214 keys show no details and no prompt", /row\.services === undefined && row\.hours === undefined \? \{ \.\.\.EMPTY_DIRECTORY_DETAILS \}/.test(listingsSrc) && /awaitingOwnerConfirmation: row\.awaiting_owner === true/.test(listingsSrc));
 }
 
+// ---------------------------------------------------------------- Remote listings (migration 231)
+// A business outside the US lists as "Remote": state code RM, a phone with
+// its country code, no ZIP, and no state or city pages.
+console.log("\nRemote listings (outside the US)");
+{
+  const REMOTE = { ...GOOD, state: "rm", postalCode: "", city: "Riyadh", phone: "+966 50 123 4567" };
+  const bad = (change, field) => {
+    const res = rules.validateListingInput({ ...GOOD, ...change });
+    return res.ok === false && typeof res.errors[field] === "string" && res.errors[field].length > 0;
+  };
+  const r = rules.validateListingInput(REMOTE);
+  check("a Remote listing with an international phone is accepted", r.ok === true, r.errors);
+  check("it is stored as state RM", r.fields?.state === "RM", r.fields?.state);
+  check("the phone keeps its country code as + and digits", r.fields?.phone === "+966501234567", r.fields?.phone);
+  check("00 in place of + is understood", rules.validateListingInput({ ...REMOTE, phone: "00966 50 123 4567" }).fields?.phone === "+966501234567");
+  check("a US number on a Remote listing is still ten digits", rules.validateListingInput({ ...REMOTE, phone: "(801) 555-0142" }).fields?.phone === "8015550142");
+  check("+1 on a Remote listing is a US number", rules.validateListingInput({ ...REMOTE, phone: "+1 801 555 0142" }).fields?.phone === "8015550142");
+  check("a Remote listing with a ZIP is refused", bad({ ...REMOTE, postalCode: "84101" }, "postalCode"));
+  check("a too-short international number is refused", bad({ ...REMOTE, phone: "+966 12" }, "phone"));
+  check("a US listing still refuses an international number", bad({ phone: "+966 50 123 4567" }, "phone"));
+  check("the Remote phone error asks for the country code", /country code/.test(rules.validateListingInput({ ...REMOTE, phone: "12" }).errors?.phone ?? ""));
+  check("RM is not a US state, so it can never collide with one", !rules.US_STATES.some((st) => st.code === rules.REMOTE_STATE_CODE) && rules.REMOTE_STATE_CODE === "RM");
+  check("the listing and search pickers offer every state and then Remote", rules.LISTING_LOCATIONS.length === 52 && rules.LISTING_LOCATIONS.at(-1).code === "RM" && rules.LISTING_LOCATIONS.at(-1).name === "Remote (outside the US)");
+  check("a search can ask for Remote listings", rules.parseDirectorySearch({ state: "rm" }).state === "RM");
+  check("Remote has no state page (no /directory/rm)", rules.stateFromSegment("rm") === null);
+  check("the place reads 'Riyadh · Remote' and 'Riyadh, outside the US'", rules.listingPlace("Riyadh", "RM") === "Riyadh · Remote" && rules.listingPlaceLong("Riyadh", "RM") === "Riyadh, outside the US" && rules.listingPlace("Layton", "UT") === "Layton, UT" && rules.listingPlaceLong("Layton", "UT") === "Layton, Utah");
+  check("an international number is shown grouped and dialled as is", rules.formatPhone("+966501234567") === "+966 501 234 567" && rules.phoneHref("+966501234567") === "tel:+966501234567" && rules.phoneHref("8015550142") === "tel:+18015550142");
+  check("a quote request can leave an international callback number", rules.normalizePhone("+44 20 7946 0958", { international: true }) === "+442079460958" && /normalizePhone\(values\.phone \?\? "", \{ international: true \}\)/.test(read("shared/types/directory-quote.ts")));
+  const m231 = read("supabase/migrations/231_directory_remote_listings.sql");
+  check("231 lets only Remote listings store an international phone", /phone ~ '\^\[0-9\]\{10\}\$'\s+or \(state = 'RM' and phone ~ '\^\\\+\[1-9\]\[0-9\]\{7,14\}\$'\)/.test(m231));
+  check("231 keeps the ZIP off Remote listings", /check \(state <> 'RM' or postal_code is null\)/.test(m231));
+  check("231 lets a quote request carry an international number", /sender_phone ~ '\^\\\+\[1-9\]\[0-9\]\{7,14\}\$'/.test(m231));
+  check("the app's international shape matches the table's", /\^\[1-9\]\\d\{7,14\}\$/.test(read(FILES.rules)));
+  const pagesUsingTel = [FILES.listingPage, "shared/components/directory/DirectoryUi.tsx", FILES.communityListing, FILES.emails].map(read);
+  check("no call link assumes a US number any more", pagesUsingTel.every((src) => !/tel:\+1\$\{/.test(src)));
+  check("the listing page's structured data names no US state or country for a Remote listing", /isRemoteState\(listing\.state\) \? \{\} : \{ addressCountry: "US" \}/.test(read(FILES.listingPage)));
+  check("the form hides the ZIP box for a Remote listing and says how to type the phone", /!isRemoteState\(v\("state"\)\) \?/.test(read(FILES.form)) && /With the country code/.test(read(FILES.form)));
+}
+
 console.log(`\n${checks - failures}/${checks} checks passed`);
 if (failures > 0) process.exit(1);

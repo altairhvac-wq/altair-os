@@ -120,8 +120,44 @@ export function isUsStateCode(value: unknown): value is string {
   return typeof value === "string" && STATE_CODES.has(value);
 }
 
+/**
+ * A business outside the US lists with "Remote" in place of a state. The code
+ * is two letters so the table's state rule still holds, and no US state or
+ * territory uses RM. Remote listings have no state or city pages (those are
+ * built per US state), take a phone number with its country code, and have no
+ * ZIP code.
+ */
+export const REMOTE_STATE_CODE = "RM";
+export const REMOTE_STATE_NAME = "Remote (outside the US)";
+
+export function isRemoteState(code: unknown): boolean {
+  return code === REMOTE_STATE_CODE;
+}
+
+/** A US state, DC, or Remote. What a listing and a search may carry. */
+export function isListingStateCode(value: unknown): value is string {
+  return isUsStateCode(value) || isRemoteState(value);
+}
+
 export function stateName(code: string): string {
+  if (isRemoteState(code)) return REMOTE_STATE_NAME;
   return US_STATES.find((state) => state.code === code)?.name ?? code;
+}
+
+/** Where a listing can be: every state and DC, then Remote. The state pickers for listings and searches. */
+export const LISTING_LOCATIONS: readonly { code: string; name: string }[] = [
+  ...US_STATES,
+  { code: REMOTE_STATE_CODE, name: REMOTE_STATE_NAME },
+];
+
+/** "Layton, UT" or "Riyadh · Remote". Short, for cards and headings. */
+export function listingPlace(city: string, state: string): string {
+  return isRemoteState(state) ? `${city} · Remote` : `${city}, ${state}`;
+}
+
+/** "Layton, Utah" or "Riyadh, outside the US". For sentences. */
+export function listingPlaceLong(city: string, state: string): string {
+  return isRemoteState(state) ? `${city}, outside the US` : `${city}, ${stateName(state)}`;
 }
 
 /** What a visitor sees about a business. No email address. */
@@ -560,10 +596,22 @@ function cleanMultiline(value: unknown): string {
     .trim();
 }
 
-/** Ten digits, or null. Accepts the ways people type a US number, with or without a leading 1. */
-export function normalizePhone(value: unknown): string | null {
+/**
+ * Ten digits, or null. Accepts the ways people type a US number, with or
+ * without a leading 1. With `international`, a number typed with its country
+ * code ("+44 20 7946 0958" or "0044 ...") is kept as "+" and 8 to 15 digits;
+ * a +1 number is still stored as ten US digits.
+ */
+export function normalizePhone(value: unknown, options: { international?: boolean } = {}): string | null {
   if (typeof value !== "string") return null;
   if (/[a-z]/i.test(value)) return null;
+  const typed = value.trim();
+  if (options.international && /^(\+|00)/.test(typed)) {
+    const withCountry = typed.replace(/\D/g, "").replace(/^00/, "");
+    if (!withCountry.startsWith("1")) {
+      return /^[1-9]\d{7,14}$/.test(withCountry) ? `+${withCountry}` : null;
+    }
+  }
   let digits = value.replace(/\D/g, "");
   if (digits.length === 11 && digits.startsWith("1")) digits = digits.slice(1);
   if (digits.length !== 10) return null;
@@ -573,7 +621,18 @@ export function normalizePhone(value: unknown): string | null {
 }
 
 export function formatPhone(digits: string): string {
+  if (/^\+\d{8,15}$/.test(digits)) return `+${digits.slice(1).replace(/(\d{3})(?=\d)/g, "$1 ")}`;
   return /^\d{10}$/.test(digits) ? `(${digits.slice(0, 3)}) ${digits.slice(3, 6)}-${digits.slice(6)}` : digits;
+}
+
+/** The number to dial, with its country code: "+18015550142" or "+442079460958". */
+export function phoneE164(phone: string): string {
+  return phone.startsWith("+") ? phone : `+1${phone}`;
+}
+
+/** A tel: link for a stored phone number, US or international. */
+export function phoneHref(phone: string): string {
+  return `tel:${phoneE164(phone)}`;
 }
 
 /**
@@ -669,17 +728,19 @@ export function validateListingInput(source: Record<string, unknown>, options: {
   else if (/\d/.test(city)) errors.city = "Enter the city name only. The ZIP code has its own box.";
 
   const state = clean(source.state).toUpperCase();
-  if (!isUsStateCode(state)) errors.state = "Choose a state.";
+  if (!isListingStateCode(state)) errors.state = "Choose a state, or Remote if the business is outside the US.";
+  const remote = isRemoteState(state);
 
   const postalRaw = clean(source.postalCode);
   const postalCode = postalRaw === "" ? null : postalRaw;
-  if (postalCode !== null && !/^\d{5}$/.test(postalCode)) errors.postalCode = "Enter a five-digit ZIP code, or leave it blank.";
+  if (remote && postalCode !== null) errors.postalCode = "Leave the ZIP code blank for a business outside the US.";
+  else if (postalCode !== null && !/^\d{5}$/.test(postalCode)) errors.postalCode = "Enter a five-digit ZIP code, or leave it blank.";
 
   const serviceArea = clean(source.serviceArea);
   if (serviceArea.length > L.serviceArea.max) errors.serviceArea = `Keep the service area to ${L.serviceArea.max} characters.`;
 
-  const phone = normalizePhone(typeof source.phone === "string" ? source.phone : "");
-  if (!phone) errors.phone = "Enter a ten-digit US phone number.";
+  const phone = normalizePhone(typeof source.phone === "string" ? source.phone : "", { international: remote });
+  if (!phone) errors.phone = remote ? "Enter the phone number with its country code, like +44 20 7946 0958." : "Enter a ten-digit US phone number.";
 
   const websiteRaw = clean(source.website);
   const website = websiteRaw === "" ? null : normalizeWebsite(websiteRaw);
@@ -900,7 +961,7 @@ export function parseDirectorySearch(params: Record<string, string | string[] | 
   const pageRaw = Number.parseInt(first(params.page), 10);
   return {
     trade: isNetworkTradeType(tradeRaw) ? tradeRaw : null,
-    state: isUsStateCode(stateRaw) ? stateRaw : null,
+    state: isListingStateCode(stateRaw) ? stateRaw : null,
     place: place.length >= 2 ? place : null,
     subOnly: first(params.sub) === "1",
     page: Number.isFinite(pageRaw) && pageRaw >= 1 && pageRaw <= 500 ? pageRaw : 1,

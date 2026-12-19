@@ -9,7 +9,7 @@ import {
   DIRECTORY_PERMISSION_VIA,
   DIRECTORY_TRADES,
   type DirectoryPermissionVia,
-  US_STATES,
+  LISTING_LOCATIONS,
   servicesForTrade,
 } from "@/shared/types/directory";
 
@@ -210,7 +210,7 @@ export function AddWithPermissionForm({
                 {(props) => (
                   <select {...props} defaultValue={v("state")} className={input}>
                     <option value="">Choose</option>
-                    {US_STATES.map((item) => (
+                    {LISTING_LOCATIONS.map((item) => (
                       <option key={item.code} value={item.code}>
                         {item.name}
                       </option>

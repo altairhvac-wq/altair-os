@@ -36,7 +36,7 @@ import {
   DIRECTORY_PAGE_SIZE,
   DIRECTORY_PATH,
   DIRECTORY_TRADES,
-  US_STATES,
+  LISTING_LOCATIONS,
   directoryCityPath,
   directorySearchHref,
   hasActiveSearch,
@@ -251,7 +251,7 @@ export default async function DirectoryPage({ searchParams }: PageProps) {
                 </label>
                 <select id="directory-state" name="state" defaultValue={search.state ?? ""} className={`mt-1.5 ${dirInput}`}>
                   <option value="">Any state</option>
-                  {US_STATES.map((state) => (
+                  {LISTING_LOCATIONS.map((state) => (
                     <option key={state.code} value={state.code}>
                       {state.name}
                     </option>
@@ -361,7 +361,7 @@ export default async function DirectoryPage({ searchParams }: PageProps) {
                     </label>
                     <select id="sheet-state" name="state" defaultValue={search.state ?? ""} className={`mt-1.5 ${dirInput}`}>
                       <option value="">Any state</option>
-                      {US_STATES.map((state) => (
+                      {LISTING_LOCATIONS.map((state) => (
                         <option key={state.code} value={state.code}>
                           {state.name}
                         </option>

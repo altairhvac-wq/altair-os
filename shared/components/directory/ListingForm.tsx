@@ -24,7 +24,9 @@ import {
   DIRECTORY_LANGUAGES,
   DIRECTORY_LIMITS,
   DIRECTORY_TRADES,
+  LISTING_LOCATIONS,
   US_STATES,
+  isRemoteState,
   encodeHours,
   formatPhone,
   normalizeDirectoryEmail,
@@ -603,7 +605,7 @@ function EditorBody({
                     </select>
                   )}
                 </Field>
-                <Field label="Business phone" error={shown.phone}>
+                <Field label="Business phone" hint={isRemoteState(v("state")) ? "With the country code, like +44 20 7946 0958." : undefined} error={shown.phone}>
                   {(props) => (
                     <input {...props} name="phone" type="tel" inputMode="tel" autoComplete="tel" maxLength={20} value={v("phone")} onChange={set("phone")} className={dirInput} />
                   )}
@@ -613,13 +615,13 @@ function EditorBody({
                     <input {...props} name="city" type="text" autoComplete="address-level2" maxLength={L.city.max} value={v("city")} onChange={set("city")} className={dirInput} />
                   )}
                 </Field>
-                <Field label="State" error={shown.state}>
+                <Field label="State" hint="Outside the US? Choose Remote, at the bottom of the list." error={shown.state}>
                   {(props) => (
                     <select {...props} name="state" autoComplete="address-level1" value={v("state")} onChange={set("state")} className={dirInput}>
                       <option value="" disabled>
                         Choose
                       </option>
-                      {US_STATES.map((item) => (
+                      {LISTING_LOCATIONS.map((item) => (
                         <option key={item.code} value={item.code}>
                           {item.name}
                         </option>
@@ -705,11 +707,14 @@ function EditorBody({
                     <input {...props} name="serviceArea" type="text" maxLength={L.serviceArea.max} value={v("serviceArea")} onChange={set("serviceArea")} className={dirInput} />
                   )}
                 </Field>
-                <Field label="ZIP code" optional error={shown.postalCode}>
-                  {(props) => (
-                    <input {...props} name="postalCode" type="text" inputMode="numeric" autoComplete="postal-code" maxLength={5} value={v("postalCode")} onChange={set("postalCode")} className={dirInput} />
-                  )}
-                </Field>
+                {/* A business outside the US has no ZIP code, so the box is not sent at all. */}
+                {!isRemoteState(v("state")) ? (
+                  <Field label="ZIP code" optional error={shown.postalCode}>
+                    {(props) => (
+                      <input {...props} name="postalCode" type="text" inputMode="numeric" autoComplete="postal-code" maxLength={5} value={v("postalCode")} onChange={set("postalCode")} className={dirInput} />
+                    )}
+                  </Field>
+                ) : null}
                 {!basic ? (
                   <Field label="Travels up to (miles)" optional error={shown.serviceRadiusMiles}>
                     {(props) => (
