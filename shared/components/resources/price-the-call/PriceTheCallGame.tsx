@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { type ReactNode, useEffect, useRef, useState } from "react";
+import { FreeLength, TrialButtonLabel } from "@/shared/components/marketing/FoundingOfferContext";
 import { trackEngagement } from "@/shared/lib/analytics/client";
 import {
   CALLS,
@@ -644,11 +645,11 @@ export function PriceTheCallGame() {
           <h3 className="text-lg font-semibold text-[#fff9ea]">Keep these prices</h3>
           <p className="mt-1 text-[15px] leading-relaxed text-[#c9bfae]">
             In Altair Operating System, your prices live in a price book, so every tech quotes the same price for the same job, right from the phone. Start a trial, then
-            import this file under Price Book. 14 days free, no card.
+            import this file under Price Book. <FreeLength>14 days</FreeLength> free.
           </p>
           <div className="mt-3 grid gap-2 sm:grid-cols-2">
             <Link href="/signup" data-cta="ptc-trial" className={goBtn}>
-              Start my free trial
+              <TrialButtonLabel>Start my free trial</TrialButtonLabel>
             </Link>
             <button type="button" onClick={downloadCsv} disabled={done === 0} className="min-h-[52px] rounded-xl border border-white/15 px-4 font-semibold text-[#fff9ea] hover:border-white/30 disabled:opacity-40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#e2bf72]">
               Save my prices (CSV)

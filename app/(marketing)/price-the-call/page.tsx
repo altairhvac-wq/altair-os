@@ -173,11 +173,24 @@ export default function PriceTheCallPage() {
                 <>Profit = your price − the {pct(CARD_FEE)} card fee − the cost of the call</>,
               ]}
             />
-            <DataTable
-              caption={`The game's starting shop: ${EX.techs} techs at $${EX.wage} an hour, ${EX.callHoursPerDay} of 8 hours on calls, ${money(EX.shopCostsPerMonth)} shop costs and ${money(EX.ownerPayPerMonth)} owner pay a month`}
-              head={["Part of every call hour", "Per call hour"]}
-              rows={[...RATE.parts.map((p) => [p.label, cents(p.perHour)]), [<strong key="t">True cost per call hour</strong>, <strong key="v">{cents(RATE.total)}</strong>]]}
-            />
+            <figure className="rounded-xl border border-stone-200">
+              <figcaption className="bg-stone-50 px-4 py-2.5 text-[13px] text-stone-600">
+                The game&apos;s starting shop: {EX.techs} techs at ${EX.wage} an hour, {EX.callHoursPerDay} of 8 hours on calls, {money(EX.shopCostsPerMonth)} shop costs and{" "}
+                {money(EX.ownerPayPerMonth)} owner pay a month.
+              </figcaption>
+              <dl className="divide-y divide-stone-100 text-[15px]">
+                {RATE.parts.map((p) => (
+                  <div key={p.key} className="flex gap-4 px-4 py-2.5">
+                    <dt className="text-stone-700">{p.label}</dt>
+                    <dd className="ml-auto tabular-nums text-stone-900">{cents(p.perHour)}</dd>
+                  </div>
+                ))}
+                <div className="flex gap-4 px-4 py-2.5 font-semibold text-stone-900">
+                  <dt>True cost per call hour</dt>
+                  <dd className="ml-auto tabular-nums">{cents(RATE.total)}</dd>
+                </div>
+              </dl>
+            </figure>
             <p>
               With those numbers, an ${LOW_TUNE_UP.price} tune-up loses {money(-LOW_TUNE_UP.profit)} every time: about {money(-LOW_TUNE_UP.perYear)} a year if each tech runs one a week
               ({CALL_WEEKS_PER_YEAR} weeks). The starting numbers are examples, not industry averages. Put in your own.
