@@ -104,6 +104,8 @@ const preview = buildPriceBookImportPreview(parsed.headers, parsed.records, mapp
 check("all five rows are ready to import", preview.length === 5 && preview.every((r) => r.status === "ready"), preview.map((r) => r.message));
 const capRow = preview.find((r) => r.row?.name === "Replace dual run capacitor")?.row;
 check("the capacitor row carries $129 and its $109.66 cost", capRow?.unitPrice === 129 && capRow?.unitCost === 109.66, capRow);
+check("no description names its part twice", preview.every((r) => { const d = r.row?.description ?? ""; return [...P.CALLS].every((c) => !c.part || d.split(c.part.name).length <= 2); }), preview.map((r) => r.row?.description));
+check("the capacitor description reads cleanly", capRow?.description === "Weak 45/5 µF dual run capacitor. Replaced, amps checked. About 55 minutes on the call.", capRow?.description);
 check("unpriced calls are left out of the file", P.priceBookCsv(P.CALLS, shop, { capacitor: 129 }).trim().split(/\r\n/).length === 2);
 
 console.log("\n4. Wiring and rules");
