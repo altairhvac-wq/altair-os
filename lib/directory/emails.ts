@@ -12,6 +12,8 @@ import {
   DIRECTORY_STATS_LABELS,
   DIRECTORY_STATUS_LABELS,
   formatPermissionDate,
+  formatPhone,
+  phoneHref,
   type DirectoryListingStats,
   type DirectoryListingStatus,
   type DirectoryPermissionVia,
@@ -482,14 +484,14 @@ export function buildQuoteRequestEmail(input: {
         ? "It is also in your Altair Leads, marked Directory."
         : "They are expecting a call from you. The directory does not contact them or share this request with anyone else.",
     ],
-    { url: `tel:+1${input.phoneDigits}`, label: `Call ${input.name.split(/\s+/)[0]}` },
+    { url: phoneHref(input.phoneDigits), label: `Call ${input.name.split(/\s+/)[0]}` },
     input.manageUrl,
     false,
   );
 }
 
 function formatPhoneForEmail(digits: string): string {
-  return /^\d{10}$/.test(digits) ? `(${digits.slice(0, 3)}) ${digits.slice(3, 6)}-${digits.slice(6)}` : digits;
+  return formatPhone(digits);
 }
 
 export function sendQuoteRequestEmail(

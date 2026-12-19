@@ -16,7 +16,7 @@ import {
   DIRECTORY_MANAGE_PATH,
   DIRECTORY_PATH,
   DIRECTORY_TRADES,
-  isUsStateCode,
+  isListingStateCode,
 } from "@/shared/types/directory";
 
 const TITLE = "Get your business listed free";
@@ -46,7 +46,7 @@ function readPrefill(params: Record<string, string | string[] | undefined>): Lis
   const city = first(params.city).replace(/[^\p{L} .'-]/gu, "").replace(/\s+/g, " ").trim().slice(0, DIRECTORY_LIMITS.city.max);
   return {
     ...(DIRECTORY_TRADES.includes(trade as (typeof DIRECTORY_TRADES)[number]) ? { tradeType: trade } : {}),
-    ...(isUsStateCode(state) ? { state } : {}),
+    ...(isListingStateCode(state) ? { state } : {}),
     ...(city.length >= DIRECTORY_LIMITS.city.min ? { city } : {}),
   };
 }
