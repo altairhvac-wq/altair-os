@@ -55,7 +55,12 @@ import {
   directoryListingPath,
   directoryStatePath,
   formatPhone,
+  isRemoteState,
   languageLabel,
+  listingPlace,
+  listingPlaceLong,
+  phoneE164,
+  phoneHref,
   placeSlug,
   serviceLabel,
   stateFromSegment,
@@ -96,8 +101,8 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
   // the noindex either way.
   if (!found) notFound();
   const { listing } = found;
-  const title = `${listing.businessName}: ${listing.tradeType} in ${listing.city}, ${listing.state}`;
-  const description = (listing.description || `${listing.businessName}, ${listing.tradeType.toLowerCase()} based in ${listing.city}, ${stateName(listing.state)}. Call ${formatPhone(listing.phone)}.`)
+  const title = `${listing.businessName}: ${listing.tradeType} in ${listingPlace(listing.city, listing.state)}`;
+  const description = (listing.description || `${listing.businessName}, ${listing.tradeType.toLowerCase()} based in ${listingPlaceLong(listing.city, listing.state)}. Call ${formatPhone(listing.phone)}.`)
     .replace(/\s+/g, " ")
     .slice(0, 155);
   return {
@@ -138,7 +143,7 @@ function localBusinessJsonLd(listing: DirectoryPublicListing) {
     "@type": SCHEMA_TYPES[listing.tradeType] ?? "LocalBusiness",
     name: listing.businessName,
     ...(listing.description ? { description: listing.description } : {}),
-    telephone: `+1${listing.phone}`,
+    telephone: phoneE164(listing.phone),
     url: `${PUBLIC_SITE_ORIGIN}${directoryListingPath(listing.slug)}`,
     ...(listing.website ? { sameAs: [listing.website] } : {}),
     ...(listing.logoUrl ? { logo: listing.logoUrl } : {}),
@@ -146,9 +151,10 @@ function localBusinessJsonLd(listing: DirectoryPublicListing) {
     address: {
       "@type": "PostalAddress",
       addressLocality: listing.city,
-      addressRegion: listing.state,
+      // A Remote listing has no US state, ZIP or country to state.
+      ...(isRemoteState(listing.state) ? {} : { addressRegion: listing.state }),
       ...(listing.postalCode ? { postalCode: listing.postalCode } : {}),
-      addressCountry: "US",
+      ...(isRemoteState(listing.state) ? {} : { addressCountry: "US" }),
     },
     ...(listing.serviceArea ? { areaServed: listing.serviceArea } : {}),
     ...(details.yearFounded ? { foundingDate: String(details.yearFounded) } : {}),
@@ -176,7 +182,7 @@ function localBusinessJsonLd(listing: DirectoryPublicListing) {
 }
 
 function mapsUrl(listing: DirectoryPublicListing): string {
-  const query = [listing.businessName, listing.city, listing.state, listing.postalCode].filter(Boolean).join(" ");
+  const query = [listing.businessName, listing.city, isRemoteState(listing.state) ? null : listing.state, listing.postalCode].filter(Boolean).join(" ");
   return `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(query)}`;
 }
 
@@ -205,7 +211,7 @@ function SmallListingLink({ listing }: { readonly listing: DirectoryPublicListin
         <span className="min-w-0">
           <span className="block truncate text-sm font-semibold text-stone-900">{listing.businessName}</span>
           <span className="block truncate text-xs text-stone-500">
-            {listing.tradeType} · {listing.city}, {listing.state}
+            {listing.tradeType} · {listingPlace(listing.city, listing.state)}
           </span>
         </span>
       </Link>
@@ -264,7 +270,7 @@ export default async function DirectorySlugPage({ params }: PageProps) {
 
   const contactButtons = (layout: "stack" | "row") => (
     <div className={layout === "stack" ? "flex flex-col gap-2.5" : "grid grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)_minmax(0,1fr)] gap-2"}>
-      <a href={`tel:+1${listing.phone}`} data-track="dir-listing-call" data-listing-event="call" className={`${dirBrassButton} tabular-nums ${layout === "row" ? "px-3" : ""}`}>
+      <a href={phoneHref(listing.phone)} data-track="dir-listing-call" data-listing-event="call" className={`${dirBrassButton} tabular-nums ${layout === "row" ? "px-3" : ""}`}>
         <Phone aria-hidden="true" className="h-4 w-4" />
         {layout === "row" ? "Call" : `Call ${formatPhone(listing.phone)}`}
       </a>
@@ -346,7 +352,7 @@ export default async function DirectorySlugPage({ params }: PageProps) {
                   </span>
                   <span className="inline-flex items-center gap-1.5">
                     <MapPin aria-hidden="true" className="h-4 w-4 text-stone-400" />
-                    {listing.city}, {stateName(listing.state)}
+                    {listingPlaceLong(listing.city, listing.state)}
                   </span>
                   {details.yearFounded ? (
                     <span className="inline-flex items-center gap-1.5">
@@ -477,7 +483,7 @@ export default async function DirectorySlugPage({ params }: PageProps) {
                 {moreInTrade.length > 0 ? (
                   <section aria-labelledby="listing-more-heading" className={`px-4 py-4 ${dirPanel}`}>
                     <h2 id="listing-more-heading" className="px-2 text-sm font-semibold text-stone-900">
-                      More {listing.tradeType} in {stateName(listing.state)}
+                      More {listing.tradeType} {isRemoteState(listing.state) ? "outside the US" : `in ${stateName(listing.state)}`}
                     </h2>
                     <ul className="mt-2">
                       {moreInTrade.map((other) => (

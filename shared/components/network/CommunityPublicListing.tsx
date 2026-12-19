@@ -13,7 +13,9 @@ import {
   DIRECTORY_MEMBER_LABEL,
   directoryListingPath,
   formatPhone,
-  stateName,
+  listingPlace,
+  listingPlaceLong,
+  phoneHref,
   websiteLabel,
   type DirectoryOwnListing,
   type DirectoryPublicListing,
@@ -101,7 +103,7 @@ export function CommunityPublicListingCard({
           <p className={`mt-0.5 flex items-center gap-1 ${st.cardMuted}`}>
             <MapPin className="h-3 w-3 shrink-0 text-[#77591B]" />
             <span className="truncate">
-              {listing.city}, {listing.state}
+              {listingPlace(listing.city, listing.state)}
             </span>
           </p>
         </div>
@@ -230,7 +232,7 @@ export function CommunityPublicListingPanel({
             <div className="min-w-0 flex-1">
               <p className={`${st.detailPanelProfileName} break-words`}>{listing.businessName}</p>
               <p className="mt-1 text-sm text-[#4F4638]">
-                {listing.tradeType} · {listing.city}, {stateName(listing.state)}
+                {listing.tradeType} · {listingPlaceLong(listing.city, listing.state)}
               </p>
               <div className="mt-2 flex flex-wrap items-center gap-1.5">
                 <ListingTag isOwn={isOwn} isMember={listing.isMember} />
@@ -254,7 +256,7 @@ export function CommunityPublicListingPanel({
         ) : null}
 
         <div className="flex flex-wrap gap-2">
-          <a href={`tel:+1${listing.phone}`} className={st.panelActionAccent}>
+          <a href={phoneHref(listing.phone)} className={st.panelActionAccent}>
             <Phone className="h-3.5 w-3.5" aria-hidden="true" />
             <span className="tabular-nums">{formatPhone(listing.phone)}</span>
           </a>

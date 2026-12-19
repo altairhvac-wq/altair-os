@@ -6,6 +6,8 @@ import { TradeIcon } from "@/shared/components/directory/trade-icons";
 import {
   directoryListingPath,
   formatPhone,
+  listingPlace,
+  phoneHref,
   serviceLabel,
   type DirectoryPublicListing,
 } from "@/shared/types/directory";
@@ -164,7 +166,7 @@ export function ListingResultCard({
               {showCity ? (
                 <span className="inline-flex items-center gap-1">
                   <MapPin aria-hidden="true" className="h-3.5 w-3.5 text-stone-400" />
-                  {listing.city}, {listing.state}
+                  {listingPlace(listing.city, listing.state)}
                 </span>
               ) : null}
               {listing.details.yearFounded ? (
@@ -194,7 +196,7 @@ export function ListingResultCard({
             ) : null}
           </div>
           <a
-            href={`tel:+1${listing.phone}`}
+            href={phoneHref(listing.phone)}
             data-track="dir-listing-call"
             aria-label={`Call ${listing.businessName}`}
             className={`relative z-10 inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-[#C2A05A]/50 bg-[#FBF6EA] text-[#77591B] sm:hidden ${dirFocus}`}
@@ -204,7 +206,7 @@ export function ListingResultCard({
         </div>
         <div className="relative z-10 mt-4 hidden items-center justify-between gap-3 border-t border-stone-100 pt-3 sm:flex">
           <a
-            href={`tel:+1${listing.phone}`}
+            href={phoneHref(listing.phone)}
             data-track="dir-listing-call"
             className={`inline-flex min-h-10 items-center gap-2 rounded-lg px-1 text-[15px] font-semibold tabular-nums text-[#0A0A0A] hover:text-[#77591B] ${dirFocus}`}
           >

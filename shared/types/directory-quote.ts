@@ -54,8 +54,8 @@ export function validateQuoteInput(
   if (name.length < QUOTE_LIMITS.name.min) errors.name = "Enter your name.";
   else if (name.length > QUOTE_LIMITS.name.max) errors.name = `Keep your name under ${QUOTE_LIMITS.name.max} characters.`;
 
-  const phone = normalizePhone(values.phone ?? "");
-  if (!phone) errors.phone = "Enter a 10-digit phone number so they can call you back.";
+  const phone = normalizePhone(values.phone ?? "", { international: true });
+  if (!phone) errors.phone = "Enter a 10-digit phone number, or one with its country code, so they can call you back.";
 
   const emailRaw = clean(values.email, 300);
   const email = emailRaw ? normalizeDirectoryEmail(emailRaw) : null;
