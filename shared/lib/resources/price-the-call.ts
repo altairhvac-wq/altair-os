@@ -486,7 +486,7 @@ export function priceBookCsv(calls: readonly ServiceCall[], shop: ShopNumbers, p
     const price = sanitizePrice(prices[call.id] ?? 0);
     if (price === null) continue;
     const { total, hours } = costOfCall(call, shop);
-    const description = `${call.found} About ${Math.round(hours * 60)} minutes on the call${call.part ? `, ${call.part.name}` : ""}.`;
+    const description = `${call.found} About ${Math.round(hours * 60)} minutes on the call.`;
     rows.push([call.priceBookName, description, price.toFixed(2), total.toFixed(2), "Service calls"]);
   }
   return rows.map((row) => row.map(csvCell).join(",")).join("\r\n") + "\r\n";
