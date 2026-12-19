@@ -26,6 +26,7 @@ import { LABOR_RATE_DEFAULTS, calculateLaborRate } from "@/shared/lib/resources/
 import { RESOURCES_FLAT_RATE_PATH, calculatorPath } from "@/shared/lib/resources/catalog";
 import { CODE_ROUTED_ARTICLES } from "@/shared/lib/site/code-routed-articles";
 import { NEXT_STEPS } from "@/shared/lib/site/next-steps";
+import { PRICE_THE_CALL_PATH } from "@/shared/lib/site/price-the-call-path";
 import { buildPublicSocialMetadata, PUBLIC_SITE_NAME, PUBLIC_SITE_ORIGIN } from "@/shared/lib/site/public-site";
 
 /**
@@ -495,6 +496,7 @@ export default function LaborCostWorkspacePage() {
         <RelatedGrid
           title="Keep going"
           links={[
+            { href: PRICE_THE_CALL_PATH, title: "Price the Call", text: "Put your rate to work: price five real service calls and see which ones lose money." },
             { href: calculatorPath("labor-rate"), title: "Simple labor rate calculator", text: "Six inputs, one technician, the same math." },
             { href: calculatorPath("technician-pay"), title: "Technician pay calculator", text: "What you can afford to pay at the rate you charge." },
             { href: calculatorPath("break-even"), title: "Break-even calculator", text: "How many jobs a month cover your costs." },
