@@ -32,6 +32,7 @@ const EXTRA = [
   ["/resources/flat-rate-price-list", ["shared/lib/site/reference-sources.ts"]],
   ["/school", ["shared/lib/resources/school.ts"]],
   ["/hvac-lab", ["shared/lib/hvac-lab", "shared/components/resources/hvac-lab"]],
+  ["/price-the-call", ["shared/lib/resources/price-the-call.ts", "shared/components/resources/price-the-call"]],
   ["/pricing", ["shared/lib/site/comparison-pages.ts", "shared/lib/site/faq.ts"]],
   ["/servicetitan-alternative", ["shared/lib/site/comparison-pages.ts"]],
   ["/jobber-housecall-pro-alternatives", ["shared/lib/site/comparison-pages.ts"]],

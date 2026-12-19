@@ -37,6 +37,7 @@ const FOOTER_COLUMNS: readonly { readonly title: string; readonly links: readonl
   {
     title: "Free tools",
     links: [
+      { href: "/price-the-call", label: "Price the Call" },
       { href: "/insights/how-to-calculate-hvac-labor-rate", label: "Labor Rate Calculator" },
       { href: "/insights/hvac-invoice-template", label: "Invoice Builder" },
       { href: "/resources/estimate-builder", label: "Estimate Builder" },

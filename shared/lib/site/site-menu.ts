@@ -69,6 +69,7 @@ export const SITE_MENU: readonly SiteMenuGroup[] = [
     label: "Free tools",
     summary: "Calculators, an invoice builder and templates. No account.",
     links: [
+      { section: "Price your work", href: "/price-the-call", label: "Price the Call", text: "A pricing game: what five real calls cost your shop, from your numbers." },
       { section: "Price your work", href: "/insights/how-to-calculate-hvac-labor-rate", label: "Labor rate calculator", text: "What a billed hour has to cover for your whole crew." },
       { section: "Price your work", href: "/resources/flat-rate-price-list", label: "Flat-rate price list", text: "One price per task from your labor rate, printed as a sheet for the truck." },
       { section: "Price your work", href: "/resources/calculators/service-call-fee", label: "Service call fee", text: "What to charge at the door, and what a low or free call costs a year." },
