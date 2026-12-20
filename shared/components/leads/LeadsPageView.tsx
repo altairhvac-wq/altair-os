@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useState, useTransition } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Plus } from "lucide-react";
 import { prepareLeadEstimateAction } from "@/app/actions/leads";
@@ -270,6 +271,12 @@ export function LeadsPageView({
     );
   }
 
+  function handleLeadDeleted(leadId: string) {
+    setLeads((current) => current.filter((lead) => lead.id !== leadId));
+    setSelectedId(null);
+    setPanelMode("empty");
+  }
+
   function handleQueueChange(queue: LeadListFilter) {
     setListFilter(queue);
     setStatusFilter("all");
@@ -402,6 +409,14 @@ export function LeadsPageView({
               ) : null}
             </>
           )}
+          <p className="px-4 py-3 text-right text-xs">
+            <Link
+              href="/customers/deleted-leads"
+              className="font-medium text-slate-500 underline-offset-2 hover:text-slate-800 hover:underline"
+            >
+              Recently deleted leads
+            </Link>
+          </p>
         </div>
       </MasterPageSurface>
 
@@ -416,6 +431,7 @@ export function LeadsPageView({
         onCreateSuccess={handleCreateSuccess}
         onCreateCancel={handleClosePanel}
         onLeadUpdated={handleLeadUpdated}
+        onLeadDeleted={handleLeadDeleted}
         northStar={northStar}
       />
     </>

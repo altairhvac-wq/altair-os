@@ -51,6 +51,7 @@
     "verify:status-bar": "node scripts/verify-status-bar.mjs",
     "verify:hvac-lab": "node --experimental-strip-types --import ./scripts/lib/ts-alias-loader-register.mjs scripts/verify-hvac-lab.mjs",
     "verify:price-the-call": "node --experimental-strip-types --import ./scripts/lib/ts-alias-loader-register.mjs scripts/verify-price-the-call.mjs",
+    "verify:lead-trash": "node scripts/verify-lead-trash.mjs",
     "verify:website-forms": "node --experimental-strip-types --import ./scripts/lib/ts-alias-loader-register.mjs scripts/verify-website-forms.mjs",
     "verify:help-notes": "node --experimental-strip-types --import ./scripts/lib/ts-alias-loader-register.mjs scripts/verify-help-notes.mjs",
     "verify:integration-credentials": "node scripts/verify-integration-credentials.mjs",
