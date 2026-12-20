@@ -675,6 +675,10 @@ const BUSINESS: SoftwarePageContent = {
   featuresHeading: "The whole job, in the order it happens.",
   features: [
     { title: "Leads", text: "Log every call and web inquiry as a lead with a next step, so nothing waits in a voicemail." },
+    {
+      title: "Requests from your own website",
+      text: "Turn on the website form and requests from your site land in your leads, marked Website, with an email to you. Paste one code into Wix, Squarespace or WordPress, or share your request page link.",
+    },
     { title: "Customers and their equipment", text: "One record per customer: contacts, addresses, the units on site, service history, estimates and invoices." },
     { title: "Jobs and dispatch", text: "Scope the job, put it on the board, assign the technician, and move it when the day changes." },
     { title: "A technician view for the field", text: "Technicians open the day's jobs on their phone, see the customer and the equipment, and record what they did." },
@@ -699,7 +703,7 @@ const BUSINESS: SoftwarePageContent = {
       id: "included",
       question: "What is included?",
       answer:
-        "Leads, customers and equipment, estimates with phone approval, jobs and dispatch, the technician phone view, invoices and payment links, time clock, timesheets and expenses, reports and a one-on-one setup call. Every plan includes all of it.",
+        "Leads, a request form for your own website, customers and equipment, estimates with phone approval, jobs and dispatch, the technician phone view, invoices and payment links, time clock, timesheets and expenses, reports and a one-on-one setup call. Every plan includes all of it.",
     },
     {
       id: "import",
@@ -712,6 +716,12 @@ const BUSINESS: SoftwarePageContent = {
       question: "Can I look around before adding my own customers?",
       answer:
         "Yes. From Settings you can load a full set of sample customers, jobs, estimates and invoices, try everything, then clear them in one step before adding your own.",
+    },
+    {
+      id: "website-form",
+      question: "Can customers request service from my website?",
+      answer:
+        "Yes. An owner or admin turns on the website form in Settings, then Integrations. You get a request page link, a code to paste into Wix, Squarespace, WordPress or GoDaddy, and a plain form for any site. Each request lands in your leads, marked Website, with the page it came from, and owners and admins get an email. It has spam protection built in, and you can limit it to your own website.",
     },
     { id: "phone", question: "Is there a phone app?", answer: PHONE_ANSWER },
     {

@@ -42,6 +42,7 @@ export const WEBSITE_FORM_SERVICES = [
   { id: "maintenance", label: "Tune-up or maintenance" },
   { id: "replace", label: "New or replacement equipment" },
   { id: "estimate", label: "An estimate for a project" },
+  { id: "not_sure", label: "Not sure yet" },
   { id: "other", label: "Something else" },
 ] as const;
 export type WebsiteFormServiceId = (typeof WEBSITE_FORM_SERVICES)[number]["id"];
