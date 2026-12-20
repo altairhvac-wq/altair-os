@@ -156,7 +156,8 @@ console.log("\n3. The wiring and the fences");
   const exported = [...actions.matchAll(/export async function (\w+)\(/g)].map((m) => m[1]);
   check("actions: four, each authorizes first", exported.length === 4 && exported.every((name) => new RegExp(`function ${name}\\([^)]*\\)[^{]*\\{\\s*const auth = await authorize\\(`).test(actions)), exported);
   check("actions: owners and admins only", /assertIntegrationsManagementAccess\(context, context\.company\.id\)/.test(actions));
-  check("email: everything from the visitor is escaped", /escapeHtml\(input\.details\)/.test(read("lib/email/website-form-lead.ts")) && /escapeHtml\(input\.visitorName\)/.test(read("lib/email/website-form-lead.ts")));
+  check("email: everything from the visitor is escaped", /escapeHtml\(details\)/.test(read("lib/email/website-form-lead.ts")) && /escapeHtml\(input\.visitorName\)/.test(read("lib/email/website-form-lead.ts")));
+  check("email: a plain note (no inline styles, boxes or button) so Gmail keeps it in Primary", !/style=|<div|<table|<button/i.test(read("lib/email/website-form-lead.ts")), null);
   {
     const mail = read("lib/email/website-form-lead.ts");
     check("email: sent from its own leads@ mailbox, not the billing sender", /fromLocalPart: "leads"/.test(mail), null);
