@@ -16,6 +16,8 @@ import {
 import {
   createLead,
   getLeadById,
+  moveLeadToTrash,
+  restoreLeadFromTrash,
   updateLead,
 } from "@/lib/database/queries/leads";
 import type { LeadActivity } from "@/shared/types/lead-activity";
@@ -764,6 +766,52 @@ export async function markLeadLostAction(
 
   revalidateLeadPaths();
   return { lead };
+}
+
+/**
+ * "Delete lead": moves it to Recently deleted (restorable), never erases it.
+ * Same permission as every other lead change (manage customers), and the
+ * leads RLS policy checks it again in the database.
+ */
+export async function moveLeadToTrashAction(
+  leadId: string,
+): Promise<{ error?: string; deleted?: boolean }> {
+  const permission = await assertLeadManager();
+  if (permission.error || !permission.context) {
+    return { error: permission.error };
+  }
+
+  const existing = await getLeadById(permission.context.company.id, leadId);
+  if (!existing || existing.deletedAt) {
+    return { error: "Lead not found." };
+  }
+
+  const { error } = await moveLeadToTrash(permission.context.company.id, leadId);
+  if (error) {
+    return { error };
+  }
+
+  revalidateLeadPaths();
+  revalidatePath("/customers/deleted-leads");
+  return { deleted: true };
+}
+
+export async function restoreLeadFromTrashAction(
+  leadId: string,
+): Promise<{ error?: string; restored?: boolean }> {
+  const permission = await assertLeadManager();
+  if (permission.error || !permission.context) {
+    return { error: permission.error };
+  }
+
+  const { error } = await restoreLeadFromTrash(permission.context.company.id, leadId);
+  if (error) {
+    return { error };
+  }
+
+  revalidateLeadPaths();
+  revalidatePath("/customers/deleted-leads");
+  return { restored: true };
 }
 
 export async function getLeadActivitiesAction(

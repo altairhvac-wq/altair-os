@@ -12,6 +12,8 @@ const EQUIPMENT_FORM = "shared/components/equipment/CustomerEquipmentForm.tsx";
 const LEAD_FORM = "shared/components/leads/LeadForm.tsx";
 const LEAD_PANEL = "shared/components/leads/LeadDetailPanel.tsx";
 const LEAD_FOLLOW_UP = "shared/components/leads/LeadFollowUpCard.tsx";
+const DELETED_LEADS_LINK = "shared/components/leads/LeadsPageView.tsx";
+const DELETED_LEADS_LIST = "shared/components/leads/DeletedLeadsList.tsx";
 const JOBS_VIEW = "shared/components/jobs/JobsPageView.tsx";
 const JOB_FORM = "shared/components/jobs/JobForm.tsx";
 const JOB_HEADER = "shared/components/jobs/north-star-m4b/JobDetailNorthStarHeader.tsx";
@@ -272,6 +274,35 @@ export const LEAD_NOTES: readonly HelpNote[] = [
       { file: CUSTOMER_TABS, text: "Lead Pipeline" },
       { file: LEAD_PANEL, text: "Convert to customer" },
       { file: LEAD_PANEL, text: "Mark lost" },
+    ],
+  },
+  {
+    slug: "delete-or-restore-a-lead",
+    title: "Delete or restore a lead",
+    summary: "Clear a spam or duplicate lead out of your pipeline, and bring one back if you deleted it by mistake.",
+    area: "leads",
+    surface: "office",
+    requires: ["manageCustomers"],
+    startHref: "/customers?tab=pipeline",
+    startLabel: "Open the lead pipeline",
+    steps: [
+      "Open **Customers**, choose **Lead Pipeline** and click the lead.",
+      "At the bottom of the lead, press **Delete lead**, then **Delete lead** again to confirm.",
+      "To bring one back, press **Recently deleted leads** under the list, then **Restore** next to it.",
+    ],
+    goodToKnow: [
+      "Deleting moves the lead out of the pipeline and the counts. Nothing is erased: **Restore** puts it back as it was.",
+      "For a real person who chose someone else, use **Mark lost** instead, so your won-and-lost numbers stay true.",
+    ],
+    alsoAsked: ["remove a lead", "spam lead", "duplicate lead", "junk lead", "undo delete lead"],
+    related: ["add-a-lead", "follow-up-on-a-lead"],
+    anchors: [
+      { file: ADMIN_NAV, text: "Customers" },
+      { file: CUSTOMER_TABS, text: "Lead Pipeline" },
+      { file: LEAD_PANEL, text: "Delete lead" },
+      { file: LEAD_PANEL, text: "Mark lost" },
+      { file: DELETED_LEADS_LINK, text: "Recently deleted leads" },
+      { file: DELETED_LEADS_LIST, text: "Restore" },
     ],
   },
 ];

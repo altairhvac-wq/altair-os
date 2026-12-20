@@ -10,6 +10,7 @@ import {
   FileText,
   Mail,
   Phone,
+  Trash2,
   UserPlus,
   XCircle,
 } from "lucide-react";
@@ -21,6 +22,7 @@ import {
   logLeadEmailAction,
   markLeadLostAction,
   markLeadWonAction,
+  moveLeadToTrashAction,
   prepareLeadEstimateAction,
 } from "@/app/actions/leads";
 import type { LeadAssignableMember } from "@/lib/database/queries/leads";
@@ -61,6 +63,8 @@ type LeadDetailPanelProps = {
   onCreateSuccess: (lead: Lead, outcome?: LeadCreateOutcome) => void;
   onCreateCancel: () => void;
   onLeadUpdated: (lead: Lead) => void;
+  /** Called after "Delete lead" moved it to Recently deleted. */
+  onLeadDeleted?: (leadId: string) => void;
   northStar?: boolean;
 };
 
@@ -75,6 +79,7 @@ export function LeadDetailPanel({
   onCreateSuccess,
   onCreateCancel,
   onLeadUpdated,
+  onLeadDeleted,
   northStar = false,
 }: LeadDetailPanelProps) {
   const { confirm, confirmDialog } = useConfirm();
@@ -260,6 +265,29 @@ export function LeadDetailPanel({
       }
 
       onLeadUpdated(result.lead);
+      router.refresh();
+    });
+  }
+
+  async function handleDelete() {
+    if (!lead || isPending) return;
+    const ok = await confirm({
+      title: "Delete this lead?",
+      description:
+        "It leaves your lead pipeline and counts. You can bring it back from Recently deleted leads on the Customers page.",
+      confirmLabel: "Delete lead",
+      destructive: true,
+    });
+    if (!ok) return;
+
+    runAction(async () => {
+      const result = await moveLeadToTrashAction(lead.id);
+      if (result.error || !result.deleted) {
+        setActionError(formatActionError(result.error, "We couldn't delete this lead."));
+        return;
+      }
+
+      onLeadDeleted?.(lead.id);
       router.refresh();
     });
   }
@@ -624,6 +652,18 @@ export function LeadDetailPanel({
                 northStar={northStar}
               />
             </div>
+          </div>
+
+          <div className="flex justify-end">
+            <button
+              type="button"
+              disabled={isPending}
+              onClick={handleDelete}
+              className="inline-flex items-center rounded-lg px-2 py-1.5 text-xs font-semibold text-rose-700 hover:bg-rose-50 disabled:opacity-60"
+            >
+              <Trash2 className="mr-1.5 h-3.5 w-3.5" aria-hidden />
+              Delete lead
+            </button>
           </div>
 
           {actionWarning ? (

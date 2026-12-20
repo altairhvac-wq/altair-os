@@ -205,6 +205,8 @@ steps.push(
   // read by the real import, and its wiring and "methods, not prices" rule.
   { name: "price-the-call", script: "scripts/verify-price-the-call.mjs", typescript: true },
   { name: "website-forms", script: "scripts/verify-website-forms.mjs", typescript: true },
+  // "Delete lead" moves a lead to Recently deleted (restorable), permission-gated.
+  { name: "lead-trash", script: "scripts/verify-lead-trash.mjs" },
   { name: "status-bar", script: "scripts/verify-status-bar.mjs" },
   // QuickBooks Online: the real sync engine against a practice QuickBooks that
   // enforces unique names, SyncTokens, its own sales tax and idempotency keys.

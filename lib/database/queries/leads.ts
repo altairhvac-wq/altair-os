@@ -12,6 +12,7 @@ import type { CompanyRole } from "@/lib/database/types/enums";
 import { formatLeadActivityLabel } from "@/shared/types/lead-activity";
 import { getLeadFollowUpDueCutoff } from "@/shared/lib/leads/lead-status";
 import { getMonthBoundsInTimeZone } from "@/shared/lib/datetime";
+import { buildTrashTimestampFields } from "@/lib/database/queries/entity-lifecycle-shared";
 import type { Lead, LeadFormData, LeadStatus } from "@/shared/types/lead";
 
 const LEAD_MANAGER_ROLES: CompanyRole[] = [
@@ -650,4 +651,85 @@ export async function updateLead(
   ]);
 
   return { lead: lead ?? null, error: null };
+}
+
+// ------------------------------------------------------------------ Recently deleted
+
+/** A lead in Recently deleted, as the restore list shows it. */
+export type DeletedLeadSummary = {
+  id: string;
+  firstName: string;
+  lastName: string;
+  companyName: string | null;
+  source: Lead["source"];
+  deletedAt: string;
+};
+
+/**
+ * Moves a lead to Recently deleted, the same way jobs and invoices go there
+ * (deleted_at and delete_after): every lead list, count and reminder already
+ * leaves those rows out. Nothing is erased; restoreLeadFromTrash brings it back.
+ * Runs under the user's session, so the leads RLS policy is the final check.
+ */
+export async function moveLeadToTrash(
+  companyId: string,
+  leadId: string,
+): Promise<{ error: string | null }> {
+  const supabase = await createClient();
+  const { data, error } = await supabase
+    .from("leads")
+    .update(buildTrashTimestampFields())
+    .eq("company_id", companyId)
+    .eq("id", leadId)
+    .is("deleted_at", null)
+    .select("id")
+    .maybeSingle();
+
+  if (error) return { error: mapDatabaseError(error) };
+  if (!data) return { error: "This lead could not be deleted." };
+  return { error: null };
+}
+
+export async function restoreLeadFromTrash(
+  companyId: string,
+  leadId: string,
+): Promise<{ error: string | null }> {
+  const supabase = await createClient();
+  const { data, error } = await supabase
+    .from("leads")
+    .update({ deleted_at: null, delete_after: null })
+    .eq("company_id", companyId)
+    .eq("id", leadId)
+    .not("deleted_at", "is", null)
+    .select("id")
+    .maybeSingle();
+
+  if (error) return { error: mapDatabaseError(error) };
+  if (!data) return { error: "This lead is not in Recently deleted." };
+  return { error: null };
+}
+
+export async function listDeletedLeads(companyId: string): Promise<DeletedLeadSummary[]> {
+  const supabase = await createClient();
+  const { data, error } = await supabase
+    .from("leads")
+    .select("id, first_name, last_name, company_name, source, deleted_at")
+    .eq("company_id", companyId)
+    .not("deleted_at", "is", null)
+    .order("deleted_at", { ascending: false })
+    .limit(200);
+
+  if (error) {
+    console.error("[listDeletedLeads] query failed:", { companyId, code: error.code, message: error.message });
+    return [];
+  }
+
+  return (data ?? []).map((row) => ({
+    id: row.id,
+    firstName: row.first_name,
+    lastName: row.last_name,
+    companyName: row.company_name,
+    source: row.source as Lead["source"],
+    deletedAt: row.deleted_at as string,
+  }));
 }
