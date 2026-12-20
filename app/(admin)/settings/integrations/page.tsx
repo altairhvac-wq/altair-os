@@ -354,7 +354,10 @@ export default async function IntegrationsSettingsPage({
         ) : undefined
       }
       websiteFormSlot={
-        websiteForm ? <WebsiteFormCard view={websiteForm} companyId={company.id} origin={PUBLIC_SITE_ORIGIN} /> : undefined
+        // Hidden until migration 232 is applied: nothing to show a shop yet.
+        websiteForm && websiteForm.kind !== "not_ready" ? (
+          <WebsiteFormCard view={websiteForm} companyId={company.id} origin={PUBLIC_SITE_ORIGIN} />
+        ) : undefined
       }
       calendarSlot={
         calendarFeed.kind === "not_allowed" ? undefined : (
