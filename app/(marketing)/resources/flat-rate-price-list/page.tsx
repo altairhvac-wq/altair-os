@@ -17,6 +17,8 @@ import {
 } from "@/shared/components/resources/tools/ToolGuide";
 import { SavedNumbersNote } from "@/shared/components/resources/SavedNumbersNote";
 import { JsonLdScript } from "@/shared/components/site/JsonLdScript";
+import { ToolVideo } from "@/shared/components/resources/ToolVideo";
+import { buildBusinessVideoStructuredData } from "@/shared/lib/site/business-videos";
 import { NextStep } from "@/shared/components/site/NextStep";
 import { PRICE_THE_CALL_PATH } from "@/shared/lib/site/price-the-call-path";
 import { RESOURCES_FLAT_RATE_PATH, RESOURCES_PATH, calculatorPath } from "@/shared/lib/resources/catalog";
@@ -113,6 +115,7 @@ export default function FlatRatePriceListPage() {
   const url = `${PUBLIC_SITE_ORIGIN}${RESOURCES_FLAT_RATE_PATH}`;
   return (
     <ToolPageShell>
+      <JsonLdScript data={buildBusinessVideoStructuredData("flatRate", url, PUBLIC_SITE_NAME)} />
       <JsonLdScript
         data={{
           "@context": "https://schema.org",
@@ -183,6 +186,7 @@ export default function FlatRatePriceListPage() {
           steps={NEXT_STEPS.flatRateList}
           heading="List done? Here is where the prices go next."
         />
+        <ToolVideo video="flatRate" className="mt-10" />
       </ToolStage>
 
       <GuideLayout eyebrow="The guide" title="HVAC flat-rate pricing, step by step" nav={NAV}>

@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { JsonLdScript } from "@/shared/components/site/JsonLdScript";
+import { ToolVideo } from "@/shared/components/resources/ToolVideo";
+import { buildBusinessVideoStructuredData } from "@/shared/lib/site/business-videos";
 import { buildArticleAuthorStructuredData } from "@/shared/lib/site/structured-data";
 import { ARTICLE_AUTHOR } from "@/shared/lib/site/about";
 import { NextStep } from "@/shared/components/site/NextStep";
@@ -115,6 +117,7 @@ export default function InvoiceTemplatePage() {
   const url = `${PUBLIC_SITE_ORIGIN}${PATH}`;
   return (
     <ToolPageShell>
+      <JsonLdScript data={buildBusinessVideoStructuredData("invoice", url, PUBLIC_SITE_NAME)} />
       <JsonLdScript
         data={{
           "@context": "https://schema.org",
@@ -197,6 +200,7 @@ export default function InvoiceTemplatePage() {
           steps={NEXT_STEPS.invoiceBuilder}
           heading="Invoice done? Here is what to do next."
         />
+        <ToolVideo video="invoice" className="mt-10" />
       </ToolStage>
 
       <GuideLayout eyebrow="The guide" title="How to write an HVAC invoice that gets paid" nav={NAV}>

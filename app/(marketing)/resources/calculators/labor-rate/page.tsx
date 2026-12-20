@@ -46,6 +46,7 @@ const link = "font-medium text-[#77591B] underline-offset-4 hover:underline";
 export default function LaborRateCalculatorPage() {
   return (
     <CalculatorFrame
+      video="laborRate"
       slug="labor-rate"
       guideTitle="How the quick labor rate is worked out"
       lead={

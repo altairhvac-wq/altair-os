@@ -1,5 +1,6 @@
 import { AltairFeatureNote } from "@/shared/components/resources/AltairFeatureNote";
 import { SavedNumbersNote } from "@/shared/components/resources/SavedNumbersNote";
+import { ToolVideo } from "@/shared/components/resources/ToolVideo";
 import { JsonLdScript } from "@/shared/components/site/JsonLdScript";
 import { NextStep } from "@/shared/components/site/NextStep";
 import {
@@ -30,6 +31,7 @@ import { SAVED_NUMBERS_LINKS, SAVED_NUMBERS_NOTES } from "@/shared/lib/resources
 import { buildResourceWebPageStructuredData } from "@/shared/lib/resources/structured-data";
 import { HUB_TOOLS } from "@/shared/lib/resources/tool-hub";
 import { PRICE_THE_CALL_PATH } from "@/shared/lib/site/price-the-call-path";
+import { buildBusinessVideoStructuredData, type BusinessVideoKey } from "@/shared/lib/site/business-videos";
 import { CALCULATOR_SOFTWARE, SOFTWARE_PAGES } from "@/shared/lib/site/internal-links";
 import { CALCULATOR_NEXT_STEPS } from "@/shared/lib/site/next-steps";
 import { PUBLIC_SITE_NAME, PUBLIC_SITE_ORIGIN } from "@/shared/lib/site/public-site";
@@ -79,6 +81,7 @@ export function CalculatorFrame({
   guide = [],
   guideTitle,
   faq,
+  video,
   children,
 }: {
   /** The guide's heading, e.g. "How to compare technician pay plans". */
@@ -94,6 +97,8 @@ export function CalculatorFrame({
   readonly workedExample?: CalculatorWorkedExample;
   readonly guide?: readonly CalculatorGuideSection[];
   readonly faq: readonly CalculatorFaqItem[];
+  /** The channel video that works out this calculator's number, shown below the tool. */
+  readonly video?: BusinessVideoKey;
   readonly children: React.ReactNode;
 }) {
   const entry = RESOURCE_CALCULATORS.find((calculator) => calculator.slug === slug);
@@ -154,6 +159,7 @@ export function CalculatorFrame({
         }}
       />
       <JsonLdScript data={buildFaqPageStructuredData(faq)} />
+      {video ? <JsonLdScript data={buildBusinessVideoStructuredData(video, url, PUBLIC_SITE_NAME)} /> : null}
 
       <ToolHero
         trail={[
@@ -189,6 +195,7 @@ export function CalculatorFrame({
           steps={CALCULATOR_NEXT_STEPS[slug]}
           heading="Got your number? Here is where it goes next."
         />
+        {video ? <ToolVideo video={video} className="mt-10" /> : null}
       </ToolStage>
 
       <GuideLayout eyebrow="The guide" title={guideTitle} nav={nav}>
