@@ -16,7 +16,7 @@ export const PUBLIC_SITE_ORIGIN = "https://www.altair-op.com";
 
 export const PUBLIC_SITE_NAME = "Altair Operating System";
 
-// No trial length here (2026-12-17): the founding offer (6 months free until Dec 31)
+// No trial length here (2026-12-17): the founding offer (6 months free; ends March 31, 2027 since migration 233)
 // made "14-Day Free Trial" in the tab and in Google contradict the page under it.
 // "Free trial, no credit card" is true with or without the offer.
 export const PUBLIC_SITE_TITLE =
