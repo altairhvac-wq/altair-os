@@ -210,8 +210,10 @@ Dashboard, Dispatch, Customers, Leads, Marketing, Jobs, Estimates, Price Book, I
 - Filters: status, follow-up due
 - Network referral outcome sync when lead status changes
 - Lead reporting section in Reports (when `manageCustomers`)
+- Website Form (migration 232, PR 236): a shop's own website sends requests in as leads (source `website`) through a hosted page `/request/<key>`, an embed, a plain HTML form or `POST /api/forms/<key>`; owners/admins get an email. Settings > Integrations. `lib/website-forms/`, `shared/types/website-form.ts`
+- Directory quote requests become leads (source `directory`, migrations 215/216)
 
-**Dependencies:** leads, lead-activities, customers, estimates, network-referrals
+**Dependencies:** leads, lead-activities, customers, estimates, network-referrals, website-forms
 
 ---
 
