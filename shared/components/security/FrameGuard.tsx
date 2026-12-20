@@ -3,6 +3,7 @@
 import { useLayoutEffect } from "react";
 import { usePathname } from "next/navigation";
 import { isEmbedPath } from "@/shared/lib/resources/embeds";
+import { isWebsiteFormPagePath } from "@/shared/types/website-form";
 
 /**
  * The second lock on the framing ban.
@@ -33,6 +34,8 @@ export function FrameGuard() {
   useLayoutEffect(() => {
     if (window.self === window.top) return;
     if (isEmbedPath(pathname)) return;
+    // A shop's own request page (Website Form, migration 232) may sit in its website.
+    if (isWebsiteFormPagePath(pathname)) return;
     document.documentElement.style.display = "none";
     window.location.replace("about:blank");
   }, [pathname]);

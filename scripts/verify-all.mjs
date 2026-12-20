@@ -204,6 +204,7 @@ steps.push(
   // Price the Call: the owners' pricing game, worked by hand, its price book file
   // read by the real import, and its wiring and "methods, not prices" rule.
   { name: "price-the-call", script: "scripts/verify-price-the-call.mjs", typescript: true },
+  { name: "website-forms", script: "scripts/verify-website-forms.mjs", typescript: true },
   { name: "status-bar", script: "scripts/verify-status-bar.mjs" },
   // QuickBooks Online: the real sync engine against a practice QuickBooks that
   // enforces unique names, SyncTokens, its own sales tax and idempotency keys.

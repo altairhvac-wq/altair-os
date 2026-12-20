@@ -256,6 +256,11 @@ const SECRET_TENANT_TABLES = new Set([
   "google_calendar_connections",
   "google_calendar_events",
   "google_calendar_sync_queue",
+  // Migration 232: Website Form. One row per company holding its public form
+  // key; read and written only by lib/website-forms/forms.ts through the
+  // service role after an application check (the owner's Server Actions, or
+  // the public route that found the row by its key).
+  "website_forms",
 ]);
 
 console.log("\nTenancy, RLS and grants on every new table");

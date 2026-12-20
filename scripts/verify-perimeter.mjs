@@ -197,12 +197,18 @@ if (headersModule?.buildSecurityHeaders) {
     "asking for no frame option still forbids framing",
     /frame-ancestors 'none'/.test(headersModule.buildContentSecurityPolicy({ isDevelopment: false })),
   );
+  // Two pages may be framed, each after the full set: the listed calculator
+  // embeds, and a shop's own request page (Website Form, migration 232) by the
+  // exact key shape, never a folder.
+  const fullSetAt = nextConfig.indexOf('source: "/:path*", headers: securityHeaders');
+  const embedsAt = nextConfig.indexOf("source: buildEmbedHeaderSource(EMBED_TOOLS.map((tool) => tool.id)), headers: buildEmbedHeaderOverrides(");
+  const requestAt = nextConfig.indexOf('source: "/request/:key(wf_[A-Za-z0-9]{24})", headers: buildEmbedHeaderOverrides(');
   check(
-    "next.config applies the embed override once, after the full set, on the listed embed pages",
-    (nextConfig.match(/buildEmbedHeaderOverrides\(/g) ?? []).length === 1 &&
-      nextConfig.indexOf('source: "/:path*", headers: securityHeaders') > -1 &&
-      nextConfig.indexOf('source: "/:path*", headers: securityHeaders') <
-        nextConfig.indexOf("source: buildEmbedHeaderSource(EMBED_TOOLS.map((tool) => tool.id)), headers: buildEmbedHeaderOverrides("),
+    "next.config applies the embed override twice, after the full set: the listed embed pages and the exact request-page key",
+    (nextConfig.match(/buildEmbedHeaderOverrides\(/g) ?? []).length === 2 &&
+      fullSetAt > -1 &&
+      fullSetAt < embedsAt &&
+      fullSetAt < requestAt,
   );
   const embedPage = loadTs("app/embed/[tool]/page.tsx");
   const embedFrame = loadTs("shared/components/resources/embed/EmbedFrame.tsx");
