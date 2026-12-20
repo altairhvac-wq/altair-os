@@ -62,6 +62,8 @@ console.log("\n1. What a stranger can send");
   check("control characters are stripped", ctrl.ok && ctrl.fields.name === "Jane Doe", ctrl.ok && JSON.stringify(ctrl.fields.name));
   const unknown = W.validateWebsiteFormSubmission({ name: "Jane", email: "a@b.co", service: "free-money", contact_time: "midnight", admin: true });
   check("unknown service and time become null; unknown fields ignored", unknown.ok && unknown.fields.service === null && unknown.fields.contactTime === null && !("admin" in unknown.fields), unknown);
+  const notSure = W.validateWebsiteFormSubmission({ name: "Jane", email: "a@b.co", service: "not_sure" });
+  check("\"not sure yet\" is its own choice, not \"something else\"", notSure.ok && notSure.fields.service === "not_sure" && W.buildWebsiteFormLeadNotes(notSure.fields).includes("Needs: Not sure yet"), notSure);
   const page = W.validateWebsiteFormSubmission({ name: "Jane", email: "a@b.co", page_url: "javascript:alert(1)" });
   check("a javascript: page address is dropped", page.ok && page.fields.pageUrl === null, page);
   const page2 = W.validateWebsiteFormSubmission({ name: "Jane", email: "a@b.co", page_url: "https://shop.com/ac#top" });
@@ -155,6 +157,12 @@ console.log("\n3. The wiring and the fences");
   check("actions: four, each authorizes first", exported.length === 4 && exported.every((name) => new RegExp(`function ${name}\\([^)]*\\)[^{]*\\{\\s*const auth = await authorize\\(`).test(actions)), exported);
   check("actions: owners and admins only", /assertIntegrationsManagementAccess\(context, context\.company\.id\)/.test(actions));
   check("email: everything from the visitor is escaped", /escapeHtml\(input\.details\)/.test(read("lib/email/website-form-lead.ts")) && /escapeHtml\(input\.visitorName\)/.test(read("lib/email/website-form-lead.ts")));
+  {
+    const mail = read("lib/email/website-form-lead.ts");
+    check("email: sent from its own leads@ mailbox, not the billing sender", /fromLocalPart: "leads"/.test(mail), null);
+    check("email: replies go to the visitor when they left an email", /replyTo: input\.visitorEmail/.test(mail) && /visitorEmail,\n/.test(read("lib/website-forms/receive.ts")), null);
+    check("email: the sender name has line breaks removed", /companyName\.replace\(\/\[\\r\\n\\t\]\+\/g/.test(mail), null);
+  }
 }
 
 console.log(`\n${checks - failures}/${checks} checks passed`);

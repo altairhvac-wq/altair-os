@@ -42,7 +42,7 @@ export function websiteFormApiCode(origin: string, key: string): string {
     `  "name": "Jane Smith",            // required`,
     `  "phone": "801-555-0123",         // phone or email required`,
     `  "email": "jane@example.com",`,
-    `  "service": "repair",             // repair | maintenance | replace | estimate | other`,
+    `  "service": "repair",             // repair | maintenance | replace | estimate | not_sure | other`,
     `  "message": "Furnace blows cold air",`,
     `  "address": "123 Main St", "city": "Layton", "postal_code": "84041",`,
     `  "contact_time": "morning",       // anytime | morning | afternoon | evening`,

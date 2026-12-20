@@ -103,11 +103,17 @@ export async function createWebsiteFormLead(form: WebsiteFormRow, fields: Websit
   }
 
   await markWebsiteFormReceived(form);
-  await notifyOwners(form.companyId, leadId, fields.name, notes);
+  await notifyOwners(form.companyId, leadId, fields.name, notes, fields.email);
   return { ok: true, leadId };
 }
 
-async function notifyOwners(companyId: string, leadId: string, visitorName: string, notes: string): Promise<void> {
+async function notifyOwners(
+  companyId: string,
+  leadId: string,
+  visitorName: string,
+  notes: string,
+  visitorEmail: string | null,
+): Promise<void> {
   try {
     const [recipients, face] = await Promise.all([listOwnerAdminRecipients(companyId), getWebsiteFormCompanyFace(companyId)]);
     if (recipients.length === 0) return;
@@ -122,6 +128,7 @@ async function notifyOwners(companyId: string, leadId: string, visitorName: stri
           visitorName,
           details: notes,
           leadUrl,
+          visitorEmail,
         }),
       ),
     );
