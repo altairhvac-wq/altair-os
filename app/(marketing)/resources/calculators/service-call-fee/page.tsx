@@ -28,6 +28,7 @@ const link = "font-medium text-[#77591B] underline-offset-4 hover:underline";
 export default function ServiceCallFeeCalculatorPage() {
   return (
     <CalculatorFrame
+      video="serviceCall"
       slug="service-call-fee"
       guideTitle="How to set an HVAC service call fee"
       lead={

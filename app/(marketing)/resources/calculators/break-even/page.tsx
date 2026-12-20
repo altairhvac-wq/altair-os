@@ -30,6 +30,7 @@ const link = "font-medium text-[#77591B] underline-offset-4 hover:underline";
 export default function BreakEvenCalculatorPage() {
   return (
     <CalculatorFrame
+      video="breakEven"
       slug="break-even"
       guideTitle="How to find your HVAC break-even point"
       lead={

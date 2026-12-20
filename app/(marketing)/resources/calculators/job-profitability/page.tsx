@@ -30,6 +30,7 @@ const link = "font-medium text-[#77591B] underline-offset-4 hover:underline";
 export default function JobProfitabilityCalculatorPage() {
   return (
     <CalculatorFrame
+      video="jobProfit"
       slug="job-profitability"
       guideTitle="How to tell whether a job made money"
       lead={

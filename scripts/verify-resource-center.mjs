@@ -622,7 +622,9 @@ const catalog = await loadPureModule(FILES.catalog, "res-cat");
   const LESSON_PLAYER = "shared/components/resources/school/LessonVideo.tsx";
   // The big video at the top of /school: the same rule, one frame after a press.
   const FEATURED_PLAYER = "shared/components/resources/school/FeaturedLesson.tsx";
-  const iframes = sources.filter((p) => /<iframe/i.test(read(p)) && ![...OWN_EMBED_FILES, LESSON_PLAYER, FEATURED_PLAYER].includes(p.split("\\").join("/")));
+  // A free tool's own business-channel video, below the tool (owner, 2026-12-19): the same rule.
+  const TOOL_PLAYER = "shared/components/resources/ToolVideo.tsx";
+  const iframes = sources.filter((p) => /<iframe/i.test(read(p)) && ![...OWN_EMBED_FILES, LESSON_PLAYER, FEATURED_PLAYER, TOOL_PLAYER].includes(p.split("\\").join("/")));
   check("no other iframes (other videos are links to YouTube)", iframes.length === 0, iframes);
   const player = read(LESSON_PLAYER);
   check(
@@ -639,6 +641,14 @@ const catalog = await loadPureModule(FILES.catalog, "res-cat");
       /\{playing \? \(\s*<iframe/.test(featured) &&
       /useState\(false\)/.test(featured) &&
       featured.includes("https://www.youtube-nocookie.com/embed/"),
+  );
+  const toolPlayer = read(TOOL_PLAYER);
+  check(
+    "a tool's video loads only after a press, from YouTube's no-cookie address",
+    (toolPlayer.match(/<iframe/g) ?? []).length === 1 &&
+      /\{playing \? \(\s*<iframe/.test(toolPlayer) &&
+      /useState\(false\)/.test(toolPlayer) &&
+      toolPlayer.includes("https://www.youtube-nocookie.com/embed/"),
   );
   check(
     "the only frames are this site's own embed pages",

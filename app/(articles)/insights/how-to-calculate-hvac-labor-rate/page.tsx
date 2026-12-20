@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { JsonLdScript } from "@/shared/components/site/JsonLdScript";
+import { ToolVideo } from "@/shared/components/resources/ToolVideo";
+import { buildBusinessVideoStructuredData } from "@/shared/lib/site/business-videos";
 import { buildArticleAuthorStructuredData } from "@/shared/lib/site/structured-data";
 import { ARTICLE_AUTHOR } from "@/shared/lib/site/about";
 import { NextStep } from "@/shared/components/site/NextStep";
@@ -172,6 +174,7 @@ export default function LaborCostWorkspacePage() {
   const url = `${PUBLIC_SITE_ORIGIN}${PATH}`;
   return (
     <ToolPageShell>
+      <JsonLdScript data={buildBusinessVideoStructuredData("laborRate", url, PUBLIC_SITE_NAME)} />
       <JsonLdScript
         data={{
           "@context": "https://schema.org",
@@ -254,6 +257,7 @@ export default function LaborCostWorkspacePage() {
           steps={NEXT_STEPS.laborWorkspace}
           heading="Got your rate? Put it to work."
         />
+        <ToolVideo video="laborRate" className="mt-10" />
       </ToolStage>
 
       <GuideLayout eyebrow="The guide" title="How to calculate an HVAC labor rate" nav={NAV}>
