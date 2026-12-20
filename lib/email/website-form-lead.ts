@@ -32,22 +32,44 @@ function firstName(name: string): string {
   return (name.trim().split(/\s+/)[0] ?? "Someone").slice(0, 40);
 }
 
+/**
+ * Written to read like a note from a coworker, not a newsletter: no button,
+ * no colored boxes, no fine print. Gmail files styled, button-led mail under
+ * Promotions or Updates; a plain note has the best chance of landing in
+ * Primary, where a new customer belongs. (The first live test, styled, went
+ * to Promotions.)
+ */
 export function buildWebsiteFormLeadEmail(input: WebsiteFormLeadEmailInput): { subject: string; text: string; html: string } {
   const greeting = input.recipientName?.trim() ? input.recipientName.trim().split(/\s+/)[0] : "there";
-  const subject = `New request from your website: ${firstName(input.visitorName)}`;
-  const link = input.leadUrl ? `\n\nOpen it in Altair: ${input.leadUrl}` : "";
-  const text = `Hi ${greeting},\n\n${input.visitorName} sent a request from ${input.companyName}'s website. It's in your leads now.\n\n${input.details}${link}\n\nReply quickly: people who ask on a website often ask more than one company.${input.visitorEmail ? " Replying to this email goes straight to them." : ""}\n\nAltair Operating System`;
-  const detailsHtml = escapeHtml(input.details).replace(/\n/g, "<br>");
-  const button = input.leadUrl
-    ? `<p style="margin:20px 0;"><a href="${escapeHtml(input.leadUrl)}" style="background:#17130E;color:#ffffff;padding:10px 18px;border-radius:8px;text-decoration:none;font-weight:600;">Open the lead</a></p>`
+  const subject = `${firstName(input.visitorName)} sent a request from your website`;
+  // The lead's notes open with a line naming the form; the sentence above says it already.
+  const details = input.details.replace(/^Request from your website form\.\s*/, "").trim();
+  const replyLine = input.visitorEmail
+    ? `Reply to this email to answer ${firstName(input.visitorName)} directly.`
+    : "Call them back soon: people who ask on a website often ask more than one company.";
+  const lines = [
+    `Hi ${greeting},`,
+    "",
+    `${input.visitorName} sent a request from your website:`,
+    "",
+    details,
+    ...(input.leadUrl ? ["", `Open it in Altair: ${input.leadUrl}`] : []),
+    "",
+    replyLine,
+  ];
+  const text = lines.join("\n");
+  const linkHtml = input.leadUrl
+    ? `<p>Open it in Altair: <a href="${escapeHtml(input.leadUrl)}">${escapeHtml(input.leadUrl)}</a></p>`
     : "";
-  const html = `
-    <p>Hi ${escapeHtml(greeting)},</p>
-    <p><strong>${escapeHtml(input.visitorName)}</strong> sent a request from <strong>${escapeHtml(input.companyName)}</strong>'s website. It's in your leads now.</p>
-    <div style="margin:12px 0;padding:12px 14px;border:1px solid #E7E1D6;border-radius:10px;background:#FBF9F5;font-size:14px;line-height:1.55;color:#17130E;">${detailsHtml}</div>
-    ${button}
-    <p style="color:#6B6255;font-size:13px;">Reply quickly: people who ask on a website often ask more than one company.${input.visitorEmail ? " Replying to this email goes straight to them." : ""}</p>
-  `.trim();
+  const html = [
+    `<p>Hi ${escapeHtml(greeting)},</p>`,
+    `<p>${escapeHtml(input.visitorName)} sent a request from your website:</p>`,
+    `<p>${escapeHtml(details).replace(/\n/g, "<br>")}</p>`,
+    linkHtml,
+    `<p>${escapeHtml(replyLine)}</p>`,
+  ]
+    .filter(Boolean)
+    .join("\n");
   return { subject, text, html };
 }
 
