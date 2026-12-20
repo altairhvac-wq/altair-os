@@ -90,6 +90,11 @@ export type IntegrationsPageViewProps = {
    */
   googleReviewsSlot?: React.ReactNode;
   /**
+   * The Website Form card (a shop's own website sends requests in as
+   * leads, migration 232), for owners and admins.
+   */
+  websiteFormSlot?: React.ReactNode;
+  /**
    * The viewer's own calendar card (shared/components/calendar): Connect
    * Google Calendar (instant, one way) and the calendar link (any app, read
    * only). Neither is two-way, so Google Calendar and Outlook stay under
@@ -164,6 +169,7 @@ export function IntegrationsPageView({
   platformAdminNotice,
   quickBooksSlot,
   googleReviewsSlot,
+  websiteFormSlot,
   calendarSlot,
 }: IntegrationsPageViewProps) {
   const today: ConnectionRow[] = [
@@ -281,6 +287,11 @@ export function IntegrationsPageView({
           {googleReviewsSlot ? (
             <div id="google-reviews" className="mb-3 min-w-0 scroll-mt-24">
               {googleReviewsSlot}
+            </div>
+          ) : null}
+          {websiteFormSlot ? (
+            <div id="website-form" className="mb-3 min-w-0 scroll-mt-24">
+              {websiteFormSlot}
             </div>
           ) : null}
           {calendarSlot ? (

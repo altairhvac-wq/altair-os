@@ -55,7 +55,8 @@ export type PublicRateLimitScope =
   | "public.affiliate_apply"
   | "public.contact_message"
   | "public.call_request"
-  | "public.calendar_feed";
+  | "public.calendar_feed"
+  | "public.website_form";
 
 export type PublicRateLimitDimension = "ip" | "email" | "token";
 
@@ -194,6 +195,16 @@ export const PUBLIC_RATE_LIMITS: Record<
   // Google fetches every subscriber's link from a small pool of addresses,
   // so the address limit is generous; it is there to make walking tokens
   // from one client slow (a token is 32 random bytes regardless).
+  // Website Form (migration 232): a shop's own website sends requests in as
+  // leads. The key is public by design, so "token" (the form) caps what any
+  // amount of rotating addresses can push into one shop's leads in an hour;
+  // the address and inbox limits stop one client filling it. A family asking
+  // for help sends once, perhaps twice.
+  "public.website_form": [
+    { dimension: "ip", windowSeconds: 3600, limit: 8 },
+    { dimension: "email", windowSeconds: 86400, limit: 6 },
+    { dimension: "token", windowSeconds: 3600, limit: 40 },
+  ],
   "public.calendar_feed": [
     { dimension: "token", windowSeconds: 3600, limit: 60 },
     { dimension: "ip", windowSeconds: 900, limit: 600 },

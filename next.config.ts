@@ -84,6 +84,10 @@ const nextConfig: NextConfig = {
       // pages and nothing else, not even an unknown address under /embed
       // (a later entry wins for the same key on the same path).
       { source: buildEmbedHeaderSource(EMBED_TOOLS.map((tool) => tool.id)), headers: buildEmbedHeaderOverrides(headerOptions) },
+      // Website Form (migration 232): a shop may show its own request page
+      // inside its website. Only /request/<key of the right shape>; the page
+      // holds one request form and nothing signed in.
+      { source: "/request/:key(wf_[A-Za-z0-9]{24})", headers: buildEmbedHeaderOverrides(headerOptions) },
       { source: "/marketing/:path*", headers: [marketingAssetCache] },
       { source: "/icons/:path*", headers: [marketingAssetCache] },
       { source: "/og.png", headers: [marketingAssetCache] },

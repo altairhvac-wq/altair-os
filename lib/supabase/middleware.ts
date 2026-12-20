@@ -19,6 +19,7 @@ import { PRICE_THE_CALL_PATH } from "@/shared/lib/site/price-the-call-path";
 import { isHowToPath } from "@/shared/lib/help/paths";
 import { getSupabaseEnv } from "./env";
 import { INDEXNOW_KEY_PATH } from "@/shared/lib/site/indexnow";
+import { isWebsiteFormKey, isWebsiteFormPagePath } from "@/shared/types/website-form";
 
 const AUTH_ROUTES = [
   "/login",
@@ -309,6 +310,17 @@ function isCalendarFeedRoute(pathname: string) {
   return rest.length > 0 && !rest.includes("/");
 }
 
+/**
+ * Website Form (migration 232): POST /api/forms/<key> (a shop's own website
+ * sends a request in) and the hosted request page /request/<key>. Nobody
+ * signs in; the key is public by design and only creates leads in its own
+ * company. The route and page check the key, the on/off switch, the shop's
+ * website list and the rate limits themselves.
+ */
+function isWebsiteFormRoute(pathname: string) {
+  return isWebsiteFormKey(pathname.startsWith("/api/forms/") ? pathname.slice("/api/forms/".length) : "") || isWebsiteFormPagePath(pathname);
+}
+
 function isPricingRoute(pathname: string) {
   return pathname === PRICING_ROUTE;
 }
@@ -470,6 +482,7 @@ function isPublicRoute(pathname: string) {
     pathname === DIRECTORY_EVENT_ROUTE ||
     pathname === DIRECTORY_MEDIA_ROUTE ||
     isCalendarFeedRoute(pathname) ||
+    isWebsiteFormRoute(pathname) ||
     isDemoFingerprintRoute(pathname)
   );
 }

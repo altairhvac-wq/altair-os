@@ -167,6 +167,12 @@ const ENTRY_POINTS = [
     scope: "public.call_request",
     why: "mail flooding against the founder's inbox: each call request from the home page emails the support inbox",
   },
+  {
+    file: "app/api/forms/[key]/route.ts",
+    fn: "POST",
+    scope: "public.website_form",
+    why: "lead and mail flooding against a shop: the key is public by design, and each request adds a lead to that shop and emails its owners and admins",
+  },
 ];
 
 /** The body of one exported function, to its closing brace at column 0. */

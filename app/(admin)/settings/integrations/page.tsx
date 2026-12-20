@@ -21,6 +21,9 @@ import { IntegrationsPageView } from "@/shared/components/settings/integrations/
 import { MarketingChannelIntegrations } from "@/shared/components/settings/integrations/MarketingChannelIntegrations";
 import { QuickBooksPanel, type QuickBooksPanelView } from "@/shared/components/settings/integrations/QuickBooksPanel";
 import { GoogleReviewsCard, type GoogleReviewsCardView } from "@/shared/components/settings/integrations/GoogleReviewsCard";
+import { WebsiteFormCard } from "@/shared/components/settings/integrations/WebsiteFormCard";
+import { loadWebsiteFormCard } from "@/lib/website-forms/panel";
+import { PUBLIC_SITE_ORIGIN } from "@/shared/lib/site/public-site";
 import { loadReviewRequestCard, type ReviewRequestCardData } from "@/lib/review-requests/settings";
 import {
   formatReviewRequestReasonsLine,
@@ -258,7 +261,7 @@ export default async function IntegrationsSettingsPage({
   if (canManageQuickBooks && (await searchParams).quickbooks === "disconnected") {
     await confirmQuickBooksStillConnected(company.id).catch(() => undefined);
   }
-  const [paymentAccount, requests, marketingChannels, quickBooks, params, reviewCard, calendarFeed, googleCalendar] = await Promise.all([
+  const [paymentAccount, requests, marketingChannels, quickBooks, params, reviewCard, calendarFeed, googleCalendar, websiteForm] = await Promise.all([
     canSeePayments
       ? getCompanyPaymentAccount(company.id, "stripe")
       : Promise.resolve(null),
@@ -281,6 +284,8 @@ export default async function IntegrationsSettingsPage({
     loadCalendarFeedPanel(companyContext),
     // The viewer's own Google Calendar connection, the same way.
     loadGoogleCalendarPanel(companyContext),
+    // Website Form (migration 232): owners and admins, like Google reviews.
+    canManageQuickBooks ? loadWebsiteFormCard(company.id, company.timezone) : Promise.resolve(null),
   ]);
   const googleReviewsView = toGoogleReviewsView(reviewCard);
   const quickBooksView = toQuickBooksView(quickBooks, company.timezone);
@@ -346,6 +351,12 @@ export default async function IntegrationsSettingsPage({
             userEmail={companyContext.user.email ?? null}
             emailEnabled={getResendEmailEnv().configured}
           />
+        ) : undefined
+      }
+      websiteFormSlot={
+        // Hidden until migration 232 is applied: nothing to show a shop yet.
+        websiteForm && websiteForm.kind !== "not_ready" ? (
+          <WebsiteFormCard view={websiteForm} companyId={company.id} origin={PUBLIC_SITE_ORIGIN} />
         ) : undefined
       }
       calendarSlot={

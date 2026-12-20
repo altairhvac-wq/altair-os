@@ -1693,6 +1693,33 @@ export type Database = {
         Update: Partial<Database["public"]["Tables"]["calendar_feed_tokens"]["Insert"]>;
         Relationships: [];
       };
+      // website_forms: migration 232 — Website Form (a shop's own website
+      // sends requests in as leads). Service role only; read and written only
+      // by lib/website-forms/forms.ts after an application check.
+      website_forms: {
+        Row: {
+          company_id: string;
+          public_key: string;
+          enabled: boolean;
+          allowed_origins: string[];
+          created_by: string | null;
+          created_at: string;
+          updated_at: string;
+          last_received_at: string | null;
+          received_count: number;
+        };
+        Insert: {
+          company_id: string;
+          public_key: string;
+          enabled?: boolean;
+          allowed_origins?: string[];
+          created_by?: string | null;
+          last_received_at?: string | null;
+          received_count?: number;
+        };
+        Update: Partial<Database["public"]["Tables"]["website_forms"]["Insert"]>;
+        Relationships: [];
+      };
       // google_calendar_*: migration 226 — "Connect Google Calendar", instant
       // one-way sync. All four are service role only (no grant to anon or
       // authenticated); read and written only by lib/google-calendar/ after an
