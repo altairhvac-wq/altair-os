@@ -12,6 +12,8 @@ import { displayText, type FurnaceState, type Parts } from "@/shared/lib/hvac-la
 import type { AcParts, AcState } from "@/shared/lib/hvac-lab/ac/unit";
 import { msSight } from "@/shared/lib/hvac-lab/ms/lab";
 import { MS_POINTS } from "@/shared/lib/hvac-lab/ms/points";
+import { GP_POINTS } from "@/shared/lib/hvac-lab/gp/points";
+import type { GpState } from "@/shared/lib/hvac-lab/gp/unit";
 import type { LampCode, LedCode, MsState } from "@/shared/lib/hvac-lab/ms/unit";
 import styles from "./lab.module.css";
 
@@ -167,6 +169,47 @@ export function msStage(Schematic: ComponentType<Any>, schematicSize: StageSpec[
       const sight = msSight(s, s.parts);
       const on = view === "head" ? codeLightOn(s.lamp, sight.lamp === "lit", s.time) : codeLightOn(s.led, true, s.time);
       return <span aria-hidden="true" className={`${styles.codeLight} ${view === "head" ? styles.codeLamp : styles.codeLed} ${on ? styles.codeOn : ""}`} style={{ left: `${at.x * 100}%`, top: `${at.y * 100}%` }} />;
+    },
+    Schematic,
+    schematicSize,
+  };
+}
+
+/** The gas pack: doors on the outside picture lead to the control box, the heating section, the compressor, the fan and the disconnect. */
+export function gpStage(Schematic: ComponentType<Any>, schematicSize: StageSpec["schematicSize"]): StageSpec {
+  const red = GP_POINTS.find((p) => p.spot.kind === "readout" && p.spot.item === "red");
+  const amber = GP_POINTS.find((p) => p.spot.kind === "readout" && p.spot.item === "amber");
+  return {
+    home: "unit",
+    // Measured on the unit picture (fractions of 1760 x 1600).
+    doors: [
+      { view: "controls", label: "Control box", x: 0.24, y: 0.37, w: 0.15, h: 0.1 },
+      { view: "burners", label: "Heat section", x: 0.25, y: 0.5, w: 0.14, h: 0.18 },
+      { view: "compressor", label: "Compressor", x: 0.41, y: 0.42, w: 0.1, h: 0.28 },
+      { view: "fan", label: "Condenser fan", x: 0.5, y: 0.3, w: 0.2, h: 0.07 },
+      { view: "disconnect", label: "Disconnect", x: 0.85, y: 0.21, w: 0.1, h: 0.13 },
+    ],
+    insets: [],
+    file: (_view, base) => base,
+    crowded: {
+      controls: { x: 0.5, y: 0.45, k: 1.4, glowK: 2.2, aimK: 1.8 },
+      board: { x: 0.5, y: 0.5, k: 1.2, glowK: 2, aimK: 1.6 },
+      burners: { x: 0.6, y: 0.55, k: 1.5, glowK: 2.4, aimK: 2 },
+      inducer: { x: 0.55, y: 0.4, k: 1.4, glowK: 2.2, aimK: 1.8 },
+      compressor: { x: 0.45, y: 0.6, k: 1.5, glowK: 2.4, aimK: 2 },
+    },
+    glowK: 1.8,
+    // The board's red and amber lights, flashing their codes.
+    inPicture: (view, s: GpState) => {
+      if (view !== "board" || !red || !amber) return null;
+      const redOn = codeLightOn(s.red === "off" ? "off" : s.red === 0 ? "lit" : (s.red as never), true, s.time);
+      const amberOn = codeLightOn(s.amber === 0 ? "off" : (s.amber as never), true, s.time);
+      return (
+        <>
+          <span aria-hidden="true" className={`${styles.codeLight} ${styles.codeLed} ${redOn ? styles.codeOn : ""}`} style={{ left: `${red.x * 100}%`, top: `${red.y * 100}%` }} />
+          <span aria-hidden="true" className={`${styles.codeLight} ${styles.codeAmber} ${amberOn ? styles.codeOn : ""}`} style={{ left: `${amber.x * 100}%`, top: `${amber.y * 100}%` }} />
+        </>
+      );
     },
     Schematic,
     schematicSize,

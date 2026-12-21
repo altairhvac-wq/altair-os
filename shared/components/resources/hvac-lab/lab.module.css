@@ -2686,6 +2686,8 @@
 @media (max-width: 600px) {
   .resetBar { bottom: 8px; gap: 8px; padding: 7px 7px 7px 11px; font-size: 13px; }
   .resetBar button { padding: 0 11px; font-size: 13.5px; }
+  /* On a phone the banner stays one line, so the picture behind it can still be worked on. */
+  .resetMore { display: none; }
 }
 @media (max-width: 600px) {
   /* the Power switch / Thermostat cards stay narrow so the Control board label beside them is never covered */
@@ -2777,4 +2779,14 @@
 }
 .manyViews .short {
   display: inline;
+}
+
+/* The gas pack board's amber flame light: dark when off. */
+.codeAmber {
+  width: 1.7%;
+  opacity: 1;
+  background: radial-gradient(circle, #2a1a05 0 42%, rgba(20, 12, 4, 0.85) 52%, rgba(20, 12, 4, 0) 68%);
+}
+.codeAmber.codeOn {
+  background: radial-gradient(circle, #fff6e0 0 22%, #ffa51e 42%, rgba(255, 165, 30, 0) 70%);
 }

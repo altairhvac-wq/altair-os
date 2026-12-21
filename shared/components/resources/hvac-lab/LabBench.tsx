@@ -23,7 +23,8 @@ import { AcWiringDiagram, AC_DIAGRAM_SIZE } from "./AcWiringDiagram";
 import { KitContext, useKit } from "./kitContext";
 import { HP_DIAGRAM_SIZE, HpWiringDiagram } from "./HpWiringDiagram";
 import { MS_DIAGRAM_SIZE, MsWiringDiagram } from "./MsWiringDiagram";
-import { acStage, furnaceStage, hpStage, msStage } from "./units";
+import { GP_DIAGRAM_SIZE, GpWiringDiagram } from "./GpWiringDiagram";
+import { acStage, furnaceStage, gpStage, hpStage, msStage } from "./units";
 
 type ViewId = string;
 type Fault = BaseFault;
@@ -102,7 +103,7 @@ export function LabBench(props: { readonly kit?: AnyKit; readonly fault: Fault |
 function Bench({ kit, fault, mode, onClose, onAnother, onTry }: { readonly kit: AnyKit; readonly fault: Fault | null; readonly mode: LabMode; readonly onClose: () => void; readonly onAnother: () => void; readonly onTry?: () => void }) {
   const furnace = kit.id === "furnace";
   const spec = useMemo(
-    () => (furnace ? furnaceStage(WiringDiagram, DIAGRAM_SIZE) : kit.id === "hp" ? hpStage(HpWiringDiagram, HP_DIAGRAM_SIZE) : kit.id === "ms" ? msStage(MsWiringDiagram, MS_DIAGRAM_SIZE) : acStage(AcWiringDiagram, AC_DIAGRAM_SIZE)),
+    () => (furnace ? furnaceStage(WiringDiagram, DIAGRAM_SIZE) : kit.id === "hp" ? hpStage(HpWiringDiagram, HP_DIAGRAM_SIZE) : kit.id === "ms" ? msStage(MsWiringDiagram, MS_DIAGRAM_SIZE) : kit.id === "gp" ? gpStage(GpWiringDiagram, GP_DIAGRAM_SIZE) : acStage(AcWiringDiagram, AC_DIAGRAM_SIZE)),
     [furnace, kit.id],
   );
   const { screen, actions, grade, hint } = useBench(kit, fault, mode === "tour" ? 1 : 4);
@@ -498,7 +499,12 @@ function Bench({ kit, fault, mode, onClose, onAnother, onTry }: { readonly kit: 
                   {resetting
                     ? "Power off... and back on."
                     : !furnace
-                      ? "It shut itself off on a safety. Some reset when you cycle the power; an overload needs time to cool."
+                      ? (
+                          <>
+                            It shut itself off on a safety.
+                            <span className={styles.resetMore}> Some reset when you cycle the power; an overload needs time to cool.</span>
+                          </>
+                        )
                       : screen.fixed
                         ? "Repaired? The board is still locked out. Reset it and watch it run."
                         : "The board has locked out. It won't try again until it's reset."}
