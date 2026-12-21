@@ -1,13 +1,13 @@
 "use client";
 
-import { ArrowLeft, ArrowRight, Check, ChevronRight, Fan, Lightbulb, List, MessageCircle, Undo2, Volume2, VolumeX, X } from "lucide-react";
+import { ArrowLeft, ArrowRight, Check, ChevronRight, Fan, Lightbulb, List, MessageCircle, RotateCcw, Undo2, Volume2, VolumeX, X } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { trackEngagement } from "@/shared/lib/analytics/client";
 import { WIRES, type NodeId } from "@/shared/lib/hvac-lab/circuit";
 import { complaint } from "@/shared/lib/hvac-lab/customer";
 import type { Grade } from "@/shared/lib/hvac-lab/evidence";
 import { callNumber, DIAGNOSES, type Diagnosis, type Fault, FAULTS, SECTIONS } from "@/shared/lib/hvac-lab/faults";
-import { displayText } from "@/shared/lib/hvac-lab/furnace";
+import { displayText, lockedOut } from "@/shared/lib/hvac-lab/furnace";
 import { type Hand, type Point, pointById, POINTS, type ViewId, VIEWS } from "@/shared/lib/hvac-lab/points";
 import { markBest, markSolved, markToured } from "@/shared/lib/hvac-lab/progress";
 import { type CallScore, scoreCall } from "@/shared/lib/hvac-lab/score";
@@ -295,6 +295,20 @@ export function LabBench({ fault, mode, onClose, onAnother }: { readonly fault: 
   const code = displayText(f);
   const looseWire = Boolean(fault && !screen.fixed && fault.parts.openWires?.includes("statW"));
   const done = screen.fixed && f.phase === "heat" && f.phaseTime > 25;
+  // Owner 2026-12-20: "people may get stuck without knowing how to reset the unit". A locked-out board waits
+  // for the power or the call to be cycled; say so on the picture, with one button that does it.
+  const locked = lockedOut(f) && screen.controls.serviceSwitch && !screen.hold;
+  const [resetting, setResetting] = useState(false);
+  const resetFurnace = () => {
+    if (resetting) return;
+    setResetting(true);
+    trackEngagement("calculator_used", "lab-reset", { repeat: true });
+    actions.setPower(false);
+    window.setTimeout(() => {
+      actions.setPower(true);
+      setResetting(false);
+    }, 1800);
+  };
   useEffect(() => {
     if (!done) return;
     trackEngagement("calculator_used", "lab-repaired", { repeat: true });
@@ -444,6 +458,20 @@ export function LabBench({ fault, mode, onClose, onAnother }: { readonly fault: 
                   <X aria-hidden="true" size={15} />
                 </button>
               </p>
+            ) : null}
+            {(locked || resetting) && mode !== "tour" ? (
+              <div className={styles.resetBar} role="status">
+                <span>
+                  {resetting
+                    ? "Power off... and back on."
+                    : screen.fixed
+                      ? "Repaired? The board is still locked out. Reset it and watch it run."
+                      : "The board has locked out. It won't try again until it's reset."}
+                </span>
+                <button type="button" onClick={resetFurnace} disabled={resetting} data-cta="hvac-lab-reset">
+                  <RotateCcw aria-hidden="true" size={16} /> {resetting ? "Resetting" : "Reset the furnace"}
+                </button>
+              </div>
             ) : null}
             {nudge ? (
               <p className={styles.nudge}>

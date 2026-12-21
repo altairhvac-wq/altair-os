@@ -23,7 +23,9 @@ export type Sound = {
 const SFX = "/marketing/hvac-lab/sfx/";
 const LOOPS = ["inducer", "flame", "blower"] as const;
 const ONE_SHOTS = ["ring", "clip", "beep", "relay", "ignite", "correct", "wrong", "solved"] as const;
-const LOUD: Record<string, number> = { ring: 0.55, clip: 0.8, beep: 0.45, relay: 0.7, ignite: 0.75, correct: 0.6, wrong: 0.5, solved: 0.7 };
+// Owner 2026-12-20: "It beeps pretty loud every time you put the leads on something": the lead click and the
+// reading beep are kept soft; they happen dozens of times a call.
+const LOUD: Record<string, number> = { ring: 0.55, clip: 0.25, beep: 0.08, relay: 0.6, ignite: 0.75, correct: 0.6, wrong: 0.5, solved: 0.7 };
 
 export function makeSound(): Sound {
   try {
