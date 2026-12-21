@@ -43,11 +43,11 @@ const MODES: readonly { readonly id: LabMode; readonly title: string; readonly s
  */
 const UNITS: readonly { readonly id: string; readonly name: string; readonly detail: string; readonly image: string; readonly ready: boolean }[] = [
   { id: "furnace", name: "Gas furnace", detail: "No heat \u00b7 80% single stage", image: "/marketing/hvac-lab/furnace-open.webp", ready: true },
-  { id: "ac", name: "Air conditioner", detail: "No cooling", image: "/marketing/hvac-lab/unit-ac.webp", ready: false },
+  { id: "ac", name: "Air conditioner", detail: "No cooling \u00b7 3-ton split system", image: "/marketing/hvac-lab/unit-ac.webp", ready: true },
   { id: "hp", name: "Heat pump", detail: "Heat, cool and defrost", image: "/marketing/hvac-lab/unit-hp.webp", ready: false },
 ];
-/** Units still in testing open only from their private link (/hvac-lab?unit=ac, ?unit=hp) until approved for the home. */
-const TESTING = ["ac", "hp"] as const;
+/** Units still in testing open only from their private link (/hvac-lab?unit=hp) until they pass for the home. */
+const TESTING = ["hp"] as const;
 
 /** One picture per kind of troubleshooting, for the phone's tiles (2026-12-20). */
 const SECTION_ICON: Readonly<Record<string, Readonly<Record<string, typeof Wrench>>>> = {
@@ -56,6 +56,9 @@ const SECTION_ICON: Readonly<Record<string, Readonly<Record<string, typeof Wrenc
   hp: { power: Plug, call: Thermometer, valve: ToggleRight, defrost: Snowflake, aux: Flame, outdoor: CircuitBoard, refrigerant: Gauge, airflow: Wind },
 };
 const KITS: Readonly<Record<string, AnyKit>> = { furnace: FURNACE_KIT, ac: AC_KIT, hp: HP_KIT };
+/** What a mode does, for this unit: Watch it solved is spoken only where the walkthrough is recorded (the furnace). */
+const modeText = (mode: string, unit: string) =>
+  mode === "watch" && unit !== "furnace" ? "The whole call, step by step, in writing" : (MODES.find((m) => m.id === mode)?.text ?? "");
 
 const ring = "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#e8d9ac] focus-visible:ring-offset-2 focus-visible:ring-offset-[#0b0e0a]";
 
@@ -95,12 +98,12 @@ export function LabHome() {
   useEffect(() => {
     const query = new URLSearchParams(window.location.search);
     const asked_unit = query.get("unit") ?? "";
-    const unit = (TESTING as readonly string[]).includes(asked_unit) ? asked_unit : "furnace";
+    const unit = KITS[asked_unit] ? asked_unit : "furnace";
     const call = (KITS[unit] ?? FURNACE_KIT).faultForCall(Number(query.get("call")));
     const asked = query.get("start") ?? (call ? "help" : null);
     const id = window.setTimeout(() => {
       if (unit !== "furnace") {
-        setTesting(unit);
+        if ((TESTING as readonly string[]).includes(unit)) setTesting(unit);
         setUnitId(unit);
       }
       if (asked === "live" || asked === "help" || asked === "solo" || asked === "tour" || asked === "watch") start(asked, null, call?.id ?? null, undefined, unit);
@@ -131,7 +134,7 @@ export function LabHome() {
             </button>
           ))}
         </div>
-        <p className="-mt-1 text-[13px] text-[#a89c88]">{MODES.find((m) => m.id === mode)?.text}.</p>
+        <p className="-mt-1 text-[13px] text-[#a89c88]">{modeText(mode, kit.id)}.</p>
         <h2 className="mt-1 text-[17px] font-semibold text-[#fff9ea]">Pick what to troubleshoot</h2>
         <ul className="grid grid-cols-2 gap-2">
           <li className="col-span-2">
@@ -219,7 +222,7 @@ export function LabHome() {
               </button>
             ))}
           </div>
-          <p className="mt-2 text-[14px] text-[#c9bfae]">{MODES.find((m) => m.id === mode)?.text}.</p>
+          <p className="mt-2 text-[14px] text-[#c9bfae]">{modeText(mode, kit.id)}.</p>
         </div>
 
         <div className="flex flex-col gap-3 sm:flex-row">
@@ -245,7 +248,7 @@ export function LabHome() {
       <section aria-labelledby="lab-progress" className="mt-10 max-sm:hidden lg:col-span-2 lg:mt-14">
         <div className="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-1">
           <h2 id="lab-progress" className="text-xl font-semibold text-[#fff9ea]">
-            The whole furnace, in nine parts
+            The whole {kit.noun}, in {["zero", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten", "eleven", "twelve"][kit.sections.length] ?? kit.sections.length} parts
           </h2>
           <p className="text-sm text-[#c9bfae]">
             {proven ? `${proven} of ${kit.faults.length} problems proven on this device` : `${kit.faults.length} different problems. Pick a part to practice, or get one at random.`}
