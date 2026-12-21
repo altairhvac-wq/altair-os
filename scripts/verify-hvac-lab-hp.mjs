@@ -235,6 +235,22 @@ check("every call's answer is a diagnosis on the answer sheet", HP_FAULTS.every(
 check("every call is in a section", HP_FAULTS.every((f) => HP_SECTIONS.some((s) => s.id === f.section)));
 check("every diagnosis is some call's answer", Object.keys(HP_DIAGNOSES).every((d) => HP_FAULTS.some((f) => f.answer === d)));
 
+// ------------------------------------------------------------------ 6. the customer
+{
+  const C = await import("@/shared/lib/hvac-lab/hp/customer");
+  for (const f of HP_FAULTS) {
+    const caller = C.hpCallerFor(f);
+    check(`${f.id}: a caller with a dispatch note and at least two lines`, caller.name && caller.dispatch.length > 10 && caller.lines.length >= 2);
+    check(`${f.id}: the caller's house temperature is the call's`, caller.lines[0].includes(String(f.day.insideF)), caller.lines[0]);
+    check(`${f.id}: a summer call is a cooling complaint, a winter one a heating one`, f.day.mode === "cool" ? /cool|AC/.test(caller.lines.join(" ")) : !/set to cool|on cool/.test(caller.lines.join(" ")));
+    const say = C.HP_SAY[f.id] ?? "";
+    const back = C.hpReadBack(say, f.answer);
+    check(`${f.id}: the explanation names it, says what was done and what's next`, say.length > 60 && back.named && back.did && back.next, `${back.named}/${back.did}/${back.next}: ${say.slice(0, 60)}`);
+    check(`${f.id}: the explanation has no shop talk`, back.shop.length === 0, back.shop.join(","));
+    check(`${f.id}: the complaint never names the part`, !/capacitor|contactor|compressor|valve|sensor|board|relay|element|limit|link|filter|wire|fuse|piston|refrigerant/i.test(C.hpComplaint(f)), C.hpComplaint(f));
+  }
+}
+
 // ------------------------------------------------------------------ the result
 for (const f of failures.slice(0, 60)) console.error(`  FAIL  ${f}`);
 console.log(`\n${passed}/${passed + failures.length} checks passed`);
