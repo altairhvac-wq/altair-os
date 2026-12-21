@@ -228,8 +228,8 @@ export function boStage(Schematic: ComponentType<Any>, schematicSize: StageSpec[
     doors: [
       { view: "control", label: "Control", x: 0.335, y: 0.42, w: 0.19, h: 0.1 },
       { view: "burners", label: "Burners", x: 0.335, y: 0.53, w: 0.19, h: 0.13 },
-      { view: "top", label: "Damper", x: 0.4, y: 0.3, w: 0.08, h: 0.09 },
-      { view: "piping", label: "Piping", x: 0.53, y: 0.22, w: 0.2, h: 0.2 },
+      { view: "top", label: "Damper", x: 0.39, y: 0.13, w: 0.08, h: 0.1 },
+      { view: "piping", label: "Piping", x: 0.56, y: 0.24, w: 0.2, h: 0.14 },
     ],
     insets: [],
     file: (_view, base) => base,
