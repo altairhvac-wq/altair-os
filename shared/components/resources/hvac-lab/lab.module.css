@@ -2744,9 +2744,37 @@
   width: 1.6%;
   background: radial-gradient(circle, #e9ffe9 0 25%, #47e26b 45%, rgba(71, 226, 107, 0) 72%);
 }
+/* The LED is drawn lit in the render, so the overlay always covers it: dark when off, bright when lit. */
 .codeLed {
-  background: radial-gradient(circle, #fff0e8 0 25%, #ff3b25 45%, rgba(255, 59, 37, 0) 72%);
+  width: 1.7%;
+  opacity: 1;
+  background: radial-gradient(circle, #2a0805 0 42%, rgba(20, 6, 4, 0.85) 52%, rgba(20, 6, 4, 0) 68%);
+}
+.codeLed.codeOn {
+  background: radial-gradient(circle, #fff0e8 0 22%, #ff3b25 42%, rgba(255, 59, 37, 0) 70%);
 }
 .codeOn {
   opacity: 1;
+}
+
+/* Units with many sections (heat pump, mini split): short tab labels at every width, and the strip scrolls sideways
+   instead of running under the status row. */
+.bar1 .views.manyViews {
+  overflow-x: auto;
+  scrollbar-width: none;
+  -webkit-mask-image: linear-gradient(to right, #000 92%, transparent);
+  mask-image: linear-gradient(to right, #000 92%, transparent);
+  padding-right: 22px;
+}
+.bar1 .views.manyViews::-webkit-scrollbar {
+  display: none;
+}
+.bar1 .views.manyViews button {
+  flex: 0 0 auto;
+}
+.manyViews .long {
+  display: none;
+}
+.manyViews .short {
+  display: inline;
 }
