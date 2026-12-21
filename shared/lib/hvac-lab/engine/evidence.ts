@@ -76,6 +76,12 @@ export type LabUnit<State, Parts, Controls, Test extends { readonly tool: string
    */
   readonly normalKey?: (sight: Sight) => string;
   readonly deadControls?: (controls: Controls, test: Test) => Controls;
+  /**
+   * Readings that only point at a group of parts (a mini split's blink codes: "an outdoor thermistor"). An abnormal one
+   * doesn't count as having shown the failed part, so a walkthrough still ends on a reading of the part itself.
+   * Without it, every abnormal reading counts.
+   */
+  readonly pointsAtGroup?: (test: Test) => boolean;
 };
 
 /** Seconds a value has to stay put before it counts. */
@@ -459,7 +465,7 @@ export function evidenceFor<State, Parts, Controls, Test extends { readonly tool
     const done = new Set(g.taken.map((r) => JSON.stringify(r.test)));
     const fresh = all.filter((t) => !done.has(JSON.stringify(t)));
     const look = failingTest(g.cases, scene, controls, fresh.filter((t) => unit.isLook(t)));
-    if (look || g.steps.some((s) => isAbnormal(s.reading))) return look;
+    if (look || g.steps.some((s) => !unit.pointsAtGroup?.(s.reading.test) && isAbnormal(s.reading))) return look;
     return failingTest(g.cases, scene, controls, fresh);
   }
 

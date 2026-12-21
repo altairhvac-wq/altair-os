@@ -10,6 +10,9 @@ import Image from "next/image";
 import type { ComponentType, ReactNode } from "react";
 import { displayText, type FurnaceState, type Parts } from "@/shared/lib/hvac-lab/furnace";
 import type { AcParts, AcState } from "@/shared/lib/hvac-lab/ac/unit";
+import { msSight } from "@/shared/lib/hvac-lab/ms/lab";
+import { MS_POINTS } from "@/shared/lib/hvac-lab/ms/points";
+import type { LampCode, LedCode, MsState } from "@/shared/lib/hvac-lab/ms/unit";
 import styles from "./lab.module.css";
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any -- each unit's own state and parts
@@ -114,6 +117,57 @@ export function hpStage(Schematic: ComponentType<Any>, schematicSize: StageSpec[
       sensor: { x: 0.45, y: 0.6, k: 1.4, glowK: 2.2, aimK: 1.8 },
     },
     glowK: 1.8,
+    Schematic,
+    schematicSize,
+  };
+}
+
+/**
+ * Is a code light on at this moment of the unit's clock? N blinks (half a second on, half off) then 2.5 s dark; the
+ * serial error's steady half-second blinking; the S2-S3 test's 3.6 s off, 0.8 s on. Read off the simulation's time,
+ * so the lights keep step with the unit (and speed up when the bench runs fast).
+ */
+export function codeLightOn(code: LampCode | LedCode, steady: boolean, t: number): boolean {
+  if (code === 0 || code === "lit") return steady;
+  if (code === "off") return false;
+  if (code === "fast") return t % 1 < 0.5;
+  if (code === "bridge") return t % 4.4 >= 3.6;
+  const ph = t % (code + 2.5);
+  return ph < code && ph % 1 < 0.5;
+}
+const readoutAt = (item: string) => MS_POINTS.find((p) => p.spot.kind === "readout" && p.spot.item === item);
+
+/** The mini split: doors on the outside picture lead to the terminal block, the valves, the inverter board, the compressor and the disconnect. */
+export function msStage(Schematic: ComponentType<Any>, schematicSize: StageSpec["schematicSize"]): StageSpec {
+  const lamp = readoutAt("lamp");
+  const led = readoutAt("led");
+  return {
+    home: "unit",
+    // Measured on the unit picture (fractions of 1760 x 1600).
+    doors: [
+      { view: "board", label: "Inverter board", x: 0.47, y: 0.36, w: 0.16, h: 0.07 },
+      { view: "compressor", label: "Compressor", x: 0.46, y: 0.46, w: 0.11, h: 0.2 },
+      { view: "terminals", label: "Terminals", x: 0.6, y: 0.52, w: 0.07, h: 0.09 },
+      { view: "valves", label: "Service valves", x: 0.6, y: 0.61, w: 0.07, h: 0.08 },
+      { view: "disconnect", label: "Disconnect", x: 0.77, y: 0.06, w: 0.13, h: 0.19 },
+    ],
+    insets: [],
+    // An iced outdoor coil shows from outside.
+    file: (view, base, s: MsState) => (view === "unit" && s.frost > 0.6 ? `${base}-ice` : base),
+    crowded: {
+      board: { x: 0.33, y: 0.6, k: 1.6, glowK: 2.4, aimK: 2 },
+      compressor: { x: 0.47, y: 0.4, k: 1.8, glowK: 2.6, aimK: 2.2 },
+      box: { x: 0.3, y: 0.42, k: 1.3, glowK: 2.2, aimK: 1.8 },
+    },
+    glowK: 1.8,
+    // The head's operation lamp and the inverter board's LED, blinking their codes.
+    inPicture: (view, s: MsState) => {
+      const at = view === "head" ? lamp : view === "board" ? led : null;
+      if (!at || at.view !== view) return null;
+      const sight = msSight(s, s.parts);
+      const on = view === "head" ? codeLightOn(s.lamp, sight.lamp === "lit", s.time) : codeLightOn(s.led, true, s.time);
+      return <span aria-hidden="true" className={`${styles.codeLight} ${view === "head" ? styles.codeLamp : styles.codeLed} ${on ? styles.codeOn : ""}`} style={{ left: `${at.x * 100}%`, top: `${at.y * 100}%` }} />;
+    },
     Schematic,
     schematicSize,
   };

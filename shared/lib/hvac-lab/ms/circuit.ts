@@ -110,7 +110,10 @@ export function msPots(s: MsState, parts: MsParts): ReadonlyMap<NodeId, Pot> {
 /** AC volts (true RMS, AC-coupled) between two terminals. */
 export function readMsVolts(s: MsState, parts: MsParts, a: NodeId, b: NodeId): number {
   const m = msPots(s, parts);
-  return abs(sub((m.get(a) ?? ZERO).ac, (m.get(b) ?? ZERO).ac));
+  // A terminal connected to nothing (an open wire's far end, a dead circuit) floats: the meter reads nothing across it.
+  const x = m.get(a);
+  const y = m.get(b);
+  return x && y ? abs(sub(x.ac, y.ac)) : 0;
 }
 /** DC volts, red lead minus black lead (a reversed pair reads negative). */
 export function readMsDc(s: MsState, parts: MsParts, a: NodeId, b: NodeId): number {

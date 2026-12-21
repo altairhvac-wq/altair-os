@@ -116,12 +116,12 @@ export const MS_FAULTS: readonly MsFault[] = [
     fix: "Replace the ambient thermistor.", why: "The lamp blinks 6 times and the LED flashes twice: an outdoor thermistor. The ambient thermistor reads OL." },
   { id: "ms-discharge-therm", name: "The discharge thermistor is open", section: "sensors", answer: "dischargeThermistor", level: 2, day: WARM, parts: { dischargeTherm: "open" },
     fix: "Replace the discharge thermistor.", why: "6 blinks, 2 flashes: an outdoor thermistor. The discharge thermistor reads OL; the others read their temperatures." },
-  { id: "ms-defrost-therm", name: "The defrost thermistor reads warm", section: "sensors", answer: "defrostThermistor", level: 3, day: COLD, parts: { defrostReadsWarm: true },
+  { id: "ms-defrost-therm", name: "The defrost thermistor reads warm", section: "sensors", answer: "defrostThermistor", level: 3, day: COLD, parts: { defrostReadsWarm: true, iceAtStart: 0.85 },
     fix: "Replace the defrost thermistor.", why: "The outdoor coil keeps icing and it never defrosts. The defrost thermistor reads a temperature far warmer than the frosted coil it's clipped to, so the board never sees cold enough." },
 
   // Motors
   { id: "ms-indoor-fan", name: "The indoor fan motor has failed", section: "motors", answer: "indoorFan", level: 2, day: HOT, parts: { indoorFanDead: true },
-    fix: "Replace the indoor fan motor.", why: "The lamp blinks 3 times: the fan's speed signal never comes back. The board sends the fan its 300 volts and its speed signal, and the fan doesn't turn." },
+    fix: "Replace the indoor fan motor.", why: "The lamp blinks 3 times: the board ran the fan and never saw it turn, so it gave up on it (its speed signal now reads zero). The board itself is alive: it blinks its code and talks to the outdoor unit. A live board and a fan that never turned: the motor." },
   { id: "ms-outdoor-fan", name: "The outdoor fan motor is seized", section: "motors", answer: "outdoorFan", level: 2, day: SCORCHER, parts: { outdoorFanSeized: true },
     fix: "Replace the outdoor fan motor.", why: "The compressor runs and the outdoor fan doesn't. The board drives it, but the motor won't turn: the head pressure climbs and the board throttles back, then stops on high pressure." },
   { id: "ms-comp-winding", name: "A compressor winding is open", section: "motors", answer: "compressorWinding", level: 3, day: HOT, parts: { compWindingOpen: true },

@@ -117,6 +117,118 @@ check("every call's answer is on the answer sheet", MS_FAULTS.every((f) => MS_DI
 check("every call is in a section", MS_FAULTS.every((f) => MS_SECTIONS.some((s) => s.id === f.section)));
 check("every diagnosis is some call's answer", Object.keys(MS_DIAGNOSES).every((d) => MS_FAULTS.some((f) => f.answer === d)));
 
-for (const f of failures.slice(0, 60)) console.error(`  FAIL  ${f}`);
+// ------------------------------------------------------------------ 5. the customer
+{
+  const C = await import("@/shared/lib/hvac-lab/ms/customer");
+  for (const f of MS_FAULTS) {
+    const caller = C.msCallerFor(f);
+    check(`${f.id}: a caller with a dispatch note and at least two lines`, caller.name && caller.dispatch.length > 10 && caller.lines.length >= 2);
+    check(`${f.id}: the caller's room temperature is the call's`, caller.lines[0].includes(String(f.day.roomF)), caller.lines[0]);
+    check(`${f.id}: a winter call is a heating complaint`, f.day.mode === "heat" ? /heat/.test(caller.lines.join(" ")) : !/on heat|set to heat/.test(caller.lines.join(" ")));
+    const say = C.MS_SAY[f.id] ?? "";
+    const back = C.msReadBack(say, f.answer);
+    check(`${f.id}: the explanation names it, says what was done and what's next`, say.length > 60 && back.named && back.did && back.next, `${back.named}/${back.did}/${back.next}: ${say.slice(0, 60)}`);
+    check(`${f.id}: the explanation has no shop talk`, back.shop.length === 0, back.shop.join(","));
+    check(`${f.id}: the complaint never names the part`, !/thermistor|sensor|board|fuse|compressor|valve|lev|wire|filter|drain|coil|refrigerant|remote|motor|louver|breaker|disconnect/i.test(C.msComplaint(f)), C.msComplaint(f));
+  }
+  // The complaint is what the room shows: checked against the model on the call's own day, after the tech's arrival time.
+  const { MS_KIT } = await import("@/shared/lib/hvac-lab/kits/ms");
+  for (const f of MS_FAULTS) {
+    const parts = msPartsFor(f);
+    const c = MS_KIT.controlsFor(f);
+    let s = U.startMs(parts, c);
+    for (let i = 0; i < (MS_KIT.walkUp + MS_KIT.arrive) * 10; i += 1) s = U.stepMs(s, parts, c, 0.1);
+    const sg = msSight(s, parts);
+    const sym = C.MS_SYMPTOM[f.answer];
+    const ok = {
+      dark: sg.lamp === "off" && !sg.indoorFan,
+      blinksThenQuits: sg.lamp === "blinking" && s.lamp === "fast" && !sg.outdoorRunning,
+      blinksNothing: sg.lamp === "blinking" && !sg.indoorFan,
+      blinksFan: sg.lamp === "blinking" && sg.indoorFan && !sg.coldAir,
+      airNotCold: sg.lamp === "lit" && sg.indoorFan && !sg.outdoorRunning,
+      newInstall: sg.lamp === "lit" && sg.indoorFan && !sg.coldAir,
+      weak: sg.outdoorRunning && sg.indoorFan && s.supplyAir > s.roomF - 10 && s.supplyAir < s.roomF - 2,
+      onOff: sg.indoorFan && sg.lamp === "lit",
+      cantKeepUp: sg.outdoorRunning && sg.coldAir,
+      littleAir: sg.outdoorRunning && sg.coldAir,
+      airDown: sg.outdoorRunning && sg.coldAir,
+      drips: sg.dripping,
+      coldInHeat: sg.outdoorRunning && sg.coldAir,
+      iced: sg.iced && sg.outdoorRunning,
+    }[sym];
+    check(`${f.id}: what the caller says (${sym}) is what the room shows when the tech arrives`, ok, JSON.stringify({ ...sg, lampCode: s.lamp, sup: Math.round(s.supplyAir) }));
+  }
+}
+
+// ------------------------------------------------------------------ 6. watch it solved, and the kit the bench uses
+{
+  const { MS_KIT } = await import("@/shared/lib/hvac-lab/kits/ms");
+  const W = await import("@/shared/lib/hvac-lab/walkthrough");
+  const B = await import("@/shared/lib/hvac-lab/engine/bench");
+  const { callControls } = await import("@/shared/lib/hvac-lab/kit");
+  const fs = await import("node:fs");
+  let WORDS = null;
+  try { WORDS = (await import("@/shared/lib/hvac-lab/ms/walkthrough-words")).MS_WALK_WORDS; } catch { WORDS = null; }
+  const showPlans = process.argv.includes("--plans");
+  let steps = 0;
+  for (const f of MS_FAULTS) {
+    const plan = W.planWalkthrough(f, MS_KIT);
+    steps += plan.steps.length;
+    if (showPlans) {
+      console.log(`\n${f.id} [${W.walkthroughSig(plan, true)}] solved=${plan.solved}`);
+      plan.steps.forEach((st, i) => console.log(`  ${i + 1}. ${st.kind} ${MS_KIT.describeTest(st.test)} = ${st.seen.map((x) => x.value).join(" / ")}`));
+    }
+    check(`${f.id}: watching it solved reaches the answer`, plan.solved, plan.steps.length);
+    check(`${f.id}: no more than 8 steps`, plan.steps.length <= 8, plan.steps.length);
+    const words = WORDS?.[f.id];
+    check(`${f.id}: one line of words for each step`, Boolean(words) && words.steps.length === plan.steps.length, `${words?.steps.length} words, ${plan.steps.length} steps`);
+    check(`${f.id}: the words were written against this plan`, words?.sig === W.walkthroughSig(plan, !words?.live), `${words?.sig} vs ${W.walkthroughSig(plan, !words?.live)}`);
+    if (words?.live) {
+      const missing = [-1, ...plan.steps.keys()].flatMap((i) => {
+        const text = i < 0 ? words.intro : words.steps[i];
+        const tokens = MS_KIT.wordTokens?.(plan.steps, i, f) ?? {};
+        return [...text.matchAll(/\{(\w+)\}/g)].map((m) => m[1]).filter((k) => !(k in tokens) || tokens[k] === "?").map((k) => `step ${i + 1}: {${k}}`);
+      });
+      check(`${f.id}: every number in the words is filled from the plan`, missing.length === 0, missing.join(", "));
+    }
+    for (const st of plan.steps) check(`${f.id}: the bench can place "${MS_KIT.describeTest(st.test)}"`, B.pointsOfTest(MS_KIT, st.test).length > 0);
+    // The player's way through it (WatchSolved.enter), on the call's own day.
+    const base = callControls(MS_KIT, f);
+    const r = B.beginBench(MS_KIT, f, 1);
+    const ticks = (sec) => { for (let i = Math.round(sec / B.TICK); i > 0; i -= 1) B.advanceBench(r, B.TICK); };
+    ticks(MS_KIT.arrive);
+    let same = true;
+    plan.steps.forEach((st, to) => {
+      if (W.restoreBefore(plan.steps, to)) { B.setControlsBench(r, base); ticks(W.RUN_FOR.restore); }
+      if (st.kind === "dead" || st.kind === "set") B.setControlsBench(r, st.controls);
+      B.placeTestBench(r, st.test);
+      if (st.kind === "restart") {
+        const t = MS_KIT.toggles.find((x) => x.id === (st.toggle ?? "call")) ?? MS_KIT.call;
+        B.setControlsBench(r, t.set(r.controls, false)); ticks(W.RUN_FOR.restartOff); B.setControlsBench(r, t.set(r.controls, true));
+      }
+      ticks(st.run);
+      const v = B.measureBench(r).value;
+      const got = typeof v === "number" ? Math.round(v * 10) / 10 : (v ?? "");
+      const want = st.seen.at(-1)?.value;
+      // DC on the signal line jumps 10 to 20 V: the same reading within the meter's tolerance.
+      const match = got === want || (st.test.tool === "vdc" && typeof got === "number" && typeof want === "number" && Math.abs(got - want) <= Math.max(0.6, Math.abs(want) * 0.35));
+      if (!match) { same = false; console.error(`    ${f.id} step ${to + 1}: player ${got}, planner ${want}`); }
+    });
+    check(`${f.id}: the player reads what the planner read`, same);
+  }
+  console.log(`  watch it solved: ${MS_FAULTS.length} calls, ${steps} steps`);
+  for (const t of MS_KIT.hintTests) check(`kit: the bench can place "${MS_KIT.describeTest(t)}"`, B.pointsOfTest(MS_KIT, t).length > 0);
+  check("kit: every point sits on its picture", MS_KIT.points.every((p) => p.x > 0.02 && p.x < 0.98 && p.y > 0.02 && p.y < 0.98), MS_KIT.points.filter((p) => !(p.x > 0.02 && p.x < 0.98 && p.y > 0.02 && p.y < 0.98)).map((p) => p.id).join(","));
+  check("kit: every point is on a known view", MS_KIT.points.every((p) => MS_KIT.views.some((v) => v.id === p.view)));
+  check("kit: point ids are unique", new Set(MS_KIT.points.map((p) => p.id)).size === MS_KIT.points.length);
+  for (const v of MS_KIT.views) check(`kit: the ${v.id} picture exists at all sizes`, ["", "-3520", "-thumb"].every((x) => fs.existsSync(`public${v.picture}${x}.webp`)));
+  check("kit: the iced unit picture exists", fs.existsSync("public/marketing/hvac-lab/ms/unit-ice.webp"));
+  check("kit: the Lab home card picture exists", fs.existsSync("public/marketing/hvac-lab/unit-ms.webp"));
+  check("kit: points from the 3D scenes carry their world position", MS_KIT.points.filter((p) => p.world).length >= 60, MS_KIT.points.filter((p) => p.world).length);
+  check("kit: every call starts on its own day", MS_FAULTS.every((f) => callControls(MS_KIT, f).outdoorF === f.day.outdoorF && callControls(MS_KIT, f).mode === f.day.mode));
+  for (const f of MS_FAULTS) check(`kit: ${f.id} has a complaint and a call number`, MS_KIT.complaint(f).length > 20 && MS_KIT.faultForCall(MS_KIT.callNumber(f.id))?.id === f.id);
+}
+
+for (const f of failures.slice(0, process.argv.includes("--all") ? 999 : 60)) console.error(`  FAIL  ${f}`);
 console.log(`\n${passed}/${passed + failures.length} checks passed`);
 if (failures.length) process.exitCode = 1;

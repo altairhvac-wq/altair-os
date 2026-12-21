@@ -22,7 +22,8 @@ import { ZoomBox } from "./ZoomBox";
 import { AcWiringDiagram, AC_DIAGRAM_SIZE } from "./AcWiringDiagram";
 import { KitContext, useKit } from "./kitContext";
 import { HP_DIAGRAM_SIZE, HpWiringDiagram } from "./HpWiringDiagram";
-import { acStage, furnaceStage, hpStage } from "./units";
+import { MS_DIAGRAM_SIZE, MsWiringDiagram } from "./MsWiringDiagram";
+import { acStage, furnaceStage, hpStage, msStage } from "./units";
 
 type ViewId = string;
 type Fault = BaseFault;
@@ -101,7 +102,7 @@ export function LabBench(props: { readonly kit?: AnyKit; readonly fault: Fault |
 function Bench({ kit, fault, mode, onClose, onAnother, onTry }: { readonly kit: AnyKit; readonly fault: Fault | null; readonly mode: LabMode; readonly onClose: () => void; readonly onAnother: () => void; readonly onTry?: () => void }) {
   const furnace = kit.id === "furnace";
   const spec = useMemo(
-    () => (furnace ? furnaceStage(WiringDiagram, DIAGRAM_SIZE) : kit.id === "hp" ? hpStage(HpWiringDiagram, HP_DIAGRAM_SIZE) : acStage(AcWiringDiagram, AC_DIAGRAM_SIZE)),
+    () => (furnace ? furnaceStage(WiringDiagram, DIAGRAM_SIZE) : kit.id === "hp" ? hpStage(HpWiringDiagram, HP_DIAGRAM_SIZE) : kit.id === "ms" ? msStage(MsWiringDiagram, MS_DIAGRAM_SIZE) : acStage(AcWiringDiagram, AC_DIAGRAM_SIZE)),
     [furnace, kit.id],
   );
   const { screen, actions, grade, hint } = useBench(kit, fault, mode === "tour" ? 1 : 4);
@@ -326,7 +327,9 @@ function Bench({ kit, fault, mode, onClose, onAnother, onTry }: { readonly kit: 
   const done = screen.fixed && kit.working(f);
   // Owner 2026-12-20: "people may get stuck without knowing how to reset the unit". A locked-out board waits
   // for the power or the call to be cycled; say so on the picture, with one button that does it.
-  const locked = kit.unit.lockedOut(f) && kit.powered(screen.controls) && !screen.hold;
+  // A tripped breaker is for the tech to find at the panel: no "reset the power" banner over the picture for it.
+  const breakerTripped = Boolean((f as { tripped?: boolean }).tripped || (f as { ahTripped?: boolean }).ahTripped);
+  const locked = kit.unit.lockedOut(f) && !breakerTripped && kit.powered(screen.controls) && !screen.hold;
   const [resetting, setResetting] = useState(false);
   const resetFurnace = () => {
     if (resetting) return;
@@ -586,7 +589,7 @@ function Bench({ kit, fault, mode, onClose, onAnother, onTry }: { readonly kit: 
           </h2>
           <ZoomBox width={spec.schematicSize.width} height={spec.schematicSize.height} label="Wiring diagram" max={4} onTap={tapPaper}>
             <spec.Schematic
-              red={redNode} black={blackNode} volts={showPower ? screen.volts : null} circuit={f.circuit} over={over} onOver={setOver} notes={notes}
+              red={redNode} black={blackNode} volts={showPower ? screen.volts : null} circuit={f.circuit ?? f} over={over} onOver={setOver} notes={notes}
               glow={stop && (stop.test.tool === "volts" || stop.test.tool === "ohms") ? [stop.test.a, stop.test.b] : (focus?.nodes ?? hintNodes)}
             />
           </ZoomBox>

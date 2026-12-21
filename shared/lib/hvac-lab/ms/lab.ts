@@ -150,6 +150,8 @@ export const MS_UNIT: LabUnit<MsState, MsParts, MsControls, MsTest, MsSight, MsF
   partsFor: (fault) => msPartsFor(fault ? (casesById.get(fault.id) ?? fault) : null),
   lockedOut: (s) => s.latched || s.tripped,
   deadTests: MS_DEAD_TESTS,
+  // A blink code names a group of parts, never the part: a walkthrough still ends on a reading of the part itself.
+  pointsAtGroup: (t) => t.tool === "code",
   // Disconnect pulled and the remote off; the part's connector off its board (the ohms model reads the part alone).
   deadControls: (c) => ({ ...c, disconnect: false, remoteOn: false, bridgeS2S3: false, lifted: [] }),
 };

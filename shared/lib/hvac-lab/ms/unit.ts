@@ -62,6 +62,8 @@ export type MsParts = {
   /** 1 a clean outdoor coil. */
   readonly outdoorCoilOpen: number;
   readonly drainClogged: boolean;
+  /** Ice already on the outdoor coil when the tech arrives (it has run iced all night); 0 to 1. Power doesn't melt it. */
+  readonly iceAtStart: number;
   /** The remote is left on Dry or Fan (nothing is broken). */
   readonly remoteMode: "auto" | "dry" | "fan";
 };
@@ -71,7 +73,7 @@ export const GOOD_MS: MsParts = {
   openWires: [], breakerTripped: false, disconnectOff: false, s23Swapped: false, indoorFuseBlown: false, indoorBoardDead: false, inverterNoBus: false, inverterFuseBlown: false,
   inverterNoComm: false, roomTherm: "ok", coilTherm: "ok", ambientTherm: "ok", dischargeTherm: "ok", defrostReadsWarm: false, indoorFanDead: false,
   outdoorFanSeized: false, compWindingOpen: false, compLocked: false, louverDead: false, valvesClosed: false, charge: 1, levCoilOpen: false,
-  levStuckClosed: false, rvCoilOpen: false, rvStuck: false, filterOpen: 1, outdoorCoilOpen: 1, drainClogged: false, remoteMode: "auto",
+  levStuckClosed: false, rvCoilOpen: false, rvStuck: false, filterOpen: 1, outdoorCoilOpen: 1, drainClogged: false, iceAtStart: 0, remoteMode: "auto",
 };
 
 /** What the technician controls, and the day. */
@@ -180,7 +182,7 @@ export function startMs(parts: MsParts, c: MsControls = MS_CONTROLS): MsState {
   return {
     time: 0, outdoorF, roomF, tripped: parts.breakerTripped, silence: 0, serialError: false, lamp: 0, led: "lit", latched: false, guard: 30,
     startFailures: 0, failWindow: 0, compFreq: 0, compRunning: false, compTrying: 0, fanRpm: 0, indoorFanRpm: 0, valve: 0, lev: 100,
-    te: outdoorF - 4, tc: outdoorF - 4, superheat: 3, subcooling: 0, dischargeF: outdoorF, supplyAir: roomF, frost: 0, defrosting: false,
+    te: outdoorF - 4, tc: outdoorF - 4, superheat: 3, subcooling: 0, dischargeF: outdoorF, supplyAir: roomF, frost: parts.iceAtStart, defrosting: false,
     defrostTime: 0, runTimer: 0, bus: 0, water: parts.drainClogged ? 0.7 : 0, limiting: 0, ctl: c, parts,
   };
 }
