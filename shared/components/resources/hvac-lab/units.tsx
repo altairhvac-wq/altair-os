@@ -93,6 +93,32 @@ export function furnaceStage(Schematic: ComponentType<Any>, schematicSize: Stage
   };
 }
 
+/** The heat pump: doors on the outside picture lead to the fan, the control box, the service valves and the disconnect. */
+export function hpStage(Schematic: ComponentType<Any>, schematicSize: StageSpec["schematicSize"]): StageSpec {
+  return {
+    home: "unit",
+    // Measured on the unit picture (fractions of 1760 x 1600).
+    doors: [
+      { view: "fan", label: "Outdoor fan", x: 0.33, y: 0.24, w: 0.36, h: 0.1 },
+      { view: "box", label: "Control box", x: 0.42, y: 0.38, w: 0.11, h: 0.24 },
+      { view: "valves", label: "Service valves", x: 0.49, y: 0.65, w: 0.08, h: 0.1 },
+      { view: "disconnect", label: "Disconnect", x: 0.76, y: 0.13, w: 0.14, h: 0.2 },
+    ],
+    insets: [],
+    // An iced outdoor coil shows from outside.
+    file: (view, base, s: { readonly frost: number }) => (view === "unit" && s.frost > 0.6 ? `${base}-ice` : base),
+    crowded: {
+      compressor: { x: 0.415, y: 0.53, k: 2.2, glowK: 3, aimK: 2.6 },
+      box: { x: 0.47, y: 0.36, k: 1.5, glowK: 2.4, aimK: 2 },
+      board: { x: 0.6, y: 0.5, k: 1.3, glowK: 2.2, aimK: 1.8 },
+      sensor: { x: 0.45, y: 0.6, k: 1.4, glowK: 2.2, aimK: 1.8 },
+    },
+    glowK: 1.8,
+    Schematic,
+    schematicSize,
+  };
+}
+
 export function acStage(Schematic: ComponentType<Any>, schematicSize: StageSpec["schematicSize"]): StageSpec {
   return {
     home: "outside",

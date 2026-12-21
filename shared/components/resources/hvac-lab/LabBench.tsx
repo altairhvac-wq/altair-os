@@ -21,7 +21,8 @@ import { DIAGRAM_SIZE, type Note, WiringDiagram } from "./WiringDiagram";
 import { ZoomBox } from "./ZoomBox";
 import { AcWiringDiagram, AC_DIAGRAM_SIZE } from "./AcWiringDiagram";
 import { KitContext, useKit } from "./kitContext";
-import { acStage, furnaceStage } from "./units";
+import { HP_DIAGRAM_SIZE, HpWiringDiagram } from "./HpWiringDiagram";
+import { acStage, furnaceStage, hpStage } from "./units";
 
 type ViewId = string;
 type Fault = BaseFault;
@@ -97,7 +98,10 @@ export function LabBench(props: { readonly kit?: AnyKit; readonly fault: Fault |
 
 function Bench({ kit, fault, mode, onClose, onAnother, onTry }: { readonly kit: AnyKit; readonly fault: Fault | null; readonly mode: LabMode; readonly onClose: () => void; readonly onAnother: () => void; readonly onTry?: () => void }) {
   const furnace = kit.id === "furnace";
-  const spec = useMemo(() => (furnace ? furnaceStage(WiringDiagram, DIAGRAM_SIZE) : acStage(AcWiringDiagram, AC_DIAGRAM_SIZE)), [furnace]);
+  const spec = useMemo(
+    () => (furnace ? furnaceStage(WiringDiagram, DIAGRAM_SIZE) : kit.id === "hp" ? hpStage(HpWiringDiagram, HP_DIAGRAM_SIZE) : acStage(AcWiringDiagram, AC_DIAGRAM_SIZE)),
+    [furnace, kit.id],
+  );
   const { screen, actions, grade, hint } = useBench(kit, fault, mode === "tour" ? 1 : 4);
   const [view, setView] = useState<ViewId>(mode === "tour" ? TOUR[0].view : spec.home);
   // The customer's phone call first (each kit has its own; a unit in testing has no recorded voices yet).
@@ -327,7 +331,8 @@ function Bench({ kit, fault, mode, onClose, onAnother, onTry }: { readonly kit: 
     setResetting(true);
     trackEngagement("calculator_used", "lab-reset", { repeat: true });
     // Every power switch off and back on (the furnace's switch; the AC's breaker and disconnect, which also clears a trip).
-    const power = (kit.toggles as readonly { id: string }[]).filter((t) => t.id !== "call");
+    // Only switches that are normally on: a heat pump's Em heat and TEST jumper are off and stay off.
+    const power = (kit.toggles as readonly { id: string; on: (c: unknown) => boolean }[]).filter((t) => t.id !== "call" && t.on(kit.controls));
     for (const t of power) actions.setToggle(t.id, false);
     window.setTimeout(() => {
       for (const t of power) actions.setToggle(t.id, true);

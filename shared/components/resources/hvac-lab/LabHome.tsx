@@ -1,11 +1,12 @@
 "use client";
 
-import { ArrowRight, BatteryCharging, CircuitBoard, Fan, Flame, Fuel, Gauge, GraduationCap, Headphones, Play, Plug, Radio, ShieldCheck, Shuffle, Sparkles, Thermometer, ToggleRight, Wind, Wrench, Zap } from "lucide-react";
+import { ArrowRight, BatteryCharging, CircuitBoard, Fan, Flame, Fuel, Gauge, GraduationCap, Headphones, Play, Plug, Radio, ShieldCheck, Shuffle, Snowflake, Sparkles, Thermometer, ToggleRight, Wind, Wrench, Zap } from "lucide-react";
 import dynamic from "next/dynamic";
 import { useCallback, useEffect, useState, useSyncExternalStore } from "react";
 import { createPortal } from "react-dom";
 import type { AnyKit } from "@/shared/lib/hvac-lab/kit";
 import { AC_KIT } from "@/shared/lib/hvac-lab/kits/ac";
+import { HP_KIT } from "@/shared/lib/hvac-lab/kits/hp";
 import { FURNACE_KIT } from "@/shared/lib/hvac-lab/kits/furnace";
 
 type Section = string;
@@ -43,14 +44,18 @@ const MODES: readonly { readonly id: LabMode; readonly title: string; readonly s
 const UNITS: readonly { readonly id: string; readonly name: string; readonly detail: string; readonly image: string; readonly ready: boolean }[] = [
   { id: "furnace", name: "Gas furnace", detail: "No heat \u00b7 80% single stage", image: "/marketing/hvac-lab/furnace-open.webp", ready: true },
   { id: "ac", name: "Air conditioner", detail: "No cooling", image: "/marketing/hvac-lab/unit-ac.webp", ready: false },
+  { id: "hp", name: "Heat pump", detail: "Heat, cool and defrost", image: "/marketing/hvac-lab/unit-hp.webp", ready: false },
 ];
+/** Units still in testing open only from their private link (/hvac-lab?unit=ac, ?unit=hp) until approved for the home. */
+const TESTING = ["ac", "hp"] as const;
 
 /** One picture per kind of troubleshooting, for the phone's tiles (2026-12-20). */
 const SECTION_ICON: Readonly<Record<string, Readonly<Record<string, typeof Wrench>>>> = {
   furnace: { power: Plug, lowVoltage: Zap, call: Thermometer, safeties: ShieldCheck, draft: Wind, ignition: Sparkles, gas: Fuel, flame: Flame, airflow: Fan },
   ac: { power: Plug, call: Thermometer, safeties: ShieldCheck, contactor: ToggleRight, capacitor: BatteryCharging, compressor: CircuitBoard, fan: Fan, refrigerant: Gauge, airflow: Wind },
+  hp: { power: Plug, call: Thermometer, valve: ToggleRight, defrost: Snowflake, aux: Flame, outdoor: CircuitBoard, refrigerant: Gauge, airflow: Wind },
 };
-const KITS: Readonly<Record<string, AnyKit>> = { furnace: FURNACE_KIT, ac: AC_KIT };
+const KITS: Readonly<Record<string, AnyKit>> = { furnace: FURNACE_KIT, ac: AC_KIT, hp: HP_KIT };
 
 const ring = "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#e8d9ac] focus-visible:ring-offset-2 focus-visible:ring-offset-[#0b0e0a]";
 
@@ -58,9 +63,9 @@ export function LabHome() {
   const progress = useSyncExternalStore(subscribe, readProgress, emptyProgress);
   const [mode, setMode] = useState<LabMode>("watch");
   const [section, setSection] = useState<Section | null>(null);
-  // The AC is in testing: it opens only from /hvac-lab?unit=ac until it is approved for the Lab home.
+  // Units in testing open only from their private link until approved for the Lab home.
   const [unitId, setUnitId] = useState<string>("furnace");
-  const [acOpen, setAcOpen] = useState(false);
+  const [testing, setTesting] = useState<string | null>(null);
   const kit = KITS[unitId] ?? FURNACE_KIT;
   const SECTIONS = kit.sections as readonly { readonly id: string; readonly title: string; readonly text: string }[];
   const [open, setOpen] = useState<Open | null>(null);
@@ -89,13 +94,14 @@ export function LabHome() {
   // shortcut), and /hvac-lab?call=12 opens the call an instructor assigned.
   useEffect(() => {
     const query = new URLSearchParams(window.location.search);
-    const unit = query.get("unit") === "ac" ? "ac" : "furnace";
+    const asked_unit = query.get("unit") ?? "";
+    const unit = (TESTING as readonly string[]).includes(asked_unit) ? asked_unit : "furnace";
     const call = (KITS[unit] ?? FURNACE_KIT).faultForCall(Number(query.get("call")));
     const asked = query.get("start") ?? (call ? "help" : null);
     const id = window.setTimeout(() => {
-      if (unit === "ac") {
-        setAcOpen(true);
-        setUnitId("ac");
+      if (unit !== "furnace") {
+        setTesting(unit);
+        setUnitId(unit);
       }
       if (asked === "live" || asked === "help" || asked === "solo" || asked === "tour" || asked === "watch") start(asked, null, call?.id ?? null, undefined, unit);
     }, 0);
@@ -109,7 +115,7 @@ export function LabHome() {
     <>
       {/* PHONES (owner 2026-12-20): every kind of troubleshooting is on the first screen, and a tap starts that call. */}
       <div className="grid gap-3 sm:hidden">
-        <Units unit={unitId} acOpen={acOpen} onPick={(u) => { setUnitId(u); setSection(null); }} />
+        <Units unit={unitId} testing={testing} onPick={(u) => { setUnitId(u); setSection(null); }} />
         <h2 className="mt-1 text-[17px] font-semibold text-[#fff9ea]">How do you want to learn?</h2>
         <div role="radiogroup" aria-label="How do you want to learn?" className="grid grid-cols-3 gap-1 rounded-xl border border-[rgba(230,227,220,0.16)] p-1">
           {MODES.filter((m) => m.id !== "live").map((m) => (
@@ -175,9 +181,14 @@ export function LabHome() {
       </div>
 
       <div className="grid gap-4 max-sm:hidden sm:gap-5">
-        <Units unit={unitId} acOpen={acOpen} onPick={(u) => { setUnitId(u); setSection(null); }} />
+        <Units unit={unitId} testing={testing} onPick={(u) => { setUnitId(u); setSection(null); }} />
         <div className="rounded-xl bg-[#f8f3e8] px-5 py-3 text-[14.5px] text-[#3b3527]">
-          {kit.id === "ac" ? (
+          {kit.id === "hp" ? (
+            <>
+              <h2 className="inline font-semibold text-[#14120e]">Service call: heat pump.</h2> Winter and summer calls. 3-ton R-410A heat pump, electric air handler with 10 kW of heat strips.{" "}
+              <span className="text-[#14120e]">{"“It\u2019s blowing, but something\u2019s not right.”"}</span>
+            </>
+          ) : kit.id === "ac" ? (
             <>
               <h2 className="inline font-semibold text-[#14120e]">Service call: no cooling.</h2> 78{"°"}F inside, thermostat set to 72{"°"}F. 3-ton R-410A split system, 90{"°"}F outside.{" "}
               <span className="text-[#14120e]">{"“"}It was fine last week.{"”"}</span>
@@ -295,7 +306,7 @@ export function LabHome() {
 }
 
 /** "Pick a unit to work on": a row of pictures you can swipe on a phone. */
-function Units({ unit, acOpen, onPick }: { readonly unit: string; readonly acOpen: boolean; readonly onPick: (unit: string) => void }) {
+function Units({ unit, testing, onPick }: { readonly unit: string; readonly testing: string | null; readonly onPick: (unit: string) => void }) {
   return (
     <section aria-labelledby="lab-units">
       <div className="flex items-baseline justify-between">
@@ -306,7 +317,7 @@ function Units({ unit, acOpen, onPick }: { readonly unit: string; readonly acOpe
       </div>
       <ul className="-mx-4 mt-2.5 flex snap-x snap-mandatory gap-2.5 overflow-x-auto px-4 pb-1 [scrollbar-width:none] sm:mx-0 sm:grid sm:grid-cols-2 sm:overflow-visible sm:px-0">
         {UNITS.map((u) => {
-          const playable = u.ready || (u.id === "ac" && acOpen);
+          const playable = u.ready || u.id === testing;
           const chosen = playable && unit === u.id;
           const tag = u.ready ? `${(KITS[u.id] ?? FURNACE_KIT).faults.length} calls` : playable ? "In testing" : "In the shop";
           return (
