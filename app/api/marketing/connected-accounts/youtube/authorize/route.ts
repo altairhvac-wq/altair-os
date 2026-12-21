@@ -3,6 +3,7 @@ import {
   canManageIntegrations,
 } from "@/lib/database/access-control";
 import { getActiveCompanyContext } from "@/lib/database/company-context";
+import { canAccessPlatformAdmin } from "@/lib/database/platform-admin-emails";
 import { isIntegrationEncryptionConfigured } from "@/lib/integrations/env";
 import {
   createMarketingOAuthState,
@@ -76,6 +77,14 @@ export async function GET(request: Request) {
   }
 
   if (!canManageIntegrations(context)) {
+    return back(request, { connect_error: "denied", provider: "youtube" });
+  }
+
+  // Altair's own marketing channels (the School channel, the business channel,
+  // the Facebook page) are the founder's, not a customer company's: owner or
+  // admin of a company is not enough. Same rule as the Marketing Hub and the
+  // platform pages (canAccessPlatformAdmin, the configured allowlist).
+  if (!canAccessPlatformAdmin(context.user)) {
     return back(request, { connect_error: "denied", provider: "youtube" });
   }
 

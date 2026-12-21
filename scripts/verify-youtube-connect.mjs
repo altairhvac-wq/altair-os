@@ -388,6 +388,16 @@ check(
   unresolved.map((entry) => `${entry.provider} -> ${entry.connectPath}`),
 );
 
+// 2026-12-20: the marketing connect doors are the founder's own channels; a customer company's owner or admin must not reach them.
+for (const [label, file] of [["YouTube", AUTHORIZE_ROUTE], ["Facebook", "app/api/marketing/connected-accounts/facebook/authorize/route.ts"]]) {
+  const src = read(file);
+  const integrations = src.indexOf("canManageIntegrations(context)");
+  const platform = src.indexOf("canAccessPlatformAdmin(context.user)");
+  const stateMint = src.indexOf("await createMarketingOAuthState(");
+  check(`${label} authorize requires a platform admin, after the integrations check and before any state is written`,
+    integrations > 0 && platform > integrations && stateMint > platform, { integrations, platform, stateMint });
+}
+
 console.log(`\n${checks - failures}/${checks} checks passed`);
 if (failures > 0) {
   console.error(`\n${failures} check(s) failed.`);
