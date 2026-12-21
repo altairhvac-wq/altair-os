@@ -30,6 +30,6 @@ for name, path in sorted(pngs.items()):
     print("picture", name)
 u = Image.open(pngs["roof"]).convert("RGB")
 W, H = u.size
-box = (int(0.02 * W), int(0.08 * H), int(0.72 * W), int(0.08 * H + 0.70 * W / 1.2214))
+box = (int(0.1 * W), int(0.2 * H), int(0.86 * W), int(0.2 * H + 0.76 * W / 1.2214))
 u.crop(box).resize((640, 524), Image.LANCZOS).save("public/marketing/hvac-lab/unit-rt.webp", quality=82, method=6)
 print("card", box)
