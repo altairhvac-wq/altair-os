@@ -28,6 +28,8 @@ export type MsWireId = "feed1" | "feed2" | "whip1" | "whip2" | "s1" | "s2" | "s3
 export type MsParts = {
   readonly openWires: readonly MsWireId[];
   readonly breakerTripped: boolean;
+  /** The disconnect's pull-out was found out and set aside. */
+  readonly disconnectOff: boolean;
   /** S2 and S3 landed swapped at the indoor head (an install mistake). */
   readonly s23Swapped: boolean;
   readonly indoorFuseBlown: boolean;
@@ -66,7 +68,7 @@ export type MsParts = {
 export type ThermFault = "ok" | "open" | "short";
 
 export const GOOD_MS: MsParts = {
-  openWires: [], breakerTripped: false, s23Swapped: false, indoorFuseBlown: false, indoorBoardDead: false, inverterNoBus: false, inverterFuseBlown: false,
+  openWires: [], breakerTripped: false, disconnectOff: false, s23Swapped: false, indoorFuseBlown: false, indoorBoardDead: false, inverterNoBus: false, inverterFuseBlown: false,
   inverterNoComm: false, roomTherm: "ok", coilTherm: "ok", ambientTherm: "ok", dischargeTherm: "ok", defrostReadsWarm: false, indoorFanDead: false,
   outdoorFanSeized: false, compWindingOpen: false, compLocked: false, louverDead: false, valvesClosed: false, charge: 1, levCoilOpen: false,
   levStuckClosed: false, rvCoilOpen: false, rvStuck: false, filterOpen: 1, outdoorCoilOpen: 1, drainClogged: false, remoteMode: "auto",
@@ -139,6 +141,8 @@ export type MsState = {
   readonly limiting: 0 | 1 | 3;
   /** The controls this moment was run under (the meter needs them: what's switched, lifted or jumpered). */
   readonly ctl: MsControls;
+  /** And the parts it was run with (what anyone can see depends on what's powered). */
+  readonly parts: MsParts;
 };
 
 const approach = (now: number, target: number, tau: number, dt: number) => now + (target - now) * (1 - Math.exp(-dt / tau));
@@ -157,7 +161,7 @@ export function powerOf(s: { readonly tripped: boolean }, parts: MsParts, c: MsC
   const live = (w: MsWireId) => !parts.openWires.includes(w) && !c.lifted.includes(w);
   const panel = c.breaker && !s.tripped;
   const atDisconnect = panel && live("feed1") && live("feed2");
-  const outdoor = atDisconnect && c.disconnect && live("whip1") && live("whip2");
+  const outdoor = atDisconnect && c.disconnect && !parts.disconnectOff && live("whip1") && live("whip2");
   const inverterIn = outdoor && !parts.inverterFuseBlown;
   // S1 and S2 carry 230 V to the head; its fuse, then its board.
   const indoorIn = outdoor && live("s1") && live("s2");
@@ -177,7 +181,7 @@ export function startMs(parts: MsParts, c: MsControls = MS_CONTROLS): MsState {
     time: 0, outdoorF, roomF, tripped: parts.breakerTripped, silence: 0, serialError: false, lamp: 0, led: "lit", latched: false, guard: 30,
     startFailures: 0, failWindow: 0, compFreq: 0, compRunning: false, compTrying: 0, fanRpm: 0, indoorFanRpm: 0, valve: 0, lev: 100,
     te: outdoorF - 4, tc: outdoorF - 4, superheat: 3, subcooling: 0, dischargeF: outdoorF, supplyAir: roomF, frost: 0, defrosting: false,
-    defrostTime: 0, runTimer: 0, bus: 0, water: parts.drainClogged ? 0.7 : 0, limiting: 0, ctl: c,
+    defrostTime: 0, runTimer: 0, bus: 0, water: parts.drainClogged ? 0.7 : 0, limiting: 0, ctl: c, parts,
   };
 }
 
@@ -212,7 +216,7 @@ function targets(s: MsState, parts: MsParts, c: MsControls, freq: number) {
 
 /** One step of dt seconds. */
 export function stepMs(prev: MsState, parts: MsParts, c: MsControls, dt: number): MsState {
-  let s: MsState = { ...prev, time: prev.time + dt, ctl: c };
+  let s: MsState = { ...prev, time: prev.time + dt, ctl: c, parts };
   if (!c.breaker && s.tripped) s = { ...s, tripped: false };
   const p = powerOf(s, parts, c);
 

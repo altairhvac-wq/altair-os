@@ -41,7 +41,7 @@ export function msPots(s: MsState, parts: MsParts): ReadonlyMap<NodeId, Pot> {
   }
   if (p.panel && live("feed1")) put("DL1", L1);
   if (p.panel && live("feed2")) put("DL2", L2);
-  const disc = p.atDisconnect && ctl.disconnect;
+  const disc = p.atDisconnect && ctl.disconnect && !parts.disconnectOff;
   if (disc) {
     put("DT1", L1);
     put("DT2", L2);
