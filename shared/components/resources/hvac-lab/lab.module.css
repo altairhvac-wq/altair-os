@@ -2687,3 +2687,32 @@
   .insets button { max-width: 8.75rem; }
   .insets b { font-size: 12px; line-height: 1.15; }
 }
+
+/* "Watch it solved" (2026-12-20): the walkthrough card sits beside the meter (under it on a phone), never over the furnace */
+.watch { flex: 1.25 1 0; min-width: 0; padding: 11px 14px 10px; border-radius: 16px; background: #f0e3c0; color: #14120e; }
+.watch h2 { margin: 3px 0 5px; font-size: 16px; font-weight: 700; line-height: 1.25; }
+.watchTop { display: flex; justify-content: space-between; gap: 10px; font-size: 11.5px; font-weight: 700; color: #7a6534; text-transform: uppercase; letter-spacing: 0.04em; }
+.watchTop span:first-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.watchTop span:last-child { flex: none; }
+.watchWords { max-height: 6.2em; overflow-y: auto; font-size: 14.5px; line-height: 1.42; }
+.watchBar { display: flex; align-items: center; gap: 7px; margin-top: 9px; }
+.watchBar button { display: inline-flex; align-items: center; justify-content: center; gap: 7px; min-width: 42px; min-height: 40px; padding: 0 11px; border-radius: 10px; background: #14120e; color: #f0e3c0; font-weight: 700; font-size: 14.5px; }
+.watchBar button:disabled { opacity: 0.4; }
+.watchBar .watchPlay { flex: 1; background: linear-gradient(180deg, #e2c27e, #b8954a); color: #14120e; }
+.watchBar .watchGold { flex: 1; background: #14120e; color: #f0e3c0; }
+.watchDots { display: flex; gap: 4px; margin-top: 8px; }
+.watchDots li { flex: 1; height: 4px; border-radius: 2px; background: rgba(20, 18, 14, 0.18); }
+.watchDots li.on { background: #b8954a; }
+/* the walkthrough holds the leads and picks the tool, so the meter is only its screen */
+.watchTray .meter > .holsters, .watchTray .tools { display: none; }
+.watchTray .meter { flex: 1 1 0; }
+@media (max-width: 600px) {
+  .watchTray { flex-direction: column; gap: 6px; }
+  .watchTray .lcd { min-height: 0; padding-top: 6px; padding-bottom: 6px; }
+  .watch { padding: 8px 11px 8px; border-radius: 14px; }
+  .watch h2 { margin: 2px 0 3px; font-size: 14.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .watchWords { max-height: 4.3em; font-size: 13.5px; line-height: 1.4; }
+  .watchBar { margin-top: 6px; }
+  .watchBar button { min-height: 38px; }
+  .watchDots { margin-top: 6px; }
+}
