@@ -49,7 +49,6 @@ const PARTS: readonly { readonly name: string; readonly x: number; readonly y: n
 
 function Diagram({ red, black, volts, circuit: s, glow = [], over, onOver, notes }: Props) {
   const kit = useKit();
-  const parts = s.parts;
   const ctl = s.ctl;
   const where = new Map<NodeId, { x: number; y: number }>();
   const lit = new Set(over?.nodes ?? []);
@@ -128,17 +127,17 @@ function Diagram({ red, black, volts, circuit: s, glow = [], over, onOver, notes
     text(L, y, words, "name", "start");
   };
   const cut = (x: number, y: number) => shape(`M${x - 9} ${y - 7}l18 14`, styles.heavy);
-  const open = (w: string) => parts.openWires.includes(w as never) || ctl.lifted.includes(w as never);
+  const open = (w: string) => ctl.lifted.includes(w as never);
 
   // =============================================================== POWER, 230 V
   text(L + 20, 28, "L1 from the panel", "note", "start");
   text(R - 20, 28, "L2 from the panel", "note", "end");
   path("BK1", `M${L} 20V52`, true);
   path("BK2", `M${R} 20V52`, true);
-  const breakerOn = ctl.breaker && !s.tripped && !parts.breakerTripped;
+  const breakerOn = ctl.breaker;
   bladeV(L, 52, !breakerOn);
   bladeV(R, 52, !breakerOn);
-  text(L + 26, 74, breakerOn ? "Breaker" : "Breaker (off or tripped)", "note", "start");
+  text(L + 26, 74, breakerOn ? "Breaker" : "Breaker (off)", "note", "start");
   run("BK1", "DL1", L, 84, L, 118, true);
   run("BK2", "DL2", R, 84, R, 118, true);
   dot("DL1", L, 118);
@@ -147,7 +146,7 @@ function Diagram({ red, black, volts, circuit: s, glow = [], over, onOver, notes
   text(R - 18, 122, "Line", "pin", "end");
   fuse(L, 126);
   fuse(R, 126);
-  if (!ctl.disconnect || parts.disconnectOff) text(320, 150, "Pulled out", "pin");
+  if (!ctl.disconnect) text(320, 150, "Pulled out", "pin");
   dot("DT1", L, 172);
   dot("DT2", R, 172);
   text(L + 18, 176, "Load", "pin", "start");
@@ -170,7 +169,6 @@ function Diagram({ red, black, volts, circuit: s, glow = [], over, onOver, notes
   path("OL2", `M${R} 260V760`, true);
   dot("OFU1", L, 400);
   fuse(L, 404);
-  if (parts.inverterFuseBlown) shape(`M${L - 7} 412l14 18`, styles.heavy);
   dot("OFU2", L, 456);
   text(L + 14, 432, "fuse", "pin", "start");
   box(98, 360, 300, 360, "");
@@ -186,7 +184,7 @@ function Diagram({ red, black, volts, circuit: s, glow = [], over, onOver, notes
   shape("M222 452h28M222 462h28");
   text(258, 424, "+", "pin", "start");
   text(258, 498, "-", "pin", "start");
-  text(236, 520, parts.inverterNoBus ? "DC bus (no output)" : "DC bus", "pin");
+  text(236, 520, "DC bus", "pin");
   // The power module: three phases to the compressor and to the outdoor fan.
   box(290, 400, 70, 220, "");
   text(325, 516, "power", "pin");
@@ -208,15 +206,12 @@ function Diagram({ red, black, volts, circuit: s, glow = [], over, onOver, notes
   });
   motor(550, 450, "COMP");
   motor(550, 570, "FAN");
-  if (parts.compWindingOpen) shape("M496 412l12 16", styles.heavy);
-  if (parts.compLocked) text(550, 496, "locked", "pin");
-  if (parts.outdoorFanSeized) text(550, 616, "seized", "pin");
   // The reversing valve coil, 230 V from the board in heat; the LEV, 12 V DC common and stepped phases.
   dot("RV1", 430, 646);
   coil(436, 646, 4, 12);
   dot("RV2", 500, 646);
   path("RV2", `M500 646H${R}`);
-  text(468, 630, parts.rvCoilOpen ? "valve coil (open)" : "reversing valve coil", "pin");
+  text(468, 630, "reversing valve coil", "pin");
   path("RV1", "M360 646H430");
   dot("LVR", 430, 698);
   dot("LVA", 490, 698);
@@ -227,7 +222,7 @@ function Diagram({ red, black, volts, circuit: s, glow = [], over, onOver, notes
   text(550, 716, "B", "pin");
   coil(436, 698, 2, 22);
   coil(496, 698, 2, 22);
-  text(490, 680, parts.levCoilOpen ? "LEV coil (open)" : "LEV coil, 12 V DC", "pin");
+  text(490, 680, "LEV coil, 12 V DC", "pin");
   // The outdoor thermistors on the board's 5 V.
   const therm = (a: NodeId, b: NodeId, y: number, words: string, bad: boolean) => {
     dot(a, 110, y);
@@ -238,9 +233,9 @@ function Diagram({ red, black, volts, circuit: s, glow = [], over, onOver, notes
     text(150, y + 22, words, "pin");
     if (bad) cut(150, y);
   };
-  therm("TA1", "TA2", 566, "ambient", parts.ambientTherm === "open");
-  therm("TD1", "TD2", 618, "discharge", parts.dischargeTherm === "open");
-  therm("TF1", "TF2", 670, parts.defrostReadsWarm ? "defrost (reads warm)" : "defrost", false);
+  therm("TA1", "TA2", 566, "ambient", false);
+  therm("TD1", "TD2", 618, "discharge", false);
+  therm("TF1", "TF2", 670, "defrost", false);
   // The LED.
   marks.push(<circle key={key()} cx={250} cy={600} r={8} className={styles.box} />);
   text(250, 630, "LED", "pin");
@@ -261,14 +256,9 @@ function Diagram({ red, black, volts, circuit: s, glow = [], over, onOver, notes
   if (ctl.bridgeS2S3) shape("M380 790q60 22 120 0", styles.heavy);
   // The cable, with the swap at the head when the install crossed S2 and S3.
   run("OS1", "IS1", 260, 780, 260, 890);
-  if (parts.s23Swapped) {
-    path("OS2", "M380 780V840L500 870V890");
-    path("OS3", "M500 780V840L380 870V890");
-    text(512, 858, "crossed at the head", "pin", "start");
-  } else {
-    run("OS2", "IS2", 380, 780, 380, 890);
-    run("OS3", "IS3", 500, 780, 500, 890);
-  }
+  // Drawn as it should be wired: a crossed install is for the meter to find.
+  run("OS2", "IS2", 380, 780, 380, 890);
+  run("OS3", "IS3", 500, 780, 500, 890);
   if (open("s1")) cut(260, 840);
   if (open("s2")) cut(380, 830);
   if (open("s3")) cut(500, 830);
@@ -282,11 +272,10 @@ function Diagram({ red, black, volts, circuit: s, glow = [], over, onOver, notes
   path("IS1", "M260 890V940");
   dot("IFU1", 260, 940);
   fuse(260, 944);
-  if (parts.indoorFuseBlown) shape("M253 952l14 18", styles.heavy);
   dot("IFU2", 260, 996);
   text(276, 972, "fuse", "pin", "start");
   box(120, 1012, 420, 200, "");
-  text(134, 1034, parts.indoorBoardDead ? "Indoor control board (failed)" : "Indoor control board", "note", "start");
+  text(134, 1034, "Indoor control board", "note", "start");
   path("IFU2", "M260 996V1012");
   path("IS2", "M380 890V1012");
   path("IS3", "M500 890V1012");
@@ -299,7 +288,6 @@ function Diagram({ red, black, volts, circuit: s, glow = [], over, onOver, notes
   text(280, 1112, "gnd", "pin");
   shape("M160 1136V1170L200 1186M220 1136V1166M280 1136V1170L240 1186");
   motor(220, 1196, "FAN");
-  if (parts.indoorFanDead) text(290, 1220, "motor failed", "pin", "start");
   // The room and coil thermistors.
   const thermIn = (a: NodeId, b: NodeId, y: number, words: string, f: string) => {
     dot(a, 360, y);
@@ -311,8 +299,8 @@ function Diagram({ red, black, volts, circuit: s, glow = [], over, onOver, notes
     if (f === "open") cut(396, y);
     if (f === "short") shape(`M362 ${y + 10}H428`, styles.heavy);
   };
-  thermIn("TR1", "TR2", 1060, "room", parts.roomTherm);
-  thermIn("TI1", "TI2", 1112, "coil", parts.coilTherm);
+  thermIn("TR1", "TR2", 1060, "room", "ok");
+  thermIn("TI1", "TI2", 1112, "coil", "ok");
   marks.push(<circle key={key()} cx={486} cy={1060} r={8} className={styles.box} />);
   text(486, 1088, "lamp", "pin");
 
