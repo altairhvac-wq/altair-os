@@ -16,7 +16,7 @@
  * Pure module.
  */
 import { type Complex, abs, add, c, polar, solveNet, sub } from "@/shared/lib/hvac-lab/ac/phasor";
-import { type GpParts, type GpState, type GpWireId, powerOf } from "@/shared/lib/hvac-lab/gp/unit";
+import { type GpState, type GpWireId, powerOf } from "@/shared/lib/hvac-lab/gp/unit";
 
 export type NodeId = string;
 
