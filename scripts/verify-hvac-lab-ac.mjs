@@ -11,7 +11,7 @@
  *   (npm run verify:hvac-lab-ac)
  */
 import { AC_WIRES, readAcAmps, readAcOhms as ohmsInCircuit, readAcVolts, readMicrofarads } from "@/shared/lib/hvac-lab/ac/circuit";
-import { AC_DIAGNOSES, AC_FAULTS, AC_SECTIONS, acPartsFor } from "@/shared/lib/hvac-lab/ac/faults";
+import { AC_DIAGNOSES, AC_FAULTS, AC_SECTIONS, acDayOf, acPartsFor } from "@/shared/lib/hvac-lab/ac/faults";
 import * as U from "@/shared/lib/hvac-lab/ac/unit";
 import { AC_EVIDENCE, AC_HINT_TESTS, AC_UNIT, acSight } from "@/shared/lib/hvac-lab/ac/lab";
 
@@ -253,7 +253,8 @@ check("ac-blower: suction drops and the coil ices", G("ac-blower").suction < 95 
   const UF = [{ tool: "microfarads", a: "CAPH", b: "CAPC" }, { tool: "microfarads", a: "CAPF", b: "CAPC" }];
   for (const f of AC_FAULTS) {
     const parts = AC_UNIT.partsFor(f);
-    let s = AC_UNIT.start(parts, U.AC_CONTROLS);
+    const day = { ...U.AC_CONTROLS, ...acDayOf(f) };
+    let s = AC_UNIT.start(parts, day);
     const scenes = [];
     const readings = [];
     let since = 0;
@@ -266,12 +267,12 @@ check("ac-blower: suction drops and the coil ices", G("ac-blower").suction < 95 
     };
     const take = (tests, c) => { for (const t of tests) readings.push({ test: t, value: AC_UNIT.read(s, parts, t), controls: c, scene: { ...acSight(s), age: s.time - since } }); };
     const go = (c, secs) => { for (let i = 0; i < secs * 10; i += 1) { s = AC_UNIT.step(s, parts, c, 0.1); if (i % 10 === 0) look(c); } };
-    go(U.AC_CONTROLS, 120);
-    take(AC_HINT_TESTS, U.AC_CONTROLS);
-    const callOff = { ...U.AC_CONTROLS, callCool: false };
+    go(day, 120);
+    take(AC_HINT_TESTS, day);
+    const callOff = { ...day, callCool: false };
     go(callOff, 30);
     take(AC_HINT_TESTS.filter((t) => t.tool === "volts"), callOff);
-    const dead = { ...U.AC_CONTROLS, disconnect: false, callCool: false };
+    const dead = { ...day, disconnect: false, callCool: false };
     go(dead, 3);
     for (const t of [...OHMS, ...UF]) {
       const lifted = t.tool === "ohms" ? Object.entries(AC_WIRES).filter(([, w]) => w.ends.includes(t.a) || w.ends.includes(t.b)).map(([id]) => id) : [];
@@ -328,7 +329,15 @@ check("ac-blower: suction drops and the coil ices", G("ac-blower").suction < 95 
     check(`${f.id}: watching it solved reaches the answer`, plan.solved, plan.steps.length);
     check(`${f.id}: no more than 8 steps`, plan.steps.length <= 8, plan.steps.length);
     check(`${f.id}: one line of words for each step`, Boolean(words) && words.steps.length === plan.steps.length, `${words?.steps.length} words, ${plan.steps.length} steps`);
-    check(`${f.id}: the words were written against this plan`, words?.sig === W.walkthroughSig(plan), `${words?.sig} vs ${W.walkthroughSig(plan)}`);
+    check(`${f.id}: the words were written against this plan`, words?.sig === W.walkthroughSig(plan, !words?.live), `${words?.sig} vs ${W.walkthroughSig(plan, !words?.live)}`);
+    if (words?.live) {
+      const missing = [-1, ...plan.steps.keys()].flatMap((i) => {
+        const text = i < 0 ? words.intro : words.steps[i];
+        const tokens = AC_KIT.wordTokens(plan.steps, i, f);
+        return [...text.matchAll(/\{(\w+)\}/g)].map((m) => m[1]).filter((k) => !(k in tokens) || tokens[k] === "?").map((k) => `step ${i + 1}: {${k}}`);
+      });
+      check(`${f.id}: every number in the words is filled from the plan`, missing.length === 0, missing.join(", "));
+    }
     for (const s of plan.steps) check(`${f.id}: the bench can place "${AC_KIT.describeTest(s.test)}"`, pointsOfTest(AC_KIT, s.test).length > 0);
     // The player's way through it.
     const r = B.beginBench(AC_KIT, f, 1);
@@ -336,7 +345,7 @@ check("ac-blower: suction drops and the coil ices", G("ac-blower").suction < 95 
     ticks(AC_KIT.arrive);
     let same = true;
     plan.steps.forEach((s, to) => {
-      if (W.restoreBefore(plan.steps, to)) { B.setControlsBench(r, AC_KIT.controls); ticks(W.RUN_FOR.restore); }
+      if (W.restoreBefore(plan.steps, to)) { B.setControlsBench(r, { ...AC_KIT.controls, ...acDayOf(f) }); ticks(W.RUN_FOR.restore); }
       if (s.kind === "dead" || s.kind === "set") B.setControlsBench(r, s.controls);
       B.placeTestBench(r, s.test);
       if (s.kind === "restart") {
@@ -367,7 +376,8 @@ check("ac-blower: suction drops and the coil ices", G("ac-blower").suction < 95 
     check(`${f.id}: a caller with a dispatch note and at least two lines`, caller.name && caller.dispatch.length > 10 && caller.lines.length >= 2);
     const temp = Number(caller.lines[0].match(/(\d+) (degrees|in|inside|now|\.)/)?.[1] ?? caller.lines[0].match(/\b(\d{2})\b/)?.[1]);
     const cold = f.answer === "contactorWelded";
-    check(`${f.id}: the house temperature fits the call`, cold ? temp < 70 : temp >= 80, caller.lines[0]);
+    check(`${f.id}: the caller's house is the call's own return air`, temp === acDayOf(f).returnF && (cold ? temp < 70 : temp >= 74), caller.lines[0]);
+    check(`${f.id}: dispatch gives the call's weather`, cold || caller.dispatch.includes(`${acDayOf(f).outdoorF}\u00b0F outside`), caller.dispatch);
     const say = C.say(f);
     check(`${f.id}: one plain way to explain it`, say.length > 60, say);
     const back = C.readBack(say, f);
@@ -379,6 +389,7 @@ check("ac-blower: suction drops and the coil ices", G("ac-blower").suction < 95 
   }
   check("customer: more than one caller", names.size > 5, names.size);
   const healthy = run(good, 300);
+  check("every call happens on one of several days", new Set(AC_FAULTS.map((f) => acDayOf(f).outdoorF)).size >= 5);
   check("customer: the repaired line gives the vent temperature", /cooling: \d+\u00b0F at the vents/.test(C.repaired(healthy)), C.repaired(healthy));
   check("customer: no lesson link points at a furnace lesson", AC_KIT.sections.every((x) => AC_KIT.lessonFor(x.id) === null));
 }

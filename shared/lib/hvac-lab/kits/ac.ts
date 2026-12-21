@@ -3,10 +3,10 @@
  */
 import { AC_WIRES, type AcCircuitState, acVolts, isAcLiveAt } from "@/shared/lib/hvac-lab/ac/circuit";
 import { AC_SAY, AC_SYMPTOM, AC_THANKS_ASK, AC_THANKS_DONE, type AcSymptom, acCallerFor, acComplaint, acReadBack } from "@/shared/lib/hvac-lab/ac/customer";
-import { AC_DIAGNOSES, AC_FAULTS, AC_SECTIONS, type AcDiagnosis, type AcFault, acCallNumber, acFaultById } from "@/shared/lib/hvac-lab/ac/faults";
+import { AC_DIAGNOSES, AC_FAULTS, AC_SECTIONS, type AcDiagnosis, type AcFault, acCallNumber, acDayOf, acFaultById } from "@/shared/lib/hvac-lab/ac/faults";
 import { AC_CASES, AC_EVIDENCE, AC_HINT_TESTS, AC_UNIT, type AcSight, type AcTest, takeAcReading } from "@/shared/lib/hvac-lab/ac/lab";
 import { AC_POINTS, AC_VIEWS } from "@/shared/lib/hvac-lab/ac/points";
-import { AC_CONTROLS, type AcControls, type AcParts, type AcState, GOOD_AC } from "@/shared/lib/hvac-lab/ac/unit";
+import { AC_CONTROLS, type AcControls, type AcParts, type AcState, GOOD_AC, bubbleAt, dewAt } from "@/shared/lib/hvac-lab/ac/unit";
 import { abs } from "@/shared/lib/hvac-lab/ac/phasor";
 import { type ControlToggle, type LabKit, type Point, pointName, type Tool } from "@/shared/lib/hvac-lab/kit";
 
@@ -161,6 +161,40 @@ export const AC_KIT: LabKit<AcState, AcParts, AcControls, AcTest, AcSight, AcFau
   call: CALL,
   withLifted: (c, wires) => ({ ...c, lifted: wires as AcControls["lifted"] }),
   restartToggle: (s) => (s.tripped ? BREAKER : CALL),
+  controlsFor: (f) => ({ ...AC_CONTROLS, ...acDayOf(f) }),
+  wordTokens: (steps, at, fault) => {
+    const day = acDayOf(fault);
+    const num = (i: number) => {
+      const v = steps[i]?.seen.at(-1)?.value;
+      return typeof v === "number" ? v : NaN;
+    };
+    const lastPort = (port: string) => {
+      for (let i = at; i >= 0; i -= 1) if ((steps[i].test as AcTest).tool === "pressure" && (steps[i].test as { port?: string }).port === port) return num(i);
+      return NaN;
+    };
+    const lastProbe = (probe: string) => {
+      for (let i = at - 1; i >= 0; i -= 1) if ((steps[i].test as { probe?: string }).probe === probe) return num(i);
+      return NaN;
+    };
+    const r = (x: number) => (Number.isFinite(x) ? String(Math.round(x)) : "?");
+    const t = steps[at]?.test as AcTest | undefined;
+    const v = at >= 0 ? num(at) : NaN;
+    const sat = t?.tool === "pressure" ? (t.port === "suction" ? dewAt(v) : bubbleAt(v)) : NaN;
+    return {
+      v: r(v),
+      out: String(day.outdoorF),
+      ret: String(day.returnF),
+      sat: r(sat),
+      satSuction: r(dewAt(lastPort("suction"))),
+      satLiquid: r(bubbleAt(lastPort("liquid"))),
+      sh: r(v - dewAt(lastPort("suction"))),
+      sc: r(bubbleAt(lastPort("liquid")) - v),
+      drop: r(lastProbe("liquidLine") - v),
+      // What a healthy unit runs at on this day: the evaporator about 40 F at 78 F return air, the condenser about 24 F over the outdoor air.
+      evapNormal: r(40 + 0.45 * (day.returnF - 78)),
+      condNormal: r(day.outdoorF + 24),
+    };
+  },
   routine: (f) => ROUTINE[AC_SYMPTOM[f.answer]] ?? [],
   showFailing: true,
   arrive: 300,

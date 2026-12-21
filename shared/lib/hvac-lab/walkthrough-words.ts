@@ -5,7 +5,15 @@
  * what it means. The close is the call's own `why` from faults.ts.
  */
 /** `sig`: for a unit still in testing (text only), the plan the words were written against (see walkthroughSig). */
-export type WalkWords = { readonly intro: string; readonly steps: readonly string[]; readonly sig?: string };
+/**
+ * `sig`: for a unit still in testing (text only), the plan the words were written against (see walkthroughSig).
+ * `live`: the words take their numbers from the plan ({v}, {sat}, {sh}... filled by the kit's wordTokens), so the
+ * fingerprint follows the plan's shape, not its values: the same call on another day keeps its words.
+ */
+export type WalkWords = { readonly intro: string; readonly steps: readonly string[]; readonly sig?: string; readonly live?: boolean };
+
+/** Fills {name} tokens from a table; an unknown token is left as it is (the checker catches it). */
+export const fillWords = (text: string, tokens: Readonly<Record<string, string>>) => text.replace(/\{(\w+)\}/g, (all, k: string) => tokens[k] ?? all);
 
 const POWER_IN =
   "First, the board itself. 120 volts lands on the board at Line H and Line N. If it's there, the problem is past this point. If it isn't, we work backward toward the panel.";

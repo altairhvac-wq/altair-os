@@ -163,6 +163,11 @@ export type LabKit<State, Parts, Controls extends { readonly lifted: readonly st
   readonly customer: Customer<State, Fault>;
   /** The HVAC School lesson behind a section, if there is one yet. */
   readonly lessonFor: (section: string) => { readonly slug: string; readonly title: string } | null;
+  /**
+   * Numbers for "Watch it solved" words that read the plan instead of fixing a value ({v}, {sat}...): the plan's steps,
+   * the step the words are for (-1 for the intro) and the call.
+   */
+  readonly wordTokens?: (steps: readonly { readonly test: BaseTest; readonly seen: readonly { readonly value: number | string }[] }[], at: number, fault: Fault) => Readonly<Record<string, string>>;
   /** End a walkthrough proven only by ruling things out on a reading that shows the part failing (the furnace's are voiced as they are). */
   readonly showFailing?: boolean;
   /**

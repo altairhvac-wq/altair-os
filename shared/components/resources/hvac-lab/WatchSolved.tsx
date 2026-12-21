@@ -5,7 +5,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { pointsOfTest } from "@/shared/lib/hvac-lab/engine/bench";
 import { type AnyKit, type BaseFault, type BaseTest, callControls, type NodeId, type Point } from "@/shared/lib/hvac-lab/kit";
 import { ARRIVE, RUN_FOR, TICK, type Walkthrough, planWalkthrough, restoreBefore } from "@/shared/lib/hvac-lab/walkthrough";
-import { WALK_WORDS, closeWords, voiceId } from "@/shared/lib/hvac-lab/walkthrough-words";
+import { WALK_WORDS, closeWords, fillWords, voiceId } from "@/shared/lib/hvac-lab/walkthrough-words";
 import { AC_WALK_WORDS } from "@/shared/lib/hvac-lab/ac/walkthrough-words";
 import { HP_WALK_WORDS } from "@/shared/lib/hvac-lab/hp/walkthrough-words";
 import { useKit } from "./kitContext";
@@ -14,7 +14,7 @@ import styles from "./lab.module.css";
 type Fault = BaseFault;
 /** Each unit's walkthrough script. Only the furnace's is recorded in the owner's voice so far; a unit still in testing
  * plays its words on screen (owner 2026-12-21: no voice until a unit is approved). */
-const SCRIPTS: Readonly<Record<string, Readonly<Record<string, { readonly intro: string; readonly steps: readonly string[] }>>>> = { furnace: WALK_WORDS, ac: AC_WALK_WORDS, hp: HP_WALK_WORDS };
+const SCRIPTS: Readonly<Record<string, Readonly<Record<string, { readonly intro: string; readonly steps: readonly string[]; readonly live?: boolean }>>>> = { furnace: WALK_WORDS, ac: AC_WALK_WORDS, hp: HP_WALK_WORDS };
 const VOICED = new Set(["furnace"]);
 
 /**
@@ -43,7 +43,10 @@ export type Focus = { readonly points: readonly Point[]; readonly nodes: readonl
 function wordsAt(kit: AnyKit, fault: Fault, at: number, count: number, plan?: Walkthrough | null): string {
   const w = SCRIPTS[kit.id]?.[fault.id];
   if (at >= count) return closeWords(fault.name, fault.why);
-  if (w) return at < 0 ? w.intro : (w.steps[at] ?? "");
+  if (w) {
+    const text = at < 0 ? w.intro : (w.steps[at] ?? "");
+    return w.live && plan && kit.wordTokens ? fillWords(text, kit.wordTokens(plan.steps, at, fault as never)) : text;
+  }
   // No script yet (a unit still in testing): plain words from the plan itself.
   if (at < 0) return `The customer says: "${kit.complaint(fault)}" Let's work it from the start.`;
   const step = plan?.steps[at];
@@ -225,7 +228,11 @@ export function WatchSolved({
       </p>
       <h2>{title}</h2>
       <p className={styles.watchWords}>
-        {started ? words : "A tech's voice walks you through every test: where we check, why there, and what the reading means. Turn your sound on."}
+        {started
+          ? words
+          : VOICED.has(kit.id)
+            ? "A tech's voice walks you through every test: where we check, why there, and what the reading means. Turn your sound on."
+            : "Every test, step by step: where we check, why there, and what the reading means."}
       </p>
       <div className={styles.watchBar}>
         {started ? (

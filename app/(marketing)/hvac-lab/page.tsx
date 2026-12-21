@@ -70,7 +70,7 @@ const FAQ: readonly FaqItem[] = [
   },
   {
     question: "Is there an air conditioner too?",
-    answer: "Yes. Pick the air conditioner on the lab and you get 30 no-cooling calls on a 3-ton R-410A split system: the 240 volt side, the contactor, the capacitor, the compressor, the fan, the safeties, and the refrigerant side with gauges, superheat and subcooling.",
+    answer: "Yes. Pick the air conditioner on the lab and you get 30 no-cooling calls on a 3-ton R-410A split system: the 240 volt side, the contactor, the capacitor, the compressor, the fan, the safeties, and the refrigerant side with gauges, superheat and subcooling. Each call happens on its own summer day, from 84 to 100 degrees outside, so the readings change from call to call.",
   },
   {
     question: "Is there a heat pump?",

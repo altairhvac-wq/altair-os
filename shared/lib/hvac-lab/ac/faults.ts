@@ -160,6 +160,22 @@ export function acPartsFor(fault: AcFault | null): AcParts {
   return fault ? { ...GOOD_AC, ...fault.parts } : GOOD_AC;
 }
 
+/** The day a call happens on: outdoor air and the house (return air), F. */
+export type AcDay = { readonly outdoorF: number; readonly returnF: number };
+/**
+ * [T] Summer days, so the same problem never reads the same twice and readings can't be memorized (competitor
+ * research, 2026-12-21: no other trainer does this). Each call keeps its own day, so a class can talk about it.
+ */
+const DAYS: readonly AcDay[] = [
+  { outdoorF: 90, returnF: 78 }, { outdoorF: 95, returnF: 78 }, { outdoorF: 86, returnF: 76 },
+  { outdoorF: 100, returnF: 80 }, { outdoorF: 84, returnF: 75 }, { outdoorF: 92, returnF: 77 },
+];
+export function acDayOf(fault: AcFault): AcDay {
+  // The unit that won't shut off has run the house cold.
+  if (fault.answer === "contactorWelded") return { outdoorF: 88, returnF: 66 };
+  return DAYS[(acCallNumber(fault.id) - 1) % DAYS.length];
+}
+
 /** Service call numbers: 1 to 30, in the list's order. */
 export function acCallNumber(id: string): number {
   return AC_FAULTS.findIndex((f) => f.id === id) + 1;

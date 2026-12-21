@@ -193,7 +193,7 @@ export function LabHome() {
             </>
           ) : kit.id === "ac" ? (
             <>
-              <h2 className="inline font-semibold text-[#14120e]">Service call: no cooling.</h2> 78{"°"}F inside, thermostat set to 72{"°"}F. 3-ton R-410A split system, 90{"°"}F outside.{" "}
+              <h2 className="inline font-semibold text-[#14120e]">Service call: no cooling.</h2> Summer calls, 84 to 100{"°"}F outside. 3-ton R-410A split system.{" "}
               <span className="text-[#14120e]">{"“"}It was fine last week.{"”"}</span>
             </>
           ) : (
