@@ -1,77 +1,121 @@
 import type { FurnaceState } from "@/shared/lib/hvac-lab/furnace";
 
 /**
- * What the furnace sounds like. A tech hears a relay click, an inducer wind
- * up and the burners light before any meter comes out. Everything here is
- * made from filtered noise, so there is nothing to download.
+ * What the furnace sounds like, and the bench's feedback sounds (2026-12-20, owner: "We also need to add sound").
+ *
+ * Real recordings now, not filtered noise: short ElevenLabs sound effects in public/marketing/hvac-lab/sfx (about
+ * 250 KB in all, fetched when a call opens). The inducer, burners and blower are seamless loops whose level and
+ * pitch follow the furnace; a relay clacks when one changes, the gas lights with a whoosh, a lead clips on with a
+ * click, and the call has a ring, a meter beep, a right/wrong sound and a short celebration when it is fixed.
+ *
+ * iPhones: Web Audio stays silent while the ringer switch is on silent unless the page says it plays media
+ * (navigator.audioSession, Safari 16.4+). Sound starts on the first tap, as every phone browser requires.
  */
-export type Sound = { readonly update: (f: FurnaceState | null) => void; readonly touch: () => void; readonly wake: () => void; readonly close: () => void };
+export type Cue = "ring" | "beep" | "correct" | "wrong" | "solved";
+export type Sound = {
+  readonly update: (f: FurnaceState | null) => void;
+  readonly touch: () => void;
+  readonly play: (cue: Cue) => void;
+  readonly wake: () => void;
+  readonly close: () => void;
+};
+
+const SFX = "/marketing/hvac-lab/sfx/";
+const LOOPS = ["inducer", "flame", "blower"] as const;
+const ONE_SHOTS = ["ring", "clip", "beep", "relay", "ignite", "correct", "wrong", "solved"] as const;
+const LOUD: Record<string, number> = { ring: 0.55, clip: 0.8, beep: 0.45, relay: 0.7, ignite: 0.75, correct: 0.6, wrong: 0.5, solved: 0.7 };
 
 export function makeSound(): Sound {
+  try {
+    const session = (navigator as Navigator & { audioSession?: { type: string } }).audioSession;
+    if (session) session.type = "playback";
+  } catch {
+    // Older browsers have no audio session; they follow the device volume anyway.
+  }
   const ctx = new AudioContext();
   const out = ctx.createGain();
-  out.gain.value = 0.55;
+  out.gain.value = 0.9;
   out.connect(ctx.destination);
 
-  const noise = ctx.createBuffer(1, ctx.sampleRate * 2, ctx.sampleRate);
-  const data = noise.getChannelData(0);
-  for (let i = 0; i < data.length; i += 1) data[i] = Math.random() * 2 - 1;
-  const hiss = (type: BiquadFilterType, hz: number, q: number) => {
-    const from = ctx.createBufferSource();
-    from.buffer = noise;
-    from.loop = true;
-    const filter = ctx.createBiquadFilter();
-    filter.type = type;
-    filter.frequency.value = hz;
-    filter.Q.value = q;
-    const gain = ctx.createGain();
-    gain.gain.value = 0;
-    from.connect(filter).connect(gain).connect(out);
-    from.start();
-    return { filter, gain };
-  };
-  const inducer = hiss("bandpass", 420, 1.4);
-  const blower = hiss("lowpass", 300, 0.4);
-  const flame = hiss("lowpass", 170, 0.7);
-  const whine = ctx.createOscillator();
-  const whineGain = ctx.createGain();
-  whine.type = "triangle";
-  whineGain.gain.value = 0;
-  whine.connect(whineGain).connect(out);
-  whine.start();
+  const buffers = new Map<string, AudioBuffer>();
+  const loops = new Map<string, { readonly src: AudioBufferSourceNode; readonly gain: GainNode }>();
+  let closed = false;
+  // A cue asked for while its file is still loading plays when it arrives, if that is soon (the call's ring).
+  const waiting = new Map<string, number>();
 
-  const knock = (hz: number, loud: number) => {
-    const from = ctx.createBufferSource();
-    from.buffer = noise;
-    const filter = ctx.createBiquadFilter();
-    filter.type = "bandpass";
-    filter.frequency.value = hz;
-    filter.Q.value = 2.5;
+  const shot = (name: string, loud = LOUD[name] ?? 0.6) => {
+    const buffer = buffers.get(name);
+    if (!buffer) {
+      waiting.set(name, Date.now());
+      return;
+    }
+    const src = ctx.createBufferSource();
+    src.buffer = buffer;
     const gain = ctx.createGain();
-    const now = ctx.currentTime;
-    gain.gain.setValueAtTime(loud, now);
-    gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.05);
-    from.connect(filter).connect(gain).connect(out);
-    from.start(now, Math.random(), 0.06);
+    gain.gain.value = loud;
+    src.connect(gain).connect(out);
+    src.start();
   };
 
+  for (const name of [...LOOPS, ...ONE_SHOTS]) {
+    fetch(SFX + name + ".mp3")
+      .then((r) => (r.ok ? r.arrayBuffer() : Promise.reject(new Error(String(r.status)))))
+      .then((data) => ctx.decodeAudioData(data))
+      .then((buffer) => {
+        if (closed) return;
+        buffers.set(name, buffer);
+        if ((LOOPS as readonly string[]).includes(name)) {
+          const src = ctx.createBufferSource();
+          src.buffer = buffer;
+          src.loop = true;
+          const gain = ctx.createGain();
+          gain.gain.value = 0;
+          src.connect(gain).connect(out);
+          src.start();
+          loops.set(name, { src, gain });
+        }
+        const asked = waiting.get(name);
+        if (asked !== undefined) {
+          waiting.delete(name);
+          if (Date.now() - asked < 2500) shot(name);
+        }
+      })
+      .catch(() => {
+        // A missing file means a quiet bench, never a broken one.
+      });
+  }
+
+  const ease = (p: AudioParam, v: number) => p.setTargetAtTime(v, ctx.currentTime, 0.12);
   let relays = "";
-  const ease = (p: AudioParam, v: number) => p.setTargetAtTime(v, ctx.currentTime, 0.09);
+  let lit = false;
   return {
     update: (f) => {
       const turn = f?.inducerSpeed ?? 0;
-      ease(inducer.gain.gain, turn ** 2 * 0.075);
-      ease(inducer.filter.frequency, 180 + turn * 300);
-      ease(whineGain.gain, turn ** 2 * 0.006);
-      ease(whine.frequency, 60 + turn * 170);
-      ease(blower.gain.gain, (f?.blowerSpeed ?? 0) ** 2 * 0.16);
-      ease(flame.gain.gain, (f?.flame ?? 0) * 0.26);
+      const inducer = loops.get("inducer");
+      if (inducer) {
+        ease(inducer.gain.gain, turn ** 2 * 0.42);
+        ease(inducer.src.playbackRate, 0.55 + turn * 0.45);
+      }
+      const blower = loops.get("blower");
+      if (blower) {
+        ease(blower.gain.gain, (f?.blowerSpeed ?? 0) ** 2 * 0.38);
+        ease(blower.src.playbackRate, 0.7 + (f?.blowerSpeed ?? 0) * 0.3);
+      }
+      const flameLevel = f?.flame ?? 0;
+      const flame = loops.get("flame");
+      if (flame) ease(flame.gain.gain, flameLevel * 0.42);
+      if (flameLevel > 0.3 && !lit) shot("ignite");
+      lit = flameLevel > 0.3;
       const now = f ? `${f.circuit.relayInducer}${f.circuit.relayIgniter}${f.circuit.relayValve}${f.circuit.relayBlowerTap}` : relays;
-      if (relays && now !== relays) knock(1900, 0.7);
+      if (relays && now !== relays) shot("relay");
       relays = now;
     },
-    touch: () => knock(3600, 0.35),
+    touch: () => shot("clip"),
+    play: (cue) => shot(cue),
     wake: () => void (ctx.state === "suspended" ? ctx.resume() : null),
-    close: () => void ctx.close(),
+    close: () => {
+      closed = true;
+      void ctx.close();
+    },
   };
 }

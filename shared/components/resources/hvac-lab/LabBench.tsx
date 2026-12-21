@@ -172,10 +172,16 @@ export function LabBench({ fault, mode, onClose, onAnother }: { readonly fault: 
 
   // ------------------------------------------------------------------- sound
   const sound = useRef<Sound | null>(null);
+  const rang = useRef(false);
   useEffect(() => {
     if (quiet || typeof AudioContext === "undefined") return;
     const s = makeSound();
     sound.current = s;
+    // The phone rings when the call comes in (once, when the bench opens).
+    if (!rang.current) {
+      rang.current = true;
+      s.play("ring");
+    }
     const wake = () => s.wake();
     window.addEventListener("pointerdown", wake);
     window.addEventListener("keydown", wake);
@@ -187,6 +193,12 @@ export function LabBench({ fault, mode, onClose, onAnother }: { readonly fault: 
     };
   }, [quiet]);
   useEffect(() => sound.current?.update(screen.hold || (sheet !== "none" && sheet !== "tell") ? null : f), [f, screen.hold, sheet]);
+  // A meter beep for each new reading (not the ones the bench keeps quietly).
+  const heard = useRef(0);
+  useEffect(() => {
+    if (visible.length > heard.current) sound.current?.play("beep");
+    heard.current = visible.length;
+  }, [visible.length]);
 
   // Nothing runs while the technician is reading or writing, except at the very end.
   useEffect(() => actions.pause(sheet !== "none" && sheet !== "tell"), [actions, sheet]);
@@ -274,6 +286,7 @@ export function LabBench({ fault, mode, onClose, onAnother }: { readonly fault: 
     if (fault && pick && pick !== fault.answer) wrongs.current = [...wrongs.current, pick];
     if (fault && pick === fault.answer) solved.current = { seconds: (Date.now() - opened) / 1000, proven: g.proven, readings: g.steps.filter((x) => !(x.reading as LogEntry).quiet).length };
     if (fault) trackEngagement("calculator_used", pick === fault.answer ? (g.proven ? "lab-right-proven" : "lab-right-unproven") : "lab-wrong", { repeat: true });
+    if (fault) sound.current?.play(pick === fault.answer ? "correct" : "wrong");
     setSheet("result");
   };
 
@@ -283,7 +296,9 @@ export function LabBench({ fault, mode, onClose, onAnother }: { readonly fault: 
   const looseWire = Boolean(fault && !screen.fixed && fault.parts.openWires?.includes("statW"));
   const done = screen.fixed && f.phase === "heat" && f.phaseTime > 25;
   useEffect(() => {
-    if (done) trackEngagement("calculator_used", "lab-repaired", { repeat: true });
+    if (!done) return;
+    trackEngagement("calculator_used", "lab-repaired", { repeat: true });
+    sound.current?.play("solved");
   }, [done]);
   const two = screen.mode === "volts" || screen.mode === "ohms";
   const notes = useMemo(() => (stop ? [] : notesFrom(screen.log)), [screen.log, stop]);
@@ -456,9 +471,9 @@ export function LabBench({ fault, mode, onClose, onAnother }: { readonly fault: 
           <div className={styles.tray}>
             <Meter screen={screen} actions={actions} plain={mode === "help" || mode === "tour"} />
             <div className={styles.controls}>
-              <Toggle small on={screen.controls.serviceSwitch} onClick={() => actions.setPower(!screen.controls.serviceSwitch)} label={screen.controls.serviceSwitch ? "Power on" : "Power off"} />
-              <Toggle small on={screen.controls.callForHeat} onClick={() => actions.setCall(!screen.controls.callForHeat)} label={screen.controls.callForHeat ? "Calling for heat" : "No heat call"} />
-              <Toggle small on={screen.hold} onClick={() => actions.setHold(!screen.hold)} label="Pause the furnace" />
+              <Toggle small on={screen.controls.serviceSwitch} onClick={() => actions.setPower(!screen.controls.serviceSwitch)} label={screen.controls.serviceSwitch ? "Power on" : "Power off"} short="Power" />
+              <Toggle small on={screen.controls.callForHeat} onClick={() => actions.setCall(!screen.controls.callForHeat)} label={screen.controls.callForHeat ? "Calling for heat" : "No heat call"} short="Heat call" />
+              <Toggle small on={screen.hold} onClick={() => actions.setHold(!screen.hold)} label="Pause the furnace" short="Pause" />
               <div className={styles.speed} role="group" aria-label="Speed">
                 {[1, 4, 12].map((s) => (
                   <button key={s} type="button" aria-pressed={screen.speed === s} onClick={() => actions.setSpeed(s)}>
@@ -614,11 +629,18 @@ function Sign({ name, value, on, spin = 0, mono = false }: { readonly name: stri
   );
 }
 
-function Toggle({ on, onClick, label, small = false }: { readonly on: boolean; readonly onClick: () => void; readonly label: string; readonly small?: boolean }) {
+function Toggle({ on, onClick, label, short, small = false }: { readonly on: boolean; readonly onClick: () => void; readonly label: string; readonly short?: string; readonly small?: boolean }) {
   return (
-    <button type="button" className={`${styles.toggle} ${small ? styles.small : ""}`} aria-pressed={on} onClick={onClick}>
+    <button type="button" className={`${styles.toggle} ${small ? styles.small : ""}`} aria-pressed={on} aria-label={short ? label : undefined} onClick={onClick}>
       <i aria-hidden="true" />
-      {label}
+      {short ? (
+        <>
+          <span className={styles.long}>{label}</span>
+          <span className={styles.short}>{short}</span>
+        </>
+      ) : (
+        label
+      )}
     </button>
   );
 }

@@ -117,11 +117,11 @@ export default function HvacLabPage() {
       <HomepageNav />
       <main>
         <header className="bg-[radial-gradient(52%_60%_at_78%_30%,rgba(194,160,90,0.2)_0%,transparent_72%),linear-gradient(180deg,#0d110c_0%,#080907_100%)] text-[#c9bfae]">
-          <div className="mx-auto grid max-w-[90rem] items-start gap-x-14 px-4 pb-14 pt-24 sm:px-8 sm:pt-28 lg:grid-cols-[minmax(0,1.15fr)_minmax(0,0.85fr)] lg:px-12 lg:pb-20">
+          <div className="mx-auto grid max-w-[90rem] items-start gap-x-14 px-4 pb-14 pt-[5.25rem] sm:px-8 sm:pt-28 lg:grid-cols-[minmax(0,1.15fr)_minmax(0,0.85fr)] lg:px-12 lg:pb-20">
             <div className="min-w-0 lg:col-start-1">
               <p className="font-semibold text-[#c2a05a]">Altair HVAC Lab</p>
-              <h1 className="mt-2 text-[2.1rem] font-semibold leading-[1.06] tracking-tight text-[#fff9ea] sm:text-5xl">{H1}</h1>
-              <p className="mt-4 max-w-2xl text-[17px] leading-relaxed sm:text-lg">
+              <h1 className="mt-1.5 text-[1.85rem] font-semibold sm:mt-2 leading-[1.06] tracking-tight text-[#fff9ea] sm:text-5xl">{H1}</h1>
+              <p className="mt-3 max-w-2xl text-[15.5px] leading-normal sm:mt-4 sm:text-lg sm:leading-relaxed">
                 Open up a gas furnace, put your meter anywhere, and find out why there{"’"}s no heat. Then prove it.
               </p>
             </div>
@@ -134,7 +134,7 @@ export default function HvacLabPage() {
               sizes="(min-width: 1024px) 36vw, 1px"
               className="hidden max-h-[34rem] w-full object-contain drop-shadow-[0_30px_50px_rgba(0,0,0,0.6)] lg:col-start-2 lg:row-span-2 lg:row-start-1 lg:block"
             />
-            <div className="contents [&>div]:mt-7 [&>div]:min-w-0 lg:[&>div]:col-start-1">
+            <div className="contents [&>div]:mt-5 sm:[&>div]:mt-7 [&>div]:min-w-0 lg:[&>div]:col-start-1">
               <LabHome />
             </div>
           </div>
