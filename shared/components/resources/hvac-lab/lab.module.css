@@ -194,8 +194,11 @@
   top: 8px;
   display: grid;
   gap: 4px;
+  /* Only the buttons take a touch: a terminal in the gaps between them can still be tapped. */
+  pointer-events: none;
 }
 .zoomKeys button {
+  pointer-events: auto;
   display: grid;
   place-items: center;
   width: 36px;
@@ -2688,6 +2691,11 @@
   .resetBar button { padding: 0 11px; font-size: 13.5px; }
   /* On a phone the banner stays one line, so the picture behind it can still be worked on. */
   .resetMore { display: none; }
+  /* Even one line covered the lower third of a busy picture (the rooftop's control panel): on a phone only the reset
+     button shows, in the bottom-right corner; the words stay for screen readers. */
+  .resetBar { left: auto; right: 8px; transform: none; width: auto; padding: 0; background: transparent; box-shadow: none; pointer-events: none; }
+  .resetBar > span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+  .resetBar button { pointer-events: auto; box-shadow: 0 10px 24px rgba(0, 0, 0, 0.55); }
 }
 @media (max-width: 600px) {
   /* the Power switch / Thermostat cards stay narrow so the Control board label beside them is never covered */
@@ -2821,4 +2829,16 @@
 .codeGreen {
   width: 1.7%;
   background: radial-gradient(circle, #eaffe9 0 22%, #3fd66b 42%, rgba(63, 214, 107, 0) 70%);
+}
+
+/* The rooftop controller's 2-line screen. */
+.rtScreenOn {
+  fill: #0e2a1a;
+  stroke: #24382c;
+  stroke-width: 4;
+}
+.boDisplay .rtScreenText {
+  font-size: 30px;
+  font-weight: 700;
+  fill: #c6f7d2;
 }

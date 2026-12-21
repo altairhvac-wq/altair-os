@@ -24,10 +24,10 @@ import { buildPublicSocialMetadata, PUBLIC_SITE_NAME, PUBLIC_SITE_ORIGIN } from 
  * the same furnace model the bench runs (shared/lib/hvac-lab).
  */
 
-const TITLE = "Free HVAC Troubleshooting Simulator: Furnace, AC, Heat Pump, Mini Split, Gas Pack, Boiler";
+const TITLE = "Free HVAC Troubleshooting Simulator: Furnace, AC, Heat Pump, Boiler, Rooftop Unit and More";
 const H1 = "Free HVAC troubleshooting simulator";
 const DESCRIPTION =
-  "Troubleshoot a gas furnace, an air conditioner, a heat pump, a mini split, a gas pack and a boiler in your browser. Put a meter on the test points, read volts, ohms, amps, pressures, temperatures and error codes, and prove what's wrong. 190 problems, free, no account.";
+  "Troubleshoot a gas furnace, an air conditioner, a heat pump, a mini split, a gas pack, a boiler and a 40-ton commercial rooftop unit in your browser. Put a meter on the test points, read volts, ohms, amps, pressures, temperatures and error codes, and prove what's wrong. 216 problems, free, no account.";
 const PUBLISHED = "2026-12-13T00:00:00.000Z";
 
 export const metadata: Metadata = {
@@ -89,6 +89,10 @@ const FAQ: readonly FaqItem[] = [
     answer: "Yes. 24 winter calls on a cast-iron gas boiler with a spark-lit pilot, heating radiators with hot water: the service switch and the low-water cutoff, system pressure (the expansion tank, the fill valve, air in the pipes), the circulator and a closed valve, the vent damper and its end switch, the spill switch, rollout and aux limit, the pilot, the flame rod, the gas valve and the gas supply. You read the control's status codes, the boiler's pressure gauge and the pipe temperatures as well as volts, ohms, amps, microamps and gas pressure.",
   },
   {
+    question: "Is there a commercial rooftop unit?",
+    answer: "Yes. 26 calls on a 40-ton commercial rooftop unit: 208 volt three-phase, three scroll compressors on one R-454B circuit, a supply fan on a variable-speed drive holding duct static for VAV boxes, an economizer, and a controller that names its alarms and keeps an alarm history. The calls cover phase loss and reversed phases, the 24 volt circuit and the fire alarm shutdown, a broken belt and a grounded fan motor, a closed fire damper, the economizer, contactor proving and lockouts, high and low pressure trips, charge and airflow problems, the condensate switch and the refrigerant leak sensor. You read volts, DC volts, amps on every compressor lead, gauges, duct static and the pressure drops across the filters and the coil, as well as the controller's screens.",
+  },
+  {
     question: "Which furnace is it?",
     answer: "A training furnace: a single-stage 80% gas furnace with a hot surface igniter and a multi-speed blower. Its wiring and sequence follow a published manufacturer service manual. Wire colors and some values are the lab's own, so on a real furnace always use that furnace's manual and diagram.",
   },
@@ -98,6 +102,8 @@ const SOURCES: readonly Source[] = [
   { label: "Goodman, GM9S80 / GC9S80 service manual (RS6621008)", detail: "The wiring diagram, sequence of operation, test procedures, pressure switch set points and fault codes the lab's furnace follows.", href: "https://hvacdirect.com/media/pdf/GM9S80%20GC9S80%20Service%20Manual.pdf" },
   { label: "Goodman, GPG 16 SEER \"M\" series package gas/electric unit, installation instructions", detail: "The gas pack's sequence of operation, timings, ignition control codes, gas pressures and flame signal range.", href: "https://res.cloudinary.com/wholesale-plumbing/image/upload/Documents2/Goodman_GPG1660140M41_Manual.pdf" },
   { label: "Burnham (U.S. Boiler Company), ES2 boiler installation, operating and service instructions (103780-07)", detail: "The boiler's sequence of operation, status codes, damper and limit timings, retries, recycles and soft lockout.", href: "https://res.cloudinary.com/dzhpkjoqj/US%20Boiler%20-%20Burnham/ES2_IO_Manual_ht4xvg.pdf" },
+  { label: "Trane, Voyager 3 rooftop units with Symbio 700 controls: installation, operation and maintenance (RT-SVX089) and the Symbio 700 application guide (BAS-APG048)", detail: "The rooftop unit's sequence of operation, staging, compressor proving, low pressure, duct static and leak-mitigation rules and its controller's diagnostics.", href: "https://support.trane.com/hc/en-us/sections/16061980467597" },
+  { label: "Chemours, Thermodynamic Properties of Opteon XL41 (R-454B)", detail: "The R-454B pressures the rooftop unit's gauges read.", href: "https://opteon.com/es/-/media/files/opteon/opteon-xl41-thermo-properties-eng-031522.pdf?rev=-1" },
 ];
 
 export default function HvacLabPage() {
@@ -144,7 +150,7 @@ export default function HvacLabPage() {
               <p className="font-semibold text-[#c2a05a]">Altair HVAC Lab</p>
               <h1 className="mt-1.5 text-[1.85rem] font-semibold sm:mt-2 leading-[1.06] tracking-tight text-[#fff9ea] sm:text-5xl">{H1}</h1>
               <p className="mt-3 max-w-2xl text-[15.5px] leading-normal sm:mt-4 sm:text-lg sm:leading-relaxed">
-                Open up a gas furnace, an air conditioner, a heat pump, a mini split, a gas pack or a boiler, put your meter anywhere, and find out why it isn{"’"}t working. Then prove it.
+                Open up a gas furnace, an air conditioner, a heat pump, a mini split, a gas pack, a boiler or a commercial rooftop unit, put your meter anywhere, and find out why it isn{"’"}t working. Then prove it.
               </p>
             </div>
             <Image

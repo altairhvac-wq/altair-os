@@ -10,6 +10,7 @@ import { HP_KIT } from "@/shared/lib/hvac-lab/kits/hp";
 import { MS_KIT } from "@/shared/lib/hvac-lab/kits/ms";
 import { GP_KIT } from "@/shared/lib/hvac-lab/kits/gp";
 import { BO_KIT } from "@/shared/lib/hvac-lab/kits/bo";
+import { RT_KIT } from "@/shared/lib/hvac-lab/kits/rt";
 import { FURNACE_KIT } from "@/shared/lib/hvac-lab/kits/furnace";
 
 type Section = string;
@@ -51,6 +52,7 @@ const UNITS: readonly { readonly id: string; readonly name: string; readonly det
   { id: "ms", name: "Mini split", detail: "Inverter ductless \u00b7 codes, DC volts, boards", image: "/marketing/hvac-lab/unit-ms.webp", ready: true },
   { id: "gp", name: "Gas pack", detail: "Package unit \u00b7 gas heat and cooling", image: "/marketing/hvac-lab/unit-gp.webp", ready: true },
   { id: "bo", name: "Boiler", detail: "Hot water heat \u00b7 pump, damper, pilot, pressure", image: "/marketing/hvac-lab/unit-bo.webp", ready: true },
+  { id: "rt", name: "Rooftop unit", detail: "Commercial 40-ton \u00b7 three-phase, VAV, economizer", image: "/marketing/hvac-lab/unit-rt.webp", ready: true },
 ];
 /** Units still in testing open only from their private link (/hvac-lab?unit=hp) until they pass for the home. */
 const TESTING: readonly string[] = [];
@@ -63,8 +65,9 @@ const SECTION_ICON: Readonly<Record<string, Readonly<Record<string, typeof Wrenc
   ms: { power: Plug, comm: Radio, boards: CircuitBoard, sensors: Thermometer, motors: Fan, refrigerant: Gauge, heat: Snowflake, air: Wind },
   gp: { power: Plug, thermostat: Thermometer, draft: Wind, ignition: Flame, safeties: ShieldCheck, cooling: ToggleRight, compressor: Gauge, air: Fan },
   bo: { power: Plug, water: Gauge, circulation: Fan, venting: Wind, safeties: ShieldCheck, ignition: Sparkles, gas: Fuel },
+  rt: { power: Plug, fan: Fan, economizer: Wind, compressors: CircuitBoard, refrigerant: Gauge, air: Wind, safeties: ShieldCheck },
 };
-const KITS: Readonly<Record<string, AnyKit>> = { furnace: FURNACE_KIT, ac: AC_KIT, hp: HP_KIT, ms: MS_KIT, gp: GP_KIT, bo: BO_KIT };
+const KITS: Readonly<Record<string, AnyKit>> = { furnace: FURNACE_KIT, ac: AC_KIT, hp: HP_KIT, ms: MS_KIT, gp: GP_KIT, bo: BO_KIT, rt: RT_KIT };
 /** What a mode does, for this unit: Watch it solved is spoken only where the walkthrough is recorded (the furnace). */
 const modeText = (mode: string, unit: string) =>
   mode === "watch" && unit !== "furnace" ? "The whole call, step by step, in writing" : (MODES.find((m) => m.id === mode)?.text ?? "");
@@ -195,7 +198,12 @@ export function LabHome() {
       <div className="grid gap-4 max-sm:hidden sm:gap-5">
         <Units unit={unitId} testing={testing} onPick={(u) => { setUnitId(u); setSection(null); }} />
         <div className="rounded-xl bg-[#f8f3e8] px-5 py-3 text-[14.5px] text-[#3b3527]">
-          {kit.id === "bo" ? (
+          {kit.id === "rt" ? (
+            <>
+              <h2 className="inline font-semibold text-[#14120e]">Service call: commercial rooftop unit.</h2> Cooling days at a library or office building. 40-ton VAV rooftop: three-phase, three compressors, a drive on the supply fan, an economizer.{" "}
+              <span className="text-[#14120e]">{"\u201cThe building\u2019s at 79 and climbing.\u201d"}</span>
+            </>
+          ) : kit.id === "bo" ? (
             <>
               <h2 className="inline font-semibold text-[#14120e]">Service call: boiler.</h2> Winter calls. Cast-iron gas boiler, spark-lit pilot, hot water to radiators.{" "}
               <span className="text-[#14120e]">{"\u201cThe boiler\u2019s hot, but the radiators are cold.\u201d"}</span>
