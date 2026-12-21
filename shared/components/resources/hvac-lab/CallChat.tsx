@@ -2,9 +2,9 @@
 
 import { ArrowUp, Check, Mouse, Phone, X } from "lucide-react";
 import { type FormEvent, type ReactNode, useEffect, useRef, useState } from "react";
-import { callerFor, readBack, SAY } from "@/shared/lib/hvac-lab/customer";
-import { callNumber, type Fault } from "@/shared/lib/hvac-lab/faults";
-import { clipFor, THANKS_ASK, THANKS_DONE } from "@/shared/lib/hvac-lab/voices";
+import type { BaseFault } from "@/shared/lib/hvac-lab/kit";
+import { clipFor } from "@/shared/lib/hvac-lab/voices";
+import { useKit } from "./kitContext";
 import styles from "./lab.module.css";
 
 /**
@@ -15,11 +15,12 @@ import styles from "./lab.module.css";
 
 type Part = "arrive" | "again" | "tell";
 type Props = {
-  readonly fault: Fault;
+  readonly fault: BaseFault;
   readonly part: Part;
   readonly guess: string;
   readonly told: string;
-  readonly supplyTemp: number;
+  /** What the tech sees once it works again (the kit says it from the unit's state). */
+  readonly repaired: string;
   readonly onGuess: (words: string) => void;
   readonly onTold: (words: string) => void;
   readonly onClose: () => void;
@@ -30,10 +31,10 @@ type Props = {
   readonly quiet?: boolean;
 };
 
-const QUICK = ["No power", "Thermostat", "Igniter", "Flame sensor", "Pressure switch", "Gas valve", "Not sure yet"] as const;
-
-export function CallChat({ fault, part, guess, told, supplyTemp, onGuess, onTold, onClose, onAnother, onReport, quiet = false }: Props) {
-  const caller = callerFor(fault);
+export function CallChat({ fault, part, guess, told, repaired, onGuess, onTold, onClose, onAnother, onReport, quiet = false }: Props) {
+  const kit = useKit();
+  const customer = kit.customer;
+  const caller = customer.caller(fault as never);
   const total = caller.lines.length + 1;
   const [shown, setShown] = useState(part === "arrive" && !guess ? 1 : total);
   const [words, setWords] = useState("");
@@ -54,7 +55,8 @@ export function CallChat({ fault, part, guess, told, supplyTemp, onGuess, onTold
       then();
     };
     const fallback = window.setTimeout(next, pace);
-    if (quiet || typeof Audio === "undefined") return () => window.clearTimeout(fallback);
+    // A unit still in testing has no recorded voices: its caller types.
+    if (quiet || !customer.voiced || typeof Audio === "undefined") return () => window.clearTimeout(fallback);
     window.clearTimeout(fallback);
     const audio = new Audio(clipFor(caller.name, words));
     voice.current?.pause();
@@ -88,7 +90,7 @@ export function CallChat({ fault, part, guess, told, supplyTemp, onGuess, onTold
   }, [shown]);
   useEffect(() => {
     if (part !== "tell") return;
-    return say(told ? THANKS_DONE : THANKS_ASK, () => undefined, 0);
+    return say(told ? customer.thanksDone : customer.thanksAsk, () => undefined, 0);
     // eslint-disable-next-line react-hooks/exhaustive-deps -- one clip per step of the thank-you
   }, [part, Boolean(told)]);
   useEffect(() => () => voice.current?.pause(), []);
@@ -113,7 +115,7 @@ export function CallChat({ fault, part, guess, told, supplyTemp, onGuess, onTold
     if (part === "tell") onTold(text);
     else onGuess(text);
   };
-  const back = told ? readBack(told, fault.answer) : null;
+  const back = told ? customer.readBack(told, fault as never) : null;
 
   return (
     <div className={styles.chatRoom}>
@@ -125,7 +127,7 @@ export function CallChat({ fault, part, guess, told, supplyTemp, onGuess, onTold
           <h2>
             {caller.name}
             <small>
-              <Phone aria-hidden="true" size={12} /> Service call {callNumber(fault.id)}
+              <Phone aria-hidden="true" size={12} /> Service call {kit.callNumber(fault.id)}
             </small>
           </h2>
           {part === "arrive" && !guess ? (
@@ -178,16 +180,15 @@ export function CallChat({ fault, part, guess, told, supplyTemp, onGuess, onTold
           {part === "tell" ? (
             <>
               <p className={styles.aside}>
-                <Check aria-hidden="true" size={14} /> Repaired. The furnace is heating, {supplyTemp.toFixed(0)}
-                {"\u00b0"}F at the vents.
+                <Check aria-hidden="true" size={14} /> {repaired}
               </p>
-              <Them>{THANKS_ASK}</Them>
+              <Them>{customer.thanksAsk}</Them>
               {told ? <p className={styles.you}>{told}</p> : null}
             </>
           ) : null}
           {back ? (
             <>
-              <Them>{THANKS_DONE}</Them>
+              <Them>{customer.thanksDone}</Them>
               <div className={styles.review}>
                 <h3>How that came across</h3>
                 <ul>
@@ -197,7 +198,7 @@ export function CallChat({ fault, part, guess, told, supplyTemp, onGuess, onTold
                   {back.shop.length ? <Told ok={false} no={`Most customers won't know: ${back.shop.slice(0, 4).join(", ")}`} /> : null}
                 </ul>
                 <h3>One way to say it</h3>
-                <p>{SAY[fault.id]}</p>
+                <p>{customer.say(fault as never)}</p>
               </div>
             </>
           ) : null}
@@ -208,7 +209,7 @@ export function CallChat({ fault, part, guess, told, supplyTemp, onGuess, onTold
           <form onSubmit={send}>
             {part === "arrive" ? (
               <div className={styles.quick}>
-                {QUICK.map((q) => (
+                {customer.quick.map((q) => (
                   <button key={q} type="button" onClick={() => onGuess(q)}>
                     {q}
                   </button>
@@ -256,14 +257,14 @@ export function CallChat({ fault, part, guess, told, supplyTemp, onGuess, onTold
                       Take another call
                     </button>
                     <button type="button" className={styles.plain} onClick={onClose}>
-                      Back to the furnace
+                      Back to the {kit.noun}
                     </button>
                   </>
                 )}
               </>
             ) : (
               <button ref={go} type="button" className={styles.gold} onClick={onClose}>
-                {part === "arrive" ? "Go to the furnace" : "Back to the furnace"}
+                {part === "arrive" ? `Go to the ${kit.noun}` : `Back to the ${kit.noun}`}
               </button>
             )}
           </footer>

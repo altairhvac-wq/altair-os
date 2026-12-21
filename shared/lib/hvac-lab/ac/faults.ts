@@ -160,6 +160,11 @@ export function acPartsFor(fault: AcFault | null): AcParts {
   return fault ? { ...GOOD_AC, ...fault.parts } : GOOD_AC;
 }
 
+/** Service call numbers: 1 to 30, in the list's order. */
+export function acCallNumber(id: string): number {
+  return AC_FAULTS.findIndex((f) => f.id === id) + 1;
+}
+
 export function acFaultById(id: string): AcFault | undefined {
   return AC_FAULTS.find((f) => f.id === id);
 }

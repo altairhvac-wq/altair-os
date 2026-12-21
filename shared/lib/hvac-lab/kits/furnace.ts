@@ -3,7 +3,9 @@
  * through the shared `LabKit` contract. No behaviour lives here that the furnace modules don't already have.
  */
 import { isLiveAt, solveCircuit, WIRES } from "@/shared/lib/hvac-lab/circuit";
-import { complaint } from "@/shared/lib/hvac-lab/customer";
+import { callerFor, complaint, readBack, SAY } from "@/shared/lib/hvac-lab/customer";
+import { SECTION_LESSON } from "@/shared/lib/hvac-lab/score";
+import { THANKS_ASK, THANKS_DONE } from "@/shared/lib/hvac-lab/voices";
 import { type Sight, type Test, FURNACE_EVIDENCE, FURNACE_UNIT, takeReading } from "@/shared/lib/hvac-lab/evidence";
 import { callNumber, CASES, DIAGNOSES, type Diagnosis, type Fault, faultById, faultForCall, FAULTS, SECTIONS } from "@/shared/lib/hvac-lab/faults";
 import { type Controls, displayText, type FurnaceState, GOOD_PARTS, type Parts } from "@/shared/lib/hvac-lab/furnace";
@@ -99,6 +101,17 @@ export const FURNACE_KIT: LabKit<FurnaceState, Parts, Controls, Test, Sight, Fau
     click: "relay",
     lit: f.flame > 0.3,
   }),
+  customer: {
+    caller: callerFor,
+    say: (f) => SAY[f.id] ?? "",
+    readBack: (words, f) => readBack(words, f.answer),
+    quick: ["No power", "Thermostat", "Igniter", "Flame sensor", "Pressure switch", "Gas valve", "Not sure yet"],
+    repaired: (f) => `Repaired. The furnace is heating, ${f.supplyTemp.toFixed(0)}\u00b0F at the vents.`,
+    thanksAsk: THANKS_ASK,
+    thanksDone: THANKS_DONE,
+    voiced: true,
+  },
+  lessonFor: (section) => SECTION_LESSON[section as keyof typeof SECTION_LESSON] ?? null,
   unit: FURNACE_UNIT,
   evidence: FURNACE_EVIDENCE,
   goodParts: GOOD_PARTS,

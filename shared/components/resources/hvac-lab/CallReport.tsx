@@ -3,8 +3,9 @@
 import { useEffect, useState } from "react";
 import { ArrowRight, Check, Clock, Copy, PlayCircle, Share2, Star } from "lucide-react";
 import { trackEngagement } from "@/shared/lib/analytics/client";
-import { type CallScore, SECTION_LESSON } from "@/shared/lib/hvac-lab/score";
-import type { Fault } from "@/shared/lib/hvac-lab/faults";
+import type { CallScore } from "@/shared/lib/hvac-lab/score";
+import type { BaseFault } from "@/shared/lib/hvac-lab/kit";
+import { useKit } from "./kitContext";
 import { HVAC_LAB_PATH } from "@/shared/lib/site/hvac-lab-path";
 import { cardLines, drawShareCard } from "./shareCard";
 import styles from "./lab.module.css";
@@ -17,7 +18,7 @@ import styles from "./lab.module.css";
 export function CallReport({
   fault, call, score, best, readings, wrong, hints, onAnother, onBack,
 }: {
-  readonly fault: Fault;
+  readonly fault: BaseFault;
   readonly call: number;
   readonly score: CallScore;
   /** The best score on this call before this one, if there was one. */
@@ -30,8 +31,10 @@ export function CallReport({
 }) {
   const [card, setCard] = useState<{ readonly blob: Blob; readonly url: string } | null>(null);
   const [said, setSaid] = useState("");
-  const lesson = SECTION_LESSON[fault.section];
-  const link = `${window.location.origin}${HVAC_LAB_PATH}?call=${call}`;
+  const kit = useKit();
+  const lesson = kit.lessonFor(fault.section);
+  // A furnace call is just ?call=N; any other unit says which one.
+  const link = `${window.location.origin}${HVAC_LAB_PATH}?${kit.id === "furnace" ? "" : `unit=${kit.id}&`}call=${call}`;
   const facts = { call, score, readings, wrong, hints };
   const text = score.points === null ? `I worked call ${call} in the Altair HVAC Lab. Can you find it?` : `I scored ${score.points}/100 on call ${call} in the Altair HVAC Lab (${score.time}). Can you beat it?`;
 
@@ -131,15 +134,17 @@ export function CallReport({
                 </ul>
               </section>
               <section>
-                <h2>Learn why it happens</h2>
-                <a className={styles.lessonLink} href={`/school/${lesson.slug}`} target="_blank" rel="noopener" onClick={() => trackEngagement("calculator_used", "lab-report-lesson", { repeat: true })}>
-                  <PlayCircle aria-hidden="true" size={22} />
-                  <span>
-                    <b>{lesson.title}</b>
-                    <small>Video lesson in the HVAC School</small>
-                  </span>
-                  <ArrowRight aria-hidden="true" size={17} />
-                </a>
+                <h2>{lesson ? "Learn why it happens" : "Why it happens"}</h2>
+                {lesson ? (
+                  <a className={styles.lessonLink} href={`/school/${lesson.slug}`} target="_blank" rel="noopener" onClick={() => trackEngagement("calculator_used", "lab-report-lesson", { repeat: true })}>
+                    <PlayCircle aria-hidden="true" size={22} />
+                    <span>
+                      <b>{lesson.title}</b>
+                      <small>Video lesson in the HVAC School</small>
+                    </span>
+                    <ArrowRight aria-hidden="true" size={17} />
+                  </a>
+                ) : null}
                 <p className={styles.repair}>
                   <b>The repair:</b> {fault.fix}
                 </p>
@@ -171,7 +176,7 @@ export function CallReport({
             <Check aria-hidden="true" size={17} /> Take another call
           </button>
           <button type="button" className={styles.plain} onClick={onBack}>
-            Back to the furnace
+            Back to the {kit.noun}
           </button>
         </div>
       </div>

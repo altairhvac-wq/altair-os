@@ -2,7 +2,8 @@
  * The air conditioner's kit: the AC model (ac/*) presented through the shared `LabKit` contract.
  */
 import { AC_WIRES, type AcCircuitState, acVolts, isAcLiveAt } from "@/shared/lib/hvac-lab/ac/circuit";
-import { AC_DIAGNOSES, AC_FAULTS, AC_SECTIONS, type AcDiagnosis, type AcFault, acFaultById } from "@/shared/lib/hvac-lab/ac/faults";
+import { AC_SAY, AC_SYMPTOM, AC_THANKS_ASK, AC_THANKS_DONE, type AcSymptom, acCallerFor, acComplaint, acReadBack } from "@/shared/lib/hvac-lab/ac/customer";
+import { AC_DIAGNOSES, AC_FAULTS, AC_SECTIONS, type AcDiagnosis, type AcFault, acCallNumber, acFaultById } from "@/shared/lib/hvac-lab/ac/faults";
 import { AC_CASES, AC_EVIDENCE, AC_HINT_TESTS, AC_UNIT, type AcSight, type AcTest, takeAcReading } from "@/shared/lib/hvac-lab/ac/lab";
 import { AC_POINTS, AC_VIEWS } from "@/shared/lib/hvac-lab/ac/points";
 import { AC_CONTROLS, type AcControls, type AcParts, type AcState, GOOD_AC } from "@/shared/lib/hvac-lab/ac/unit";
@@ -72,29 +73,6 @@ const BREAKER: ControlToggle<AcControls> = { id: "breaker", short: "Breaker", la
 const CALL: ControlToggle<AcControls> = { id: "call", short: "Cool call", label: (c) => (c.callCool ? "Calling for cooling" : "Thermostat off"), on: (c) => c.callCool, set: (c, on) => ({ ...c, callCool: on }) };
 
 /** What the customer says on the phone: what a homeowner notices, never the cause. */
-const SAYS: Readonly<Record<string, readonly string[]>> = {
-  deadOutside: ["The fan inside is blowing, but it's warm air. The unit outside isn't doing anything.", "It's blowing, but it's not cold, and it's quiet outside."],
-  dark: ["The thermostat screen went blank and nothing runs at all.", "Nothing works, inside or out, and the thermostat is dead."],
-  trips: ["The breaker for the air conditioner keeps tripping.", "Every time I reset the breaker, it trips again."],
-  hums: ["The unit outside hums for a bit, then clicks off. No cold air.", "Outside it just buzzes and stops. It's warm in here."],
-  fanStill: ["The unit outside runs, but the fan on top isn't spinning.", "Outside is loud but the big fan isn't turning, and it's getting warm."],
-  compOff: ["The fan outside is spinning, but it's blowing warm inside.", "Outside the fan runs, but nothing's getting cold."],
-  weak: ["It runs all day and the house won't cool down.", "It's running, but it never gets below 80 in here."],
-  frozen: ["There's ice on the pipes outside, and hardly any air comes out.", "The copper line outside is frozen solid."],
-  lowAir: ["There's barely any air coming out of the vents, and it's not cold.", "The air from the vents is weak, and the house is warm."],
-  wontStop: ["The unit outside won't shut off, even with the thermostat off.", "I turned the thermostat off and it's still running outside."],
-};
-const SYMPTOM: Readonly<Record<AcDiagnosis, keyof typeof SAYS>> = {
-  breaker: "deadOutside", disconnectFuse: "deadOutside", compressorWire: "compOff",
-  thermostat: "deadOutside", yWire: "deadOutside", yShort: "dark",
-  floatSwitch: "deadOutside", lowPressureSwitch: "deadOutside", highPressureSwitch: "deadOutside",
-  contactorCoil: "deadOutside", contactorContacts: "hums", contactorWelded: "wontStop",
-  hermCapacitor: "hums", fanCapacitor: "fanStill", capacitorBoth: "hums",
-  compressorOverload: "compOff", startWinding: "hums", compressorGrounded: "trips", compressorLocked: "hums",
-  fanSeized: "fanStill", fanWinding: "fanStill", fanWire: "fanStill",
-  dirtyCondenser: "weak", lowCharge: "weak", overcharge: "weak", txvStuck: "weak", drier: "weak", txvOverfeed: "weak",
-  dirtyFilter: "lowAir", blowerMotor: "frozen",
-};
 /** The refrigerant workup: both pressures and both line temperatures give superheat and subcooling. */
 const WORKUP: readonly { test: AcTest }[] = [
   { test: { tool: "pressure", port: "suction" } as AcTest }, { test: { tool: "temperature", probe: "suctionLine" } as AcTest },
@@ -107,7 +85,7 @@ const deadAt = (nodes: readonly string[]) => (c: AcControls): AcControls => ({
 });
 const COMP_DEAD = deadAt(["COMPC", "COMPR", "COMPS"]);
 const FAN_DEAD = deadAt(["FANCOM", "FANRUN", "FANSTART"]);
-const ROUTINE: Partial<Record<keyof typeof SAYS, readonly { test: AcTest; controls?: (c: AcControls) => AcControls }[]>> = {
+const ROUTINE: Partial<Record<AcSymptom, readonly { test: AcTest; controls?: (c: AcControls) => AcControls }[]>> = {
   // Poor cooling: the workup, and the temperature drop across the drier (a restriction shows as a cold drier outlet).
   weak: [...WORKUP, { test: { tool: "temperature", probe: "drierOut" } as AcTest }], lowAir: WORKUP, frozen: WORKUP,
   // Hums and won't start: power off, the capacitor's HERM side, then the compressor's three windings.
@@ -129,7 +107,6 @@ const ROUTINE: Partial<Record<keyof typeof SAYS, readonly { test: AcTest; contro
     { test: { tool: "volts", a: "CT1", b: "CT2" }, controls: (c) => ({ ...c, callCool: false }) },
   ],
 };
-const pick = (id: string, list: readonly string[]) => list[[...id].reduce((h, ch) => h + ch.charCodeAt(0), 0) % list.length];
 
 export const AC_KIT: LabKit<AcState, AcParts, AcControls, AcTest, AcSight, AcFault, AcDiagnosis> = {
   id: "ac",
@@ -184,7 +161,7 @@ export const AC_KIT: LabKit<AcState, AcParts, AcControls, AcTest, AcSight, AcFau
   call: CALL,
   withLifted: (c, wires) => ({ ...c, lifted: wires as AcControls["lifted"] }),
   restartToggle: (s) => (s.tripped ? BREAKER : CALL),
-  routine: (f) => ROUTINE[SYMPTOM[f.answer]] ?? [],
+  routine: (f) => ROUTINE[AC_SYMPTOM[f.answer]] ?? [],
   showFailing: true,
   arrive: 300,
   powered: (c) => c.breaker && c.disconnect,
@@ -218,8 +195,20 @@ export const AC_KIT: LabKit<AcState, AcParts, AcControls, AcTest, AcSight, AcFau
   cases: AC_CASES,
   sections: AC_SECTIONS,
   diagnoses: AC_DIAGNOSES,
-  callNumber: (id) => AC_FAULTS.findIndex((f) => f.id === id) + 1,
+  callNumber: acCallNumber,
   faultForCall: (n) => AC_FAULTS[n - 1],
   faultById: acFaultById,
-  complaint: (f) => pick(f.id, SAYS[SYMPTOM[f.answer]]),
+  complaint: acComplaint,
+  customer: {
+    caller: acCallerFor,
+    say: (f) => AC_SAY[f.id] ?? "",
+    readBack: (words, f) => acReadBack(words, f.answer),
+    quick: ["No power", "Thermostat", "Capacitor", "Contactor", "Compressor", "Refrigerant", "Not sure yet"],
+    repaired: (s) => `Repaired. It's cooling: ${s.supplyAir.toFixed(0)}\u00b0F at the vents.`,
+    thanksAsk: AC_THANKS_ASK,
+    thanksDone: AC_THANKS_DONE,
+    voiced: false,
+  },
+  // No HVAC School lessons on air conditioners yet: the report leaves the lesson link off rather than point at a furnace one.
+  lessonFor: () => null,
 };

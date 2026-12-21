@@ -79,6 +79,26 @@ export type SoundMix = {
   readonly lit: boolean;
 };
 
+/** The person who called: dispatch's note, then what they say, one message at a time. */
+export type Caller = { readonly name: string; readonly dispatch: string; readonly lines: readonly string[] };
+/** A quick look at what the tech told the customer. It points things out; it doesn't grade. */
+export type Told = { readonly named: boolean; readonly did: boolean; readonly next: boolean; readonly shop: readonly string[] };
+/** The customer side of a call: the phone call before, and the explanation after the repair. */
+export type Customer<State, Fault> = {
+  readonly caller: (fault: Fault) => Caller;
+  /** One plain way to explain the repair. */
+  readonly say: (fault: Fault) => string;
+  readonly readBack: (words: string, fault: Fault) => Told;
+  /** First-guess buttons. */
+  readonly quick: readonly string[];
+  /** What the tech sees once it works again ("The furnace is heating, 118°F at the vents."). */
+  readonly repaired: (state: State) => string;
+  readonly thanksAsk: string;
+  readonly thanksDone: string;
+  /** The caller's lines are recorded in a voice (public/marketing/hvac-lab/voice); otherwise they are text only. */
+  readonly voiced: boolean;
+};
+
 export type Section<Id extends string = string> = { readonly id: Id; readonly title: string; readonly text: string };
 
 export type BaseTest = { readonly tool: string };
@@ -131,6 +151,9 @@ export type LabKit<State, Parts, Controls extends { readonly lifted: readonly st
   readonly restartToggle: (state: State) => ControlToggle<Controls>;
   /** Seconds the call has been running when the tech walks up (the AC runs a while so its pressures settle). */
   readonly arrive: number;
+  readonly customer: Customer<State, Fault>;
+  /** The HVAC School lesson behind a section, if there is one yet. */
+  readonly lessonFor: (section: string) => { readonly slug: string; readonly title: string } | null;
   /** End a walkthrough proven only by ruling things out on a reading that shows the part failing (the furnace's are voiced as they are). */
   readonly showFailing?: boolean;
   /**

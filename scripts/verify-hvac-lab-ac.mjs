@@ -354,6 +354,35 @@ check("ac-blower: suction drops and the coil ices", G("ac-blower").suction < 95 
   console.log(`  watch it solved: ${AC_FAULTS.length} calls, ${steps} steps, each with its words`);
 }
 
+// ------------------------------------------------------------------ 7. the customer
+// Every call has a caller, words that fit the house (hot, or cold when it won't shut off), and one plain way to explain
+// the repair that would pass its own read-back: it names the problem, says what was done and what's next, no shop talk.
+{
+  const { AC_KIT } = await import("@/shared/lib/hvac-lab/kits/ac");
+  const C = AC_KIT.customer;
+  const names = new Set();
+  for (const f of AC_FAULTS) {
+    const caller = C.caller(f);
+    names.add(caller.name);
+    check(`${f.id}: a caller with a dispatch note and at least two lines`, caller.name && caller.dispatch.length > 10 && caller.lines.length >= 2);
+    const temp = Number(caller.lines[0].match(/(\d+) (degrees|in|inside|now|\.)/)?.[1] ?? caller.lines[0].match(/\b(\d{2})\b/)?.[1]);
+    const cold = f.answer === "contactorWelded";
+    check(`${f.id}: the house temperature fits the call`, cold ? temp < 70 : temp >= 80, caller.lines[0]);
+    const say = C.say(f);
+    check(`${f.id}: one plain way to explain it`, say.length > 60, say);
+    const back = C.readBack(say, f);
+    check(`${f.id}: the explanation names what was wrong`, back.named, say);
+    check(`${f.id}: the explanation says what was done`, back.did, say);
+    check(`${f.id}: the explanation says what comes next`, back.next, say);
+    check(`${f.id}: the explanation has no shop talk`, back.shop.length === 0, back.shop.join(","));
+    check(`${f.id}: the complaint never names the part`, !/capacitor|contactor|compressor|txv|valve|drier|filter|fuse|breaker|switch|coil|refrigerant|freon/i.test(AC_KIT.complaint(f)) || /breaker/.test(AC_KIT.complaint(f)) && f.answer !== "breaker", AC_KIT.complaint(f));
+  }
+  check("customer: more than one caller", names.size > 5, names.size);
+  const healthy = run(good, 300);
+  check("customer: the repaired line gives the vent temperature", /cooling: \d+\u00b0F at the vents/.test(C.repaired(healthy)), C.repaired(healthy));
+  check("customer: no lesson link points at a furnace lesson", AC_KIT.sections.every((x) => AC_KIT.lessonFor(x.id) === null));
+}
+
 // ------------------------------------------------------------------ the result
 for (const f of failures.slice(0, 60)) console.error(`  FAIL  ${f}`);
 console.log(`\n${passed}/${passed + failures.length} checks passed`);

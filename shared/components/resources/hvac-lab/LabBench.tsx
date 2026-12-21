@@ -100,8 +100,8 @@ function Bench({ kit, fault, mode, onClose, onAnother, onTry }: { readonly kit: 
   const spec = useMemo(() => (furnace ? furnaceStage(WiringDiagram, DIAGRAM_SIZE) : acStage(AcWiringDiagram, AC_DIAGRAM_SIZE)), [furnace]);
   const { screen, actions, grade, hint } = useBench(kit, fault, mode === "tour" ? 1 : 4);
   const [view, setView] = useState<ViewId>(mode === "tour" ? TOUR[0].view : spec.home);
-  // The customer's phone call and the explanation afterwards are the furnace's for now (recorded voices).
-  const [sheet, setSheet] = useState<Sheet>(fault && mode !== "watch" && furnace ? "arrive" : "none");
+  // The customer's phone call first (each kit has its own; a unit in testing has no recorded voices yet).
+  const [sheet, setSheet] = useState<Sheet>(fault && mode !== "watch" ? "arrive" : "none");
   const [guess, setGuess] = useState("");
   const [told, setTold] = useState("");
   const [pick, setPick] = useState<Diagnosis | null>(null);
@@ -453,7 +453,7 @@ function Bench({ kit, fault, mode, onClose, onAnother, onTry }: { readonly kit: 
       </nav>
 
       <div className={`${styles.columns} ${side ? styles.withSide : ""}`} inert={sheet !== "none"}>
-        <section className={styles.work} aria-label="The furnace">
+        <section className={styles.work} aria-label={`The ${kit.noun}`}>
           <div className={styles.bar1}>
             <div className={`${styles.views} ${kit.views.length > 6 ? styles.manyViews : ""}`} role="group" aria-label="Choose a section">
               {(kit.views as readonly { id: string; label: string; short: string }[]).map((v) => (
@@ -545,7 +545,7 @@ function Bench({ kit, fault, mode, onClose, onAnother, onTry }: { readonly kit: 
               {(kit.toggles as readonly { id: string; short: string; label: (c: unknown) => string; on: (c: unknown) => boolean }[]).map((t) => (
                 <Toggle key={t.id} small on={t.on(screen.controls)} onClick={() => actions.setToggle(t.id, !t.on(screen.controls))} label={t.label(screen.controls)} short={t.short} />
               ))}
-              <Toggle small on={screen.hold} onClick={() => actions.setHold(!screen.hold)} label="Pause the furnace" short="Pause" />
+              <Toggle small on={screen.hold} onClick={() => actions.setHold(!screen.hold)} label={`Pause the ${kit.noun}`} short="Pause" />
               <div className={styles.speed} role="group" aria-label="Speed">
                 {[1, 4, 12].map((s) => (
                   <button key={s} type="button" aria-pressed={screen.speed === s} onClick={() => actions.setSpeed(s)}>
@@ -608,7 +608,7 @@ function Bench({ kit, fault, mode, onClose, onAnother, onTry }: { readonly kit: 
                 <h2>
                   Your readings <span>{visible.length || ""}</span>
                 </h2>
-                {visible.length ? null : <p>Every reading is kept here. Leave the leads on while the furnace runs and the lab keeps the low and the high, like MIN/MAX on your meter.</p>}
+                {visible.length ? null : <p>Every reading is kept here. Leave the leads on while the {kit.noun} runs and the lab keeps the low and the high, like MIN/MAX on your meter.</p>}
                 <ol>
                   {visible.slice(0, 60).map((e) => (
                     <li key={e.id}>
@@ -663,7 +663,7 @@ function Bench({ kit, fault, mode, onClose, onAnother, onTry }: { readonly kit: 
         />
       ) : null}
       {fault && (sheet === "arrive" || sheet === "again" || sheet === "tell") ? (
-        <CallChat key={sheet} fault={fault as never} part={sheet} guess={guess} told={told} supplyTemp={f.supplyTemp} onGuess={setGuess} onTold={setTold} onClose={close} onAnother={onAnother} onReport={mode === "tour" ? undefined : openReport} quiet={quiet} />
+        <CallChat key={sheet} fault={fault as never} part={sheet} guess={guess} told={told} repaired={kit.customer.repaired(f)} onGuess={setGuess} onTold={setTold} onClose={close} onAnother={onAnother} onReport={mode === "tour" ? undefined : openReport} quiet={quiet} />
       ) : null}
       {sheet === "report" && fault && report ? (
         <CallReport fault={fault as never} call={kit.callNumber(fault.id)} score={report.score} best={report.best} readings={report.readings} wrong={report.wrong} hints={report.hints} onAnother={onAnother} onBack={close} />
