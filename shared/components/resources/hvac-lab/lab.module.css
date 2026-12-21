@@ -2716,3 +2716,10 @@
   .watchBar button { min-height: 38px; }
   .watchDots { margin-top: 6px; }
 }
+
+/* A unit with many views (the AC has nine): on a phone the tabs keep a readable width and the row scrolls,
+   with a fade that says there is more (2026-12-21). */
+@media (max-width: 600px) {
+  .bar1 .views.manyViews { overflow-x: auto; scrollbar-width: none; -webkit-mask-image: linear-gradient(to right, #000 88%, transparent); mask-image: linear-gradient(to right, #000 88%, transparent); padding-right: 22px; }
+  .bar1 .views.manyViews button { flex: 0 0 auto; min-width: 46px; padding: 0 8px; }
+}

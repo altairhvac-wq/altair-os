@@ -373,7 +373,7 @@ function Bench({ kit, fault, mode, onClose, onAnother, onTry }: { readonly kit: 
     stop || watch || screen.fixed || screen.log.length || tip
       ? null
       : !toolViews.has(view)
-        ? "Open a section of the furnace to put your meter on it."
+        ? `Open a section of the ${kit.noun} to put your meter on it.`
         : two && !screen.red && !screen.black
           ? "leads"
           : two && !(screen.red && screen.black)
@@ -447,7 +447,7 @@ function Bench({ kit, fault, mode, onClose, onAnother, onTry }: { readonly kit: 
       <nav className={styles.phoneTabs} aria-label="Lab panels" inert={sheet !== "none"}>
         {(["picture", "wiring", "readings"] as const).map((t) => (
           <button key={t} type="button" aria-pressed={tab === t} onClick={() => setTab(t)}>
-            {t === "picture" ? "Furnace" : t === "wiring" ? "Wiring" : mode === "tour" ? "Lesson" : "Readings"}
+            {t === "picture" ? (furnace ? "Furnace" : "Unit") : t === "wiring" ? "Wiring" : mode === "tour" ? "Lesson" : "Readings"}
           </button>
         ))}
       </nav>
@@ -455,7 +455,7 @@ function Bench({ kit, fault, mode, onClose, onAnother, onTry }: { readonly kit: 
       <div className={`${styles.columns} ${side ? styles.withSide : ""}`} inert={sheet !== "none"}>
         <section className={styles.work} aria-label="The furnace">
           <div className={styles.bar1}>
-            <div className={styles.views} role="group" aria-label="Choose a section">
+            <div className={`${styles.views} ${kit.views.length > 6 ? styles.manyViews : ""}`} role="group" aria-label="Choose a section">
               {(kit.views as readonly { id: string; label: string; short: string }[]).map((v) => (
                 <button key={v.id} type="button" data-view={v.id} aria-pressed={view === v.id} className={`${toolViews.has(v.id) ? styles.useful : ""} ${view !== v.id && tip?.points.some((p) => p.view === v.id && marked.has(p.id)) ? styles.marked : ""}`} onClick={() => setView(v.id)}>
                   <span className={styles.long}>{v.label}</span>
@@ -566,7 +566,7 @@ function Bench({ kit, fault, mode, onClose, onAnother, onTry }: { readonly kit: 
               {over ? (
                 <>
                   <b>{over.name}</b>
-                  {over.exact && over.nodes.length === 1 ? wireWords(kit, over.nodes[0]) : over.from === "paper" ? "Click to open it on the furnace" : "Move onto a terminal to follow its wire"}
+                  {over.exact && over.nodes.length === 1 ? wireWords(kit, over.nodes[0]) : over.from === "paper" ? `Click to open it on the ${kit.noun}` : "Move onto a terminal to follow its wire"}
                 </>
               ) : (
                 <>
@@ -577,15 +577,15 @@ function Bench({ kit, fault, mode, onClose, onAnother, onTry }: { readonly kit: 
             </span>
             <Toggle small on={showPower} onClick={() => setShowPower(!showPower)} label="Show live wires" />
           </h2>
-          <ZoomBox width={DIAGRAM_SIZE.width} height={DIAGRAM_SIZE.height} label="Wiring diagram" max={4} onTap={tapPaper}>
-            <WiringDiagram
+          <ZoomBox width={spec.schematicSize.width} height={spec.schematicSize.height} label="Wiring diagram" max={4} onTap={tapPaper}>
+            <spec.Schematic
               red={redNode} black={blackNode} volts={showPower ? screen.volts : null} circuit={f.circuit} over={over} onOver={setOver} notes={notes}
               glow={stop && (stop.test.tool === "volts" || stop.test.tool === "ohms") ? [stop.test.a, stop.test.b] : (focus?.nodes ?? hintNodes)}
             />
           </ZoomBox>
           {showPower ? (
             <p className={styles.key}>
-              <i className={styles.keyHot} /> 120 V <i className={styles.keyLow} /> 24 V <i className={styles.keyWeak} /> partial <i className={styles.keyDead} /> none
+              <i className={styles.keyHot} /> {furnace ? "120 V" : "240 / 120 V"} <i className={styles.keyLow} /> 24 V <i className={styles.keyWeak} /> partial <i className={styles.keyDead} /> none
             </p>
           ) : null}
           <Finder over={over} view={view} />

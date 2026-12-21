@@ -100,15 +100,12 @@ export function acStage(Schematic: ComponentType<Any>, schematicSize: StageSpec[
     doors: [
       { view: "fan", label: "Condenser fan", x: 0.26, y: 0.3, w: 0.22, h: 0.12 },
       { view: "control", label: "Control box", x: 0.43, y: 0.5, w: 0.08, h: 0.2 },
-      { view: "compressor", label: "Compressor", x: 0.2, y: 0.5, w: 0.2, h: 0.24 },
       { view: "valves", label: "Service valves", x: 0.41, y: 0.72, w: 0.1, h: 0.1 },
       { view: "disconnect", label: "Disconnect", x: 0.645, y: 0.215, w: 0.115, h: 0.17 },
     ],
-    insets: [
-      { view: "indoor", label: "Indoor coil", note: "On top of the furnace" },
-      { view: "board", label: "Furnace board", note: "Where Y, G and C land" },
-      { view: "thermostat", label: "Thermostat", note: "In the hallway" },
-    ],
+    // No inset cards: on a phone three of them covered half the condenser, and the tabs already reach the coil,
+    // the furnace board and the thermostat.
+    insets: [],
     file: (view, base, s: AcState, parts: AcParts, fixed) => {
       if (view !== "indoor") return base;
       if (s.ice > 0.5) return `${base}-ice`;
