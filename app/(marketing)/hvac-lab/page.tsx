@@ -24,10 +24,10 @@ import { buildPublicSocialMetadata, PUBLIC_SITE_NAME, PUBLIC_SITE_ORIGIN } from 
  * the same furnace model the bench runs (shared/lib/hvac-lab).
  */
 
-const TITLE = "Free HVAC Troubleshooting Simulator: Furnace, AC, Heat Pump, Mini Split";
+const TITLE = "Free HVAC Troubleshooting Simulator: Furnace, AC, Heat Pump, Mini Split, Gas Pack";
 const H1 = "Free HVAC troubleshooting simulator";
 const DESCRIPTION =
-  "Troubleshoot a gas furnace, an air conditioner, a heat pump and a mini split in your browser. Put a meter on the test points, read volts, ohms, amps, pressures, temperatures and error codes, and prove what's wrong. 135 problems, free, no account.";
+  "Troubleshoot a gas furnace, an air conditioner, a heat pump, a mini split and a gas pack in your browser. Put a meter on the test points, read volts, ohms, amps, pressures, temperatures and error codes, and prove what's wrong. 166 problems, free, no account.";
 const PUBLISHED = "2026-12-13T00:00:00.000Z";
 
 export const metadata: Metadata = {
@@ -81,6 +81,10 @@ const FAQ: readonly FaqItem[] = [
     answer: "Yes. 31 calls on a single-zone inverter mini split (an outdoor unit and one wall head), in summer and in winter: power through S1 and S2, the S2 to S3 signal between the boards, the inverter and indoor boards, thermistors, the inverter compressor, the fans, the expansion valve, the reversing valve and defrost, and the drain, filters and remote. You read DC volts and the blink codes on the head and the outdoor board. The codes are the training unit's own, modeled on a common manufacturer's, so on a real unit always use its service manual.",
   },
   {
+    question: "Is there a gas pack or package unit?",
+    answer: "Yes. 31 calls on a 3-ton packaged gas/electric unit (gas heat, cooling and the blower in one cabinet), in winter and in summer: the inducer and pressure switch, a blocked flue hood, the spark igniter, the gas valve and gas pressure, the flame sensor, the limit and rollout switches, the contactor and capacitor, the refrigerant side, and the blower and ductwork. You read the board's red and amber lights, put a manometer on the gas valve's taps and read the flame signal in microamps. Its sequence, timings and codes follow a published gas pack manual.",
+  },
+  {
     question: "Which furnace is it?",
     answer: "A training furnace: a single-stage 80% gas furnace with a hot surface igniter and a multi-speed blower. Its wiring and sequence follow a published manufacturer service manual. Wire colors and some values are the lab's own, so on a real furnace always use that furnace's manual and diagram.",
   },
@@ -88,6 +92,7 @@ const FAQ: readonly FaqItem[] = [
 
 const SOURCES: readonly Source[] = [
   { label: "Goodman, GM9S80 / GC9S80 service manual (RS6621008)", detail: "The wiring diagram, sequence of operation, test procedures, pressure switch set points and fault codes the lab's furnace follows.", href: "https://hvacdirect.com/media/pdf/GM9S80%20GC9S80%20Service%20Manual.pdf" },
+  { label: "Goodman, GPG 16 SEER \"M\" series package gas/electric unit, installation instructions", detail: "The gas pack's sequence of operation, timings, ignition control codes, gas pressures and flame signal range.", href: "https://res.cloudinary.com/wholesale-plumbing/image/upload/Documents2/Goodman_GPG1660140M41_Manual.pdf" },
 ];
 
 export default function HvacLabPage() {
@@ -134,7 +139,7 @@ export default function HvacLabPage() {
               <p className="font-semibold text-[#c2a05a]">Altair HVAC Lab</p>
               <h1 className="mt-1.5 text-[1.85rem] font-semibold sm:mt-2 leading-[1.06] tracking-tight text-[#fff9ea] sm:text-5xl">{H1}</h1>
               <p className="mt-3 max-w-2xl text-[15.5px] leading-normal sm:mt-4 sm:text-lg sm:leading-relaxed">
-                Open up a gas furnace, an air conditioner, a heat pump or a mini split, put your meter anywhere, and find out why it isn{"’"}t working. Then prove it.
+                Open up a gas furnace, an air conditioner, a heat pump, a mini split or a gas pack, put your meter anywhere, and find out why it isn{"’"}t working. Then prove it.
               </p>
             </div>
             <Image
