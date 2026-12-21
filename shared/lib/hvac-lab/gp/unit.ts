@@ -350,7 +350,8 @@ export function stepGp(prev: GpState, parts: GpParts, c: GpControls, dt: number)
   const ccOut = coolCall && asc >= TIMING.antiShortCycle && !lpsOpen && !hpsOpen;
   if (prev.ccOut && !ccOut) asc = 0;
   const contactClosed = ccOut && !parts.contactorCoilOpen;
-  const compPowered = contactClosed && !parts.contactsPitted;
+  // Pitted contacts still pass power, with a drop across them (gp/circuit.ts): the compressor runs on what's left.
+  const compPowered = contactClosed;
   const startsOk = parts.hermUf >= START_UF && !parts.compLocked;
   let { compStalled, overloadOpen, overloadTimer } = s;
   if (overloadOpen) {

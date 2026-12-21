@@ -159,7 +159,7 @@ export const GP_FAULTS: readonly GpFault[] = [
   { id: "gp-filter", name: "The filter is plugged", section: "air", answer: "dirtyFilter", level: 1, day: FREEZING, parts: { filterOpen: 0.2 },
     fix: "Replace the filter (and show them where it is).", why: "Weak air, and the limit trips after a few minutes of high fire. The blower runs and draws less than it should. The filter is packed with dust." },
   { id: "gp-duct", name: "The supply duct is off at the curb", section: "air", answer: "ductOff", level: 3, day: HOT, parts: { ductOff: true },
-    fix: "Reconnect and seal the supply duct at the curb.", why: "The unit cools perfectly at the unit: a 20 degree drop, right superheat and subcooling. But the registers are barely cool: the air is going into the roof cavity." },
+    fix: "Reconnect and seal the supply duct at the curb.", why: "The unit cools perfectly at the unit: a 20 degree drop, right superheat and subcooling. But the registers are barely cool: the air is going into the crawlspace." },
 ];
 
 export function gpPartsFor(fault: GpFault | null): GpParts {

@@ -28,7 +28,7 @@ export const GP_LOOKS: Readonly<Record<GpLookId, Look>> = {
   contacts: { label: "Contactor contacts (power off)", good: "The contacts are clean and bright.", bad: "The contacts are pitted and burned black.", isBad: (p) => p.contactsPitted },
   statCable: { label: "Thermostat cable where it enters the unit", good: "The cable is whole.", bad: "The jacket is rubbed through on the cabinet edge; copper shows.", isBad: (p) => p.rGrounded },
   electrode: { label: "Spark electrode", good: "The porcelain is whole and the gap looks right.", bad: "The porcelain is cracked and the tip is bent away from the burner.", isBad: (p) => p.igniterDead },
-  ductCurb: { label: "Supply duct at the curb (from the roof cavity)", good: "The duct is fastened and taped to the curb.", bad: "The supply duct has dropped off the curb collar.", isBad: (p) => p.ductOff },
+  ductCurb: { label: "Supply duct where it leaves the unit (from the crawlspace)", good: "The duct is fastened and taped to the curb.", bad: "The supply duct has dropped off the unit's collar.", isBad: (p) => p.ductOff },
   sensorRod: { label: "Flame sensor rod", good: "The rod is clean.", bad: "The rod has a dull white coating.", isBad: (p) => p.rodClean < 0.5 },
 };
 export const gpLook = (parts: GpParts, id: GpLookId) => (GP_LOOKS[id].isBad(parts) ? GP_LOOKS[id].bad : GP_LOOKS[id].good);
@@ -101,6 +101,8 @@ export type GpSight = {
   readonly comp: boolean;
   readonly fan: boolean;
   readonly hum: boolean;
+  /** A pitted contactor buzzes loudly while it's pulled in. */
+  readonly buzz: boolean;
   readonly warmAir: boolean;
   readonly coolAir: boolean;
   readonly light: "steady" | "flashing" | "off";
@@ -113,12 +115,13 @@ export function gpSight(s: GpState): GpSight {
     comp: s.compRunning,
     fan: s.fanRunning,
     hum: !s.compRunning && s.compStalled > 0.3,
+    buzz: s.contactClosed && s.parts.contactsPitted,
     warmAir: s.blowerRunning && readProbe(s, "supplyAir") > s.insideF + 12,
     coolAir: s.blowerRunning && readProbe(s, "supplyAir") < s.insideF - 8,
     light: s.red === "off" ? "off" : s.red === 0 ? "steady" : "flashing",
   };
 }
-const gpSightKey = (x: GpSight) => `${+x.inducer}${+x.flame}${+x.blower}${+x.comp}${+x.fan}${+x.hum}${+x.warmAir}${+x.coolAir}${x.light[0]}`;
+const gpSightKey = (x: GpSight) => `${+x.inducer}${+x.flame}${+x.blower}${+x.comp}${+x.fan}${+x.hum}${+x.buzz}${+x.warmAir}${+x.coolAir}${x.light[0]}`;
 
 // ------------------------------------------------------------------ the unit for the engine
 export type GpCase = Case<GpFault>;
