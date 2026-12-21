@@ -361,8 +361,7 @@ export function stepRt(prev: RtState, parts: RtParts, c: RtControls, dt: number)
   if (driveRuns) {
     const sensedNow = airSide(Math.max(hz, HZ_MIN), parts, s.time).sensorStatic * kink * belt;
     hz = clamp(Math.max(hz, HZ_MIN) + (STATIC_SETPOINT - sensedNow) * 4 * dt, HZ_MIN, HZ_MAX);
-  } else hz = approach(hz, 0, 6, dt);
-  if (hz < 1) hz = 0;
+  } else hz = 0; // a drive told to stop (or without power) puts out nothing; the wheel coasts down on its own (air below)
   const wheelTurns = hz > 1 && !parts.beltBroken;
   const side = airSide(wheelTurns ? hz : 0, parts, s.time);
   const ductStatic = wheelTurns ? side.discharge : approach(s.ductStatic, 0, 4, dt);

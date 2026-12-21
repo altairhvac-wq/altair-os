@@ -213,12 +213,12 @@ co = bounds("rtu_air.evaporator.frostat")
 if co:
     c, mn, mx = co
     mark("portCoil", Vector((mn.x + 0.1, mn.y - 0.02, c.z - 0.2)))
-    mark("lookEvapCoil", Vector((mn.x + 0.06, mn.y - 0.02, c.z + 0.25)))
-    mark("lookCoilHeaders", Vector((mn.x + 0.35, mn.y - 0.02, mx.z - 0.12)))
+    mark("lookEvapCoil", Vector((mn.x + 0.06, mn.y - 0.02, c.z + 0.08)))
+    mark("lookCoilHeaders", Vector((mn.x + 0.35, mn.y - 0.02, c.z + 0.2)))
 ov = bounds("rtu_air.drain_pan.overflow_switch")
-if ov: mark("lookDrainTrap", Vector((ov[0].x + 0.06, ov[1].y - 0.05, ov[0].z)))
+if ov: mark("lookDrainTrap", Vector((ov[0].x + 0.06, ov[1].y - 0.05, ov[0].z + 0.16)))
 ls = bpy.data.objects.get("ASSET_CP_leak_sensor_lead")
-if ls: mark("leakSensorHead", ls.location + Vector((0, -0.03, 0.02)))
+if ls: mark("leakSensorHead", ls.location + Vector((0, -0.03, 0.14)))
 
 # ------------------------------------------------------------------ the hood end: outdoor sensor, dampers, actuator
 oas = bounds("rtu_econ.oas.sensor")

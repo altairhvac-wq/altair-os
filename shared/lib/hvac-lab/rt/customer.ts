@@ -80,7 +80,7 @@ export const RT_SAY: Readonly<Record<string, string>> = {
   "rt-dat": "The sensor that measures the air leaving the unit had failed, and without it the unit won't cool. I replaced it and checked the cooling.",
   "rt-coil": "One of the three compressors' switches had failed, so the unit locked out its cooling. I replaced the switch, reset the alarm and checked all three compressors.",
   "rt-welded": "The switch for the third compressor had stuck closed, so that compressor couldn't be shut off: that's what the alarm was about. I replaced the switch, reset the alarm and checked it shuts off properly.",
-  "rt-hpc": "A safety switch on the first compressor had failed, so the unit locked out its cooling. I replaced the switch, reset the alarm and checked the compressors.",
+  "rt-hpc": "A safety switch on the second compressor had failed, so the unit locked out its cooling. I replaced the switch, reset the alarm and checked the compressors.",
   "rt-locked": "The second compressor had seized, so the unit was cooling with only part of its capacity. I'll quote replacing the compressor; until then the other two will carry it on milder days. Call us if it gets worse.",
   "rt-lead": "A power wire to the third compressor had burned off at the compressor, so it couldn't run and the unit couldn't keep up. I replaced the wire and terminal and checked the compressor.",
   "rt-charge": "The unit was low on refrigerant from a leak, so a safety kept shutting the cooling off. I found and fixed the leak, recharged it and checked the cooling.",

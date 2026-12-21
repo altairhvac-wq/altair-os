@@ -255,7 +255,7 @@ export const RT_HINT_TESTS: readonly RtTest[] = [
   { tool: "code", item: "display" }, { tool: "code", item: "history" }, { tool: "code", item: "drive" }, { tool: "code", item: "phaseMonitor" },
   { tool: "code", item: "leakSensor" }, { tool: "code", item: "static" },
   V("DL1", "DL2"), V("DL2", "DL3"), V("DL1", "DL3"), V("DT1", "DT2"), V("DL3", "GND"), V("XP1", "XP2"), V("XR", "XC"), V("XB", "XC"), V("ES1", "ES2"), V("ES2", "XC"),
-  V("OUT1", "XC"), V("OUT2", "XC"), V("OUT3", "XC"), V("HP1", "XC"), V("HP2", "XC"), V("HP3", "XC"), V("OUT1", "HP1"),
+  V("OUT1", "XC"), V("OUT2", "XC"), V("OUT3", "XC"), V("HP1", "XC"), V("HP2", "XC"), V("HP3", "XC"), V("OUT1", "HP1"), V("OUT2", "HP2"),
   V("C1T1", "C1T2"), V("C2T1", "C2T2"), V("C3T1", "C3T2"), V("C3L1", "C3T1"), V("K3T1", "K3T2"), V("K3T2", "K3T3"), V("F1T1", "F1T2"), V("VU", "VV"), V("CS1", "CS2"), V("A24", "ACOM"),
   { tool: "dcVolts", a: "AY", b: "ACOM" }, { tool: "dcVolts", a: "AU", b: "ACOM" },
   { tool: "amps", wire: "c1T1" }, { tool: "amps", wire: "c2T1" }, { tool: "amps", wire: "c3T1" }, { tool: "amps", wire: "c3T2" }, { tool: "amps", wire: "fan1" }, { tool: "amps", wire: "motor" },

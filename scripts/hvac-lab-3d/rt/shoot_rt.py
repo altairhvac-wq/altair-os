@@ -66,7 +66,7 @@ OUTDOOR = {
     "controls": dict(c=(4.8, 0.3, 1.4), d=(0.0, -1, 0.04), dist=0.62, lens=35, hide=PANEL, light=(4.8, -0.4, 1.6), energy=45, exposure=-0.4, cps=CONTROLS, looks={}),
     "compressors": dict(c=(5.13, 0.62, 0.66), d=(0.0, -1, 0.14), dist=2.0, lens=30, hide=DOORS, light=(5.1, -0.6, 1.1), energy=160, exposure=-0.4,
                         cps=[f"K{k}T{l}" for k in (1, 2, 3) for l in (1, 2, 3)] + [f"clamp{k}{l}" for k in (1, 2, 3) for l in (1, 2, 3)]
-                        + ["OUT1b", "OUT2b", "OUT3b", "HP1b", "HP2b", "HP3b", "lookComp3Box", "portSuction", "portDischarge", "suctionLine", "liquidLine", "drierOut", "lookDrier"], looks={}),
+                        + ["OUT1b", "OUT2b", "OUT3b", "HP1b", "HP2b", "HP3b", "compShell1", "compShell2", "compShell3", "portSuction", "portDischarge", "suctionLine", "liquidLine", "drierOut", "lookDrier"], looks={}),
     "condenser": dict(c=(5.15, 1.15, 1.9), d=(-0.35, -0.7, 1.0), dist=3.4, lens=30, hide=["rtu.exterior_detail.fan_guards"], light=None, exposure=-0.8,
                       cps=["F1T1", "F1T2", "F1T3", "F2T1", "F2T2", "F2T3", "clampFan1", "clampFan2", "lookFan1", "lookCondCoil"], looks={}),
     "fan": dict(c=(1.95, 0.75, 0.7), d=(0.1, -1, 0.15), dist=1.9, lens=30, hide=DOORS, light=(1.9, -0.5, 1.2), energy=160, exposure=-0.4,
