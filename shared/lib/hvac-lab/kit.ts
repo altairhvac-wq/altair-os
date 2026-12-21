@@ -77,6 +77,8 @@ export type SoundMix = {
   readonly relays: string;
   readonly click: string;
   readonly lit: boolean;
+  /** Things that make a one-shot sound when they change, either way (a heat pump's reversing valve shifting). */
+  readonly events?: Readonly<Record<string, boolean>>;
 };
 
 /** The person who called: dispatch's note, then what they say, one message at a time. */

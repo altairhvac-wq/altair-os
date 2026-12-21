@@ -177,6 +177,11 @@ if r:
     z = c.z + 0.0135
     for i, node in enumerate(("STR", "STC", "STY", "STG", "STO", "STW", None)):
         if node: mark(node, Vector((c.x - span / 2 + span * i / 6, mn.y - 0.006, z)))
+# A painted wall behind it, wide enough to fill the thermostat's pictures (the model's own wall piece is small).
+r = bounds("hp_thermostat.wall_section")
+if r:
+    c, mn, mx = r
+    box("LAB_stat_wall", (1.6, 0.01, 1.4), (c.x, mx.y + 0.006, c.z), mat("LAB_wall_paint", (0.6, 0.58, 0.54), 0, 0.85))
 r = bounds("hp_thermostat.display_face")
 if r:
     mark("lookStatMode", Vector((r[0].x, r[1].y - 0.003, r[0].z + 0.008)))

@@ -199,16 +199,19 @@ export const HP_KIT: LabKit<HpState, HpParts, HpControls, HpTest, HpSight, HpFau
     { name: "Outdoor coil", on: s.frost > 0.6 || s.defrosting, value: s.defrosting ? "Defrosting" : s.frost > 0.6 ? "Iced" : s.frost > 0.2 ? "Frosting" : "Clear" },
     { name: "Heat strips", on: s.heat1On, value: s.heat2On ? "Both on" : s.heat1On ? "Stage 1" : "Off" },
   ],
-  loops: ["compressor", "condenserfan", "lockedhum", "blower"],
+  loops: ["compressor", "condenserfan", "lockedhum", "blower", "steam"],
   soundMix: (s) => ({
     loops: {
       compressor: [s.compRunning ? 0.42 : 0, 1],
       condenserfan: [s.fanSpeed ** 2 * 0.36, 0.72 + s.fanSpeed * 0.28],
       lockedhum: [(!s.compRunning && s.compStalled > 0.3) || (s.contactClosed && !s.fanRunning && !s.fanProtectorOpen && s.fanHeat > 0.02) ? 0.18 : 0, 1],
       blower: [s.blowerRunning ? 0.14 : 0, 0.9],
+      // Steam off the coil while it defrosts.
+      steam: [s.defrosting ? 0.3 : 0, 1],
     },
-    // The contactor clacks; so does the valve shifting into and out of defrost.
-    relays: `${s.contactClosed}${s.defrosting}`,
+    // The reversing valve's whoosh each time it shifts (into and out of defrost, or into cooling).
+    events: { whoosh: s.valve > 0.5 },
+    relays: `${s.contactClosed}`,
     click: "contactor",
     lit: false,
   }),
