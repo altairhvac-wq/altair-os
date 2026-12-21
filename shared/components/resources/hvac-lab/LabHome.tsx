@@ -48,10 +48,10 @@ const UNITS: readonly { readonly id: string; readonly name: string; readonly det
   { id: "ac", name: "Air conditioner", detail: "No cooling \u00b7 3-ton split system", image: "/marketing/hvac-lab/unit-ac.webp", ready: true },
   { id: "hp", name: "Heat pump", detail: "Heat, cool and defrost \u00b7 with aux heat", image: "/marketing/hvac-lab/unit-hp.webp", ready: true },
   { id: "ms", name: "Mini split", detail: "Inverter ductless \u00b7 codes, DC volts, boards", image: "/marketing/hvac-lab/unit-ms.webp", ready: true },
-  { id: "gp", name: "Gas pack", detail: "Package unit \u00b7 gas heat and cooling", image: "/marketing/hvac-lab/unit-gp.webp", ready: false },
+  { id: "gp", name: "Gas pack", detail: "Package unit \u00b7 gas heat and cooling", image: "/marketing/hvac-lab/unit-gp.webp", ready: true },
 ];
 /** Units still in testing open only from their private link (/hvac-lab?unit=hp) until they pass for the home. */
-const TESTING: readonly string[] = ["gp"];
+const TESTING: readonly string[] = [];
 
 /** One picture per kind of troubleshooting, for the phone's tiles (2026-12-20). */
 const SECTION_ICON: Readonly<Record<string, Readonly<Record<string, typeof Wrench>>>> = {
