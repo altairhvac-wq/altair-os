@@ -52,10 +52,10 @@ const UNITS: readonly { readonly id: string; readonly name: string; readonly det
   { id: "ms", name: "Mini split", detail: "Inverter ductless \u00b7 codes, DC volts, boards", image: "/marketing/hvac-lab/unit-ms.webp", ready: true },
   { id: "gp", name: "Gas pack", detail: "Package unit \u00b7 gas heat and cooling", image: "/marketing/hvac-lab/unit-gp.webp", ready: true },
   { id: "bo", name: "Boiler", detail: "Hot water heat \u00b7 pump, damper, pilot, pressure", image: "/marketing/hvac-lab/unit-bo.webp", ready: true },
-  { id: "rt", name: "Rooftop unit", detail: "Commercial 40-ton \u00b7 three-phase, VAV, economizer", image: "/marketing/hvac-lab/unit-rt.webp", ready: false },
+  { id: "rt", name: "Rooftop unit", detail: "Commercial 40-ton \u00b7 three-phase, VAV, economizer", image: "/marketing/hvac-lab/unit-rt.webp", ready: true },
 ];
 /** Units still in testing open only from their private link (/hvac-lab?unit=hp) until they pass for the home. */
-const TESTING: readonly string[] = ["rt"];
+const TESTING: readonly string[] = [];
 
 /** One picture per kind of troubleshooting, for the phone's tiles (2026-12-20). */
 const SECTION_ICON: Readonly<Record<string, Readonly<Record<string, typeof Wrench>>>> = {
