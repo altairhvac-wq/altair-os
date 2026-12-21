@@ -131,8 +131,8 @@ function Diagram({ red, black, volts, circuit: s, glow = [], over, onOver, notes
   dot("GND", COM, 40);
   text(COM - 14, 44, "Cabinet ground", "pin", "end");
   // The phase monitor watches all three legs.
-  box(180, 118, 96, 26, "");
-  text(228, 136, "Phase monitor", "pin");
+  box(176, 118, 124, 26, "");
+  text(238, 136, "Phase monitor", "pin");
   // The control transformer's primary, across L1 and L2.
   path("DT1", `M${BUS[1]} 170H330`);
   dot("XP1", 330, 170);
@@ -175,7 +175,7 @@ function Diagram({ red, black, volts, circuit: s, glow = [], over, onOver, notes
   };
   fan(1, 478);
   fan(2, 536);
-  text(470, 600, "fans 3 and 4 the same", "pin", "start");
+  text(470, 572, "fans 3, 4 the same", "pin", "start");
   // The drive and the supply fan motor.
   for (const leg of [1, 2, 3] as const) path(`DT${leg}`, `M${BUS[leg]} ${606 + (leg - 1) * 14}H190`);
   box(190, 598, 80, 50, "");
@@ -224,7 +224,7 @@ function Diagram({ red, black, volts, circuit: s, glow = [], over, onOver, notes
   path("CS2", "M476 900H500V924H330");
   dot("CS2", 330, 924);
   text(316, 928, "CO2", "pin", "end");
-  text(520, 904, "condensate switch", "pin", "start");
+  text(460, 892, "condensate switch", "pin");
   // Each compressor output through its high pressure switch to its contactor's coil.
   for (const k of [1, 2, 3] as const) {
     const y = 966 + (k - 1) * 36;
@@ -240,7 +240,7 @@ function Diagram({ red, black, volts, circuit: s, glow = [], over, onOver, notes
     text(497, y + 22, `CC${k} coil`, "pin");
   }
   // The air sensors on the controller's analog inputs.
-  for (const [n, y, words] of [["OA", 1080, "outdoor air sensor"], ["DA", 1104, "discharge air sensor"]] as const) {
+  for (const [n, y, words] of [["OA", 1080, "OAT sensor"], ["DA", 1104, "DAT sensor"]] as const) {
     dot(`${n}1`, 180, y);
     marks.push(<rect key={key()} x={110} y={y - 8} width={40} height={16} rx={3} className={styles.box} />);
     path(`${n}1`, `M150 ${y}H180`);

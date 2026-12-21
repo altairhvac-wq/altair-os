@@ -100,14 +100,16 @@ if pm: mark("phm", Vector((pm[0].x, pm[1].y - 0.004, pm[0].z)))
 t1 = bounds("rtu_panel.tns1")
 if t1:
     c, mn, mx = t1
-    lug("XP1", Vector((c.x - 0.022, mn.y - 0.002, mx.z - 0.01)), "H1", 0.005)
-    lug("XP2", Vector((c.x + 0.022, mn.y - 0.002, mx.z - 0.01)), "H4", 0.005)
-    lug("XR", Vector((c.x - 0.022, mn.y - 0.002, mn.z + 0.012)), "X1", 0.005)
-    lug("XC", Vector((c.x + 0.022, mn.y - 0.002, mn.z + 0.012)), "X2", 0.005)
-    # the breaker on its side, a black button, and its load side
-    cyl("LAB_xfmr_breaker", 0.007, 0.01, Vector((mn.x - 0.004, c.y, c.z)), (1, 0, 0), DARK)
-    lug("XB", Vector((mn.x - 0.004, mn.y - 0.002, c.z - 0.025)), "CB", 0.005)
-    mark("xfmrBreaker", Vector((mn.x - 0.012, mn.y - 0.006, c.z)))
+    # on the edges of the transformer's body (its bounds include the bracket): far enough apart for a thumb
+    body, mid = 0.026, c.x - 0.008
+    lug("XP1", Vector((mid - body, mn.y - 0.002, mx.z - 0.01)), "H1", 0.006)
+    lug("XP2", Vector((mid + body, mn.y - 0.002, mx.z - 0.01)), "H4", 0.006)
+    lug("XR", Vector((mid - body, mn.y - 0.002, mn.z + 0.014)), "X1", 0.006)
+    lug("XC", Vector((mid + body, mn.y - 0.002, mn.z + 0.014)), "X2", 0.006)
+    # the breaker on its left side: a black button, and its load side below it
+    cyl("LAB_xfmr_breaker", 0.008, 0.012, Vector((mn.x - 0.006, mn.y - 0.004, c.z + 0.02)), (0, -1, 0), DARK)
+    lug("XB", Vector((mn.x - 0.006, mn.y - 0.002, c.z - 0.025)), "CB", 0.006)
+    mark("xfmrBreaker", Vector((mn.x - 0.006, mn.y - 0.012, c.z + 0.02)))
 for k in (1, 2, 3):
     b = bounds(f"rtu_panel.cc{k}")
     if not b: continue
