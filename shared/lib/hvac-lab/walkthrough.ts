@@ -15,13 +15,13 @@ export { TICK };
 
 /** How long the call has been running when the tech walks up to it. */
 export const ARRIVE = 12;
-export const RUN_FOR = { test: 12, look: 0.6, watch: 45, restartOff: 2, restartOn: 75 } as const;
+export const RUN_FOR = { test: 12, look: 0.6, watch: 45, restartOff: 2, restartOn: 75, dead: 3, restore: 2 } as const;
 
 /** One moment the meter changed while the unit ran: what it was doing and what the meter read. */
 export type Seen = { readonly phase: string; readonly value: number | string };
 
 export type WalkStep = {
-  readonly kind: "test" | "watch" | "restart";
+  readonly kind: "test" | "watch" | "restart" | "dead";
   readonly test: BaseTest;
   /** Seconds to run after the leads go on (after the call is cycled, for a restart), then freeze. */
   readonly run: number;
@@ -31,6 +31,9 @@ export type WalkStep = {
   readonly code: string;
   /** Answers still possible after this step. */
   readonly left: number;
+  /** A dead test's controls (power off, wires lifted), and the switch a restart cycles. */
+  readonly controls?: unknown;
+  readonly toggle?: string;
 };
 
 export type Walkthrough = { readonly fault: BaseFault; readonly code: string; readonly steps: readonly WalkStep[]; readonly solved: boolean };
@@ -67,27 +70,40 @@ export function runWatching(r: BenchRun, seconds: number): Seen[] {
 /** The seconds a step runs for: the same as the checker's. */
 export function runTime(kind: WalkStep["kind"], test: BaseTest): number {
   if (test.tool === "look") return RUN_FOR.look;
+  if (kind === "dead") return RUN_FOR.dead;
   return kind === "restart" ? RUN_FOR.restartOn : kind === "watch" ? RUN_FOR.watch : RUN_FOR.test;
 }
 
 export function planWalkthrough(fault: BaseFault, kit: AnyKit = FURNACE_KIT): Walkthrough {
   const r = beginBench(kit, fault, 1);
-  runFor(r, ARRIVE);
+  runFor(r, kit.arrive ?? ARRIVE);
   const code = codeOf(r);
   const steps: WalkStep[] = [];
+  let wasDead = false;
   for (let turn = 0; turn < 20; turn += 1) {
+    // After a power-off test the power comes back on and settles a moment (the player does the same).
+    if (wasDead) {
+      setControlsBench(r, kit.controls);
+      runFor(r, RUN_FOR.restore);
+    }
     const advice = adviceBench(r);
     if (advice.kind === "done" || !advice.test) break;
     const test = advice.test as BaseTest;
+    if (advice.kind === "dead") setControlsBench(r, advice.controls);
     placeTestBench(r, test);
-    if (advice.kind === "restart") {
-      setControlsBench(r, kit.call.set(r.controls, false));
+    const toggle = advice.kind === "restart" ? kit.restartToggle(r.s) : null;
+    if (toggle) {
+      setControlsBench(r, toggle.set(r.controls, false));
       runFor(r, RUN_FOR.restartOff);
-      setControlsBench(r, kit.call.set(r.controls, true));
+      setControlsBench(r, toggle.set(r.controls, true));
     }
+    wasDead = advice.kind === "dead";
     const run = runTime(advice.kind, test);
     const seen = runWatching(r, run);
-    steps.push({ kind: advice.kind, test, run, seen, unit: screenOfBench(r).unit, code: codeOf(r), left: gradeBench(r).answers.length });
+    steps.push({
+      kind: advice.kind, test, run, seen, unit: screenOfBench(r).unit, code: codeOf(r), left: gradeBench(r).answers.length,
+      ...(advice.kind === "dead" ? { controls: advice.controls } : {}), ...(toggle ? { toggle: toggle.id } : {}),
+    });
   }
   return { fault, code, steps, solved: gradeBench(r).proven };
 }

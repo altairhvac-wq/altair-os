@@ -138,6 +138,8 @@ export function useBench(kit: AnyKit, initial: BaseFault | null, initialSpeed = 
           r.controls = t.set(r.controls, on);
         }),
       setCall: (on: boolean) => change((r) => { r.controls = kit.call.set(r.controls, on); }),
+      /** Sets every control at once (a walkthrough's power-off test, or power back on after it). */
+      setControls: (controls: unknown) => change((r) => { r.controls = controls; }),
       setHold: (on: boolean) => change((r) => { r.hold = on; }),
       setSpeed: (speed: number) => change((r) => { r.speed = speed; }),
       pause: (on: boolean) => { paused.current = on; },
@@ -191,6 +193,8 @@ export function useBench(kit: AnyKit, initial: BaseFault | null, initialSpeed = 
             ? `${name}. Leave it on and watch while the ${kit.noun} runs.`
             : "Nothing you can measure right now would narrow it down. Let it run to its next step, then ask again.",
         };
+      case "dead":
+        return { points, text: `Pull the disconnect and turn the thermostat off${test?.tool === "ohms" ? ", lift the wires off the part" : ""}, then: ${name}.` };
       case "done":
         return { text: "You have enough to name the part. Tap \u201cI found it.\u201d", points };
     }

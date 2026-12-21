@@ -77,6 +77,8 @@ export const FURNACE_KIT: LabKit<FurnaceState, Parts, Controls, Test, Sight, Fau
   ],
   call: { id: "call", short: "Heat call", label: (c) => (c.callForHeat ? "Calling for heat" : "No heat call"), on: (c) => c.callForHeat, set: (c, on) => ({ ...c, callForHeat: on }) },
   withLifted: (c, wires) => ({ ...c, lifted: wires as Controls["lifted"] }),
+  restartToggle: () => ({ id: "call", short: "Heat call", label: (c) => (c.callForHeat ? "Calling for heat" : "No heat call"), on: (c) => c.callForHeat, set: (c, on) => ({ ...c, callForHeat: on }) }),
+  arrive: 12,
   powered: (c) => c.serviceSwitch,
   working: (f) => f.phase === "heat" && f.phaseTime > 25,
   workingWords: "It is heating.",
@@ -90,6 +92,13 @@ export const FURNACE_KIT: LabKit<FurnaceState, Parts, Controls, Test, Sight, Fau
       { name: "Blower", on: f.blowerSpeed > 0.4, value: f.blowerSpeed > 0.4 ? "Running" : "Off", spin: f.blowerSpeed },
     ];
   },
+  loops: ["inducer", "flame", "blower"],
+  soundMix: (f) => ({
+    loops: { inducer: [f.inducerSpeed ** 2 * 0.42, 0.55 + f.inducerSpeed * 0.45], blower: [f.blowerSpeed ** 2 * 0.38, 0.7 + f.blowerSpeed * 0.3], flame: [f.flame * 0.42, 1] },
+    relays: `${f.circuit.relayInducer}${f.circuit.relayIgniter}${f.circuit.relayValve}${f.circuit.relayBlowerTap}`,
+    click: "relay",
+    lit: f.flame > 0.3,
+  }),
   unit: FURNACE_UNIT,
   evidence: FURNACE_EVIDENCE,
   goodParts: GOOD_PARTS,

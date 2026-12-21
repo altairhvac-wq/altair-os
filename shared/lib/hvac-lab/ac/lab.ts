@@ -4,7 +4,7 @@
  *
  * Pure module.
  */
-import { type AcCircuitState, type NodeId, isAcLiveAt, readAcAmps, readAcOhms, readAcVolts, readMicrofarads } from "@/shared/lib/hvac-lab/ac/circuit";
+import { AC_WIRES, type AcCircuitState, type NodeId, isAcLiveAt, readAcAmps, readAcOhms, readAcVolts, readMicrofarads } from "@/shared/lib/hvac-lab/ac/circuit";
 import { type AcDiagnosis, type AcFault, AC_FAULTS, acPartsFor } from "@/shared/lib/hvac-lab/ac/faults";
 import { type AcControls, type AcGauge, type AcParts, type AcProbe, type AcState, readGauge, readProbe, startAc, stepAc } from "@/shared/lib/hvac-lab/ac/unit";
 import { type Case, type LabUnit, type Value, evidenceFor, sameBy } from "@/shared/lib/hvac-lab/engine/evidence";
@@ -116,6 +116,13 @@ const casesById = new Map(AC_CASES.map((c) => [c.id, c]));
 
 const RUN_SECONDS = 420;
 
+/** What a tech checks with the power off: windings (wires lifted), a terminal to ground, the coil, the capacitor. */
+const AC_DEAD_TESTS: readonly AcTest[] = [
+  { tool: "microfarads", a: "CAPH", b: "CAPC" }, { tool: "microfarads", a: "CAPF", b: "CAPC" },
+  { tool: "ohms", a: "COMPC", b: "COMPR" }, { tool: "ohms", a: "COMPC", b: "COMPS" }, { tool: "ohms", a: "COMPR", b: "COMPS" }, { tool: "ohms", a: "COMPC", b: "OCHASSIS" },
+  { tool: "ohms", a: "CC1", b: "CC2" }, { tool: "ohms", a: "FANCOM", b: "FANRUN" }, { tool: "ohms", a: "LP1", b: "LP2" }, { tool: "ohms", a: "HP1", b: "HP2" },
+];
+
 export const AC_UNIT: LabUnit<AcState, AcParts, AcControls, AcTest, AcSight, AcFault, AcDiagnosis> = {
   start: (parts, controls) => startAc(parts, controls),
   step: (s, parts, controls, dt) => stepAc(s, parts, controls, dt),
@@ -143,6 +150,9 @@ export const AC_UNIT: LabUnit<AcState, AcParts, AcControls, AcTest, AcSight, AcF
   partsFor: (fault) => acPartsFor(fault ? (casesById.get(fault.id) ?? fault) : null),
   // A tripped overload, fan protector, high pressure switch or breaker waits; a call cycle (or a breaker reset) is the restart.
   lockedOut: (s) => s.overloadOpen || s.hpsOpen || s.fanProtectorOpen || s.tripped,
+  deadTests: AC_DEAD_TESTS,
+  // Pull the disconnect, thermostat off, and lift the wires off both terminals for an ohms reading.
+  deadControls: (c, t) => ({ ...c, disconnect: false, callCool: false, lifted: t.tool === "ohms" ? (Object.keys(AC_WIRES) as (keyof typeof AC_WIRES)[]).filter((w) => AC_WIRES[w].ends.includes(t.a) || AC_WIRES[w].ends.includes(t.b)) : [] }),
 };
 
 export const AC_EVIDENCE = evidenceFor(AC_UNIT);

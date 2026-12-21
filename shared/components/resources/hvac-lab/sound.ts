@@ -1,4 +1,4 @@
-import type { FurnaceState } from "@/shared/lib/hvac-lab/furnace";
+import type { SoundMix } from "@/shared/lib/hvac-lab/kit";
 
 /**
  * What the furnace sounds like, and the bench's feedback sounds (2026-12-20, owner: "We also need to add sound").
@@ -13,7 +13,7 @@ import type { FurnaceState } from "@/shared/lib/hvac-lab/furnace";
  */
 export type Cue = "ring" | "beep" | "correct" | "wrong" | "solved";
 export type Sound = {
-  readonly update: (f: FurnaceState | null) => void;
+  readonly update: (mix: SoundMix | null) => void;
   readonly touch: () => void;
   readonly play: (cue: Cue) => void;
   readonly wake: () => void;
@@ -21,13 +21,13 @@ export type Sound = {
 };
 
 const SFX = "/marketing/hvac-lab/sfx/";
-const LOOPS = ["inducer", "flame", "blower"] as const;
-const ONE_SHOTS = ["ring", "clip", "beep", "relay", "ignite", "correct", "wrong", "solved"] as const;
+const ONE_SHOTS = ["ring", "clip", "beep", "relay", "contactor", "ignite", "correct", "wrong", "solved"] as const;
 // Owner 2026-12-20: "It beeps pretty loud every time you put the leads on something": the lead click and the
 // reading beep are kept soft; they happen dozens of times a call.
-const LOUD: Record<string, number> = { ring: 0.55, clip: 0.25, beep: 0.08, relay: 0.6, ignite: 0.75, correct: 0.6, wrong: 0.5, solved: 0.7 };
+const LOUD: Record<string, number> = { ring: 0.55, clip: 0.25, beep: 0.08, relay: 0.6, contactor: 0.55, ignite: 0.75, correct: 0.6, wrong: 0.5, solved: 0.7 };
 
-export function makeSound(): Sound {
+/** `loops`: the unit's looping sounds (the kit says which). */
+export function makeSound(loopNames: readonly string[]): Sound {
   try {
     const session = (navigator as Navigator & { audioSession?: { type: string } }).audioSession;
     if (session) session.type = "playback";
@@ -59,14 +59,14 @@ export function makeSound(): Sound {
     src.start();
   };
 
-  for (const name of [...LOOPS, ...ONE_SHOTS]) {
+  for (const name of [...loopNames, ...ONE_SHOTS]) {
     fetch(SFX + name + ".mp3")
       .then((r) => (r.ok ? r.arrayBuffer() : Promise.reject(new Error(String(r.status)))))
       .then((data) => ctx.decodeAudioData(data))
       .then((buffer) => {
         if (closed) return;
         buffers.set(name, buffer);
-        if ((LOOPS as readonly string[]).includes(name)) {
+        if (loopNames.includes(name)) {
           const src = ctx.createBufferSource();
           src.buffer = buffer;
           src.loop = true;
@@ -91,25 +91,16 @@ export function makeSound(): Sound {
   let relays = "";
   let lit = false;
   return {
-    update: (f) => {
-      const turn = f?.inducerSpeed ?? 0;
-      const inducer = loops.get("inducer");
-      if (inducer) {
-        ease(inducer.gain.gain, turn ** 2 * 0.42);
-        ease(inducer.src.playbackRate, 0.55 + turn * 0.45);
+    update: (mix) => {
+      for (const [name, loop] of loops) {
+        const [gain, rate] = mix?.loops[name] ?? [0, 1];
+        ease(loop.gain.gain, gain);
+        ease(loop.src.playbackRate, rate);
       }
-      const blower = loops.get("blower");
-      if (blower) {
-        ease(blower.gain.gain, (f?.blowerSpeed ?? 0) ** 2 * 0.38);
-        ease(blower.src.playbackRate, 0.7 + (f?.blowerSpeed ?? 0) * 0.3);
-      }
-      const flameLevel = f?.flame ?? 0;
-      const flame = loops.get("flame");
-      if (flame) ease(flame.gain.gain, flameLevel * 0.42);
-      if (flameLevel > 0.3 && !lit) shot("ignite");
-      lit = flameLevel > 0.3;
-      const now = f ? `${f.circuit.relayInducer}${f.circuit.relayIgniter}${f.circuit.relayValve}${f.circuit.relayBlowerTap}` : relays;
-      if (relays && now !== relays) shot("relay");
+      if (mix?.lit && !lit) shot("ignite");
+      lit = Boolean(mix?.lit);
+      const now = mix ? mix.relays : relays;
+      if (relays && now !== relays && mix) shot(mix.click);
       relays = now;
     },
     touch: () => shot("clip"),

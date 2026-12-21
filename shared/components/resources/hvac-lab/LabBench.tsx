@@ -199,7 +199,7 @@ function Bench({ kit, fault, mode, onClose, onAnother, onTry }: { readonly kit: 
   const rang = useRef(false);
   useEffect(() => {
     if (quiet || typeof AudioContext === "undefined") return;
-    const s = makeSound();
+    const s = makeSound(kit.loops);
     sound.current = s;
     // The phone rings when the call comes in (once, when the bench opens).
     if (!rang.current) {
@@ -215,8 +215,8 @@ function Bench({ kit, fault, mode, onClose, onAnother, onTry }: { readonly kit: 
       sound.current = null;
       s.close();
     };
-  }, [quiet]);
-  useEffect(() => sound.current?.update(screen.hold || (sheet !== "none" && sheet !== "tell") ? null : f), [f, screen.hold, sheet]);
+  }, [kit.loops, quiet]);
+  useEffect(() => sound.current?.update(screen.hold || (sheet !== "none" && sheet !== "tell") ? null : kit.soundMix(f)), [f, kit, screen.hold, sheet]);
   // A meter beep for each new reading (not the ones the bench keeps quietly).
   const heard = useRef(0);
   useEffect(() => {

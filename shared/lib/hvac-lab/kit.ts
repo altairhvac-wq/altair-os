@@ -68,6 +68,17 @@ export type ControlToggle<Controls> = {
 /** One item on the status row ("Inducer: Running"). */
 export type Sign = { readonly name: string; readonly value: string; readonly on: boolean; readonly spin?: number; readonly mono?: boolean };
 
+/**
+ * What the unit sounds like right now: each loop's level and playback rate, the state of its relays (a change makes
+ * the unit's click), and whether burners just lit.
+ */
+export type SoundMix = {
+  readonly loops: Readonly<Record<string, readonly [gain: number, rate: number]>>;
+  readonly relays: string;
+  readonly click: string;
+  readonly lit: boolean;
+};
+
 export type Section<Id extends string = string> = { readonly id: Id; readonly title: string; readonly text: string };
 
 export type BaseTest = { readonly tool: string };
@@ -116,6 +127,10 @@ export type LabKit<State, Parts, Controls extends { readonly lifted: readonly st
   readonly toggles: readonly ControlToggle<Controls>[];
   /** The control a walkthrough cycles for a restart. */
   readonly call: ControlToggle<Controls>;
+  /** What a restart cycles right now: the call, or (an AC with a tripped breaker) the breaker. */
+  readonly restartToggle: (state: State) => ControlToggle<Controls>;
+  /** Seconds the call has been running when the tech walks up (the AC runs a while so its pressures settle). */
+  readonly arrive: number;
   readonly withLifted: (c: Controls, wires: readonly string[]) => Controls;
   /** Power reaches the unit (the furnace switch; the AC's breaker and disconnect). */
   readonly powered: (c: Controls) => boolean;
@@ -123,6 +138,9 @@ export type LabKit<State, Parts, Controls extends { readonly lifted: readonly st
   readonly working: (state: State) => boolean;
   readonly workingWords: string;
   readonly signs: (state: State, showCodes: boolean) => readonly Sign[];
+  /** The looping sounds this unit uses (files in public/marketing/hvac-lab/sfx), and the mix for a moment. */
+  readonly loops: readonly string[];
+  readonly soundMix: (state: State) => SoundMix;
 
   readonly unit: LabUnit<State, Parts, Controls, Test, Sight, Fault, Diagnosis>;
   /** The unit's one grading engine (its caches are shared by the bench, the hints and the walkthrough). */

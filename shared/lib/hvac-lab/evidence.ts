@@ -279,4 +279,4 @@ export type Advice =
   | { readonly kind: "done" };
 
 /** What to do next, from what has been found so far. It never says more than the readings do. */
-export const adviseNext = (grade: Grade, f: FurnaceState, scene: Scene, controls: Controls, all: readonly Test[]): Advice => E.adviseNext(grade as never, f, scene, controls, all);
+export const adviseNext = (grade: Grade, f: FurnaceState, scene: Scene, controls: Controls, all: readonly Test[]): Advice => E.adviseNext(grade as never, f, scene, controls, all) as Advice; // the furnace lists no dead tests, so never "dead"

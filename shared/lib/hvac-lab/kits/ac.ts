@@ -68,6 +68,7 @@ function meaning(mode: string, value: number | string | null): string {
   return "";
 }
 
+const BREAKER: ControlToggle<AcControls> = { id: "breaker", short: "Breaker", label: (c) => (c.breaker ? "Breaker on" : "Breaker off"), on: (c) => c.breaker, set: (c, on) => ({ ...c, breaker: on }) };
 const CALL: ControlToggle<AcControls> = { id: "call", short: "Cool call", label: (c) => (c.callCool ? "Calling for cooling" : "Thermostat off"), on: (c) => c.callCool, set: (c, on) => ({ ...c, callCool: on }) };
 
 /** What the customer says on the phone: what a homeowner notices, never the cause. */
@@ -142,12 +143,14 @@ export const AC_KIT: LabKit<AcState, AcParts, AcControls, AcTest, AcSight, AcFau
   meaning,
   controls: AC_CONTROLS,
   toggles: [
-    { id: "breaker", short: "Breaker", label: (c) => (c.breaker ? "Breaker on" : "Breaker off"), on: (c) => c.breaker, set: (c, on) => ({ ...c, breaker: on }) },
+    BREAKER,
     { id: "disconnect", short: "Disconnect", label: (c) => (c.disconnect ? "Disconnect in" : "Disconnect pulled"), on: (c) => c.disconnect, set: (c, on) => ({ ...c, disconnect: on, lifted: on ? [] : c.lifted }) },
     CALL,
   ],
   call: CALL,
   withLifted: (c, wires) => ({ ...c, lifted: wires as AcControls["lifted"] }),
+  restartToggle: (s) => (s.tripped ? BREAKER : CALL),
+  arrive: 300,
   powered: (c) => c.breaker && c.disconnect,
   working: (s) => s.compRunning && s.fanRunning && s.blowerRunning && s.coolTime > 60,
   workingWords: "It is cooling.",
@@ -158,6 +161,20 @@ export const AC_KIT: LabKit<AcState, AcParts, AcControls, AcTest, AcSight, AcFau
     { name: "Indoor blower", on: s.blowerRunning, value: s.blowerRunning ? "Running" : "Off", spin: s.blowerRunning ? 1 : 0 },
     { name: "Suction line", on: s.ice > 0.5, value: s.ice > 0.5 ? "Frosted" : s.compRunning && s.te < 55 ? "Cold, sweating" : "Warm" },
   ],
+  loops: ["compressor", "condenserfan", "lockedhum", "blower"],
+  soundMix: (s) => ({
+    loops: {
+      compressor: [s.compRunning ? 0.42 : 0, 1],
+      condenserfan: [s.fanSpeed ** 2 * 0.36, 0.72 + s.fanSpeed * 0.28],
+      // A compressor (or fan) powered but stuck hums hard; kept below the rest so it never blasts.
+      lockedhum: [(!s.compRunning && s.compStalled > 0.3) || (s.contactClosed && !s.fanRunning && !s.fanProtectorOpen && s.fanHeat > 0.02) ? 0.18 : 0, 1],
+      // The indoor blower is inside the house: faint from the condenser.
+      blower: [s.blowerRunning ? 0.1 : 0, 0.9],
+    },
+    relays: `${s.contactClosed}`,
+    click: "contactor",
+    lit: false,
+  }),
   unit: AC_UNIT,
   evidence: AC_EVIDENCE,
   goodParts: GOOD_AC,

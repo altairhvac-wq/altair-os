@@ -32,6 +32,8 @@ type Actions = {
   readonly ticks: (n: number) => void;
   readonly placeTest: (test: Walkthrough["steps"][number]["test"]) => void;
   readonly setCall: (on: boolean) => void;
+  readonly setToggle: (id: string, on: boolean) => void;
+  readonly setControls: (controls: unknown) => void;
 };
 
 export type Focus = { readonly points: readonly Point[]; readonly nodes: readonly NodeId[] };
@@ -85,18 +87,25 @@ export function WatchSolved({
   const enter = useCallback(
     (to: number): number => {
       if (!plan) return 0;
-      if (to < 0) return Math.round(ARRIVE / TICK);
+      if (to < 0) return Math.round((kit.arrive ?? ARRIVE) / TICK);
       const s = plan.steps[to];
       if (!s) return 0;
+      // Exactly the planner's order (walkthrough.ts): power back on after a dead test, then this step's controls.
+      if (plan.steps[to - 1]?.kind === "dead") {
+        actions.setControls(kit.controls);
+        actions.ticks(Math.round(RUN_FOR.restore / TICK));
+      }
+      if (s.kind === "dead") actions.setControls(s.controls);
       actions.placeTest(s.test);
       if (s.kind === "restart") {
-        actions.setCall(false);
+        const id = s.toggle ?? "call";
+        actions.setToggle(id, false);
         actions.ticks(Math.round(RUN_FOR.restartOff / TICK));
-        actions.setCall(true);
+        actions.setToggle(id, true);
       }
       return Math.round(s.run / TICK);
     },
-    [actions, plan],
+    [actions, kit, plan],
   );
 
   const showFocus = useCallback(

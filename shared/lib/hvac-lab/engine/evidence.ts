@@ -63,6 +63,13 @@ export type LabUnit<State, Parts, Controls, Test extends { readonly tool: string
   readonly partsFor: (fault: Fault | null) => Parts;
   /** It has stopped and won't try again until it is reset (the furnace board's lockout, a tripped protector). */
   readonly lockedOut: (state: State) => boolean;
+  /**
+   * Tests taken with the power off (ohms with the wires lifted, microfarads), and the controls they need: a unit whose
+   * last suspects can only be split on a dead circuit (a weak capacitor, a grounded compressor) lists them. The furnace
+   * needs none: everything it hides shows up live.
+   */
+  readonly deadTests?: readonly Test[];
+  readonly deadControls?: (controls: Controls, test: Test) => Controls;
 };
 
 /** Seconds a value has to stay put before it counts. */
@@ -115,6 +122,8 @@ export type Grade<Test, Controls, Sight, Fault, Diagnosis> = {
 
 export type Advice<Test> =
   | { readonly kind: "test"; readonly test: Test }
+  /** Kill the power (and lift the wires the test needs), then take this test. */
+  | { readonly kind: "dead"; readonly test: Test; readonly controls: unknown }
   | { readonly kind: "restart"; readonly test: Test | null }
   | { readonly kind: "watch"; readonly test: Test | null }
   | { readonly kind: "done" };
@@ -376,6 +385,38 @@ export function evidenceFor<State, Parts, Controls, Test extends { readonly tool
       }
     return null;
   }
+  /** The power-off test that tells the most apart (or, with one answer left, shows it failing). */
+  function deadTest(cases: readonly C[], controls: Controls, taken: readonly R[], many: boolean): { test: Test; controls: Controls } | null {
+    if (!unit.deadTests || !unit.deadControls) return null;
+    const done = new Set(taken.map((r) => JSON.stringify(r.test)));
+    const total = problemsIn(cases).length;
+    let best: { test: Test; controls: Controls; worst: number } | null = null;
+    for (const test of unit.deadTests) {
+      if (done.has(JSON.stringify(test))) continue;
+      const c2 = unit.deadControls(controls, test);
+      const groups: { value: Value; of: Set<Fault> }[] = [];
+      for (const fault of cases) {
+        const at = moments(fault, c2).at(-1);
+        if (!at) continue;
+        const value = readAgain(at.s, unit.partsFor(fault), test);
+        const group = groups.find((x) => unit.same(test, x.value, value));
+        if (group) group.of.add(fault.of);
+        else groups.push({ value, of: new Set([fault.of]) });
+      }
+      if (!many) {
+        const only = cases[0];
+        const at = only ? moments(only, c2).at(-1) : undefined;
+        if (at && isAbnormal({ test, value: readAgain(at.s, unit.partsFor(only), test), controls: c2, scene: at.scene })) return { test, controls: c2 };
+        continue;
+      }
+      if (groups.length < 2) continue;
+      const worst = Math.max(...groups.map((x) => x.of.size));
+      if (worst >= total) continue;
+      if (!best || worst < best.worst) best = { test, controls: c2, worst };
+    }
+    return best ? { test: best.test, controls: best.controls } : null;
+  }
+
   /** What to do next, from what has been found so far. It never says more than the readings do. */
   function adviseNext(g: G, state: State, scene: Scene<Sight>, controls: Controls, all: readonly Test[]): Advice<Test> {
     if (g.proven) return { kind: "done" };
@@ -388,6 +429,9 @@ export function evidenceFor<State, Parts, Controls, Test extends { readonly tool
     const cases = g.cases as unknown as readonly C[];
     const now = many ? bestNextTest(cases, scene, controls, tests) : failingTest(cases, scene, controls, tests);
     if (now) return { kind: "test", test: now };
+    // Nothing live tells them apart: some things only show on a dead circuit.
+    const dead = deadTest(cases, controls, g.taken, many);
+    if (dead) return { kind: "dead", test: dead.test, controls: dead.controls };
     const watched = new Map<string, number>();
     for (const r of g.taken) if (r.span) watched.set(JSON.stringify(r.test), (watched.get(JSON.stringify(r.test)) ?? 0) + r.span.to - r.span.from);
     let test: Test | null = null;
