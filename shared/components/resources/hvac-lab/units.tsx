@@ -99,7 +99,7 @@ export function hpStage(Schematic: ComponentType<Any>, schematicSize: StageSpec[
     home: "unit",
     // Measured on the unit picture (fractions of 1760 x 1600).
     doors: [
-      { view: "fan", label: "Outdoor fan", x: 0.33, y: 0.24, w: 0.36, h: 0.1 },
+      { view: "fan", label: "Outdoor fan", x: 0.27, y: 0.25, w: 0.24, h: 0.09 },
       { view: "box", label: "Control box", x: 0.42, y: 0.38, w: 0.11, h: 0.24 },
       { view: "valves", label: "Service valves", x: 0.49, y: 0.65, w: 0.08, h: 0.1 },
       { view: "disconnect", label: "Disconnect", x: 0.76, y: 0.13, w: 0.14, h: 0.2 },

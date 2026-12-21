@@ -546,7 +546,7 @@ function Bench({ kit, fault, mode, onClose, onAnother, onTry }: { readonly kit: 
                 onQuiet={() => setQuiet(!quiet)}
               />
             ) : null}
-            <div className={styles.controls} hidden={Boolean(watch)}>
+            <div className={`${styles.controls} ${kit.toggles.length > 3 ? styles.manyToggles : ""}`} hidden={Boolean(watch)}>
               {(kit.toggles as readonly { id: string; short: string; label: (c: unknown) => string; on: (c: unknown) => boolean }[]).map((t) => (
                 <Toggle key={t.id} small on={t.on(screen.controls)} onClick={() => actions.setToggle(t.id, !t.on(screen.controls))} label={t.label(screen.controls)} short={t.short} />
               ))}
