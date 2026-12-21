@@ -137,6 +137,8 @@ export type MsState = {
   readonly water: number;
   /** The current-limit / high-pressure frequency drops, shown on the LED while it runs. */
   readonly limiting: 0 | 1 | 3;
+  /** The controls this moment was run under (the meter needs them: what's switched, lifted or jumpered). */
+  readonly ctl: MsControls;
 };
 
 const approach = (now: number, target: number, tau: number, dt: number) => now + (target - now) * (1 - Math.exp(-dt / tau));
@@ -175,7 +177,7 @@ export function startMs(parts: MsParts, c: MsControls = MS_CONTROLS): MsState {
     time: 0, outdoorF, roomF, tripped: parts.breakerTripped, silence: 0, serialError: false, lamp: 0, led: "lit", latched: false, guard: 30,
     startFailures: 0, failWindow: 0, compFreq: 0, compRunning: false, compTrying: 0, fanRpm: 0, indoorFanRpm: 0, valve: 0, lev: 100,
     te: outdoorF - 4, tc: outdoorF - 4, superheat: 3, subcooling: 0, dischargeF: outdoorF, supplyAir: roomF, frost: 0, defrosting: false,
-    defrostTime: 0, runTimer: 0, bus: 0, water: parts.drainClogged ? 0.7 : 0, limiting: 0,
+    defrostTime: 0, runTimer: 0, bus: 0, water: parts.drainClogged ? 0.7 : 0, limiting: 0, ctl: c,
   };
 }
 
@@ -210,7 +212,7 @@ function targets(s: MsState, parts: MsParts, c: MsControls, freq: number) {
 
 /** One step of dt seconds. */
 export function stepMs(prev: MsState, parts: MsParts, c: MsControls, dt: number): MsState {
-  let s: MsState = { ...prev, time: prev.time + dt };
+  let s: MsState = { ...prev, time: prev.time + dt, ctl: c };
   if (!c.breaker && s.tripped) s = { ...s, tripped: false };
   const p = powerOf(s, parts, c);
 
