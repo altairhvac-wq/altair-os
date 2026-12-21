@@ -151,6 +151,8 @@ export const DAT_SETPOINT = 55;
 export const ECON_ENABLE = 62;
 /** [M] Occupied minimum outdoor air: 25%. */
 export const OA_MIN = 0.25;
+/** [T] Seconds of proven airflow before the first compressor (the guide stages only with the fan running). */
+export const FAN_PROVEN = 30;
 /** [T] The leak sensor's alarm, % of the lower flammability limit (UL 60335-2-40 requires an alarm by 25%). */
 export const LEAK_ALARM = 25;
 /** [T] Pressure drops at full airflow, in. w.c.: clean filters and a clean evaporator coil. */
@@ -183,6 +185,8 @@ export type RtState = {
   // Supply fan
   readonly fanCommand: boolean;
   readonly fanRunning: boolean;
+  /** Seconds the supply fan has been turning (the controller waits for proven airflow before it stages). */
+  readonly fanTime: number;
   /** The drive's output, Hz (0 stopped). */
   readonly hz: number;
   readonly fanNoProof: number;
@@ -220,6 +224,8 @@ export type RtState = {
   readonly hpcOpen: boolean;
   readonly frostCold: number;
   readonly frostat: boolean;
+  /** The condenser fans' contactors (commanded) and which fans actually turn. */
+  readonly fanOut: readonly [boolean, boolean, boolean, boolean];
   readonly fans: readonly [boolean, boolean, boolean, boolean];
   // Refrigerant (saturated suction and condensing temperatures, superheat, subcooling)
   readonly te: number;
@@ -260,11 +266,11 @@ export function startRt(parts: RtParts, c: RtControls = RT_CONTROLS): RtState {
   const insideF = c.insideF ?? INSIDE_F;
   const s: Omit<RtState, "ctl" | "parts"> = {
     time: 0, outdoorF, insideF, xfmrTripped: false, line: false, phaseOk: false, control: false, phase: "off", phaseTime: 0, diags: [], history: [],
-    fanCommand: false, fanRunning: false, hz: 0, fanNoProof: 0, ductTrips: 0, ductOffTime: 0, ductRun: 0, ductStatic: 0, sensedStatic: 0, air: 0,
+    fanCommand: false, fanRunning: false, fanTime: 0, hz: 0, fanNoProof: 0, ductTrips: 0, ductOffTime: 0, ductRun: 0, ductStatic: 0, sensedStatic: 0, air: 0,
     econ: false, damperCommand: 0, damper: 0, econFull: 0,
     stage: 0, stageTime: 0, outputs: per(false), onTime: per(0), offTime: per(TIMING.minOff), contact: per(false), running: per(false), stalled: per(0),
     overload: per(0), proveWait: per(0), weldTime: per(0), provingTrips: 0, circuitOff: 0, lpcOpen: false, lpcTime: 0, lpcTrips: 0, lpcRun: 0, hpcOpen: false,
-    frostCold: 0, frostat: false, fans: [false, false, false, false],
+    frostCold: 0, frostat: false, fanOut: [false, false, false, false], fans: [false, false, false, false],
     te: outdoorF - 4, tc: outdoorF - 2, superheat: 4, subcooling: 0, drierDrop: 0,
     mixedAir: insideF, dischargeAir: insideF, panLevel: 0, overflowTime: 0, leakLfl: 0, leakHold: 0,
   };
@@ -395,7 +401,8 @@ export function stepRt(prev: RtState, parts: RtParts, c: RtControls, dt: number)
   const mixedAir = air > 0.05 ? insideF * (1 - oa) + outdoorF * oa : insideF;
 
   // ---------------------------------------------------------------- cooling: stages, proving, safeties [M]
-  const coolAllowed = phase === "running" && driveRuns && wheelTurns && !diags.has("dat") && !diags.has("leak") && !diags.has("leakSensor") && !diags.has("frostat")
+  const fanTime = wheelTurns ? s.fanTime + dt : 0;
+  const coolAllowed = phase === "running" && driveRuns && wheelTurns && fanTime >= FAN_PROVEN && !diags.has("dat") && !diags.has("leak") && !diags.has("leakSensor") && !diags.has("frostat")
     && !diags.has("lpcLockout") && !["proving1Lockout", "proving2Lockout", "proving3Lockout", "contactor1", "contactor2", "contactor3"].some((d) => diags.has(d as Diag));
   let { stage, stageTime, circuitOff, provingTrips, lpcTrips, lpcRun, lpcTime, frostCold } = s;
   circuitOff = Math.max(0, circuitOff - dt);
@@ -503,9 +510,9 @@ export function stepRt(prev: RtState, parts: RtParts, c: RtControls, dt: number)
   const history = [...s.history];
   for (const d of diags) if (!s.diags.includes(d)) history.push(d);
   const next: Omit<RtState, "ctl" | "parts"> = {
-    ...s, phase, phaseTime, diags: [...diags].sort(), history: history.slice(-12), fanCommand, fanRunning: wheelTurns, hz, fanNoProof, ductTrips, ductOffTime, ductRun, ductStatic, sensedStatic, air,
+    ...s, phase, phaseTime, diags: [...diags].sort(), history: history.slice(-12), fanCommand, fanRunning: wheelTurns, fanTime, hz, fanNoProof, ductTrips, ductOffTime, ductRun, ductStatic, sensedStatic, air,
     econ, damperCommand, damper, econFull, stage, stageTime, outputs, onTime, offTime, contact, running, stalled, overload, proveWait, weldTime, provingTrips, circuitOff,
-    lpcOpen, lpcTime, lpcTrips, lpcRun, hpcOpen, frostCold, frostat, fans, mixedAir, panLevel, overflowTime, leakLfl, leakHold,
+    lpcOpen, lpcTime, lpcTrips, lpcRun, hpcOpen, frostCold, frostat, fanOut: fanOn, fans, mixedAir, panLevel, overflowTime, leakLfl, leakHold,
   };
   return finish(next);
 
