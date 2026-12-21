@@ -493,6 +493,26 @@ if (FULL) {
   check("lesson inducer-runs-no-heat: its call is one where the inducer really runs", Boolean(inducer) && !["inducer-open", "inducer-seized", "inducer-relay", "inducer-plug"].includes(inducer.id), inducer?.id);
 }
 
+{
+  // "Watch it solved" (2026-12-20): the bench plays the plan back step by step while the owner's voice explains it.
+  const fs = await import("node:fs");
+  const { planWalkthrough } = await import("@/shared/lib/hvac-lab/walkthrough");
+  const { WALK_WORDS, closeWords, voiceId } = await import("@/shared/lib/hvac-lab/walkthrough-words");
+  let lines = 0;
+  for (const fault of FAULTS) {
+    const plan = planWalkthrough(fault);
+    const words = WALK_WORDS[fault.id];
+    check(`${fault.id}: watching it solved reaches the answer`, plan.solved, plan.steps.length);
+    check(`${fault.id}: the voice has one explanation for each step it takes`, Boolean(words) && words.steps.length === plan.steps.length, `${words?.steps.length} words, ${plan.steps.length} steps`);
+    for (const t of words ? [words.intro, ...words.steps, closeWords(fault.name, fault.why)] : []) {
+      lines += 1;
+      const file = `public/marketing/hvac-lab/walk/${voiceId(t)}.mp3`;
+      check(`${fault.id}: a recording for "${t.slice(0, 40)}..."`, fs.existsSync(file), file);
+    }
+  }
+  console.log(`  watch it solved: ${FAULTS.length} calls, ${lines} spoken lines, each recorded`);
+}
+
 for (const f of failures.slice(0, 60)) console.error(`  FAIL  ${f}`);
 console.log(`\n${passed}/${passed + failures.length} checks passed`);
 process.exit(failures.length ? 1 : 0);

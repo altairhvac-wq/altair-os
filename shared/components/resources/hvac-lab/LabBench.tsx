@@ -12,6 +12,7 @@ import { type Hand, type Point, pointById, POINTS, type ViewId, VIEWS } from "@/
 import { markBest, markSolved, markToured } from "@/shared/lib/hvac-lab/progress";
 import { type CallScore, scoreCall } from "@/shared/lib/hvac-lab/score";
 import { TOUR } from "@/shared/lib/hvac-lab/tour";
+import { type Focus, WatchSolved } from "./WatchSolved";
 import styles from "./lab.module.css";
 import { LeadLayer } from "./LeadLayer";
 import { fits, nearest, nodeOf, nodesNear, type Over, pointOf, wireWords } from "./link";
@@ -23,7 +24,7 @@ import { ZoomBox } from "./ZoomBox";
 import { CallChat } from "./CallChat";
 import { CallReport } from "./CallReport";
 
-export type LabMode = "help" | "solo" | "live" | "tour";
+export type LabMode = "help" | "solo" | "live" | "tour" | "watch";
 type Sheet = "none" | "answer" | "result" | "arrive" | "again" | "tell" | "report";
 type PhoneTab = "picture" | "wiring" | "readings";
 
@@ -83,10 +84,12 @@ function notesFrom(log: readonly LogEntry[]): readonly Note[] {
   return out;
 }
 
-export function LabBench({ fault, mode, onClose, onAnother }: { readonly fault: Fault | null; readonly mode: LabMode; readonly onClose: () => void; readonly onAnother: () => void }) {
+const noPick = () => {};
+
+export function LabBench({ fault, mode, onClose, onAnother, onTry }: { readonly fault: Fault | null; readonly mode: LabMode; readonly onClose: () => void; readonly onAnother: () => void; readonly onTry?: () => void }) {
   const { screen, actions, grade, hint } = useBench(fault, mode === "tour" ? 1 : 4);
   const [view, setView] = useState<ViewId>(mode === "tour" ? TOUR[0].view : "system");
-  const [sheet, setSheet] = useState<Sheet>(fault ? "arrive" : "none");
+  const [sheet, setSheet] = useState<Sheet>(fault && mode !== "watch" ? "arrive" : "none");
   const [guess, setGuess] = useState("");
   const [told, setTold] = useState("");
   const [pick, setPick] = useState<Diagnosis | null>(null);
@@ -105,6 +108,14 @@ export function LabBench({ fault, mode, onClose, onAnother }: { readonly fault: 
   const root = useRef<HTMLDivElement>(null);
   const f = screen.f;
   const stop = mode === "tour" ? TOUR[step] : null;
+  // "Watch it solved": the bench is driven by the walkthrough, and what it is testing glows.
+  const watch = mode === "watch" && fault ? fault : null;
+  const [focus, setFocus] = useState<Focus | null>(null);
+  const showFocus = useCallback((next: Focus | null) => {
+    setFocus(next);
+    const first = next?.points[0];
+    if (first) setView(first.view);
+  }, []);
 
   useEffect(() => {
     root.current?.focus();
@@ -201,7 +212,8 @@ export function LabBench({ fault, mode, onClose, onAnother }: { readonly fault: 
   }, [visible.length]);
 
   // Nothing runs while the technician is reading or writing, except at the very end.
-  useEffect(() => actions.pause(sheet !== "none" && sheet !== "tell"), [actions, sheet]);
+  // In "Watch it solved" the walkthrough moves the furnace itself, until the repair.
+  useEffect(() => actions.pause((Boolean(watch) && !screen.fixed) || (sheet !== "none" && sheet !== "tell")), [actions, sheet, watch, screen.fixed]);
 
   // ------------------------------------------------------------- hands on the unit
   const pickPoint = useCallback(
@@ -322,13 +334,13 @@ export function LabBench({ fault, mode, onClose, onAnother }: { readonly fault: 
   // The heat is back on: the customer wants to know what it was.
   const asked = useRef(false);
   useEffect(() => {
-    if (!done || asked.current) return;
+    if (!done || asked.current || watch) return;
     const id = window.setTimeout(() => {
       asked.current = true;
       setSheet("tell");
     }, 900);
     return () => window.clearTimeout(id);
-  }, [done]);
+  }, [done, watch]);
 
   // Keys for people who keep one hand on the keyboard.
   useEffect(() => {
@@ -345,7 +357,7 @@ export function LabBench({ fault, mode, onClose, onAnother }: { readonly fault: 
 
   /** One line, only until the first reading: what your hands do next. */
   const nudge =
-    stop || screen.fixed || screen.log.length || tip
+    stop || watch || screen.fixed || screen.log.length || tip
       ? null
       : !toolViews.has(view)
         ? "Open a section of the furnace to put your meter on it."
@@ -378,7 +390,7 @@ export function LabBench({ fault, mode, onClose, onAnother }: { readonly fault: 
             <b>See how it works.</b> A healthy furnace, one step at a time.
           </p>
         )}
-        {screen.fixed && done ? (
+        {screen.fixed && done && !watch ? (
           <div className={styles.acts}>
             {told ? (
               <button type="button" className={styles.plain} onClick={openReport}>
@@ -394,7 +406,7 @@ export function LabBench({ fault, mode, onClose, onAnother }: { readonly fault: 
             </button>
           </div>
         ) : null}
-        {mode !== "tour" && !screen.fixed ? (
+        {mode !== "tour" && !watch && !screen.fixed ? (
           <div className={styles.acts}>
             {showSuspects && suspects ? (
               <p className={styles.chip} aria-live="polite">
@@ -448,8 +460,8 @@ export function LabBench({ fault, mode, onClose, onAnother }: { readonly fault: 
           </div>
           <div className={styles.stageWrap}>
             <Stage
-              view={view} f={f} mode={screen.mode} looseWire={looseWire} red={screen.red} black={screen.black} showCodes={showCodes} glow={stop ? (screen.red?.view === view ? screen.red.id : null) : null}
-              marked={marked} aim={tip && !stop ? tip.points : NOWHERE} over={over} powerOn={screen.controls.serviceSwitch} finding={finding} onOver={setOver} onPick={pickPoint} onView={setView} onSwitch={() => actions.setPower(!screen.controls.serviceSwitch)}
+              view={view} f={f} mode={screen.mode} looseWire={looseWire} red={screen.red} black={screen.black} showCodes={showCodes} glow={stop ? (screen.red?.view === view ? screen.red.id : null) : (focus?.points.find((p) => p.view === view)?.id ?? null)}
+              marked={marked} aim={tip && !stop ? tip.points : NOWHERE} over={over} powerOn={screen.controls.serviceSwitch} finding={finding} onOver={setOver} onPick={watch ? noPick : pickPoint} onView={setView} onSwitch={() => (watch ? null : actions.setPower(!screen.controls.serviceSwitch))}
             />
             {tip && !screen.fixed ? (
               <p className={styles.banner} role="status">
@@ -459,7 +471,7 @@ export function LabBench({ fault, mode, onClose, onAnother }: { readonly fault: 
                 </button>
               </p>
             ) : null}
-            {(locked || resetting) && mode !== "tour" ? (
+            {(locked || resetting) && mode !== "tour" && !watch ? (
               <div className={styles.resetBar} role="status">
                 <span>
                   {resetting
@@ -496,9 +508,27 @@ export function LabBench({ fault, mode, onClose, onAnother }: { readonly fault: 
               </p>
             ) : null}
           </div>
-          <div className={styles.tray}>
-            <Meter screen={screen} actions={actions} plain={mode === "help" || mode === "tour"} />
-            <div className={styles.controls}>
+          <div className={`${styles.tray} ${watch ? styles.watchTray : ""}`}>
+            <div style={{ display: "contents" }} inert={Boolean(watch)}>
+              <Meter screen={screen} actions={actions} plain={mode === "help" || mode === "tour" || Boolean(watch)} />
+            </div>
+            {watch ? (
+              <WatchSolved
+                fault={watch}
+                actions={actions}
+                quiet={quiet}
+                onFocus={showFocus}
+                onRepair={() => {
+                  actions.repair();
+                  actions.setSpeed(12);
+                  actions.pause(false);
+                  setView("system");
+                }}
+                onTry={onTry ?? onAnother}
+                onQuiet={() => setQuiet(!quiet)}
+              />
+            ) : null}
+            <div className={styles.controls} hidden={Boolean(watch)}>
               <Toggle small on={screen.controls.serviceSwitch} onClick={() => actions.setPower(!screen.controls.serviceSwitch)} label={screen.controls.serviceSwitch ? "Power on" : "Power off"} short="Power" />
               <Toggle small on={screen.controls.callForHeat} onClick={() => actions.setCall(!screen.controls.callForHeat)} label={screen.controls.callForHeat ? "Calling for heat" : "No heat call"} short="Heat call" />
               <Toggle small on={screen.hold} onClick={() => actions.setHold(!screen.hold)} label="Pause the furnace" short="Pause" />
@@ -536,7 +566,7 @@ export function LabBench({ fault, mode, onClose, onAnother }: { readonly fault: 
           <ZoomBox width={DIAGRAM_SIZE.width} height={DIAGRAM_SIZE.height} label="Wiring diagram" max={4} onTap={tapPaper}>
             <WiringDiagram
               red={redNode} black={blackNode} volts={showPower ? screen.volts : null} circuit={f.circuit} over={over} onOver={setOver} notes={notes}
-              glow={stop && (stop.test.tool === "volts" || stop.test.tool === "ohms") ? [stop.test.a, stop.test.b] : hintNodes}
+              glow={stop && (stop.test.tool === "volts" || stop.test.tool === "ohms") ? [stop.test.a, stop.test.b] : (focus?.nodes ?? hintNodes)}
             />
           </ZoomBox>
           {showPower ? (
@@ -586,7 +616,7 @@ export function LabBench({ fault, mode, onClose, onAnother }: { readonly fault: 
         </aside>
       </div>
 
-      {sheet === "none" ? <LeadLayer bench={root} mode={screen.mode} red={screen.red} black={screen.black} view={view} onOver={setOver} onDrop={dropLead} onView={setView} onTap={tapThrough} /> : null}
+      {sheet === "none" && !watch ? <LeadLayer bench={root} mode={screen.mode} red={screen.red} black={screen.black} view={view} onOver={setOver} onDrop={dropLead} onView={setView} onTap={tapThrough} /> : null}
 
       {sheet === "answer" ? (
         <AnswerSheet pick={pick} onPick={setPick} onSubmit={submit} onBack={backToWork} readings={visible.length} />

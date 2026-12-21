@@ -1,6 +1,6 @@
 "use client";
 
-import { ArrowRight, Fan, Flame, Fuel, GraduationCap, Headphones, Plug, Radio, ShieldCheck, Shuffle, Sparkles, Thermometer, Wind, Wrench, Zap } from "lucide-react";
+import { ArrowRight, Fan, Flame, Fuel, GraduationCap, Headphones, Play, Plug, Radio, ShieldCheck, Shuffle, Sparkles, Thermometer, Wind, Wrench, Zap } from "lucide-react";
 import dynamic from "next/dynamic";
 import { useCallback, useEffect, useState, useSyncExternalStore } from "react";
 import { createPortal } from "react-dom";
@@ -25,10 +25,20 @@ const LabBench = dynamic(() => import("./LabBench").then((m) => m.LabBench), {
 
 type Open = { readonly mode: LabMode; readonly fault: string | null; readonly n: number };
 
-const MODES: readonly { readonly id: LabMode; readonly title: string; readonly text: string; readonly icon: typeof Wrench }[] = [
-  { id: "help", title: "With help", text: "Hints, and a count of what's still possible", icon: Headphones },
-  { id: "solo", title: "On your own", text: "Just you, the furnace and the meter", icon: Wrench },
-  { id: "live", title: "Live stream", text: "Big screen, with room for your camera", icon: Radio },
+const MODES: readonly { readonly id: LabMode; readonly title: string; readonly short: string; readonly text: string; readonly icon: typeof Wrench }[] = [
+  { id: "watch", title: "Watch it solved", short: "Watch it", text: "A tech's voice walks the whole call, step by step", icon: Play },
+  { id: "help", title: "With help", short: "With help", text: "You test, with hints when you're stuck", icon: Headphones },
+  { id: "solo", title: "On your own", short: "On my own", text: "No hints. Find it and prove it", icon: Wrench },
+  { id: "live", title: "Live stream", short: "Live", text: "Big screen, with room for your camera", icon: Radio },
+];
+
+/**
+ * The units you can work on (owner 2026-12-20: "pick a unit to work on" with pictures). Only the gas furnace has a
+ * simulator today; the others show as in the shop until theirs is built.
+ */
+const UNITS: readonly { readonly id: string; readonly name: string; readonly detail: string; readonly image: string; readonly ready: boolean }[] = [
+  { id: "furnace", name: "Gas furnace", detail: "No heat \u00b7 80% single stage", image: "/marketing/hvac-lab/furnace-open.webp", ready: true },
+  { id: "ac", name: "Air conditioner", detail: "No cooling", image: "/marketing/hvac-lab/unit-ac.webp", ready: false },
 ];
 
 /** One picture per kind of troubleshooting, for the phone's tiles (2026-12-20). */
@@ -40,7 +50,7 @@ const ring = "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring
 
 export function LabHome() {
   const progress = useSyncExternalStore(subscribe, readProgress, emptyProgress);
-  const [mode, setMode] = useState<LabMode>("help");
+  const [mode, setMode] = useState<LabMode>("watch");
   const [section, setSection] = useState<Section | null>(null);
   const [open, setOpen] = useState<Open | null>(null);
 
@@ -68,7 +78,7 @@ export function LabHome() {
     const query = new URLSearchParams(window.location.search);
     const call = faultForCall(Number(query.get("call")));
     const asked = query.get("start") ?? (call ? "help" : null);
-    if (asked !== "live" && asked !== "help" && asked !== "solo" && asked !== "tour") return;
+    if (asked !== "live" && asked !== "help" && asked !== "solo" && asked !== "tour" && asked !== "watch") return;
     const id = window.setTimeout(() => start(asked, null, call?.id ?? null), 0);
     return () => window.clearTimeout(id);
     // Once, on arrival.
@@ -80,7 +90,9 @@ export function LabHome() {
     <>
       {/* PHONES (owner 2026-12-20): every kind of troubleshooting is on the first screen, and a tap starts that call. */}
       <div className="grid gap-3 sm:hidden">
-        <div role="radiogroup" aria-label="How do you want to take the call?" className="grid grid-cols-2 gap-1 rounded-xl border border-[rgba(230,227,220,0.16)] p-1">
+        <Units />
+        <h2 className="mt-1 text-[17px] font-semibold text-[#fff9ea]">How do you want to learn?</h2>
+        <div role="radiogroup" aria-label="How do you want to learn?" className="grid grid-cols-3 gap-1 rounded-xl border border-[rgba(230,227,220,0.16)] p-1">
           {MODES.filter((m) => m.id !== "live").map((m) => (
             <button
               key={m.id}
@@ -88,13 +100,14 @@ export function LabHome() {
               role="radio"
               aria-checked={mode === m.id}
               onClick={() => setMode(m.id)}
-              className={`inline-flex min-h-[2.75rem] items-center justify-center gap-2 rounded-lg text-[15px] font-semibold ${ring} ${mode === m.id ? "bg-[#c2a05a] text-[#14120e]" : "text-[#e8d9ac]"}`}
+              className={`flex min-h-[3.4rem] flex-col items-center justify-center gap-1 rounded-lg text-[13.5px] font-semibold ${ring} ${mode === m.id ? "bg-gradient-to-b from-[#e2c27e] to-[#b8954a] text-[#14120e]" : "text-[#e8d9ac]"}`}
             >
-              <m.icon aria-hidden="true" className="h-4 w-4" /> {m.title}
+              <m.icon aria-hidden="true" className="h-4 w-4" /> {m.short}
             </button>
           ))}
         </div>
-        <p className="text-[14px] text-[#c9bfae]">Pick what to troubleshoot. Each one starts a no-heat service call.</p>
+        <p className="-mt-1 text-[13px] text-[#a89c88]">{MODES.find((m) => m.id === mode)?.text}.</p>
+        <h2 className="mt-1 text-[17px] font-semibold text-[#fff9ea]">Pick what to troubleshoot</h2>
         <ul className="grid grid-cols-2 gap-2">
           <li className="col-span-2">
             <button
@@ -143,37 +156,31 @@ export function LabHome() {
       </div>
 
       <div className="grid gap-4 max-sm:hidden sm:gap-5">
-        <div className="rounded-2xl bg-[#f8f3e8] px-4 py-3.5 text-[#3b3527] sm:p-6">
-          <h2 className="text-lg font-semibold text-[#14120e]">Service call: no heat</h2>
-          <dl className="mt-2 grid grid-cols-[5.75rem_minmax(0,1fr)] gap-x-3 gap-y-1 text-[14px] sm:mt-3 sm:grid-cols-[6.5rem_minmax(0,1fr)] sm:gap-y-1.5 sm:text-[15px]">
-            <dt className="text-[#6f644f]">Inside</dt>
-            <dd className="text-[#14120e]">62{"°"}F, thermostat set to 70{"°"}F</dd>
-            <dt className="text-[#6f644f]">Equipment</dt>
-            <dd className="text-[#14120e]">80% gas furnace, 80,000 BTU, single stage</dd>
-            <dt className="text-[#6f644f]">Customer says</dt>
-            <dd className="text-[#14120e]">{"“"}It worked fine yesterday.{"”"}</dd>
-          </dl>
+        <Units />
+        <div className="rounded-xl bg-[#f8f3e8] px-5 py-3 text-[14.5px] text-[#3b3527]">
+          <h2 className="inline font-semibold text-[#14120e]">Service call: no heat.</h2> 62{"°"}F inside, thermostat set to 70{"°"}F. 80% gas furnace, 80,000 BTU, single stage.{" "}
+          <span className="text-[#14120e]">{"“"}It worked fine yesterday.{"”"}</span>
         </div>
 
-        <div role="radiogroup" aria-label="How do you want to take this call?" className="grid grid-cols-2 gap-2.5 sm:grid-cols-3">
-          {MODES.map((m) => (
-            <button
-              key={m.id}
-              type="button"
-              role="radio"
-              aria-checked={mode === m.id}
-              onClick={() => setMode(m.id)}
-              className={`flex items-center gap-2.5 rounded-xl border px-3.5 py-3 text-left transition-colors sm:items-start sm:gap-2 sm:px-4 sm:flex-col ${ring} ${
-                mode === m.id ? "border-[#c2a05a] bg-[#c2a05a]/15" : "border-[rgba(230,227,220,0.16)] hover:border-[#c2a05a]/60"
-              } ${m.id === "live" ? "max-lg:hidden" : ""}`}
-            >
-              <m.icon aria-hidden="true" className="h-5 w-5 shrink-0 text-[#c2a05a] sm:mt-0.5" />
-              <span>
-                <span className="block font-semibold text-[#fff9ea]">{m.title}</span>
-                <span className="mt-0.5 hidden text-[13.5px] leading-snug text-[#c9bfae] sm:block">{m.text}</span>
-              </span>
-            </button>
-          ))}
+        <div>
+          <div role="radiogroup" aria-label="How do you want to take this call?" className="grid grid-cols-3 gap-2 lg:grid-cols-4">
+            {MODES.map((m) => (
+              <button
+                key={m.id}
+                type="button"
+                role="radio"
+                aria-checked={mode === m.id}
+                onClick={() => setMode(m.id)}
+                className={`flex items-center gap-1.5 whitespace-nowrap rounded-xl border px-2.5 py-2.5 text-left text-[14px] font-semibold text-[#fff9ea] transition-colors ${ring} ${
+                  mode === m.id ? "border-[#c2a05a] bg-[#c2a05a]/15" : "border-[rgba(230,227,220,0.16)] hover:border-[#c2a05a]/60"
+                } ${m.id === "live" ? "max-lg:hidden" : ""}`}
+              >
+                <m.icon aria-hidden="true" className="h-[18px] w-[18px] shrink-0 text-[#c2a05a]" />
+                {m.title}
+              </button>
+            ))}
+          </div>
+          <p className="mt-2 text-[14px] text-[#c9bfae]">{MODES.find((m) => m.id === mode)?.text}.</p>
         </div>
 
         <div className="flex flex-col gap-3 sm:flex-row">
@@ -250,9 +257,44 @@ export function LabHome() {
           fault={open.fault ? (faultById(open.fault) ?? null) : null}
           onClose={() => window.history.back()}
           onAnother={() => start(open.mode === "tour" ? "help" : open.mode, open.fault)}
+          onTry={() => start("help", open.fault, null, open.fault ? (faultById(open.fault)?.section ?? null) : null)}
         />,
         document.body,
       ) : null}
     </>
+  );
+}
+
+/** "Pick a unit to work on": a row of pictures you can swipe on a phone. */
+function Units() {
+  return (
+    <section aria-labelledby="lab-units">
+      <div className="flex items-baseline justify-between">
+        <h2 id="lab-units" className="text-[17px] font-semibold text-[#fff9ea] sm:text-lg">
+          Pick a unit to work on
+        </h2>
+        <span className="text-[12.5px] text-[#a89c88] sm:hidden">swipe {"\u2192"}</span>
+      </div>
+      <ul className="-mx-4 mt-2.5 flex snap-x snap-mandatory gap-2.5 overflow-x-auto px-4 pb-1 [scrollbar-width:none] sm:mx-0 sm:grid sm:grid-cols-2 sm:overflow-visible sm:px-0">
+        {UNITS.map((u) => (
+          <li key={u.id} className="w-[68%] shrink-0 snap-start sm:w-auto">
+            <div
+              aria-current={u.ready ? "true" : undefined}
+              className={`relative h-full overflow-hidden rounded-2xl border sm:flex sm:items-center sm:rounded-xl ${u.ready ? "border-[#c2a05a]" : "border-[rgba(230,227,220,0.14)]"} bg-[#16140f]`}
+            >
+              <span className={`absolute left-2.5 top-2.5 z-[1] rounded-full px-2 py-0.5 text-[11.5px] font-bold sm:left-1.5 sm:top-1.5 sm:px-1.5 sm:text-[10.5px] ${u.ready ? "bg-[#8fd3b0] text-[#0e1a14]" : "bg-[#e8d9ac] text-[#14120e]"}`}>
+                {u.ready ? `${FAULTS.length} calls` : "In the shop"}
+              </span>
+              {/* eslint-disable-next-line @next/next/no-img-element -- small fixed cards; the furnace picture is already a sized webp */}
+              <img src={u.image} alt="" loading="lazy" className={`h-32 w-full bg-black object-cover sm:h-[4.5rem] sm:w-28 sm:shrink-0 ${u.ready ? "object-[50%_30%]" : "opacity-60 grayscale-[40%]"}`} />
+              <div className="px-3 py-2.5 sm:py-1.5">
+                <p className="font-semibold text-[#fff9ea]">{u.name}</p>
+                <p className="text-[12.5px] text-[#a89c88]">{u.ready ? u.detail : `${u.detail}. Coming soon.`}</p>
+              </div>
+            </div>
+          </li>
+        ))}
+      </ul>
+    </section>
   );
 }
