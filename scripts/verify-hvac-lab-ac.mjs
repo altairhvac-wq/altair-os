@@ -285,6 +285,32 @@ check("ac-blower: suction drops and the coil ices", G("ac-blower").suction < 95 
   }
 }
 
+// ------------------------------------------------------------------ 5. the kit the bench uses
+{
+  const fs = await import("node:fs");
+  const { AC_KIT } = await import("@/shared/lib/hvac-lab/kits/ac");
+  const pointFor = (t) => {
+    const k = AC_KIT.points;
+    if (t.tool === "volts" || t.tool === "ohms" || t.tool === "microfarads") return k.some((p) => p.spot.kind === "terminal" && p.spot.node === t.a) && k.some((p) => p.spot.kind === "terminal" && p.spot.node === t.b);
+    if (t.tool === "amps") return k.some((p) => p.spot.kind === "clamp" && p.spot.wire === t.wire);
+    if (t.tool === "pressure") return k.some((p) => p.spot.kind === "port" && p.spot.port === t.port);
+    if (t.tool === "temperature") return k.some((p) => p.spot.kind === "probe" && p.spot.probe === t.probe);
+    if (t.tool === "look") return k.some((p) => p.spot.kind === "look" && p.spot.item === t.item);
+    return false;
+  };
+  for (const t of AC_KIT.hintTests) check(`kit: the bench can place "${AC_KIT.describeTest(t)}"`, pointFor(t));
+  check("kit: every point sits on its picture", AC_KIT.points.every((p) => p.x > 0.02 && p.x < 0.98 && p.y > 0.02 && p.y < 0.98), AC_KIT.points.filter((p) => !(p.x > 0.02 && p.x < 0.98 && p.y > 0.02 && p.y < 0.98)).map((p) => p.id).join(","));
+  check("kit: every point is on a known view", AC_KIT.points.every((p) => AC_KIT.views.some((v) => v.id === p.view)));
+  check("kit: point ids are unique", new Set(AC_KIT.points.map((p) => p.id)).size === AC_KIT.points.length);
+  for (const v of AC_KIT.views) check(`kit: the ${v.id} picture exists at both sizes`, fs.existsSync(`public${v.picture}.webp`) && fs.existsSync(`public${v.picture}-3520.webp`));
+  check("kit: the iced coil and the full pan pictures exist", fs.existsSync("public/marketing/hvac-lab/ac/indoor-ice.webp") && fs.existsSync("public/marketing/hvac-lab/ac/indoor-pan.webp"));
+  check("kit: every point from the 3D scene carries its world position", AC_KIT.points.filter((p) => p.world).length >= 40, AC_KIT.points.filter((p) => p.world).length);
+  for (const f of AC_FAULTS) check(`kit: ${f.id} has a customer complaint and a call number`, AC_KIT.complaint(f).length > 20 && AC_KIT.faultForCall(AC_KIT.callNumber(f.id))?.id === f.id);
+  const live = U.startAc(good);
+  check("kit: ohms across a live contactor is flagged", AC_KIT.liveAcross(run(good, 30), { tool: "ohms", a: "CL1", b: "CL2" }));
+  check("kit: microfarads with the disconnect pulled is allowed", !AC_KIT.liveAcross(run(good, 5, { ...U.AC_CONTROLS, disconnect: false, callCool: false }, live), { tool: "microfarads", a: "CAPH", b: "CAPC" }));
+}
+
 // ------------------------------------------------------------------ the result
 for (const f of failures.slice(0, 60)) console.error(`  FAIL  ${f}`);
 console.log(`\n${passed}/${passed + failures.length} checks passed`);

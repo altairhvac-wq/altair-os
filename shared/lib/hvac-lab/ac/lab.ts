@@ -38,7 +38,7 @@ export const acLook = (parts: AcParts, id: AcLookId) => (AC_LOOKS[id].isBad(part
 export type AcTest =
   | { readonly tool: "volts" | "ohms" | "microfarads"; readonly a: NodeId; readonly b: NodeId }
   | { readonly tool: "amps"; readonly wire: string }
-  | { readonly tool: "pressure"; readonly gauge: AcGauge }
+  | { readonly tool: "pressure"; readonly port: AcGauge }
   | { readonly tool: "temperature"; readonly probe: AcProbe }
   | { readonly tool: "look"; readonly item: AcLookId };
 
@@ -54,7 +54,7 @@ export function takeAcReading(s: AcState, parts: AcParts, test: AcTest): Value {
     case "amps":
       return readAcAmps(c, test.wire);
     case "pressure":
-      return readGauge(s, test.gauge);
+      return readGauge(s, test.port);
     case "temperature":
       return readProbe(s, parts, test.probe);
     case "look":
@@ -152,9 +152,9 @@ const V = (a: NodeId, b: NodeId): AcTest => ({ tool: "volts", a, b });
 export const AC_HINT_TESTS: readonly AcTest[] = [
   V("DL1", "DL2"), V("DT1", "DT2"), V("DL1", "DT1"), V("DL2", "DT2"), V("CL1", "CL2"), V("CT1", "CT2"), V("CL1", "CT1"),
   V("CC1", "CC2"), V("COMPC", "COMPR"), V("FANCOM", "FANRUN"), V("CAPH", "CAPC"), V("CAPF", "CAPC"),
-  V("LP1", "LP2"), V("HP1", "HP2"), V("OY", "OC"), V("RBUS", "EARTH"), V("STR", "STC"), V("STY", "STC"), V("FS1", "EARTH"), V("FS2", "EARTH"), V("FG", "EARTH"),
+  V("LP1", "LP2"), V("HP1", "HP2"), V("OY", "CC2"), V("RBUS", "EARTH"), V("STR", "STC"), V("STY", "STC"), V("FS1", "EARTH"), V("FS2", "EARTH"), V("FG", "EARTH"),
   { tool: "amps", wire: "compC" }, { tool: "amps", wire: "fanCom" },
-  { tool: "pressure", gauge: "suction" }, { tool: "pressure", gauge: "liquid" },
+  { tool: "pressure", port: "suction" }, { tool: "pressure", port: "liquid" },
   { tool: "temperature", probe: "suctionLine" }, { tool: "temperature", probe: "liquidLine" }, { tool: "temperature", probe: "drierOut" }, { tool: "temperature", probe: "supplyAir" },
   ...(Object.keys(AC_LOOKS) as AcLookId[]).map((item): AcTest => ({ tool: "look", item })),
 ];
