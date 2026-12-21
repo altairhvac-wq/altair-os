@@ -4,7 +4,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   type BenchRun, type BenchScreen, type LogEntry, TICK, advanceBench, beginBench, gradeBench, modeForSpot, pointsOfTest, recordBench, reliftBench, sceneOfBench, screenOfBench,
 } from "@/shared/lib/hvac-lab/engine/bench";
-import { type AnyKit, type BaseFault, type BaseTest, type Hand, type Point, pressSpot } from "@/shared/lib/hvac-lab/kit";
+import { type AnyKit, type BaseFault, type BaseTest, callControls, type Hand, type Point, pressSpot } from "@/shared/lib/hvac-lab/kit";
 
 export type { LogEntry };
 export type Screen = BenchScreen;
@@ -152,12 +152,13 @@ export function useBench(kit: AnyKit, initial: BaseFault | null, initialSpeed = 
         change((r) => {
           const speed = r.speed;
           const log = r.log;
-          run.current = { ...beginBench(kit, null, speed), fault: r.fault, parts: kit.goodParts, fixed: true, log };
+          // The repaired unit runs on the same day as the call.
+          run.current = { ...beginBench(kit, null, speed, callControls(kit, r.fault)), fault: r.fault, parts: kit.goodParts, fixed: true, log };
         }),
       /** Runs the unit to one point of its cycle and stops there (the furnace's tour). */
       goTo: (phase: string, seconds: number, call: boolean) =>
         change((r) => {
-          r.controls = kit.call.set({ ...kit.controls, lifted: [] }, call);
+          r.controls = kit.call.set({ ...(callControls(kit, r.fault) as object), lifted: [] }, call);
           r.s = kit.unit.start(r.parts, r.controls);
           for (let i = 0; i < 6000; i += 1) {
             if (r.s.phase === phase && r.s.phaseTime >= seconds) break;
@@ -206,7 +207,7 @@ export function useBench(kit: AnyKit, initial: BaseFault | null, initialSpeed = 
     let i = 0;
     const next = () => {
       if (stop || i > kit.cases.length) return;
-      kit.evidence.moments(i === 0 ? null : kit.cases[i - 1], kit.controls);
+      kit.evidence.moments(i === 0 ? null : kit.cases[i - 1], callControls(kit, initial));
       i += 1;
       window.setTimeout(next, 30);
     };
@@ -215,7 +216,7 @@ export function useBench(kit: AnyKit, initial: BaseFault | null, initialSpeed = 
       stop = true;
       window.clearTimeout(start);
     };
-  }, [kit]);
+  }, [initial, kit]);
 
   const faultNow = useCallback(() => run.current.fault, []);
   return { screen, actions, grade, hint, faultNow };

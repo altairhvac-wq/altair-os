@@ -7,7 +7,7 @@
  */
 import { type Reading, type Scene, type Span, beginSpan, extendSpan, settled } from "@/shared/lib/hvac-lab/engine/evidence";
 import type { AnyKit, BaseFault, BaseTest, NodeId, Point, Spot } from "@/shared/lib/hvac-lab/kit";
-import { pointName } from "@/shared/lib/hvac-lab/kit";
+import { callControls, pointName } from "@/shared/lib/hvac-lab/kit";
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any -- a unit's own state, parts and controls; each kit types them
 type Any = any;
@@ -99,7 +99,7 @@ function labelFor(red: Point, black: Point | null): string {
   return red.group === black.group ? `${red.group}, ${red.label} to ${black.label}` : `${pointName(red)} to ${pointName(black)}`;
 }
 
-export function beginBench(kit: AnyKit, fault: BaseFault | null, speed: number, controls: Any = kit.controls): BenchRun {
+export function beginBench(kit: AnyKit, fault: BaseFault | null, speed: number, controls: Any = callControls(kit, fault)): BenchRun {
   const parts = fault ? kit.unit.partsFor(fault) : kit.goodParts;
   return {
     kit, fault, parts, s: kit.unit.start(parts, controls), controls, hold: false, speed, mode: "volts", red: null, black: null,

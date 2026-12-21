@@ -99,6 +99,11 @@ export type Customer<State, Fault> = {
   readonly voiced: boolean;
 };
 
+/** The controls a call starts with, and goes back to after a power-off test. */
+export function callControls(kit: { readonly controls: unknown; readonly controlsFor?: (fault: never) => unknown }, fault: BaseFault | null): never {
+  return (fault && kit.controlsFor ? kit.controlsFor(fault as never) : kit.controls) as never;
+}
+
 export type Section<Id extends string = string> = { readonly id: Id; readonly title: string; readonly text: string };
 
 export type BaseTest = { readonly tool: string };
@@ -151,6 +156,8 @@ export type LabKit<State, Parts, Controls extends { readonly lifted: readonly st
   readonly restartToggle: (state: State) => ControlToggle<Controls>;
   /** Seconds the call has been running when the tech walks up (the AC runs a while so its pressures settle). */
   readonly arrive: number;
+  /** The day a call happens on (a heat pump's winter or summer call); otherwise every call starts from `controls`. */
+  readonly controlsFor?: (fault: Fault) => Controls;
   readonly customer: Customer<State, Fault>;
   /** The HVAC School lesson behind a section, if there is one yet. */
   readonly lessonFor: (section: string) => { readonly slug: string; readonly title: string } | null;

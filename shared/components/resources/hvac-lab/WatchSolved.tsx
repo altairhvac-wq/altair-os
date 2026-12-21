@@ -3,7 +3,7 @@
 import { ArrowLeft, ArrowRight, Pause, Play, Volume2, VolumeX, Wrench } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { pointsOfTest } from "@/shared/lib/hvac-lab/engine/bench";
-import type { AnyKit, BaseFault, BaseTest, NodeId, Point } from "@/shared/lib/hvac-lab/kit";
+import { type AnyKit, type BaseFault, type BaseTest, callControls, type NodeId, type Point } from "@/shared/lib/hvac-lab/kit";
 import { ARRIVE, RUN_FOR, TICK, type Walkthrough, planWalkthrough, restoreBefore } from "@/shared/lib/hvac-lab/walkthrough";
 import { WALK_WORDS, closeWords, voiceId } from "@/shared/lib/hvac-lab/walkthrough-words";
 import { AC_WALK_WORDS } from "@/shared/lib/hvac-lab/ac/walkthrough-words";
@@ -92,7 +92,7 @@ export function WatchSolved({
       if (!s) return 0;
       // Exactly the planner's order (walkthrough.ts): power back on after a dead test, then this step's controls.
       if (restoreBefore(plan.steps, to)) {
-        actions.setControls(kit.controls);
+        actions.setControls(callControls(kit, fault));
         actions.ticks(Math.round(RUN_FOR.restore / TICK));
       }
       if (s.kind === "dead" || s.kind === "set") actions.setControls(s.controls);
@@ -105,7 +105,7 @@ export function WatchSolved({
       }
       return Math.round(s.run / TICK);
     },
-    [actions, kit, plan],
+    [actions, fault, kit, plan],
   );
 
   const showFocus = useCallback(

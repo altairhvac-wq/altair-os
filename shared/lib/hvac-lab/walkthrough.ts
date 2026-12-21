@@ -8,7 +8,7 @@
  * about. Each step freezes when its time is up, while the voice explains it.
  */
 import { type BenchRun, TICK, adviceBench, advanceBench, beginBench, gradeBench, measureBench, placeTestBench, sceneOfBench, screenOfBench, setControlsBench } from "@/shared/lib/hvac-lab/engine/bench";
-import type { AnyKit, BaseFault, BaseTest } from "@/shared/lib/hvac-lab/kit";
+import { type AnyKit, type BaseFault, type BaseTest, callControls } from "@/shared/lib/hvac-lab/kit";
 import { FURNACE_KIT } from "@/shared/lib/hvac-lab/kits/furnace";
 
 export { TICK };
@@ -110,11 +110,12 @@ export function planWalkthrough(fault: BaseFault, kit: AnyKit = FURNACE_KIT): Wa
   const routine = [...(kit.routine?.(fault as never) ?? [])];
   for (let turn = 0; turn < 20; turn += 1) {
     const first = routine[0];
-    const next = first?.controls ? first.controls(kit.controls as never) : null;
+    const base = callControls(kit, fault);
+    const next = first?.controls ? first.controls(base) : null;
     // After a power-off (or thermostat-off) test the controls go back and it settles a moment, unless the next step
     // keeps them the same (the player does the same: restoreBefore).
     if (held && !(heldBySet && next && JSON.stringify(held) === JSON.stringify(next))) {
-      setControlsBench(r, kit.controls);
+      setControlsBench(r, base);
       runFor(r, RUN_FOR.restore);
     }
     routine.shift();
