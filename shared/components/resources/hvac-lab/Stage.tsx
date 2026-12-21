@@ -97,6 +97,8 @@ export function Stage({ view, f, mode, looseWire, red, black, showCodes, glow, m
     },
     [here, onOver, view],
   );
+  /** A finger that lands between terminals sitting close together is asked which one it meant (2026-12-20). */
+  const [choose, setChoose] = useState<{ readonly view: ViewId; readonly x: number; readonly y: number; readonly above: boolean; readonly ids: readonly string[] } | null>(null);
   const tap = useCallback(
     (x: number, y: number, hand: Hand) => {
       const root = box.current;
@@ -108,15 +110,52 @@ export function Stage({ view, f, mode, looseWire, red, black, showCodes, glow, m
         const away = Math.hypot(x - (flip.left + flip.width / 2), Math.max(0, flip.top - y, y - flip.bottom));
         if (away < 26 && (!hit || away < hit.d)) return onSwitch();
       }
+      if (hand === "finger" && root) {
+        const near = Array.from(root.querySelectorAll<HTMLElement>("[data-spot][data-fits]"))
+          .map((el) => {
+            const r = el.getBoundingClientRect();
+            return { id: el.dataset.spot ?? "", d: Math.hypot(x - (r.left + r.width / 2), y - (r.top + r.height / 2)) };
+          })
+          .filter((c) => c.id && c.d <= 30)
+          .sort((a, b) => a.d - b.d);
+        // Two or more marks about equally close: a guess would be a coin toss, so ask.
+        if (near.length >= 2 && near[1].d - near[0].d < 10) {
+          // Placed on the screen, not inside the picture, so the list is never cut off by the picture's edge.
+          const cx = Math.min(Math.max(x, 90), window.innerWidth - 90);
+          setChoose({ view, x: cx, y, above: y > window.innerHeight * 0.5, ids: near.slice(0, 4).map((c) => c.id) });
+          return;
+        }
+      }
       if (hit?.el.dataset.spot) onPick(hit.el.dataset.spot, hand);
     },
-    [onPick, onSwitch],
+    [onPick, onSwitch, view],
   );
 
   const lit = useMemo(() => new Set(over?.nodes ?? []), [over]);
   const code = displayText(f);
   return (
     <div ref={box} className={styles.stage} data-stage>
+      {choose && choose.view === view ? (
+        <>
+          <button type="button" className={styles.chooserShade} aria-label="Cancel" onClick={() => setChoose(null)} />
+          <div
+            className={styles.chooser}
+            role="dialog"
+            aria-label="Which terminal did you mean?"
+            style={{ left: choose.x, top: choose.y, transform: choose.above ? "translate(-50%, calc(-100% - 14px))" : undefined }}
+          >
+            <p>Which one?</p>
+            {choose.ids.map((id) => {
+              const p = pointById.get(id);
+              return p ? (
+                <button key={id} type="button" data-choose={id} onClick={() => { setChoose(null); onPick(id, "finger"); }}>
+                  {full(p)}
+                </button>
+              ) : null;
+            })}
+          </div>
+        </>
+      ) : null}
       <ZoomBox
         width={PICTURE.width}
         height={PICTURE.height}
