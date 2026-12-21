@@ -75,6 +75,9 @@ export function restoreBefore(steps: readonly WalkStep[], to: number): boolean {
   return !keeps;
 }
 
+/** A reading as the planner records it (numbers to a tenth). */
+const roundValue = (v: unknown) => (typeof v === "number" ? Math.round(v * 10) / 10 : (v ?? ""));
+
 export function runWatching(r: BenchRun, seconds: number): Seen[] {
   const seen: Seen[] = [];
   const note = () => {
@@ -132,7 +135,11 @@ export function planWalkthrough(fault: BaseFault, kit: AnyKit = FURNACE_KIT): Wa
     if (advice.kind === "done" || !advice.test) break;
     const test = advice.test as BaseTest;
     // A unit that ends on a shown failure never takes the same reading twice in a row of hints: it has been read.
-    if (kit.showFailing && advice.kind === "test" && !first && steps.some((x) => x.kind === "test" && JSON.stringify(x.test) === JSON.stringify(test))) break;
+    // (Unless the unit has changed since and now reads differently: a board's light that started flashing.)
+    if (kit.showFailing && advice.kind === "test" && !first) {
+      const before = [...steps].reverse().find((x) => x.kind === "test" && JSON.stringify(x.test) === JSON.stringify(test));
+      if (before && before.seen.at(-1)?.value === roundValue(kit.read(r.s, r.parts, test as never))) break;
+    }
     if (advice.kind === "dead" || advice.kind === "set") setControlsBench(r, advice.controls);
     placeTestBench(r, test);
     const toggle = advice.kind === "restart" ? kit.restartToggle(r.s) : null;

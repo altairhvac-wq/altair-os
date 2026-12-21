@@ -8,6 +8,7 @@ import type { AnyKit } from "@/shared/lib/hvac-lab/kit";
 import { AC_KIT } from "@/shared/lib/hvac-lab/kits/ac";
 import { HP_KIT } from "@/shared/lib/hvac-lab/kits/hp";
 import { MS_KIT } from "@/shared/lib/hvac-lab/kits/ms";
+import { GP_KIT } from "@/shared/lib/hvac-lab/kits/gp";
 import { FURNACE_KIT } from "@/shared/lib/hvac-lab/kits/furnace";
 
 type Section = string;
@@ -47,9 +48,10 @@ const UNITS: readonly { readonly id: string; readonly name: string; readonly det
   { id: "ac", name: "Air conditioner", detail: "No cooling \u00b7 3-ton split system", image: "/marketing/hvac-lab/unit-ac.webp", ready: true },
   { id: "hp", name: "Heat pump", detail: "Heat, cool and defrost \u00b7 with aux heat", image: "/marketing/hvac-lab/unit-hp.webp", ready: true },
   { id: "ms", name: "Mini split", detail: "Inverter ductless \u00b7 codes, DC volts, boards", image: "/marketing/hvac-lab/unit-ms.webp", ready: true },
+  { id: "gp", name: "Gas pack", detail: "Package unit \u00b7 gas heat and cooling", image: "/marketing/hvac-lab/unit-gp.webp", ready: false },
 ];
 /** Units still in testing open only from their private link (/hvac-lab?unit=hp) until they pass for the home. */
-const TESTING: readonly string[] = [];
+const TESTING: readonly string[] = ["gp"];
 
 /** One picture per kind of troubleshooting, for the phone's tiles (2026-12-20). */
 const SECTION_ICON: Readonly<Record<string, Readonly<Record<string, typeof Wrench>>>> = {
@@ -57,8 +59,9 @@ const SECTION_ICON: Readonly<Record<string, Readonly<Record<string, typeof Wrenc
   ac: { power: Plug, call: Thermometer, safeties: ShieldCheck, contactor: ToggleRight, capacitor: BatteryCharging, compressor: CircuitBoard, fan: Fan, refrigerant: Gauge, airflow: Wind },
   hp: { power: Plug, call: Thermometer, valve: ToggleRight, defrost: Snowflake, aux: Flame, outdoor: CircuitBoard, refrigerant: Gauge, airflow: Wind },
   ms: { power: Plug, comm: Radio, boards: CircuitBoard, sensors: Thermometer, motors: Fan, refrigerant: Gauge, heat: Snowflake, air: Wind },
+  gp: { power: Plug, thermostat: Thermometer, draft: Wind, ignition: Flame, safeties: ShieldCheck, cooling: ToggleRight, compressor: Gauge, air: Fan },
 };
-const KITS: Readonly<Record<string, AnyKit>> = { furnace: FURNACE_KIT, ac: AC_KIT, hp: HP_KIT, ms: MS_KIT };
+const KITS: Readonly<Record<string, AnyKit>> = { furnace: FURNACE_KIT, ac: AC_KIT, hp: HP_KIT, ms: MS_KIT, gp: GP_KIT };
 /** What a mode does, for this unit: Watch it solved is spoken only where the walkthrough is recorded (the furnace). */
 const modeText = (mode: string, unit: string) =>
   mode === "watch" && unit !== "furnace" ? "The whole call, step by step, in writing" : (MODES.find((m) => m.id === mode)?.text ?? "");
@@ -189,7 +192,12 @@ export function LabHome() {
       <div className="grid gap-4 max-sm:hidden sm:gap-5">
         <Units unit={unitId} testing={testing} onPick={(u) => { setUnitId(u); setSection(null); }} />
         <div className="rounded-xl bg-[#f8f3e8] px-5 py-3 text-[14.5px] text-[#3b3527]">
-          {kit.id === "ms" ? (
+          {kit.id === "gp" ? (
+            <>
+              <h2 className="inline font-semibold text-[#14120e]">Service call: package unit.</h2> Winter and summer calls. 3-ton gas pack: 60,000 BTU gas heat, cooling and the blower in one box.{" "}
+              <span className="text-[#14120e]">{"\u201cIt starts up, clicks a few times, and gives up.\u201d"}</span>
+            </>
+          ) : kit.id === "ms" ? (
             <>
               <h2 className="inline font-semibold text-[#14120e]">Service call: mini split.</h2> Summer and winter calls. 12,000 BTU inverter heat pump, one wall head.{" "}
               <span className="text-[#14120e]">{"\u201cThere\u2019s a little light blinking on it.\u201d"}</span>

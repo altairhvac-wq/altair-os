@@ -53,6 +53,7 @@
     "verify:hvac-lab-ac": "node --experimental-strip-types --import ./scripts/lib/ts-alias-loader-register.mjs scripts/verify-hvac-lab-ac.mjs",
     "verify:hvac-lab-hp": "node --experimental-strip-types --import ./scripts/lib/ts-alias-loader-register.mjs scripts/verify-hvac-lab-hp.mjs",
     "verify:hvac-lab-ms": "node --experimental-strip-types --import ./scripts/lib/ts-alias-loader-register.mjs scripts/verify-hvac-lab-ms.mjs",
+    "verify:hvac-lab-gp": "node --experimental-strip-types --import ./scripts/lib/ts-alias-loader-register.mjs scripts/verify-hvac-lab-gp.mjs",
     "verify:price-the-call": "node --experimental-strip-types --import ./scripts/lib/ts-alias-loader-register.mjs scripts/verify-price-the-call.mjs",
     "verify:lead-trash": "node scripts/verify-lead-trash.mjs",
     "verify:website-forms": "node --experimental-strip-types --import ./scripts/lib/ts-alias-loader-register.mjs scripts/verify-website-forms.mjs",
