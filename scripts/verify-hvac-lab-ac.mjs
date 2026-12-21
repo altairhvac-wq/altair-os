@@ -13,6 +13,7 @@
 import { AC_WIRES, readAcAmps, readAcOhms as ohmsInCircuit, readAcVolts, readMicrofarads } from "@/shared/lib/hvac-lab/ac/circuit";
 import { AC_DIAGNOSES, AC_FAULTS, AC_SECTIONS, acPartsFor } from "@/shared/lib/hvac-lab/ac/faults";
 import * as U from "@/shared/lib/hvac-lab/ac/unit";
+import { AC_EVIDENCE, AC_HINT_TESTS, AC_UNIT, acSight } from "@/shared/lib/hvac-lab/ac/lab";
 
 let passed = 0;
 const failures = [];
@@ -231,6 +232,46 @@ check("ac-txv-bulb: superheat near zero with normal charge and airflow", G("ac-t
 }
 check("ac-blower: G reaches the furnace and the blower doesn't run", V("ac-blower", "FG", "EARTH") > 20 && !S("ac-blower").blowerRunning);
 check("ac-blower: suction drops and the coil ices", G("ac-blower").suction < 95 && S("ac-blower").ice > 0.3);
+
+// ------------------------------------------------------------------ 4. every problem can be proven
+// A technician who runs it, reads everything the hints can suggest, turns the thermostat off and reads the voltages
+// again, then pulls the disconnect and ohms each part with its wires lifted, must narrow every call to its answer.
+{
+  const OHMS = [["COMPC", "COMPR"], ["COMPC", "COMPS"], ["COMPR", "COMPS"], ["COMPC", "OCHASSIS"], ["CC1", "CC2"], ["FANCOM", "FANRUN"], ["LP1", "LP2"], ["HP1", "HP2"]].map(([a, b]) => ({ tool: "ohms", a, b }));
+  const UF = [{ tool: "microfarads", a: "CAPH", b: "CAPC" }, { tool: "microfarads", a: "CAPF", b: "CAPC" }];
+  for (const f of AC_FAULTS) {
+    const parts = AC_UNIT.partsFor(f);
+    let s = AC_UNIT.start(parts, U.AC_CONTROLS);
+    const scenes = [];
+    const readings = [];
+    let since = 0;
+    let key = "";
+    const look = (c) => {
+      const sg = acSight(s);
+      const k = JSON.stringify(sg);
+      if (k !== key) { key = k; since = s.time; }
+      scenes.push({ scene: { ...sg, age: s.time - since }, controls: c });
+    };
+    const take = (tests, c) => { for (const t of tests) readings.push({ test: t, value: AC_UNIT.read(s, parts, t), controls: c, scene: { ...acSight(s), age: s.time - since } }); };
+    const go = (c, secs) => { for (let i = 0; i < secs * 10; i += 1) { s = AC_UNIT.step(s, parts, c, 0.1); if (i % 10 === 0) look(c); } };
+    go(U.AC_CONTROLS, 120);
+    take(AC_HINT_TESTS, U.AC_CONTROLS);
+    const callOff = { ...U.AC_CONTROLS, callCool: false };
+    go(callOff, 30);
+    take(AC_HINT_TESTS.filter((t) => t.tool === "volts"), callOff);
+    const dead = { ...U.AC_CONTROLS, disconnect: false, callCool: false };
+    go(dead, 3);
+    for (const t of [...OHMS, ...UF]) {
+      const lifted = t.tool === "ohms" ? Object.entries(AC_WIRES).filter(([, w]) => w.ends.includes(t.a) || w.ends.includes(t.b)).map(([id]) => id) : [];
+      const c = { ...dead, lifted };
+      let s2 = s;
+      for (let i = 0; i < 3; i += 1) s2 = AC_UNIT.step(s2, parts, c, 0.1);
+      readings.push({ test: t, value: AC_UNIT.read(s2, parts, t), controls: c, scene: { ...acSight(s2), age: 3 } });
+    }
+    const g = AC_EVIDENCE.grade(scenes, readings, f);
+    check(`${f.id}: a tech with every tool proves it`, g.proven && g.answers.length === 1 && g.answers[0] === f.answer, g.answers.join(","));
+  }
+}
 
 // ------------------------------------------------------------------ the result
 for (const f of failures.slice(0, 60)) console.error(`  FAIL  ${f}`);

@@ -343,7 +343,7 @@ export function readProbe(s: AcState, parts: AcParts, p: AcProbe): number {
     case "liquidLine":
       return s.tc - s.subcooling;
     case "drierOut":
-      return s.compRunning && parts.drierFlow < 1 ? s.tc - s.subcooling - 18 * (1 - parts.drierFlow) : s.tc - s.subcooling - (s.compRunning ? 0.5 : 0);
+      return s.compRunning && parts.drierFlow < 1 ? s.tc - s.subcooling - 30 * (1 - parts.drierFlow) : s.tc - s.subcooling - (s.compRunning ? 0.5 : 0);
     case "returnAir":
       return RETURN_F;
     case "supplyAir":
