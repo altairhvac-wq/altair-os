@@ -1,10 +1,9 @@
-import { type NodeId, WIRES } from "@/shared/lib/hvac-lab/circuit";
-import { type Point, POINTS, type Spot, type ViewId } from "@/shared/lib/hvac-lab/points";
+import type { AnyKit, NodeId, Point, Spot } from "@/shared/lib/hvac-lab/kit";
 import type { MeterMode } from "./useBench";
 
 /**
- * The one idea behind the bench: the furnace and the schematic are the same
- * thing drawn twice. Whatever the mouse is on in one lights up in the other.
+ * The one idea behind the bench: the unit and the schematic are the same thing drawn twice. Whatever the mouse is on
+ * in one lights up in the other. Every helper takes the unit's kit.
  */
 export type Over = {
   /** Which side the mouse is on. */
@@ -13,61 +12,44 @@ export type Over = {
   readonly nodes: readonly NodeId[];
   readonly exact: boolean;
   readonly name: string;
-  /** The place on the furnace, when there is one. */
+  /** The place on the unit, when there is one. */
   readonly point: Point | null;
 };
 
-const KIND: Record<MeterMode, Spot["kind"]> = { volts: "terminal", ohms: "terminal", microamps: "flame", amps: "clamp", pressure: "port", temperature: "probe", look: "look" };
+/** The kind of place the tool in hand goes. */
+const spotFor = (kit: AnyKit, mode: MeterMode): Spot["kind"] | undefined => kit.tools.find((t: { mode: string }) => t.mode === mode)?.spot;
 /** The places the tool in your hand can go. */
-export const fits = (p: Point, mode: MeterMode) => p.spot.kind === KIND[mode];
+export const fits = (kit: AnyKit, p: Point, mode: MeterMode) => p.spot.kind === spotFor(kit, mode);
 
-/** Where a terminal is on the furnace: on the picture that is open, or else the one that shows it best. */
-export function pointOf(node: NodeId, view?: ViewId): Point | null {
-  const all = POINTS.filter((p) => p.spot.kind === "terminal" && p.spot.node === node);
+/** Where a terminal is on the unit: on the picture that is open, or else the one that shows it best. */
+export function pointOf(kit: AnyKit, node: NodeId, view?: string): Point | null {
+  const all = (kit.points as readonly Point[]).filter((p) => p.spot.kind === "terminal" && p.spot.node === node);
   return all.find((p) => p.view === view) ?? all[0] ?? null;
 }
 
 export const nodeOf = (p: Point | null): NodeId | null => (p?.spot.kind === "terminal" ? p.spot.node : null);
 
-/** The schematic terminal nearest to something that isn't one: the hose belongs to the pressure switch. */
-export function nodesNear(p: Point): readonly NodeId[] {
-  switch (p.spot.kind) {
-    case "terminal":
-      return [p.spot.node];
-    case "flame":
-      return ["FSR"];
-    case "clamp":
-      return [...WIRES[p.spot.wire].ends];
-    case "port":
-      return { gasIn: ["GVH", "GVC"], gasOut: ["GVH", "GVC"], inducerPort: ["IM1", "IM2"], switchHose: ["PSC", "PSNO"], vent: ["IM1", "IM2"], returnStatic: ["BM1", "BM2"], supplyStatic: ["BM1", "BM2"] }[p.spot.port] as NodeId[];
-    case "probe":
-      return ["BM1", "BM2"];
-    case "look":
-      return (
-        {
-          hose: ["PSC", "PSNO"], port: ["IM1", "IM2"], filter: ["BM1", "BM2"], gasCock: ["GVH", "GVC"], valveSwitch: ["GVH", "GVC"], igniter: ["IG1", "IG2"], flameRod: ["FSR"],
-          rollout: ["RO1A", "RO1B", "RO2A", "RO2B"], fuse: ["PIN3", "PIN6"], flueCap: ["IM1", "IM2"], inducerWheel: ["IM1", "IM2"], thermostatWires: ["STR", "STW"], groundWire: ["CHASSIS"],
-        } as Record<string, NodeId[]>
-      )[p.spot.item];
-  }
-}
+/** The schematic terminals nearest to something that isn't one: the hose belongs to the pressure switch. */
+export const nodesNear = (kit: AnyKit, p: Point): readonly NodeId[] => kit.nearNodes(p.spot);
 
 /** The terminals at the other end of every wire on this one. */
-export function farEnds(node: NodeId): readonly { readonly node: NodeId; readonly colour: string }[] {
-  return Object.values(WIRES).flatMap((w) => (w.ends[0] === node ? [{ node: w.ends[1], colour: w.colour }] : w.ends[1] === node ? [{ node: w.ends[0], colour: w.colour }] : []));
+export function farEnds(kit: AnyKit, node: NodeId): readonly { readonly node: NodeId; readonly colour: string }[] {
+  return (Object.values(kit.wires) as { ends: readonly [NodeId, NodeId]; colour: string }[]).flatMap((w) =>
+    w.ends[0] === node ? [{ node: w.ends[1], colour: w.colour }] : w.ends[1] === node ? [{ node: w.ends[0], colour: w.colour }] : [],
+  );
 }
 
 const full = (p: Point) => (p.group === p.label ? p.label : `${p.group}, ${p.label}`);
-export const nameOf = (node: NodeId, view?: ViewId) => {
-  const p = pointOf(node, view);
+export const nameOf = (kit: AnyKit, node: NodeId, view?: string) => {
+  const p = pointOf(kit, node, view);
   return p ? full(p) : node;
 };
 
 /** "Yellow wire to 12-pin plug, J1, 5": what a tech finds by following it with a finger. */
-export function wireWords(node: NodeId): string {
-  return farEnds(node)
-    .filter((e) => pointOf(e.node))
-    .map((e) => `${e.colour[0].toUpperCase()}${e.colour.slice(1)} wire to ${nameOf(e.node)}`)
+export function wireWords(kit: AnyKit, node: NodeId): string {
+  return farEnds(kit, node)
+    .filter((e) => pointOf(kit, e.node))
+    .map((e) => `${e.colour[0].toUpperCase()}${e.colour.slice(1)} wire to ${nameOf(kit, e.node)}`)
     .join(". ");
 }
 

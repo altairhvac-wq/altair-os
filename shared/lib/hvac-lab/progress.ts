@@ -3,7 +3,11 @@
  * sent anywhere and there is no account. Read through `subscribe` and
  * `readProgress` so the page and the bench stay in step.
  */
-import { FAULTS, type Section } from "@/shared/lib/hvac-lab/faults";
+import { AC_FAULTS } from "@/shared/lib/hvac-lab/ac/faults";
+import { FAULTS } from "@/shared/lib/hvac-lab/faults";
+
+/** One store for every unit: problem ids are unique across units (the AC's start "ac-"). */
+type Problem = { readonly id: string; readonly section: string; readonly level: number };
 
 const KEY = "altair_hvac_lab_v1";
 
@@ -32,7 +36,7 @@ export function readProgress(): Progress {
     const parsed: unknown = raw ? JSON.parse(raw) : null;
     if (parsed && typeof parsed === "object") {
       const p = parsed as { solved?: unknown; toured?: unknown; best?: unknown };
-      const known = new Set(FAULTS.map((f) => f.id));
+      const known = new Set([...FAULTS, ...AC_FAULTS].map((f) => f.id));
       const solved = p.solved && typeof p.solved === "object" ? Object.fromEntries(Object.entries(p.solved).filter(([id, v]) => known.has(id) && typeof v === "boolean")) : {};
       const best = p.best && typeof p.best === "object" ? Object.fromEntries(Object.entries(p.best).filter(([id, v]) => known.has(id) && typeof v === "number" && v >= 0 && v <= 100)) : {};
       value = { solved: solved as Record<string, boolean>, toured: p.toured === true, best: best as Record<string, number> };
@@ -88,18 +92,18 @@ export function clearProgress() {
   save(EMPTY);
 }
 
-export function sectionProgress(p: Progress, section: Section): { readonly proven: number; readonly total: number } {
-  const all = FAULTS.filter((f) => f.section === section);
+export function sectionProgress(p: Progress, section: string, faults: readonly Problem[] = FAULTS): { readonly proven: number; readonly total: number } {
+  const all = faults.filter((f) => f.section === section);
   return { proven: all.filter((f) => p.solved[f.id] === true).length, total: all.length };
 }
 
 /** A call at random, leaning toward the ones this learner has not proven. */
-export function pickCall(p: Progress, section: Section | null, avoid: string | null, random: () => number = Math.random): string {
-  const pool = FAULTS.filter((f) => (!section || f.section === section) && f.id !== avoid);
+export function pickCall(p: Progress, section: string | null, avoid: string | null, random: () => number = Math.random, faults: readonly Problem[] = FAULTS): string {
+  const pool = faults.filter((f) => (!section || f.section === section) && f.id !== avoid);
   const open = pool.filter((f) => p.solved[f.id] !== true);
   // Start people on the plainer calls; the traps come once a few are behind them.
-  const proven = Object.values(p.solved).filter(Boolean).length;
+  const proven = faults.filter((f) => p.solved[f.id] === true).length;
   const gentle = !section && proven < 4 ? open.filter((f) => f.level < 3) : open;
-  const from = gentle.length ? gentle : open.length ? open : pool.length ? pool : FAULTS;
+  const from = gentle.length ? gentle : open.length ? open : pool.length ? pool : faults;
   return from[Math.floor(random() * from.length) % from.length].id;
 }

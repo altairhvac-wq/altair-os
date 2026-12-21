@@ -2657,6 +2657,11 @@
   .bar1 .views button { flex: 1 1 0; min-width: 0; padding: 0 4px; font-size: 12.5px; }
   /* the switches keep one row (the furnace keeps its room); short names, and a fade says the row scrolls on */
   .tray .controls { -webkit-mask-image: linear-gradient(to right, #000 86%, transparent); mask-image: linear-gradient(to right, #000 86%, transparent); padding-right: 28px; }
+  /* a unit with more switches (a heat pump's two breakers, emergency heat, the TEST pins): three across in two rows,
+     side by side, nothing hidden off the edge (owner 2026-12-20: compact rows, not stacked) */
+  .tray .controls.manyToggles { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 5px; overflow: visible; -webkit-mask-image: none; mask-image: none; padding-right: 0; }
+  .tray .controls.manyToggles .toggle { min-width: 0; min-height: 34px; padding: 0 6px; gap: 5px; font-size: 13px; white-space: nowrap; overflow: hidden; }
+  .tray .controls.manyToggles .speed { grid-column: span 2; }
   /* the hint about the leads stays readable but lets the terminals under it show through */
   .nudge { padding: 4px 10px; font-size: 12.5px; background: rgba(8, 10, 7, 0.66); }
   /* "Control board" sat behind the Power switch card: on a phone its name goes on the board itself */
@@ -2715,4 +2720,11 @@
   .watchBar { margin-top: 6px; }
   .watchBar button { min-height: 38px; }
   .watchDots { margin-top: 6px; }
+}
+
+/* A unit with many views (the AC has nine): on a phone the tabs keep a readable width and the row scrolls,
+   with a fade that says there is more (2026-12-21). */
+@media (max-width: 600px) {
+  .bar1 .views.manyViews { overflow-x: auto; scrollbar-width: none; -webkit-mask-image: linear-gradient(to right, #000 88%, transparent); mask-image: linear-gradient(to right, #000 88%, transparent); padding-right: 22px; }
+  .bar1 .views.manyViews button { flex: 0 0 auto; min-width: 46px; padding: 0 8px; }
 }

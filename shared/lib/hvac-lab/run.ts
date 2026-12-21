@@ -42,8 +42,8 @@ export type Screen = {
   readonly volts: Readonly<Record<NodeId, number>>;
 };
 
-const UNIT: Record<MeterMode, string> = { volts: "V AC", ohms: "Ω", microamps: "µA DC", amps: "A AC", pressure: "in. w.c.", temperature: "°F", look: "" };
-const PHASE: Record<string, string> = {
+export const UNIT: Record<MeterMode, string> = { volts: "V AC", ohms: "Ω", microamps: "µA DC", amps: "A AC", pressure: "in. w.c.", temperature: "°F", look: "" };
+export const PHASE: Record<string, string> = {
   off: "Board has no power", idle: "Waiting", check: "Safety check", inducer: "Inducer starting", purge: "Pre-purge", warmup: "Igniter warm-up", trial: "Trying to light",
   blowerDelay: "Burning, blower waiting", heat: "Heating", postPurge: "Post-purge", blowerOff: "Cooling down", fault: "Stopped on a fault",
 };

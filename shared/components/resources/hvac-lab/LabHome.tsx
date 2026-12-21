@@ -1,10 +1,15 @@
 "use client";
 
-import { ArrowRight, Fan, Flame, Fuel, GraduationCap, Headphones, Play, Plug, Radio, ShieldCheck, Shuffle, Sparkles, Thermometer, Wind, Wrench, Zap } from "lucide-react";
+import { ArrowRight, BatteryCharging, CircuitBoard, Fan, Flame, Fuel, Gauge, GraduationCap, Headphones, Play, Plug, Radio, ShieldCheck, Shuffle, Snowflake, Sparkles, Thermometer, ToggleRight, Wind, Wrench, Zap } from "lucide-react";
 import dynamic from "next/dynamic";
 import { useCallback, useEffect, useState, useSyncExternalStore } from "react";
 import { createPortal } from "react-dom";
-import { faultById, faultForCall, FAULTS, type Section, SECTIONS } from "@/shared/lib/hvac-lab/faults";
+import type { AnyKit } from "@/shared/lib/hvac-lab/kit";
+import { AC_KIT } from "@/shared/lib/hvac-lab/kits/ac";
+import { HP_KIT } from "@/shared/lib/hvac-lab/kits/hp";
+import { FURNACE_KIT } from "@/shared/lib/hvac-lab/kits/furnace";
+
+type Section = string;
 import { emptyProgress, pickCall, readProgress, sectionProgress, subscribe } from "@/shared/lib/hvac-lab/progress";
 import type { LabMode } from "./LabBench";
 
@@ -23,7 +28,7 @@ const LabBench = dynamic(() => import("./LabBench").then((m) => m.LabBench), {
   ),
 });
 
-type Open = { readonly mode: LabMode; readonly fault: string | null; readonly n: number };
+type Open = { readonly mode: LabMode; readonly fault: string | null; readonly n: number; readonly unit: string };
 
 const MODES: readonly { readonly id: LabMode; readonly title: string; readonly short: string; readonly text: string; readonly icon: typeof Wrench }[] = [
   { id: "watch", title: "Watch it solved", short: "Watch it", text: "A tech's voice walks the whole call, step by step", icon: Play },
@@ -38,13 +43,22 @@ const MODES: readonly { readonly id: LabMode; readonly title: string; readonly s
  */
 const UNITS: readonly { readonly id: string; readonly name: string; readonly detail: string; readonly image: string; readonly ready: boolean }[] = [
   { id: "furnace", name: "Gas furnace", detail: "No heat \u00b7 80% single stage", image: "/marketing/hvac-lab/furnace-open.webp", ready: true },
-  { id: "ac", name: "Air conditioner", detail: "No cooling", image: "/marketing/hvac-lab/unit-ac.webp", ready: false },
+  { id: "ac", name: "Air conditioner", detail: "No cooling \u00b7 3-ton split system", image: "/marketing/hvac-lab/unit-ac.webp", ready: true },
+  { id: "hp", name: "Heat pump", detail: "Heat, cool and defrost", image: "/marketing/hvac-lab/unit-hp.webp", ready: false },
 ];
+/** Units still in testing open only from their private link (/hvac-lab?unit=hp) until they pass for the home. */
+const TESTING = ["hp"] as const;
 
 /** One picture per kind of troubleshooting, for the phone's tiles (2026-12-20). */
-const SECTION_ICON: Record<Section, typeof Wrench> = {
-  power: Plug, lowVoltage: Zap, call: Thermometer, safeties: ShieldCheck, draft: Wind, ignition: Sparkles, gas: Fuel, flame: Flame, airflow: Fan,
+const SECTION_ICON: Readonly<Record<string, Readonly<Record<string, typeof Wrench>>>> = {
+  furnace: { power: Plug, lowVoltage: Zap, call: Thermometer, safeties: ShieldCheck, draft: Wind, ignition: Sparkles, gas: Fuel, flame: Flame, airflow: Fan },
+  ac: { power: Plug, call: Thermometer, safeties: ShieldCheck, contactor: ToggleRight, capacitor: BatteryCharging, compressor: CircuitBoard, fan: Fan, refrigerant: Gauge, airflow: Wind },
+  hp: { power: Plug, call: Thermometer, valve: ToggleRight, defrost: Snowflake, aux: Flame, outdoor: CircuitBoard, refrigerant: Gauge, airflow: Wind },
 };
+const KITS: Readonly<Record<string, AnyKit>> = { furnace: FURNACE_KIT, ac: AC_KIT, hp: HP_KIT };
+/** What a mode does, for this unit: Watch it solved is spoken only where the walkthrough is recorded (the furnace). */
+const modeText = (mode: string, unit: string) =>
+  mode === "watch" && unit !== "furnace" ? "The whole call, step by step, in writing" : (MODES.find((m) => m.id === mode)?.text ?? "");
 
 const ring = "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#e8d9ac] focus-visible:ring-offset-2 focus-visible:ring-offset-[#0b0e0a]";
 
@@ -52,17 +66,24 @@ export function LabHome() {
   const progress = useSyncExternalStore(subscribe, readProgress, emptyProgress);
   const [mode, setMode] = useState<LabMode>("watch");
   const [section, setSection] = useState<Section | null>(null);
+  // Units in testing open only from their private link until approved for the Lab home.
+  const [unitId, setUnitId] = useState<string>("furnace");
+  const [testing, setTesting] = useState<string | null>(null);
+  const kit = KITS[unitId] ?? FURNACE_KIT;
+  const SECTIONS = kit.sections as readonly { readonly id: string; readonly title: string; readonly text: string }[];
   const [open, setOpen] = useState<Open | null>(null);
 
   const start = useCallback(
-    (next: LabMode, avoid: string | null = null, assigned: string | null = null, inSection?: Section | null) => {
-      const fault = next === "tour" ? null : (assigned ?? pickCall(readProgress(), inSection === undefined ? section : inSection, avoid));
+    (next: LabMode, avoid: string | null = null, assigned: string | null = null, inSection?: Section | null, unit: string = kit.id) => {
+      const k = KITS[unit] ?? FURNACE_KIT;
+      // The tour is the furnace's; every other mode takes a call from the chosen unit.
+      const fault = next === "tour" ? null : (assigned ?? pickCall(readProgress(), inSection === undefined ? section : inSection, avoid, Math.random, k.faults));
       setOpen((was) => {
         if (!was) window.history.pushState({ lab: true }, "");
-        return { mode: next, fault, n: (was?.n ?? 0) + 1 };
+        return { mode: next, fault, n: (was?.n ?? 0) + 1, unit: next === "tour" ? "furnace" : unit };
       });
     },
-    [section],
+    [kit.id, section],
   );
 
   // The browser's Back button leaves the bench, not the page.
@@ -76,10 +97,17 @@ export function LabHome() {
   // shortcut), and /hvac-lab?call=12 opens the call an instructor assigned.
   useEffect(() => {
     const query = new URLSearchParams(window.location.search);
-    const call = faultForCall(Number(query.get("call")));
+    const asked_unit = query.get("unit") ?? "";
+    const unit = KITS[asked_unit] ? asked_unit : "furnace";
+    const call = (KITS[unit] ?? FURNACE_KIT).faultForCall(Number(query.get("call")));
     const asked = query.get("start") ?? (call ? "help" : null);
-    if (asked !== "live" && asked !== "help" && asked !== "solo" && asked !== "tour" && asked !== "watch") return;
-    const id = window.setTimeout(() => start(asked, null, call?.id ?? null), 0);
+    const id = window.setTimeout(() => {
+      if (unit !== "furnace") {
+        if ((TESTING as readonly string[]).includes(unit)) setTesting(unit);
+        setUnitId(unit);
+      }
+      if (asked === "live" || asked === "help" || asked === "solo" || asked === "tour" || asked === "watch") start(asked, null, call?.id ?? null, undefined, unit);
+    }, 0);
     return () => window.clearTimeout(id);
     // Once, on arrival.
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -90,7 +118,7 @@ export function LabHome() {
     <>
       {/* PHONES (owner 2026-12-20): every kind of troubleshooting is on the first screen, and a tap starts that call. */}
       <div className="grid gap-3 sm:hidden">
-        <Units />
+        <Units unit={unitId} testing={testing} onPick={(u) => { setUnitId(u); setSection(null); }} />
         <h2 className="mt-1 text-[17px] font-semibold text-[#fff9ea]">How do you want to learn?</h2>
         <div role="radiogroup" aria-label="How do you want to learn?" className="grid grid-cols-3 gap-1 rounded-xl border border-[rgba(230,227,220,0.16)] p-1">
           {MODES.filter((m) => m.id !== "live").map((m) => (
@@ -106,7 +134,7 @@ export function LabHome() {
             </button>
           ))}
         </div>
-        <p className="-mt-1 text-[13px] text-[#a89c88]">{MODES.find((m) => m.id === mode)?.text}.</p>
+        <p className="-mt-1 text-[13px] text-[#a89c88]">{modeText(mode, kit.id)}.</p>
         <h2 className="mt-1 text-[17px] font-semibold text-[#fff9ea]">Pick what to troubleshoot</h2>
         <ul className="grid grid-cols-2 gap-2">
           <li className="col-span-2">
@@ -123,8 +151,8 @@ export function LabHome() {
             </button>
           </li>
           {SECTIONS.map((sec) => {
-            const done = sectionProgress(progress, sec.id);
-            const Icon = SECTION_ICON[sec.id];
+            const done = sectionProgress(progress, sec.id, kit.faults);
+            const Icon = SECTION_ICON[kit.id]?.[sec.id] ?? Wrench;
             return (
               <li key={sec.id}>
                 <button
@@ -156,10 +184,24 @@ export function LabHome() {
       </div>
 
       <div className="grid gap-4 max-sm:hidden sm:gap-5">
-        <Units />
+        <Units unit={unitId} testing={testing} onPick={(u) => { setUnitId(u); setSection(null); }} />
         <div className="rounded-xl bg-[#f8f3e8] px-5 py-3 text-[14.5px] text-[#3b3527]">
-          <h2 className="inline font-semibold text-[#14120e]">Service call: no heat.</h2> 62{"°"}F inside, thermostat set to 70{"°"}F. 80% gas furnace, 80,000 BTU, single stage.{" "}
+          {kit.id === "hp" ? (
+            <>
+              <h2 className="inline font-semibold text-[#14120e]">Service call: heat pump.</h2> Winter and summer calls. 3-ton R-410A heat pump, electric air handler with 10 kW of heat strips.{" "}
+              <span className="text-[#14120e]">{"“It\u2019s blowing, but something\u2019s not right.”"}</span>
+            </>
+          ) : kit.id === "ac" ? (
+            <>
+              <h2 className="inline font-semibold text-[#14120e]">Service call: no cooling.</h2> 78{"°"}F inside, thermostat set to 72{"°"}F. 3-ton R-410A split system, 90{"°"}F outside.{" "}
+              <span className="text-[#14120e]">{"“"}It was fine last week.{"”"}</span>
+            </>
+          ) : (
+            <>
+              <h2 className="inline font-semibold text-[#14120e]">Service call: no heat.</h2> 62{"°"}F inside, thermostat set to 70{"°"}F. 80% gas furnace, 80,000 BTU, single stage.{" "}
           <span className="text-[#14120e]">{"“"}It worked fine yesterday.{"”"}</span>
+            </>
+          )}
         </div>
 
         <div>
@@ -180,7 +222,7 @@ export function LabHome() {
               </button>
             ))}
           </div>
-          <p className="mt-2 text-[14px] text-[#c9bfae]">{MODES.find((m) => m.id === mode)?.text}.</p>
+          <p className="mt-2 text-[14px] text-[#c9bfae]">{modeText(mode, kit.id)}.</p>
         </div>
 
         <div className="flex flex-col gap-3 sm:flex-row">
@@ -206,10 +248,10 @@ export function LabHome() {
       <section aria-labelledby="lab-progress" className="mt-10 max-sm:hidden lg:col-span-2 lg:mt-14">
         <div className="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-1">
           <h2 id="lab-progress" className="text-xl font-semibold text-[#fff9ea]">
-            The whole furnace, in nine parts
+            The whole {kit.noun}, in {["zero", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten", "eleven", "twelve"][kit.sections.length] ?? kit.sections.length} parts
           </h2>
           <p className="text-sm text-[#c9bfae]">
-            {proven ? `${proven} of ${FAULTS.length} problems proven on this device` : `${FAULTS.length} different problems. Pick a part to practice, or get one at random.`}
+            {proven ? `${proven} of ${kit.faults.length} problems proven on this device` : `${kit.faults.length} different problems. Pick a part to practice, or get one at random.`}
           </p>
         </div>
         <ul className="mt-4 grid gap-2.5 sm:grid-cols-2 xl:grid-cols-5">
@@ -227,7 +269,7 @@ export function LabHome() {
             </button>
           </li>
           {SECTIONS.map((s) => {
-            const done = sectionProgress(progress, s.id);
+            const done = sectionProgress(progress, s.id, kit.faults);
             return (
               <li key={s.id}>
                 <button
@@ -254,10 +296,11 @@ export function LabHome() {
         <LabBench
           key={open.n}
           mode={open.mode}
-          fault={open.fault ? (faultById(open.fault) ?? null) : null}
+          kit={KITS[open.unit] ?? FURNACE_KIT}
+          fault={open.fault ? ((KITS[open.unit] ?? FURNACE_KIT).faultById(open.fault) ?? null) : null}
           onClose={() => window.history.back()}
-          onAnother={() => start(open.mode === "tour" ? "help" : open.mode, open.fault)}
-          onTry={() => start("help", open.fault, null, open.fault ? (faultById(open.fault)?.section ?? null) : null)}
+          onAnother={() => start(open.mode === "tour" ? "help" : open.mode, open.fault, null, undefined, open.unit)}
+          onTry={() => start("help", open.fault, null, open.fault ? ((KITS[open.unit] ?? FURNACE_KIT).faultById(open.fault)?.section ?? null) : null, open.unit)}
         />,
         document.body,
       ) : null}
@@ -266,7 +309,7 @@ export function LabHome() {
 }
 
 /** "Pick a unit to work on": a row of pictures you can swipe on a phone. */
-function Units() {
+function Units({ unit, testing, onPick }: { readonly unit: string; readonly testing: string | null; readonly onPick: (unit: string) => void }) {
   return (
     <section aria-labelledby="lab-units">
       <div className="flex items-baseline justify-between">
@@ -276,24 +319,33 @@ function Units() {
         <span className="text-[12.5px] text-[#a89c88] sm:hidden">swipe {"\u2192"}</span>
       </div>
       <ul className="-mx-4 mt-2.5 flex snap-x snap-mandatory gap-2.5 overflow-x-auto px-4 pb-1 [scrollbar-width:none] sm:mx-0 sm:grid sm:grid-cols-2 sm:overflow-visible sm:px-0">
-        {UNITS.map((u) => (
-          <li key={u.id} className="w-[68%] shrink-0 snap-start sm:w-auto">
-            <div
-              aria-current={u.ready ? "true" : undefined}
-              className={`relative h-full overflow-hidden rounded-2xl border sm:flex sm:items-center sm:rounded-xl ${u.ready ? "border-[#c2a05a]" : "border-[rgba(230,227,220,0.14)]"} bg-[#16140f]`}
-            >
-              <span className={`absolute left-2.5 top-2.5 z-[1] rounded-full px-2 py-0.5 text-[11.5px] font-bold sm:left-1.5 sm:top-1.5 sm:px-1.5 sm:text-[10.5px] ${u.ready ? "bg-[#8fd3b0] text-[#0e1a14]" : "bg-[#e8d9ac] text-[#14120e]"}`}>
-                {u.ready ? `${FAULTS.length} calls` : "In the shop"}
-              </span>
-              {/* eslint-disable-next-line @next/next/no-img-element -- small fixed cards; the furnace picture is already a sized webp */}
-              <img src={u.image} alt="" loading="lazy" className={`h-32 w-full bg-black object-cover sm:h-[4.5rem] sm:w-28 sm:shrink-0 ${u.ready ? "object-[50%_30%]" : "opacity-60 grayscale-[40%]"}`} />
-              <div className="px-3 py-2.5 sm:py-1.5">
-                <p className="font-semibold text-[#fff9ea]">{u.name}</p>
-                <p className="text-[12.5px] text-[#a89c88]">{u.ready ? u.detail : `${u.detail}. Coming soon.`}</p>
-              </div>
-            </div>
-          </li>
-        ))}
+        {UNITS.map((u) => {
+          const playable = u.ready || u.id === testing;
+          const chosen = playable && unit === u.id;
+          const tag = u.ready ? `${(KITS[u.id] ?? FURNACE_KIT).faults.length} calls` : playable ? "In testing" : "In the shop";
+          return (
+            <li key={u.id} className="w-[68%] shrink-0 snap-start sm:w-auto">
+              <button
+                type="button"
+                disabled={!playable}
+                aria-pressed={chosen}
+                onClick={() => onPick(u.id)}
+                data-cta={`hvac-lab-unit-${u.id}`}
+                className={`relative h-full w-full overflow-hidden rounded-2xl border text-left sm:flex sm:items-center sm:rounded-xl ${ring} ${chosen ? "border-[#c2a05a]" : "border-[rgba(230,227,220,0.14)]"} bg-[#16140f] disabled:cursor-default`}
+              >
+                <span className={`absolute left-2.5 top-2.5 z-[1] rounded-full px-2 py-0.5 text-[11.5px] font-bold sm:left-1.5 sm:top-1.5 sm:px-1.5 sm:text-[10.5px] ${u.ready ? "bg-[#8fd3b0] text-[#0e1a14]" : "bg-[#e8d9ac] text-[#14120e]"}`}>
+                  {tag}
+                </span>
+                {/* eslint-disable-next-line @next/next/no-img-element -- small fixed cards; the furnace picture is already a sized webp */}
+                <img src={u.image} alt="" loading="lazy" className={`h-32 w-full bg-black object-cover sm:h-[4.5rem] sm:w-28 sm:shrink-0 ${playable ? "object-[50%_30%]" : "opacity-60 grayscale-[40%]"}`} />
+                <span className="block px-3 py-2.5 sm:py-1.5">
+                  <span className="block font-semibold text-[#fff9ea]">{u.name}</span>
+                  <span className="block text-[12.5px] text-[#a89c88]">{playable ? u.detail : `${u.detail}. Coming soon.`}</span>
+                </span>
+              </button>
+            </li>
+          );
+        })}
       </ul>
     </section>
   );

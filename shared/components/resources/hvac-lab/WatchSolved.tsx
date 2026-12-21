@@ -2,13 +2,20 @@
 
 import { ArrowLeft, ArrowRight, Pause, Play, Volume2, VolumeX, Wrench } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import type { NodeId } from "@/shared/lib/hvac-lab/circuit";
-import { type Fault, SECTIONS } from "@/shared/lib/hvac-lab/faults";
-import type { Point } from "@/shared/lib/hvac-lab/points";
-import { describeTest, pointsOf } from "@/shared/lib/hvac-lab/run";
-import { ARRIVE, RUN_FOR, TICK, type Walkthrough, planWalkthrough } from "@/shared/lib/hvac-lab/walkthrough";
+import { pointsOfTest } from "@/shared/lib/hvac-lab/engine/bench";
+import { type AnyKit, type BaseFault, type BaseTest, callControls, type NodeId, type Point } from "@/shared/lib/hvac-lab/kit";
+import { ARRIVE, RUN_FOR, TICK, type Walkthrough, planWalkthrough, restoreBefore } from "@/shared/lib/hvac-lab/walkthrough";
 import { WALK_WORDS, closeWords, voiceId } from "@/shared/lib/hvac-lab/walkthrough-words";
+import { AC_WALK_WORDS } from "@/shared/lib/hvac-lab/ac/walkthrough-words";
+import { HP_WALK_WORDS } from "@/shared/lib/hvac-lab/hp/walkthrough-words";
+import { useKit } from "./kitContext";
 import styles from "./lab.module.css";
+
+type Fault = BaseFault;
+/** Each unit's walkthrough script. Only the furnace's is recorded in the owner's voice so far; a unit still in testing
+ * plays its words on screen (owner 2026-12-21: no voice until a unit is approved). */
+const SCRIPTS: Readonly<Record<string, Readonly<Record<string, { readonly intro: string; readonly steps: readonly string[] }>>>> = { furnace: WALK_WORDS, ac: AC_WALK_WORDS, hp: HP_WALK_WORDS };
+const VOICED = new Set(["furnace"]);
 
 /**
  * "Watch it solved" (owner 2026-12-20): the bench works the call by itself, step by step, while the owner's voice says
@@ -26,16 +33,21 @@ type Actions = {
   readonly ticks: (n: number) => void;
   readonly placeTest: (test: Walkthrough["steps"][number]["test"]) => void;
   readonly setCall: (on: boolean) => void;
+  readonly setToggle: (id: string, on: boolean) => void;
+  readonly setControls: (controls: unknown) => void;
 };
 
 export type Focus = { readonly points: readonly Point[]; readonly nodes: readonly NodeId[] };
 
 /** What the voice says at each place in the call: -1 the arrival, 0..n-1 the steps, n the answer. */
-function wordsAt(fault: Fault, at: number, count: number): string {
-  const w = WALK_WORDS[fault.id];
-  if (at < 0) return w?.intro ?? "";
+function wordsAt(kit: AnyKit, fault: Fault, at: number, count: number, plan?: Walkthrough | null): string {
+  const w = SCRIPTS[kit.id]?.[fault.id];
   if (at >= count) return closeWords(fault.name, fault.why);
-  return w?.steps[at] ?? "";
+  if (w) return at < 0 ? w.intro : (w.steps[at] ?? "");
+  // No script yet (a unit still in testing): plain words from the plan itself.
+  if (at < 0) return `The customer says: "${kit.complaint(fault)}" Let's work it from the start.`;
+  const step = plan?.steps[at];
+  return step ? `${kit.describeTest(step.test)}. Watch the meter while it runs.` : "";
 }
 
 export function WatchSolved({
@@ -49,6 +61,7 @@ export function WatchSolved({
   readonly onTry: () => void;
   readonly onQuiet: () => void;
 }) {
+  const kit = useKit();
   const [plan, setPlan] = useState<Walkthrough | null>(null);
   const [at, setAt] = useState(-1);
   const [started, setStarted] = useState(false);
@@ -62,31 +75,38 @@ export function WatchSolved({
   // Planning runs the whole call once on the bench's own engine: a moment's work, done off the first paint.
   useEffect(() => {
     actions.pause(true);
-    const id = window.setTimeout(() => setPlan(planWalkthrough(fault)), 30);
+    const id = window.setTimeout(() => setPlan(planWalkthrough(fault, kit)), 30);
     return () => window.clearTimeout(id);
-  }, [actions, fault]);
+  }, [actions, fault, kit]);
 
   const count = plan?.steps.length ?? 0;
-  const section = SECTIONS.find((s) => s.id === fault.section)?.title ?? "";
-  const words = wordsAt(fault, at, count);
+  const section = (kit.sections as readonly { id: string; title: string }[]).find((x) => x.id === fault.section)?.title ?? "";
+  const words = wordsAt(kit, fault, at, count, plan);
   const step = plan && at >= 0 && at < count ? plan.steps[at] : null;
 
   /** Puts the bench where place `to` begins: the leads on, the call cycled for a restart. Returns the ticks it runs. */
   const enter = useCallback(
     (to: number): number => {
       if (!plan) return 0;
-      if (to < 0) return Math.round(ARRIVE / TICK);
+      if (to < 0) return Math.round((kit.arrive ?? ARRIVE) / TICK);
       const s = plan.steps[to];
       if (!s) return 0;
+      // Exactly the planner's order (walkthrough.ts): power back on after a dead test, then this step's controls.
+      if (restoreBefore(plan.steps, to)) {
+        actions.setControls(callControls(kit, fault));
+        actions.ticks(Math.round(RUN_FOR.restore / TICK));
+      }
+      if (s.kind === "dead" || s.kind === "set") actions.setControls(s.controls);
       actions.placeTest(s.test);
       if (s.kind === "restart") {
-        actions.setCall(false);
+        const id = s.toggle ?? "call";
+        actions.setToggle(id, false);
         actions.ticks(Math.round(RUN_FOR.restartOff / TICK));
-        actions.setCall(true);
+        actions.setToggle(id, true);
       }
       return Math.round(s.run / TICK);
     },
-    [actions, plan],
+    [actions, fault, kit, plan],
   );
 
   const showFocus = useCallback(
@@ -94,9 +114,10 @@ export function WatchSolved({
       const s = plan?.steps[to];
       if (!s) return onFocus(null);
       const t = s.test;
-      onFocus({ points: pointsOf(t), nodes: t.tool === "volts" || t.tool === "ohms" ? [t.a, t.b] : [] });
+      const ab = t as BaseTest & { a?: NodeId; b?: NodeId };
+      onFocus({ points: pointsOfTest(kit, t as BaseTest & Record<string, unknown>), nodes: ab.a && ab.b ? [ab.a, ab.b] : [] });
     },
-    [onFocus, plan],
+    [kit, onFocus, plan],
   );
 
   const stopVoice = () => {
@@ -113,11 +134,11 @@ export function WatchSolved({
       left.current = enter(to);
       showFocus(to);
       voiceDone.current = false;
-      const text = wordsAt(fault, to, count);
+      const text = wordsAt(kit, fault, to, count, plan);
       const fallback = () => {
         timer.current = window.setTimeout(() => { voiceDone.current = true; }, (text.split(" ").length / 2.9) * 1000);
       };
-      if (quiet) fallback();
+      if (quiet || !VOICED.has(kit.id)) fallback();
       else {
         const a = new Audio(VOICE + voiceId(text) + ".mp3");
         a.onended = () => { voiceDone.current = true; };
@@ -127,7 +148,7 @@ export function WatchSolved({
       }
       setPlaying(true);
     },
-    [count, enter, fault, quiet, showFocus],
+    [count, enter, fault, kit, plan, quiet, showFocus],
   );
 
   /** Starts over and runs the bench, without waiting, to where place `to` begins. */
@@ -193,7 +214,7 @@ export function WatchSolved({
     : at < 0
       ? "The call"
       : step
-        ? describeTest(step.test)
+        ? kit.describeTest(step.test)
         : `Found it: ${fault.name.charAt(0).toLowerCase()}${fault.name.slice(1)}`;
 
   return (
