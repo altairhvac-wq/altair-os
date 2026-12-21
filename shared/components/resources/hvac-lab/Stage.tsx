@@ -2,21 +2,25 @@
 
 import Image from "next/image";
 import { type CSSProperties, useCallback, useMemo, useRef, useState } from "react";
-import { displayText, type FurnaceState } from "@/shared/lib/hvac-lab/furnace";
-import { type Hand, type Point, pointById, POINTS, type ViewId, VIEWS } from "@/shared/lib/hvac-lab/points";
+import type { Hand, Point } from "@/shared/lib/hvac-lab/kit";
+import { useKit } from "./kitContext";
 import styles from "./lab.module.css";
+import type { StageSpec } from "./units";
 import { fits, nearest, nodeOf, nodesNear, type Over } from "./link";
 import type { MeterMode } from "./useBench";
 import { ZoomBox } from "./ZoomBox";
 
-const PICTURES = "/marketing/hvac-lab";
+type ViewId = string;
 export const PICTURE = { width: 1760, height: 1600 } as const;
 
 type Props = {
   readonly view: ViewId;
-  readonly f: FurnaceState;
+  /** The unit's state, and its parts (for pictures that show a condition, like a full drain pan). */
+  readonly s: unknown;
+  readonly parts: unknown;
+  readonly fixed: boolean;
+  readonly spec: StageSpec;
   readonly mode: MeterMode;
-  readonly looseWire: boolean;
   readonly red: Point | null;
   readonly black: Point | null;
   readonly showCodes: boolean;
@@ -35,67 +39,61 @@ type Props = {
   readonly onSwitch: () => void;
 };
 
-/** The sections of the whole furnace, as places to click. Fractions of the picture. */
-const DOORS: readonly { readonly view: ViewId; readonly label: string; readonly x: number; readonly y: number; readonly w: number; readonly h: number }[] = [
-  { view: "burner", label: "Burner section", x: 0.4345, y: 0.307, w: 0.2245, h: 0.24 },
-  { view: "board", label: "Control board", x: 0.4475, y: 0.577, w: 0.1445, h: 0.124 },
-  { view: "blower", label: "Blower", x: 0.592, y: 0.577, w: 0.067, h: 0.165 },
-];
-const INSETS: readonly { readonly view: ViewId; readonly label: string; readonly note: string }[] = [
-  { view: "power", label: "Power switch", note: "On the wall by the furnace" },
-  { view: "wall", label: "Thermostat", note: "Upstairs in the hallway" },
-];
-
 const full = (p: Point) => (p.group === "Look" || p.group === "Amps" ? p.label : p.group === p.label ? p.label : `${p.group}, ${p.label}`);
 
-export function Stage({ view, f, mode, looseWire, red, black, showCodes, glow, marked, aim, over, powerOn, finding, onOver, onPick, onView, onSwitch }: Props) {
+export function Stage({ view, s, parts, fixed, spec, mode, red, black, showCodes, glow, marked, aim, over, powerOn, finding, onOver, onPick, onView, onSwitch }: Props) {
+  const kit = useKit();
+  const POINTS = kit.points as readonly Point[];
+  const pointById = useMemo(() => new Map(POINTS.map((p) => [p.id, p] as const)), [POINTS]);
+  const pictureOf = useCallback((v: string) => (kit.views.find((x: { id: string; picture?: string }) => x.id === v)?.picture as string | undefined) ?? `${kit.pictures}/${v}`, [kit]);
   const [zoom, setZoom] = useState({ k: 1, pixels: 600 });
   const box = useRef<HTMLDivElement>(null);
   // The bench only ever renders in the browser. A finger's marks are bigger, so they need more room.
   const [room] = useState(() => (window.matchMedia("(pointer: coarse)").matches ? 20 : 16));
   const onZoom = useCallback((k: number, pixels: number) => setZoom((z) => (z.k === k && z.pixels === pixels ? z : { k, pixels })), []);
-  const info = VIEWS.find((v) => v.id === view);
-  const file = view === "wall" && looseWire ? "wall-loose" : view;
+  const info = kit.views.find((v: { id: string }) => v.id === view) as { readonly alt: string } | undefined;
+  const file = spec.file(view, pictureOf(view), s, parts, fixed);
   const focus = useMemo(() => {
+    const close = spec.crowded[view];
     const p = glow ? POINTS.find((x) => x.id === glow && x.view === view) : null;
-    if (p) return { x: p.x, y: p.y, k: view === "board" ? 3.2 : view === "burner" ? 2 : 1.6, key: `${view}/${p.id}` };
+    if (p) return { x: p.x, y: p.y, k: close?.glowK ?? spec.glowK, key: `${view}/${p.id}` };
     const look = aim.filter((x) => x.view === view);
-    if (look.length && (view === "board" || view === "burner")) {
+    if (look.length && close) {
       const x = look.reduce((a, q) => a + q.x, 0) / look.length;
       const y = look.reduce((a, q) => a + q.y, 0) / look.length;
-      return { x, y, k: view === "board" ? 2.4 : 1.9, key: `${view}/${look.map((q) => q.id).join("+")}` };
+      return { x, y, k: close.aimK, key: `${view}/${look.map((q) => q.id).join("+")}` };
     }
     // The crowded pictures open close up.
-    return view === "board" ? { x: 0.455, y: 0.478, k: 2.15, key: view } : view === "burner" ? { x: 0.515, y: 0.5, k: 1.75, key: view } : { x: 0.5, y: 0.5, k: 1, key: view };
-  }, [aim, glow, view]);
+    return close ? { x: close.x, y: close.y, k: close.k, key: view } : { x: 0.5, y: 0.5, k: 1, key: view };
+  }, [POINTS, aim, glow, spec, view]);
 
-  const here = useMemo(() => POINTS.filter((p) => p.view === view), [view]);
+  const here = useMemo(() => POINTS.filter((p) => p.view === view), [POINTS, view]);
   /** Marks that would touch at this zoom shrink until there is room for them. */
   const crowded = useMemo(() => {
-    const open = here.filter((p) => fits(p, mode));
+    const open = here.filter((p) => fits(kit, p, mode));
     const gap = (a: Point, b: Point) => Math.hypot((a.x - b.x) * zoom.pixels, (a.y - b.y) * zoom.pixels * (PICTURE.height / PICTURE.width));
     return new Set(open.filter((p) => open.some((q) => q.id !== p.id && gap(p, q) < room)).map((p) => p.id));
-  }, [here, mode, room, zoom.pixels]);
+  }, [here, kit, mode, room, zoom.pixels]);
 
   /** Which terminal the mouse is on, or which part it is near. */
   const point = useCallback(
     (x: number, y: number) => {
       const root = box.current;
-      if (!root || view === "system") return;
+      if (!root || view === spec.home) return;
       const area = root.getBoundingClientRect();
       const hit = nearest(root, "[data-spot][data-fits]", x, y, 22, area);
       if (hit) {
         const p = pointById.get(hit.el.dataset.spot ?? "");
-        if (p) onOver({ from: "unit", nodes: nodesNear(p), exact: true, name: full(p), point: p });
+        if (p) onOver({ from: "unit", nodes: nodesNear(kit, p), exact: true, name: full(p), point: p });
         return;
       }
       const close = nearest(root, "[data-spot][data-fits]", x, y, 95, area) ?? nearest(root, "[data-spot]", x, y, 95, area);
       const p = close ? pointById.get(close.el.dataset.spot ?? "") : null;
       if (!p) return onOver(null);
       const group = here.filter((q) => q.group === p.group && q.spot.kind === "terminal").map((q) => nodeOf(q)).filter((n) => n !== null);
-      onOver({ from: "unit", nodes: group.length ? group : nodesNear(p), exact: false, name: p.group === "Look" || p.group === "Amps" ? p.label : p.group, point: p });
+      onOver({ from: "unit", nodes: group.length ? group : nodesNear(kit, p), exact: false, name: p.group === "Look" || p.group === "Amps" ? p.label : p.group, point: p });
     },
-    [here, onOver, view],
+    [here, kit, onOver, pointById, spec.home, view],
   );
   /** A finger that lands between terminals sitting close together is asked which one it meant (2026-12-20). */
   const [choose, setChoose] = useState<{ readonly view: ViewId; readonly x: number; readonly y: number; readonly above: boolean; readonly ids: readonly string[] } | null>(null);
@@ -132,7 +130,6 @@ export function Stage({ view, f, mode, looseWire, red, black, showCodes, glow, m
   );
 
   const lit = useMemo(() => new Set(over?.nodes ?? []), [over]);
-  const code = displayText(f);
   return (
     <div ref={box} className={styles.stage} data-stage>
       {choose && choose.view === view ? (
@@ -167,13 +164,11 @@ export function Stage({ view, f, mode, looseWire, red, black, showCodes, glow, m
         onLeave={() => onOver(null)}
         focus={focus}
         overlay={
-          view === "burner" ? (
-            <Burners f={f} />
-          ) : view === "system" ? (
+          spec.overlay?.(view, s) ?? (view === spec.home ? (
             <div className={styles.insets}>
-              {INSETS.map((i) => (
+              {spec.insets.map((i) => (
                 <button key={i.view} type="button" data-region={i.view} onClick={(e) => { e.stopPropagation(); onView(i.view); }}>
-                  <Image src={`${PICTURES}/${i.view}.webp`} alt="" width={176} height={160} unoptimized />
+                  <Image src={`${pictureOf(i.view)}.webp`} alt="" width={176} height={160} unoptimized />
                   <span>
                     <b>{i.label}</b>
                     {i.note}
@@ -181,18 +176,14 @@ export function Stage({ view, f, mode, looseWire, red, black, showCodes, glow, m
                 </button>
               ))}
             </div>
-          ) : null
+          ) : null)
         }
       >
-        <Image key={file} src={`${PICTURES}/${file}.webp`} alt={info?.alt ?? ""} fill unoptimized priority draggable={false} sizes="60vw" className={styles.picture} />
-        {zoom.k > 1.4 ? <Image key={`${file}-sharp`} src={`${PICTURES}/${file}-3520.webp`} alt="" fill unoptimized draggable={false} sizes="100vw" className={styles.picture} /> : null}
-        {view === "board" ? (
-          <span className={styles.display} aria-hidden="true">
-            {showCodes || !code ? code : "•"}
-          </span>
-        ) : null}
-        {view === "system"
-          ? DOORS.map((d) => (
+        <Image key={file} src={`${file}.webp`} alt={info?.alt ?? ""} fill unoptimized priority draggable={false} sizes="60vw" className={styles.picture} />
+        {zoom.k > 1.4 ? <Image key={`${file}-sharp`} src={`${file}-3520.webp`} alt="" fill unoptimized draggable={false} sizes="100vw" className={styles.picture} /> : null}
+        {spec.inPicture?.(view, s, { showCodes, powerOn, onSwitch })}
+        {view === spec.home
+          ? spec.doors.map((d) => (
               <button
                 key={d.view}
                 type="button"
@@ -205,13 +196,8 @@ export function Stage({ view, f, mode, looseWire, red, black, showCodes, glow, m
               </button>
             ))
           : null}
-        {view === "power" ? (
-          <button type="button" data-flip className={styles.flip} style={{ left: "28.1%", top: "45.6%", width: "4.7%", height: "9.2%" }} onClick={(e) => { e.stopPropagation(); onSwitch(); }} aria-label={powerOn ? "Turn the furnace switch off" : "Turn the furnace switch on"}>
-            <span>{powerOn ? "ON" : "OFF"}</span>
-          </button>
-        ) : null}
         {here.map((p) => {
-          const open = fits(p, mode);
+          const open = fits(kit, p, mode);
           const node = nodeOf(p);
           const lead = p.id === red?.id || sameNode(p, red) ? styles.red : p.id === black?.id || sameNode(p, black) ? styles.black : "";
           const on = over?.exact && over.from === "unit" ? over.point?.id === p.id : Boolean(node && lit.has(node));
@@ -227,7 +213,7 @@ export function Stage({ view, f, mode, looseWire, red, black, showCodes, glow, m
               aria-pressed={Boolean(lead)}
               className={`${styles.spot} ${open ? "" : styles.shut} ${lead} ${p.spot.kind === "look" ? styles.quiet : ""} ${crowded.has(p.id) && !lead && !marked.has(p.id) ? styles.tiny : ""} ${glow === p.id || marked.has(p.id) ? styles.glow : ""} ${on ? (over?.exact ? styles.here : styles.near) : ""}`}
               style={{ left: `${p.x * 100}%`, top: `${p.y * 100}%` } as CSSProperties}
-              onFocus={() => onOver({ from: "unit", nodes: nodesNear(p), exact: true, name: full(p), point: p })}
+              onFocus={() => onOver({ from: "unit", nodes: nodesNear(kit, p), exact: true, name: full(p), point: p })}
               onBlur={() => onOver(null)}
               onClick={(e) => { if (e.detail === 0) onPick(p.id, e.shiftKey ? "black" : "red"); }}
             >
@@ -248,17 +234,4 @@ export function Stage({ view, f, mode, looseWire, red, black, showCodes, glow, m
 /** Two marks on one terminal (the fuse and pin 3, say) light up together. */
 function sameNode(a: Point, b: Point | null): boolean {
   return a.spot.kind === "terminal" && b?.spot.kind === "terminal" && a.spot.node === b.spot.node;
-}
-
-/** A look through the burner opening. It follows the igniter and the flame as they come and go. */
-function Burners({ f }: { readonly f: FurnaceState }) {
-  const words = f.flame > 0.3 ? "Burners lit" : f.igniterHeat > 0.5 ? "Igniter glowing" : "No glow, no flame";
-  return (
-    <figure className={styles.burners}>
-      <Image src={`${PICTURES}/burners-cold.webp`} alt="" width={880} height={640} unoptimized />
-      <Image src={`${PICTURES}/burners-glow.webp`} alt="" width={880} height={640} unoptimized style={{ opacity: f.igniterHeat }} />
-      <Image src={`${PICTURES}/burners-flame.webp`} alt="" width={880} height={640} unoptimized className={f.flame > 0.3 ? styles.flicker : undefined} style={{ opacity: Math.min(1, f.flame * 1.1) }} />
-      <figcaption>{words}</figcaption>
-    </figure>
-  );
 }

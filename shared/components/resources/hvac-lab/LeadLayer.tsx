@@ -1,11 +1,13 @@
 "use client";
 
 import { type PointerEvent as ReactPointerEvent, type RefObject, useCallback, useEffect, useRef, useState } from "react";
-import { type Hand, type Point, pointById, type ViewId } from "@/shared/lib/hvac-lab/points";
+import type { Hand, Point } from "@/shared/lib/hvac-lab/kit";
+import { useKit } from "./kitContext";
+type ViewId = string;
 import styles from "./lab.module.css";
 import { nameOf, nearest, type Over, pointOf } from "./link";
 import type { MeterMode } from "./useBench";
-import type { NodeId } from "@/shared/lib/hvac-lab/circuit";
+import type { NodeId } from "@/shared/lib/hvac-lab/kit";
 
 /**
  * The leads, drawn over everything: they run from the jacks on the meter to
@@ -47,6 +49,7 @@ const COLOUR: Record<MeterMode, { readonly body: string; readonly cable: string 
 };
 
 export function LeadLayer({ bench, mode, red, black, view, onOver, onDrop, onView, onTap }: Props) {
+  const kit = useKit();
   const two = mode === "volts" || mode === "ohms";
   const tips = useRef<Record<Lead, Tip | null>>({ red: null, black: null });
   const carry = useRef<Carry | null>(null);
@@ -170,9 +173,9 @@ export function LeadLayer({ bench, mode, red, black, view, onOver, onDrop, onVie
       const paper = onStage ? null : root.querySelector<HTMLElement>("[data-paper]");
       const node = paper && two ? nearest(paper, "[data-node]", e.clientX, y, 20) : null;
       c.snap = spot ? `[data-spot="${spot.el.dataset.spot}"]` : node ? `[data-paper] [data-node="${node.el.dataset.node}"]` : null;
-      const point = spot ? (pointById.get(spot.el.dataset.spot ?? "") ?? null) : node ? pointOf(node.el.dataset.node as NodeId, view) : null;
+      const point = spot ? (kit.points.find((q: Point) => q.id === (spot.el.dataset.spot ?? "")) ?? null) : node ? pointOf(kit, node.el.dataset.node as NodeId, view) : null;
       const at = point?.spot.kind === "terminal" ? point.spot.node : null;
-      onOver(point ? { from: spot ? "unit" : "paper", nodes: at ? [at] : [], exact: true, name: at ? nameOf(at, view) : `${point.group}, ${point.label}`, point } : null);
+      onOver(point ? { from: spot ? "unit" : "paper", nodes: at ? [at] : [], exact: true, name: at ? nameOf(kit, at, view) : `${point.group}, ${point.label}`, point } : null);
 
       // Held over a section's name, or over that part of the whole furnace, it opens.
       const door = document.elementsFromPoint(e.clientX, e.clientY).find((el) => el instanceof HTMLElement && (el.dataset.view || el.dataset.region)) as HTMLElement | undefined;
@@ -190,10 +193,10 @@ export function LeadLayer({ bench, mode, red, black, view, onOver, onDrop, onVie
         const size = Math.max(pic.width * 1.7, 2500);
         const home = root.getBoundingClientRect();
         const below = y - box.top < 190;
-        setLoupe({ x: e.clientX - home.left, y: y - home.top, picture: canvas.dataset.canvas ?? view, size, tall: (size * pic.height) / pic.width, left: (x - pic.left) / pic.width, top: (yy - pic.top) / pic.height, name: point ? (at ? nameOf(at, view) : `${point.group}, ${point.label}`) : null, below });
+        setLoupe({ x: e.clientX - home.left, y: y - home.top, picture: canvas.dataset.canvas ?? view, size, tall: (size * pic.height) / pic.width, left: (x - pic.left) / pic.width, top: (yy - pic.top) / pic.height, name: point ? (at ? nameOf(kit, at, view) : `${point.group}, ${point.label}`) : null, below });
       } else setLoupe(null);
     },
-    [bench, onOver, two, view],
+    [bench, kit, onOver, two, view],
   );
 
   useEffect(() => {
@@ -217,7 +220,7 @@ export function LeadLayer({ bench, mode, red, black, view, onOver, onDrop, onVie
       setLoupe(null);
       if (held && !held.moved) return onTap(e.clientX, e.clientY, held.touch ? "finger" : "red");
       onOver(null);
-      onDrop(carrying, spot ?? (node ? (pointOf(node as NodeId, view)?.id ?? null) : null));
+      onDrop(carrying, spot ?? (node ? (pointOf(kit, node as NodeId, view)?.id ?? null) : null));
     };
     window.addEventListener("pointermove", follow);
     window.addEventListener("pointerup", drop);
@@ -228,7 +231,7 @@ export function LeadLayer({ bench, mode, red, black, view, onOver, onDrop, onVie
       window.removeEventListener("pointerup", drop);
       window.removeEventListener("pointercancel", drop);
     };
-  }, [bench, carrying, follow, onDrop, onOver, onTap, onView, view]);
+  }, [bench, carrying, follow, kit, onDrop, onOver, onTap, onView, view]);
 
   const grab = (lead: Lead) => (e: ReactPointerEvent) => {
     if (e.button !== 0) return;

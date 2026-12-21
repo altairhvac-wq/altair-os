@@ -195,7 +195,8 @@ export const FURNACE_UNIT: LabUnit<FurnaceState, Parts, Controls, Test, Sight, F
   lockedOut,
 };
 
-const E = evidenceFor(FURNACE_UNIT);
+export const FURNACE_EVIDENCE = evidenceFor(FURNACE_UNIT);
+const E = FURNACE_EVIDENCE;
 
 type Snapshot = { readonly f: FurnaceState; readonly scene: Scene };
 type Visit = { readonly samples: readonly Snapshot[]; readonly end: number };

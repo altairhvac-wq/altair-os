@@ -3,7 +3,7 @@
  */
 import { AC_WIRES, type AcCircuitState, acVolts, isAcLiveAt } from "@/shared/lib/hvac-lab/ac/circuit";
 import { AC_DIAGNOSES, AC_FAULTS, AC_SECTIONS, type AcDiagnosis, type AcFault, acFaultById } from "@/shared/lib/hvac-lab/ac/faults";
-import { AC_CASES, AC_HINT_TESTS, AC_UNIT, type AcSight, type AcTest, takeAcReading } from "@/shared/lib/hvac-lab/ac/lab";
+import { AC_CASES, AC_EVIDENCE, AC_HINT_TESTS, AC_UNIT, type AcSight, type AcTest, takeAcReading } from "@/shared/lib/hvac-lab/ac/lab";
 import { AC_POINTS, AC_VIEWS } from "@/shared/lib/hvac-lab/ac/points";
 import { AC_CONTROLS, type AcControls, type AcParts, type AcState, GOOD_AC } from "@/shared/lib/hvac-lab/ac/unit";
 import { abs } from "@/shared/lib/hvac-lab/ac/phasor";
@@ -116,6 +116,27 @@ export const AC_KIT: LabKit<AcState, AcParts, AcControls, AcTest, AcSight, AcFau
     return out;
   },
   describeTest,
+  nearNodes: (spot) => {
+    switch (spot.kind) {
+      case "terminal":
+        return [spot.node];
+      case "clamp":
+        return [...(AC_WIRES[spot.wire as keyof typeof AC_WIRES]?.ends ?? [])];
+      case "port":
+        return spot.port === "suction" ? ["LP1", "LP2"] : ["HP1", "HP2"];
+      case "probe":
+        return ({ suctionLine: ["LP1", "LP2"], liquidLine: ["HP1", "HP2"], drierOut: ["HP1", "HP2"], outdoorAir: ["FANCOM", "FANRUN"], supplyAir: ["FG"], returnAir: ["FG"] } as Record<string, string[]>)[spot.probe] ?? [];
+      case "flame":
+        return [];
+      case "look":
+        return (
+          {
+            breaker: ["DL1", "DL2"], condenserCoil: ["FANCOM", "FANRUN"], capacitor: ["CAPH", "CAPF", "CAPC"], contacts: ["CL1", "CT1"], compTerminal: ["COMPC", "COMPS", "COMPR"],
+            fanWire: ["CT1", "FANCOM"], fanBlade: ["FANCOM", "FANRUN"], compShell: ["COMPC", "COMPR"], drainPan: ["FS1", "FS2"], filter: ["FG"], txvBulb: ["LP1", "LP2"], yWire: ["OY"],
+          } as Record<string, string[]>
+        )[spot.item] ?? [];
+    }
+  },
   phaseWords: (s, c) =>
     !c.breaker || !c.disconnect ? "Power off" : s.compRunning ? "Running" : s.contactClosed ? (s.overloadOpen ? "Contactor in, compressor off" : "Contactor in") : c.callCool ? "Calling, not running" : "Thermostat off",
   meaning,
@@ -127,6 +148,9 @@ export const AC_KIT: LabKit<AcState, AcParts, AcControls, AcTest, AcSight, AcFau
   ],
   call: CALL,
   withLifted: (c, wires) => ({ ...c, lifted: wires as AcControls["lifted"] }),
+  powered: (c) => c.breaker && c.disconnect,
+  working: (s) => s.compRunning && s.fanRunning && s.blowerRunning && s.coolTime > 60,
+  workingWords: "It is cooling.",
   signs: (s) => [
     { name: "Contactor", on: s.contactClosed, value: s.contactClosed ? "Pulled in" : "Out" },
     { name: "Compressor", on: s.compRunning, value: s.compRunning ? "Running" : s.compStalled > 0.3 ? "Humming" : "Off" },
@@ -135,6 +159,7 @@ export const AC_KIT: LabKit<AcState, AcParts, AcControls, AcTest, AcSight, AcFau
     { name: "Suction line", on: s.ice > 0.5, value: s.ice > 0.5 ? "Frosted" : s.compRunning && s.te < 55 ? "Cold, sweating" : "Warm" },
   ],
   unit: AC_UNIT,
+  evidence: AC_EVIDENCE,
   goodParts: GOOD_AC,
   faults: AC_FAULTS,
   cases: AC_CASES,

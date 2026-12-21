@@ -1,29 +1,30 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { type NodeId } from "@/shared/lib/hvac-lab/circuit";
-import { type Grade, type Test, adviseNext, gradeEvidence, moments } from "@/shared/lib/hvac-lab/evidence";
-import { type Fault, CASES } from "@/shared/lib/hvac-lab/faults";
-import { TICK } from "@/shared/lib/hvac-lab/walkthrough";
-import { GOOD_PARTS, startFurnace, stepFurnace } from "@/shared/lib/hvac-lab/furnace";
-import { type Hand, HINT_TESTS, pointById, POINTS, pressSpot } from "@/shared/lib/hvac-lab/points";
 import {
-  type Hint, type MeterMode, type Run, advanceRun, begin, describeTest, fresh, modeFor, pointsOf, recordRun, sceneOfRun, screenOf, testFor, wiresAt, type Screen,
-} from "@/shared/lib/hvac-lab/run";
+  type BenchRun, type BenchScreen, type LogEntry, TICK, advanceBench, beginBench, gradeBench, modeForSpot, pointsOfTest, recordBench, reliftBench, sceneOfBench, screenOfBench,
+} from "@/shared/lib/hvac-lab/engine/bench";
+import { type AnyKit, type BaseFault, type BaseTest, type Hand, type Point, pressSpot } from "@/shared/lib/hvac-lab/kit";
 
-export type { Hint, LogEntry, MeterMode, Screen } from "@/shared/lib/hvac-lab/run";
-export { describeTest, pointName } from "@/shared/lib/hvac-lab/run";
+export type { LogEntry };
+export type Screen = BenchScreen;
+export type MeterMode = string;
+/** A suggestion, and the points on the pictures it talks about. */
+export type Hint = { readonly text: string; readonly points: readonly Point[] };
+export { pointName } from "@/shared/lib/hvac-lab/kit";
 
-export function useBench(initial: Fault | null, initialSpeed = 4) {
-  const run = useRef<Run>(null as unknown as Run);
-  if (run.current === null) run.current = begin(initial, initialSpeed);
+/**
+ * The bench in React: the running unit, stepped in real seconds times the chosen speed, the screen refreshed about
+ * eight times a second. Everything unit-specific comes from the kit.
+ */
+export function useBench(kit: AnyKit, initial: BaseFault | null, initialSpeed = 4) {
+  const run = useRef<BenchRun>(null as unknown as BenchRun);
+  if (run.current === null) run.current = beginBench(kit, initial, initialSpeed);
 
-  const record = useCallback((placed: boolean) => recordRun(run.current, placed), []);
-
-  const [screen, setScreen] = useState<Screen>(() => screenOf(begin(initial, initialSpeed)));
-  const refresh = useCallback(() => setScreen(screenOf(run.current)), []);
-
-  const advance = useCallback((seconds: number) => advanceRun(run.current, seconds), []);
+  const record = useCallback((placed: boolean) => recordBench(run.current, placed), []);
+  const [screen, setScreen] = useState<Screen>(() => screenOfBench(beginBench(kit, initial, initialSpeed)));
+  const refresh = useCallback(() => setScreen(screenOfBench(run.current)), []);
+  const advance = useCallback((seconds: number) => advanceBench(run.current, seconds), []);
 
   const paused = useRef(false);
   useEffect(() => {
@@ -46,46 +47,36 @@ export function useBench(initial: Fault | null, initialSpeed = 4) {
   }, [advance, record, refresh]);
 
   const actions = useMemo(() => {
-    const change = (fn: (r: Run) => void, placed = false) => {
+    const pointById = new Map((kit.points as readonly Point[]).map((p) => [p.id, p] as const));
+    const two = (mode: string) => Boolean(kit.tools.find((t: { mode: string }) => t.mode === mode)?.twoLead);
+    const change = (fn: (r: BenchRun) => void, placed = false) => {
       fn(run.current);
       record(placed);
       refresh();
     };
-    const relift = (r: Run) => {
-      const test = testFor(r.mode, r.red, r.black);
-      const lifted = r.liftWires && test?.tool === "ohms" ? wiresAt(test.a, test.b).sort() : [];
-      if (lifted.join() !== r.controls.lifted.join()) {
-        r.controls = { ...r.controls, lifted };
-        // The wires come off a dead circuit, so let the furnace settle to it.
-        r.f = stepFurnace(r.f, r.parts, r.controls, 0.1);
-      }
-    };
+    const toggle = (id: string) => kit.toggles.find((t: { id: string }) => t.id === id);
     return {
-      load: (fault: Fault | null, speed?: number) => {
-        run.current = begin(fault, speed ?? run.current.speed);
+      load: (fault: BaseFault | null, speed?: number) => {
+        run.current = beginBench(kit, fault, speed ?? run.current.speed);
         refresh();
       },
-      /**
-       * One click or tap on a point. Moving to a tool with one lead, or back
-       * from one, starts with both leads off.
-       */
+      /** One click or tap on a point. Moving to a tool with one lead, or back from one, starts with both leads off. */
       pick: (id: string, hand: Hand) =>
         change((r) => {
           const p = pointById.get(id);
           if (!p) return;
-          const mode = modeFor(p.spot, r.mode);
-          const two = mode === "volts" || mode === "ohms";
-          if (!two) {
+          const mode = modeForSpot(kit, p.spot, r.mode);
+          if (!two(mode)) {
             r.red = r.mode === mode && r.red?.id === p.id ? null : p;
             r.black = null;
           } else {
-            const had = r.mode === "volts" || r.mode === "ohms" ? { red: r.red, black: r.black } : { red: null, black: null };
+            const had = two(r.mode) ? { red: r.red, black: r.black } : { red: null, black: null };
             const now = pressSpot(had, p, hand);
             r.red = now.red;
             r.black = now.black;
           }
           r.mode = mode;
-          relift(r);
+          reliftBench(r);
         }, true),
       /** Puts one lead on a point, or back in its holster. */
       putLead: (lead: "red" | "black", id: string | null) =>
@@ -93,94 +84,96 @@ export function useBench(initial: Fault | null, initialSpeed = 4) {
           const p = id ? pointById.get(id) : null;
           if (!p) {
             r[lead] = null;
-            relift(r);
+            reliftBench(r);
             return;
           }
-          const mode = modeFor(p.spot, r.mode);
-          const two = mode === "volts" || mode === "ohms";
-          if (!two || (r.mode !== "volts" && r.mode !== "ohms")) {
+          const mode = modeForSpot(kit, p.spot, r.mode);
+          if (!two(mode) || !two(r.mode)) {
             r.red = null;
             r.black = null;
           }
           r.mode = mode;
-          if (two) {
+          if (two(mode)) {
             const other = lead === "red" ? "black" : "red";
             if (r[other]?.id === p.id) r[other] = null;
             r[lead] = p;
           } else r.red = p;
-          relift(r);
+          reliftBench(r);
         }, true),
-      placeTest: (test: Test) =>
+      placeTest: (test: BaseTest) =>
         change((r) => {
-          const named = (n: NodeId) => POINTS.find((p) => p.spot.kind === "terminal" && p.spot.node === n) ?? null;
+          const pts = pointsOfTest(kit, test as BaseTest & Record<string, unknown>);
           r.mode = test.tool;
-          r.black = null;
-          if (test.tool === "volts" || test.tool === "ohms") {
-            r.red = named(test.a);
-            r.black = named(test.b);
-          } else r.red = POINTS.find((p) => JSON.stringify(testFor(test.tool, p, null)) === JSON.stringify(test)) ?? null;
+          r.red = pts[0] ?? null;
+          r.black = two(test.tool) ? (pts[1] ?? null) : null;
         }, true),
-      setMode: (mode: MeterMode) =>
+      setMode: (mode: string) =>
         change((r) => {
-          const twoLead = (m: MeterMode) => m === "volts" || m === "ohms";
-          if (!(twoLead(mode) && twoLead(r.mode)) && mode !== r.mode) {
+          if (!(two(mode) && two(r.mode)) && mode !== r.mode) {
             r.red = null;
             r.black = null;
           }
           r.mode = mode;
-          if (mode === "microamps") r.red = pointById.get("flame") ?? null;
-          relift(r);
+          // A one-place tool with only one place to go (the furnace's flame signal) goes straight there.
+          const spot = kit.tools.find((t: { mode: string }) => t.mode === mode)?.spot;
+          const only = spot && spot !== "terminal" ? (kit.points as readonly Point[]).filter((p) => p.spot.kind === spot) : [];
+          if (only.length === 1) r.red = only[0];
+          reliftBench(r);
         }, true),
-      clearLeads: () => change((r) => { r.red = null; r.black = null; relift(r); }),
-      setLift: (on: boolean) => change((r) => { r.liftWires = on; relift(r); }, true),
+      clearLeads: () => change((r) => { r.red = null; r.black = null; reliftBench(r); }),
+      setLift: (on: boolean) => change((r) => { r.liftWires = on; reliftBench(r); }, true),
+      /** A switch on the tray, by its id (the furnace's "power" and "call"; the AC's "breaker", "disconnect", "call"). */
+      setToggle: (id: string, on: boolean) =>
+        change((r) => {
+          const t = toggle(id);
+          if (!t) return;
+          if (on && id !== "call") r.liftWires = false;
+          r.controls = t.set(r.controls, on);
+        }),
       setPower: (on: boolean) =>
         change((r) => {
+          const t = toggle("power") ?? toggle("disconnect");
+          if (!t) return;
           if (on) r.liftWires = false;
-          r.controls = { ...r.controls, serviceSwitch: on, lifted: on ? [] : r.controls.lifted };
+          r.controls = t.set(r.controls, on);
         }),
-      setCall: (on: boolean) => change((r) => { r.controls = { ...r.controls, callForHeat: on }; }),
+      setCall: (on: boolean) => change((r) => { r.controls = kit.call.set(r.controls, on); }),
       setHold: (on: boolean) => change((r) => { r.hold = on; }),
       setSpeed: (speed: number) => change((r) => { r.speed = speed; }),
       pause: (on: boolean) => { paused.current = on; },
       /** Runs exactly this many tenth-second steps, the way the walkthrough planned them (walkthrough.ts). */
       ticks: (n: number) => {
-        for (let i = 0; i < n; i += 1) advanceRun(run.current, TICK);
+        for (let i = 0; i < n; i += 1) advanceBench(run.current, TICK);
         refresh();
       },
       repair: () =>
         change((r) => {
           const speed = r.speed;
           const log = r.log;
-          run.current = { ...begin(null, speed), fault: r.fault, parts: GOOD_PARTS, fixed: true, log };
+          run.current = { ...beginBench(kit, null, speed), fault: r.fault, parts: kit.goodParts, fixed: true, log };
         }),
-      /** Runs a furnace to one point of its cycle and stops there. */
+      /** Runs the unit to one point of its cycle and stops there (the furnace's tour). */
       goTo: (phase: string, seconds: number, call: boolean) =>
         change((r) => {
-          r.controls = { serviceSwitch: true, callForHeat: call, lifted: [] };
-          r.f = startFurnace(r.parts, r.controls);
+          r.controls = kit.call.set({ ...kit.controls, lifted: [] }, call);
+          r.s = kit.unit.start(r.parts, r.controls);
           for (let i = 0; i < 6000; i += 1) {
-            if (r.f.phase === phase && r.f.phaseTime >= seconds) break;
-            r.f = stepFurnace(r.f, r.parts, r.controls, 0.1);
+            if (r.s.phase === phase && r.s.phaseTime >= seconds) break;
+            r.s = kit.unit.step(r.s, r.parts, r.controls, TICK);
           }
           r.hold = true;
         }),
     };
-  }, [record, refresh]);
+  }, [kit, record, refresh]);
 
-  const evidence = useCallback(() => {
-    const r = run.current;
-    return { scenes: [...r.scenes.values()], readings: [...r.log].reverse() };
-  }, []);
-  const grade = useCallback((): Grade => {
-    const { scenes, readings } = evidence();
-    return gradeEvidence(scenes, readings, run.current.fault);
-  }, [evidence]);
+  const grade = useCallback(() => gradeBench(run.current), []);
   const hint = useCallback((): Hint => {
     const r = run.current;
-    const advice = adviseNext(grade(), r.f, sceneOfRun(r), r.controls, HINT_TESTS);
-    const test = advice.kind === "done" ? null : advice.test;
-    const points = test ? pointsOf(test) : [];
-    const name = test ? describeTest(test) : "";
+    const advice = kit.evidence.adviseNext(gradeBench(r), r.s, sceneOfBench(r), r.controls, kit.hintTests);
+    const test = advice.kind === "done" ? null : (advice.test as BaseTest | null);
+    const points = test ? pointsOfTest(kit, test as BaseTest & Record<string, unknown>) : [];
+    const name = test ? kit.describeTest(test) : "";
+    const call = kit.call.short.toLowerCase();
     switch (advice.kind) {
       case "test":
         return { text: `${name}.`, points };
@@ -188,28 +181,28 @@ export function useBench(initial: Fault | null, initialSpeed = 4) {
         return {
           points,
           text: test
-            ? `${name}. Put it on first, then turn the heat call off and back on and watch while the furnace tries.`
-            : "The board quit trying. Turn the heat call off and back on, then test while it tries again.",
+            ? `${name}. Put it on first, then turn the ${call} off and back on and watch while the ${kit.noun} tries.`
+            : `${kit.id === "furnace" ? "The board quit trying" : "It stopped trying"}. Turn the ${call} off and back on, then test while it tries again.`,
         };
       case "watch":
         return {
           points,
           text: test
-            ? `${name}. Leave it on and watch while the furnace runs.`
+            ? `${name}. Leave it on and watch while the ${kit.noun} runs.`
             : "Nothing you can measure right now would narrow it down. Let it run to its next step, then ask again.",
         };
       case "done":
         return { text: "You have enough to name the part. Tap \u201cI found it.\u201d", points };
     }
-  }, [grade]);
+  }, [kit]);
 
-  /** Works out the other faults a little at a time, so the first grade is instant. */
+  /** Works out the other problems a little at a time, so the first grade is instant. */
   useEffect(() => {
     let stop = false;
     let i = 0;
     const next = () => {
-      if (stop || i > CASES.length) return;
-      moments(i === 0 ? null : CASES[i - 1], fresh);
+      if (stop || i > kit.cases.length) return;
+      kit.evidence.moments(i === 0 ? null : kit.cases[i - 1], kit.controls);
       i += 1;
       window.setTimeout(next, 30);
     };
@@ -218,7 +211,7 @@ export function useBench(initial: Fault | null, initialSpeed = 4) {
       stop = true;
       window.clearTimeout(start);
     };
-  }, []);
+  }, [kit]);
 
   const faultNow = useCallback(() => run.current.fault, []);
   return { screen, actions, grade, hint, faultNow };

@@ -3,6 +3,7 @@
 import { memo, type ReactNode } from "react";
 import type { CircuitState, NodeId } from "@/shared/lib/hvac-lab/circuit";
 import styles from "./lab.module.css";
+import { useKit } from "./kitContext";
 import { farEnds, nameOf, type Over, pointOf } from "./link";
 
 /**
@@ -60,10 +61,11 @@ const L = 40;
 const R = 600;
 
 function Diagram({ red, black, volts, circuit, glow = [], over, onOver, notes }: Props) {
+  const kit = useKit();
   const where = new Map<NodeId, { x: number; y: number }>();
   const lit = new Set(over?.nodes ?? []);
   // The whole wire lights up, to the terminal at its other end.
-  const along = new Set(over?.exact ? [...lit, ...[...lit].flatMap((n) => farEnds(n).map((e) => e.node))] : lit);
+  const along = new Set(over?.exact ? [...lit, ...[...lit].flatMap((n) => farEnds(kit, n).map((e) => e.node))] : lit);
   const trail: ReactNode[] = [];
   const lines: ReactNode[] = [];
   const marks: ReactNode[] = [];
@@ -99,7 +101,7 @@ function Diagram({ red, black, volts, circuit, glow = [], over, onOver, notes }:
         key={key()}
         data-node={node}
         className={`${styles.node} ${on} ${glow.includes(node) ? styles.glow : ""} ${lit.has(node) ? styles.litNode : along.has(node) ? styles.farNode : ""}`}
-        onPointerEnter={(e) => { if (e.pointerType === "mouse") onOver({ from: "paper", nodes: [node], exact: true, name: nameOf(node), point: pointOf(node) }); }}
+        onPointerEnter={(e) => { if (e.pointerType === "mouse") onOver({ from: "paper", nodes: [node], exact: true, name: nameOf(kit, node), point: pointOf(kit, node) }); }}
         onPointerLeave={() => onOver(null)}
       >
         <circle cx={x} cy={y} r={19} className={styles.hit} />
@@ -383,7 +385,7 @@ function Diagram({ red, black, volts, circuit, glow = [], over, onOver, notes }:
       height={p.h}
       rx={10}
       className={`${styles.partArea} ${over && !over.exact && p.nodes.some((n) => lit.has(n)) ? styles.partOn : ""}`}
-      onPointerEnter={(e) => { if (e.pointerType === "mouse") onOver({ from: "paper", nodes: p.nodes, exact: false, name: p.name, point: pointOf(p.nodes[0]) }); }}
+      onPointerEnter={(e) => { if (e.pointerType === "mouse") onOver({ from: "paper", nodes: p.nodes, exact: false, name: p.name, point: pointOf(kit, p.nodes[0]) }); }}
       onPointerLeave={() => onOver(null)}
       data-part={p.nodes[0]}
     />

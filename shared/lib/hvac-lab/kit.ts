@@ -5,7 +5,7 @@
  *
  * Pure TypeScript (no DOM, no React), so the same kits can run inside a native app or a 3D engine later.
  */
-import type { Case, LabUnit, Value } from "@/shared/lib/hvac-lab/engine/evidence";
+import type { Case, LabUnit, Value, evidenceFor } from "@/shared/lib/hvac-lab/engine/evidence";
 
 export type NodeId = string;
 
@@ -37,6 +37,8 @@ export type View = {
   readonly label: string;
   readonly short: string;
   readonly alt: string;
+  /** The picture's path without ".webp", when it isn't `${kit.pictures}/${id}` (the AC reuses the furnace's board photo). */
+  readonly picture?: string;
 };
 
 /** A tool on the meter. `spot` is the kind of place it goes; two-lead tools take a red and a black. */
@@ -103,6 +105,8 @@ export type LabKit<State, Parts, Controls extends { readonly lifted: readonly st
   /** Node voltages for the schematic's "show live wires". */
   readonly volts: (state: State) => Readonly<Record<NodeId, number>>;
   readonly describeTest: (test: Test) => string;
+  /** The schematic terminals a spot that isn't a terminal belongs to: a hose to its pressure switch, a look at the capacitor to its terminals. */
+  readonly nearNodes: (spot: Spot) => readonly NodeId[];
   /** What the unit is doing, in a few words, for the readings log ("Igniter warm-up"). */
   readonly phaseWords: (state: State, controls: Controls) => string;
   /** A meter reading's meaning without giving the answer away ("240 volts between them"). */
@@ -113,9 +117,16 @@ export type LabKit<State, Parts, Controls extends { readonly lifted: readonly st
   /** The control a walkthrough cycles for a restart. */
   readonly call: ControlToggle<Controls>;
   readonly withLifted: (c: Controls, wires: readonly string[]) => Controls;
+  /** Power reaches the unit (the furnace switch; the AC's breaker and disconnect). */
+  readonly powered: (c: Controls) => boolean;
+  /** Repaired and doing its job: what the customer wants to see ("It is heating."). */
+  readonly working: (state: State) => boolean;
+  readonly workingWords: string;
   readonly signs: (state: State, showCodes: boolean) => readonly Sign[];
 
   readonly unit: LabUnit<State, Parts, Controls, Test, Sight, Fault, Diagnosis>;
+  /** The unit's one grading engine (its caches are shared by the bench, the hints and the walkthrough). */
+  readonly evidence: ReturnType<typeof evidenceFor<State, Parts, Controls, Test, Sight, Fault, Diagnosis>>;
   readonly goodParts: Parts;
   readonly faults: readonly Fault[];
   readonly cases: readonly Case<Fault>[];
@@ -132,3 +143,26 @@ export type LabKit<State, Parts, Controls extends { readonly lifted: readonly st
 export type AnyKit = LabKit<any, any, any, any, any, any, any>;
 
 export const pointName = (p: Point) => (p.group === p.label ? p.label : `${p.group}, ${p.label}`);
+
+export type Hand = "red" | "black" | "finger";
+export type Leads = { readonly red: Point | null; readonly black: Point | null };
+
+/** Two marks for the same terminal, like a board pin and the plug on it, count as one spot. */
+const sameSpot = (a: Point | null, b: Point) =>
+  a !== null && (a.id === b.id || (a.spot.kind === "terminal" && b.spot.kind === "terminal" && a.spot.node === b.spot.node));
+
+/**
+ * Where the two leads are after one press on a spot. Each mouse button has its own lead. A finger sets the red, then
+ * the black, and with both on it starts a new pair: if it only moved one of them, the other would stay behind on the
+ * last test and the meter would answer a question nobody asked. The same press on the same spot takes that lead off.
+ */
+export function pressSpot({ red, black }: Leads, p: Point, hand: Hand): Leads {
+  if (hand === "finger") {
+    if (sameSpot(red, p)) return { red: null, black };
+    if (sameSpot(black, p)) return { red, black: null };
+    if (red && black) return { red: p, black: null };
+    return red ? { red, black: p } : { red: p, black };
+  }
+  if (hand === "red") return sameSpot(red, p) ? { red: null, black } : { red: p, black: sameSpot(black, p) ? null : black };
+  return sameSpot(black, p) ? { red, black: null } : { red: sameSpot(red, p) ? null : red, black: p };
+}

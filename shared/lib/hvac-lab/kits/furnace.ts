@@ -4,7 +4,7 @@
  */
 import { isLiveAt, solveCircuit, WIRES } from "@/shared/lib/hvac-lab/circuit";
 import { complaint } from "@/shared/lib/hvac-lab/customer";
-import { type Sight, type Test, FURNACE_UNIT, takeReading } from "@/shared/lib/hvac-lab/evidence";
+import { type Sight, type Test, FURNACE_EVIDENCE, FURNACE_UNIT, takeReading } from "@/shared/lib/hvac-lab/evidence";
 import { callNumber, CASES, DIAGNOSES, type Diagnosis, type Fault, faultById, faultForCall, FAULTS, SECTIONS } from "@/shared/lib/hvac-lab/faults";
 import { type Controls, displayText, type FurnaceState, GOOD_PARTS, type Parts } from "@/shared/lib/hvac-lab/furnace";
 import type { LabKit, Point, Tool } from "@/shared/lib/hvac-lab/kit";
@@ -47,6 +47,27 @@ export const FURNACE_KIT: LabKit<FurnaceState, Parts, Controls, Test, Sight, Fau
   liveAcross: (f, test) => (test.tool === "ohms" ? isLiveAt(f.circuit, test.a, test.b) : false),
   volts: (f) => solveCircuit(f.circuit).volts,
   describeTest,
+  nearNodes: (spot) => {
+    switch (spot.kind) {
+      case "terminal":
+        return [spot.node];
+      case "flame":
+        return ["FSR"];
+      case "clamp":
+        return [...WIRES[spot.wire as keyof typeof WIRES].ends];
+      case "port":
+        return ({ gasIn: ["GVH", "GVC"], gasOut: ["GVH", "GVC"], inducerPort: ["IM1", "IM2"], switchHose: ["PSC", "PSNO"], vent: ["IM1", "IM2"], returnStatic: ["BM1", "BM2"], supplyStatic: ["BM1", "BM2"] } as Record<string, string[]>)[spot.port] ?? [];
+      case "probe":
+        return ["BM1", "BM2"];
+      case "look":
+        return (
+          {
+            hose: ["PSC", "PSNO"], port: ["IM1", "IM2"], filter: ["BM1", "BM2"], gasCock: ["GVH", "GVC"], valveSwitch: ["GVH", "GVC"], igniter: ["IG1", "IG2"], flameRod: ["FSR"],
+            rollout: ["RO1A", "RO1B", "RO2A", "RO2B"], fuse: ["PIN3", "PIN6"], flueCap: ["IM1", "IM2"], inducerWheel: ["IM1", "IM2"], thermostatWires: ["STR", "STW"], groundWire: ["CHASSIS"],
+          } as Record<string, string[]>
+        )[spot.item] ?? [];
+    }
+  },
   phaseWords: (f, c) => (c.serviceSwitch ? (PHASE[f.phase] ?? "") : "Power off"),
   meaning,
   controls: fresh,
@@ -56,6 +77,9 @@ export const FURNACE_KIT: LabKit<FurnaceState, Parts, Controls, Test, Sight, Fau
   ],
   call: { id: "call", short: "Heat call", label: (c) => (c.callForHeat ? "Calling for heat" : "No heat call"), on: (c) => c.callForHeat, set: (c, on) => ({ ...c, callForHeat: on }) },
   withLifted: (c, wires) => ({ ...c, lifted: wires as Controls["lifted"] }),
+  powered: (c) => c.serviceSwitch,
+  working: (f) => f.phase === "heat" && f.phaseTime > 25,
+  workingWords: "It is heating.",
   signs: (f, showCodes) => {
     const code = displayText(f);
     return [
@@ -67,6 +91,7 @@ export const FURNACE_KIT: LabKit<FurnaceState, Parts, Controls, Test, Sight, Fau
     ];
   },
   unit: FURNACE_UNIT,
+  evidence: FURNACE_EVIDENCE,
   goodParts: GOOD_PARTS,
   faults: FAULTS,
   cases: CASES,
