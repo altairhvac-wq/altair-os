@@ -95,16 +95,20 @@ export function pointsOfTest(kit: AnyKit, test: BaseTest & Record<string, unknow
 }
 
 function labelFor(red: Point, black: Point | null): string {
-  if (!black) return red.spot.kind === "clamp" ? `${red.label} wire, clamp` : red.spot.kind === "look" ? `Look: ${red.label.toLowerCase()}` : pointName(red);
+  if (!black) return red.spot.kind === "clamp" ? `${red.label} wire, clamp` : red.spot.kind === "look" ? `Look: ${red.label.toLowerCase()}` : red.spot.kind === "readout" ? `Read: ${red.label.toLowerCase()}` : pointName(red);
   return red.group === black.group ? `${red.group}, ${red.label} to ${black.label}` : `${pointName(red)} to ${pointName(black)}`;
 }
 
 export function beginBench(kit: AnyKit, fault: BaseFault | null, speed: number, controls: Any = callControls(kit, fault)): BenchRun {
   const parts = fault ? kit.unit.partsFor(fault) : kit.goodParts;
-  return {
+  const r: BenchRun = {
     kit, fault, parts, s: kit.unit.start(parts, controls), controls, hold: false, speed, mode: "volts", red: null, black: null,
     liftWires: false, log: [], scenes: new Map(), sceneSince: 0, sceneNow: "", lastRead: 0, fixed: false, unsafe: 0, nextId: 1,
   };
+  // A unit that has been running a while when the tech walks up (kit.walkUp). The customer watched those minutes and
+  // told dispatch what it did, so they count as seen, the same way the walkthrough's arrival does.
+  for (let i = Math.round((kit.walkUp ?? 0) / TICK); i > 0; i -= 1) advanceBench(r, TICK);
+  return r;
 }
 
 const sightOf = (r: BenchRun) => r.kit.unit.sight(r.s);

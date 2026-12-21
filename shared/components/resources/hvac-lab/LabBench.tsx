@@ -22,7 +22,8 @@ import { ZoomBox } from "./ZoomBox";
 import { AcWiringDiagram, AC_DIAGRAM_SIZE } from "./AcWiringDiagram";
 import { KitContext, useKit } from "./kitContext";
 import { HP_DIAGRAM_SIZE, HpWiringDiagram } from "./HpWiringDiagram";
-import { acStage, furnaceStage, hpStage } from "./units";
+import { MS_DIAGRAM_SIZE, MsWiringDiagram } from "./MsWiringDiagram";
+import { acStage, furnaceStage, hpStage, msStage } from "./units";
 
 type ViewId = string;
 type Fault = BaseFault;
@@ -43,16 +44,18 @@ export function formatValue(mode: MeterMode, v: number | string | null): string 
   if (mode === "ohms") return v >= 1e6 ? `${(v / 1e6).toFixed(2)}M` : v >= 1000 ? `${(v / 1000).toFixed(2)}k` : v.toFixed(1);
   if (mode === "temperature") return v.toFixed(0);
   if (mode === "volts") return (v < 0.05 ? 0 : v).toFixed(1);
+  if (mode === "vdc") return (Math.abs(v) < 0.05 ? 0 : v).toFixed(1);
   if (mode === "pressure" && Math.abs(v) >= 20) return v.toFixed(0);
   if (mode === "microfarads") return v.toFixed(1);
   return (Math.abs(v) < 0.005 ? 0 : v).toFixed(2);
 }
 
-const entryValue = (e: LogEntry) => (e.test.tool === "look" ? "" : `${formatValue(e.test.tool, e.value)}${e.value === Infinity ? "" : ` ${e.unit}`}`);
+const wordsOnly = (tool: string) => tool === "look" || tool === "code";
+const entryValue = (e: LogEntry) => (wordsOnly(e.test.tool) ? "" : `${formatValue(e.test.tool, e.value)}${e.value === Infinity ? "" : ` ${e.unit}`}`);
 
 /** Leads left on long enough to see a change show the whole range they saw. */
 function entryRange(e: LogEntry): string | null {
-  if (!e.span || e.span.to - e.span.from < 6 || e.test.tool === "look") return null;
+  if (!e.span || e.span.to - e.span.from < 6 || wordsOnly(e.test.tool)) return null;
   const low = formatValue(e.test.tool, e.span.min);
   const high = formatValue(e.test.tool, e.span.max);
   const held = `${Math.round(e.span.to - e.span.from)} s`;
@@ -75,7 +78,7 @@ function notesFrom(kit: AnyKit, log: readonly LogEntry[]): readonly Note[] {
     if (!at) continue;
     if (seen.has(k) || out.some((n) => n.at === at)) continue;
     seen.add(k);
-    const unit = ({ volts: " V", ohms: " \u03a9", amps: " A", microamps: " \u00b5A", microfarads: " \u00b5F", pressure: kit.id === "furnace" ? " in." : " psi" } as Record<string, string>)[t.tool] ?? "";
+    const unit = ({ volts: " V", ohms: " \u03a9", amps: " A", microamps: " \u00b5A", microfarads: " \u00b5F", vdc: " V DC", pressure: kit.id === "furnace" ? " in." : " psi" } as Record<string, string>)[t.tool] ?? "";
     out.push({
       id: e.id, at, to: two ? (t.b as NodeId) : null, words: e.value === Infinity ? "OL" : `${formatValue(t.tool, e.value)}${unit}`,
       tone: t.tool !== "volts" ? "plain" : e.value > 60 ? "hot" : e.value > 3 ? "low" : "dead", newest: out.length === 0,
@@ -99,7 +102,7 @@ export function LabBench(props: { readonly kit?: AnyKit; readonly fault: Fault |
 function Bench({ kit, fault, mode, onClose, onAnother, onTry }: { readonly kit: AnyKit; readonly fault: Fault | null; readonly mode: LabMode; readonly onClose: () => void; readonly onAnother: () => void; readonly onTry?: () => void }) {
   const furnace = kit.id === "furnace";
   const spec = useMemo(
-    () => (furnace ? furnaceStage(WiringDiagram, DIAGRAM_SIZE) : kit.id === "hp" ? hpStage(HpWiringDiagram, HP_DIAGRAM_SIZE) : acStage(AcWiringDiagram, AC_DIAGRAM_SIZE)),
+    () => (furnace ? furnaceStage(WiringDiagram, DIAGRAM_SIZE) : kit.id === "hp" ? hpStage(HpWiringDiagram, HP_DIAGRAM_SIZE) : kit.id === "ms" ? msStage(MsWiringDiagram, MS_DIAGRAM_SIZE) : acStage(AcWiringDiagram, AC_DIAGRAM_SIZE)),
     [furnace, kit.id],
   );
   const { screen, actions, grade, hint } = useBench(kit, fault, mode === "tour" ? 1 : 4);
@@ -324,7 +327,9 @@ function Bench({ kit, fault, mode, onClose, onAnother, onTry }: { readonly kit: 
   const done = screen.fixed && kit.working(f);
   // Owner 2026-12-20: "people may get stuck without knowing how to reset the unit". A locked-out board waits
   // for the power or the call to be cycled; say so on the picture, with one button that does it.
-  const locked = kit.unit.lockedOut(f) && kit.powered(screen.controls) && !screen.hold;
+  // A tripped breaker is for the tech to find at the panel: no "reset the power" banner over the picture for it.
+  const breakerTripped = Boolean((f as { tripped?: boolean }).tripped || (f as { ahTripped?: boolean }).ahTripped);
+  const locked = kit.unit.lockedOut(f) && !breakerTripped && kit.powered(screen.controls) && !screen.hold;
   const [resetting, setResetting] = useState(false);
   const resetFurnace = () => {
     if (resetting) return;
@@ -348,7 +353,7 @@ function Bench({ kit, fault, mode, onClose, onAnother, onTry }: { readonly kit: 
   const notes = useMemo(() => (stop ? [] : notesFrom(kit, screen.log)), [kit, screen.log, stop]);
   const toolViews = useMemo(() => new Set((kit.points as readonly Point[]).filter((p) => fits(kit, p, screen.mode)).map((p) => p.view)), [kit, screen.mode]);
   const side = mode === "live" || mode === "tour" || showLog;
-  const finding = screen.mode === "look" && screen.red && typeof screen.value === "string" ? { point: screen.red, words: screen.value } : null;
+  const finding = (screen.mode === "look" || screen.mode === "code") && screen.red && typeof screen.value === "string" ? { point: screen.red, words: screen.value } : null;
   // The heat is back on: the customer wants to know what it was.
   const asked = useRef(false);
   useEffect(() => {
@@ -584,7 +589,7 @@ function Bench({ kit, fault, mode, onClose, onAnother, onTry }: { readonly kit: 
           </h2>
           <ZoomBox width={spec.schematicSize.width} height={spec.schematicSize.height} label="Wiring diagram" max={4} onTap={tapPaper}>
             <spec.Schematic
-              red={redNode} black={blackNode} volts={showPower ? screen.volts : null} circuit={f.circuit} over={over} onOver={setOver} notes={notes}
+              red={redNode} black={blackNode} volts={showPower ? screen.volts : null} circuit={f.circuit ?? f} over={over} onOver={setOver} notes={notes}
               glow={stop && (stop.test.tool === "volts" || stop.test.tool === "ohms") ? [stop.test.a, stop.test.b] : (focus?.nodes ?? hintNodes)}
             />
           </ZoomBox>

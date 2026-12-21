@@ -55,6 +55,8 @@ export const FURNACE_KIT: LabKit<FurnaceState, Parts, Controls, Test, Sight, Fau
         return [spot.node];
       case "flame":
         return ["FSR"];
+      case "readout":
+        return [];
       case "clamp":
         return [...WIRES[spot.wire as keyof typeof WIRES].ends];
       case "port":

@@ -2728,3 +2728,25 @@
   .bar1 .views.manyViews { overflow-x: auto; scrollbar-width: none; -webkit-mask-image: linear-gradient(to right, #000 88%, transparent); mask-image: linear-gradient(to right, #000 88%, transparent); padding-right: 22px; }
   .bar1 .views.manyViews button { flex: 0 0 auto; min-width: 46px; padding: 0 8px; }
 }
+
+/* A mini split's code lights, drawn over the lamp and the LED (units.tsx codeLightOn). */
+.codeLight {
+  position: absolute;
+  width: 1.1%;
+  aspect-ratio: 1;
+  translate: -50% -50%;
+  border-radius: 50%;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 60ms linear;
+}
+.codeLamp {
+  width: 1.6%;
+  background: radial-gradient(circle, #e9ffe9 0 25%, #47e26b 45%, rgba(71, 226, 107, 0) 72%);
+}
+.codeLed {
+  background: radial-gradient(circle, #fff0e8 0 25%, #ff3b25 45%, rgba(255, 59, 37, 0) 72%);
+}
+.codeOn {
+  opacity: 1;
+}

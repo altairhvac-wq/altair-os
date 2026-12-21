@@ -16,7 +16,9 @@ export type Spot =
   | { readonly kind: "port"; readonly port: string }
   | { readonly kind: "probe"; readonly probe: string }
   | { readonly kind: "flame" }
-  | { readonly kind: "look"; readonly item: string };
+  | { readonly kind: "look"; readonly item: string }
+  /** Something you read off the unit as it runs (a mini split's blinking lamp and LED codes). */
+  | { readonly kind: "readout"; readonly item: string };
 
 export type Point = {
   readonly id: string;
@@ -158,6 +160,11 @@ export type LabKit<State, Parts, Controls extends { readonly lifted: readonly st
   readonly restartToggle: (state: State) => ControlToggle<Controls>;
   /** Seconds the call has been running when the tech walks up (the AC runs a while so its pressures settle). */
   readonly arrive: number;
+  /**
+   * Seconds the unit has already run, unseen, before every mode begins (a mini split's codes take minutes to appear,
+   * and the caller has already seen them). Counted before `arrive`.
+   */
+  readonly walkUp?: number;
   /** The day a call happens on (a heat pump's winter or summer call); otherwise every call starts from `controls`. */
   readonly controlsFor?: (fault: Fault) => Controls;
   readonly customer: Customer<State, Fault>;
