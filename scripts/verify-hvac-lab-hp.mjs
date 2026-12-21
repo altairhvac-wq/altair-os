@@ -267,7 +267,15 @@ check("every diagnosis is some call's answer", Object.keys(HP_DIAGNOSES).every((
     check(`${f.id}: watching it solved reaches the answer`, plan.solved, plan.steps.length);
     check(`${f.id}: no more than 8 steps`, plan.steps.length <= 8, plan.steps.length);
     check(`${f.id}: one line of words for each step`, Boolean(words) && words.steps.length === plan.steps.length, `${words?.steps.length} words, ${plan.steps.length} steps`);
-    check(`${f.id}: the words were written against this plan`, words?.sig === W.walkthroughSig(plan), `${words?.sig} vs ${W.walkthroughSig(plan)}`);
+    check(`${f.id}: the words were written against this plan`, words?.sig === W.walkthroughSig(plan, !words?.live), `${words?.sig} vs ${W.walkthroughSig(plan, !words?.live)}`);
+    if (words?.live) {
+      const missing = [-1, ...plan.steps.keys()].flatMap((i) => {
+        const text = i < 0 ? words.intro : words.steps[i];
+        const tokens = HP_KIT.wordTokens(plan.steps, i, f);
+        return [...text.matchAll(/\{(\w+)\}/g)].map((m) => m[1]).filter((k) => !(k in tokens) || tokens[k] === "?").map((k) => `step ${i + 1}: {${k}}`);
+      });
+      check(`${f.id}: every number in the words is filled from the plan`, missing.length === 0, missing.join(", "));
+    }
     for (const s of plan.steps) check(`${f.id}: the bench can place "${HP_KIT.describeTest(s.test)}"`, B.pointsOfTest(HP_KIT, s.test).length > 0);
     // The player's way through it (WatchSolved.enter), on the call's own day.
     const base = callControls(HP_KIT, f);

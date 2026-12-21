@@ -55,10 +55,10 @@ const codeOf = (r: BenchRun): string =>
  * A short fingerprint of a plan: each step's kind, test and where its reading ended. Text-only walkthrough words keep
  * the one they were written against, so a change to the unit or the planner flags the words to be looked at again.
  */
-export function walkthroughSig(w: Walkthrough): string {
+export function walkthroughSig(w: Walkthrough, values = true): string {
   const text = w.steps.map((s) => {
     const v = s.seen.at(-1)?.value;
-    return `${s.kind}|${JSON.stringify(s.test)}|${typeof v === "number" ? Math.round(v) : v}`;
+    return `${s.kind}|${JSON.stringify(s.test)}${values ? `|${typeof v === "number" ? Math.round(v) : v}` : ""}`;
   }).join(";");
   let h = 5381;
   for (let i = 0; i < text.length; i += 1) h = ((h * 33) ^ text.charCodeAt(i)) >>> 0;

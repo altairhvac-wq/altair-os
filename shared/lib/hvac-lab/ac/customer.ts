@@ -6,7 +6,7 @@
  * Pure module.
  */
 import type { AcDiagnosis, AcFault } from "@/shared/lib/hvac-lab/ac/faults";
-import { acCallNumber } from "@/shared/lib/hvac-lab/ac/faults";
+import { acCallNumber, acDayOf } from "@/shared/lib/hvac-lab/ac/faults";
 import type { Caller, Told } from "@/shared/lib/hvac-lab/kit";
 
 /** What someone at the house noticed, sorted by what the unit actually does on that failure. */
@@ -32,7 +32,7 @@ export const AC_SAYS: Readonly<Record<AcSymptom, readonly string[]>> = {
   hums: ["The unit outside hums for a bit, then clicks off. No cold air.", "Outside it just buzzes and stops. It's warm in here."],
   fanStill: ["The unit outside runs, but the fan on top isn't spinning.", "Outside is loud but the big fan isn't turning, and it's getting warm."],
   compOff: ["The fan outside is spinning, but it's blowing warm inside.", "Outside the fan runs, but nothing's getting cold."],
-  weak: ["It runs all day and the house won't cool down.", "It's running, but it never gets below 80 in here."],
+  weak: ["It runs all day and the house won't cool down.", "It's running, but it just won't get cool in here."],
   frozen: ["There's ice on the pipes outside, and hardly any air comes out.", "The copper line outside is frozen solid."],
   lowAir: ["There's barely any air coming out of the vents, and it's not cold.", "The air from the vents is weak, and the house is warm."],
   wontStop: ["The unit outside won't shut off, even with the thermostat off.", "I turned the thermostat off and it's still running outside."],
@@ -95,16 +95,18 @@ export function acCallerFor(fault: AcFault): Caller {
     return {
       name: NAMES[n % NAMES.length],
       dispatch: `Dispatch, ${o.time}: AC won't shut off. ${place}.`,
-      lines: [o.open(63 + (n % 4)), acComplaint(fault), COLD_HOME[(n * 7) % COLD_HOME.length]],
+      lines: [o.open(acDayOf(fault).returnF), acComplaint(fault), COLD_HOME[(n * 7) % COLD_HOME.length]],
     };
   }
   const o = HOT[(n * 3) % HOT.length];
-  const inside = 80 + ((n * 7) % 9);
+  const day = acDayOf(fault);
+  // The house is the call's own return air; the dispatcher notes the weather.
+  const inside = day.returnF;
   const set = 70 + (n % 5);
   const extra = n % 4 === 0 ? null : HOME[(n * 7) % HOME.length];
   return {
     name: NAMES[n % NAMES.length],
-    dispatch: `Dispatch, ${o.time}: no cooling. ${place}.`,
+    dispatch: `Dispatch, ${o.time}: no cooling, ${day.outdoorF}\u00b0F outside. ${place}.`,
     lines: [o.open(inside, set), acComplaint(fault), ...(extra ? [extra] : [])],
   };
 }
