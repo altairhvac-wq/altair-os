@@ -2790,3 +2790,35 @@
 .codeAmber.codeOn {
   background: radial-gradient(circle, #fff6e0 0 22%, #ffa51e 42%, rgba(255, 165, 30, 0) 70%);
 }
+
+/* The boiler control's screen (blank in the render): STA code and water temperature. */
+.boDisplay {
+  position: absolute;
+  pointer-events: none;
+}
+.boDisplay text {
+  font-family: ui-monospace, "SFMono-Regular", Menlo, monospace;
+  font-size: 46px;
+  font-weight: 700;
+  fill: #b8f5c8;
+}
+.boDisplay .boScreenSmall {
+  font-size: 30px;
+  font-weight: 500;
+  fill: #8fd8a3;
+}
+.boScreenOn {
+  fill: #0d1f14;
+  stroke: #2a3a30;
+  stroke-width: 4;
+}
+.boScreenOff {
+  fill: #1b1d1c;
+  stroke: #2a2c2b;
+  stroke-width: 4;
+}
+/* The low-water cutoff's green light. */
+.codeGreen {
+  width: 1.7%;
+  background: radial-gradient(circle, #eaffe9 0 22%, #3fd66b 42%, rgba(63, 214, 107, 0) 70%);
+}
