@@ -69,6 +69,12 @@ export type LabUnit<State, Parts, Controls, Test extends { readonly tool: string
    * needs none: everything it hides shows up live.
    */
   readonly deadTests?: readonly Test[];
+  /**
+   * How the unit looks for comparing a reading with a healthy unit's, when that differs from `sightKey`: a heat pump's
+   * iced coil is a symptom a healthy unit never shows, but a reading during a defrost should still be held against a
+   * healthy unit's defrost. Without it, sightKey.
+   */
+  readonly normalKey?: (sight: Sight) => string;
   readonly deadControls?: (controls: Controls, test: Test) => Controls;
 };
 
@@ -272,7 +278,8 @@ export function evidenceFor<State, Parts, Controls, Test extends { readonly tool
     if (unit.isLook(reading.test)) return unit.read(unit.start(parts, reading.controls), parts, reading.test) !== reading.value;
     const all = moments(null, reading.controls);
     if (reading.span && reading.span.to - reading.span.from >= 6 && all.some((m) => matches(m.scene, reading.scene))) return !fitsSpan(null, parts, reading, reading.span);
-    const alike = all.filter((m) => matches(m.scene, reading.scene));
+    const like = unit.normalKey ? (a: Sight, b: Sight) => unit.normalKey?.(a) === unit.normalKey?.(b) : matches;
+    const alike = all.filter((m) => like(m.scene, reading.scene));
     let compare = alike.filter((m) => sameAge(m.scene.age, reading.scene.age));
     if (!compare.length && alike.length) {
       const nearest = Math.min(...alike.map((m) => Math.abs(m.scene.age - reading.scene.age)));

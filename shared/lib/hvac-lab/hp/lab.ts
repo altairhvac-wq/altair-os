@@ -136,6 +136,8 @@ export const HP_UNIT: LabUnit<HpState, HpParts, HpControls, HpTest, HpSight, HpF
   time: (s) => s.time,
   sight: hpSight,
   sightKey: hpSightKey,
+  // Held against a healthy unit, ice and the feel of the air don't count: a healthy unit never ices up.
+  normalKey: (x) => `${+x.comp}${+x.fan}${+x.blower}${+x.contactor}${+x.hum}${+x.defrost}`,
   mark: (s, age) =>
     [
       JSON.stringify(s.circuit), age < 40 ? Math.floor(age / 2) : 20 + Math.floor(age / 20), Math.round(readGauge(s, "suction") / 6), Math.round(readGauge(s, "vapor") / 10),

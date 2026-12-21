@@ -107,6 +107,7 @@ export function planWalkthrough(fault: BaseFault, kit: AnyKit = FURNACE_KIT): Wa
   const steps: WalkStep[] = [];
   let held: unknown = null;
   let heldBySet = false;
+  let shown = false;
   const routine = [...(kit.routine?.(fault as never) ?? [])];
   for (let turn = 0; turn < 20; turn += 1) {
     const first = routine[0];
@@ -122,12 +123,16 @@ export function planWalkthrough(fault: BaseFault, kit: AnyKit = FURNACE_KIT): Wa
     let advice: { kind: WalkStep["kind"] | "done"; test?: unknown; controls?: unknown } = first
       ? next ? { kind: "set", test: first.test, controls: next } : { kind: "test", test: first.test }
       : adviceBench(r);
-    if (advice.kind === "done" && kit.showFailing) {
+    // Once proven, one last step that shows the part failing (only one).
+    if (advice.kind === "done" && kit.showFailing && !shown) {
       const show = kit.evidence.showFailing(gradeBench(r), sceneOfBench(r), r.controls, kit.hintTests);
       if (show) advice = { kind: "test", test: show };
-    }
+      shown = true;
+    } else if (shown && advice.kind !== "done") break;
     if (advice.kind === "done" || !advice.test) break;
     const test = advice.test as BaseTest;
+    // A unit that ends on a shown failure never takes the same reading twice in a row of hints: it has been read.
+    if (kit.showFailing && advice.kind === "test" && !first && steps.some((x) => x.kind === "test" && JSON.stringify(x.test) === JSON.stringify(test))) break;
     if (advice.kind === "dead" || advice.kind === "set") setControlsBench(r, advice.controls);
     placeTestBench(r, test);
     const toggle = advice.kind === "restart" ? kit.restartToggle(r.s) : null;
