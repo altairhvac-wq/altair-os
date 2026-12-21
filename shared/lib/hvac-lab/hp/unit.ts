@@ -56,6 +56,8 @@ export type HpParts = {
   readonly blowerDead: boolean;
   /** 1 a clear outdoor coil, lower when buried in leaves or ice from a downspout. */
   readonly outdoorCoilOpen: number;
+  /** How iced the outdoor coil already is when the tech walks up (it has been running all night). */
+  readonly startFrost: number;
 };
 
 export const GOOD_HP: HpParts = {
@@ -63,7 +65,7 @@ export const GOOD_HP: HpParts = {
   coilOpen: false, contactOhms: 0.015, hermUf: 45, fanUf: 5, capBulged: false, compLocked: false, fanSeized: false, fanWindingOpen: false,
   rvCoilOpen: false, rvStuckCool: false, rvLeaking: false, sensorOpen: false, sensorShorted: false, boardRvFailed: false, fanRelayStuckOpen: false,
   element1Open: false, limit1Open: false, link2Open: false, heat2RelayFailed: false, charge: 1, pistonFlow: 1, filterOpen: 1, blowerDead: false,
-  outdoorCoilOpen: 1,
+  outdoorCoilOpen: 1, startFrost: 0,
 };
 
 /** What the technician controls, and the day the call happens on. */
@@ -280,7 +282,7 @@ export function startHp(parts: HpParts, controls: HpControls = HP_CONTROLS): HpS
     contactClosed: false, compRunning: false, compStalled: 0, compHeat: 0, overloadOpen: false,
     fanRunning: false, fanSpeed: 0, fanHeat: 0, fanProtectorOpen: false, blowerRunning: false, lpsOpen: false, hpsOpen: false,
     valve: parts.rvStuckCool ? 1 : 0, defrosting: false, defrostTime: 0, runTimer: 0, testUsed: false,
-    sensorClosed: parts.sensorShorted || (!parts.sensorOpen && outdoorF < SENSOR_CLOSES), coilTemp: outdoorF, frost: 0,
+    sensorClosed: parts.sensorShorted || (!parts.sensorOpen && outdoorF < SENSOR_CLOSES), coilTemp: outdoorF, frost: parts.startFrost,
     heatTime: 0, heat1On: false, heat2On: false, kitHeat: 0, kitLimitOpen: false,
     te: outdoorF - 3, tc: outdoorF - 3, superheat: 3, subcooling: 0, supplyAir: insideF, runTime: 0,
   };
@@ -369,7 +371,8 @@ export function stepHp(prev: HpState, parts: HpParts, controls: HpControls, dt: 
 
   // The refrigerant side.
   let { te, tc, superheat, subcooling, supplyAir, frost, coilTemp, runTime } = s;
-  const stripRise = (heat1On && !parts.element1Open && !parts.limit1Open && !kitLimitOpen ? STRIP_RISE : 0) + (heat2On && !parts.link2Open && !kitLimitOpen ? STRIP_RISE : 0);
+  // Each stage heats the air by what its element actually draws (a burned wire or open link draws nothing).
+  const stripRise = (STRIP_RISE * ((runAmps.element1 ?? 0) + (runAmps.element2 ?? 0))) / 20.8;
   if (compRunning) {
     const t = refrigerantTargets(s, parts);
     te = approach(te, t.te, 30, dt);
@@ -454,7 +457,7 @@ export function readGauge(s: HpState, g: HpGauge): number {
   const low = suctionPsigAt(s.te);
   const high = liquidPsigAt(s.tc);
   if (g === "suction") return low;
-  if (g === "liquid") return s.compRunning ? high - (coolingWay(s) ? 0 : 6) : high;
+  if (g === "liquid") return s.compRunning ? high - (coolingWay(s) ? 0 : 3) : high;
   // The vapor line: suction in cooling, discharge in heating.
   return coolingWay(s) ? low : s.compRunning ? high + 4 : high;
 }
@@ -467,7 +470,8 @@ export function readProbe(s: HpState, p: HpProbe): number {
       // Cooling: the suction gas back from the indoor coil. Heating: hot gas on its way to the indoor coil.
       return coolingWay(s) ? s.te + s.superheat : s.compRunning ? s.tc + 45 : s.tc;
     case "liquidLine":
-      return s.tc - s.subcooling;
+      // In heat the liquid comes back outside through the line set and loses a little more heat on the way.
+      return s.tc - s.subcooling - (s.compRunning && !coolingWay(s) ? 1 : 0);
     case "outdoorCoil":
       return s.coilTemp;
     case "returnAir":
