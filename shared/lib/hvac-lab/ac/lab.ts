@@ -131,9 +131,9 @@ export const AC_UNIT: LabUnit<AcState, AcParts, AcControls, AcTest, AcSight, AcF
   readKey: (s, test) => (test.tool === "volts" || test.tool === "ohms" || test.tool === "amps" || test.tool === "microfarads" ? `${JSON.stringify(s.circuit)}${JSON.stringify(test)}` : null),
   same: sameAcReading,
   isLook: (t) => t.tool === "look",
-  controlsKey: (c) => `${c.breaker}|${c.disconnect}|${c.callCool}|${[...c.lifted].sort().join(",")}`,
+  controlsKey: (c) => `${c.breaker}|${c.disconnect}|${c.callCool}|${[...c.lifted].sort().join(",")}|${c.outdoorF ?? ""}|${c.returnF ?? ""}`,
   scenarios: (controls) => {
-    const running: AcControls = { breaker: true, disconnect: true, callCool: true, lifted: controls.lifted };
+    const running: AcControls = { ...controls, breaker: true, disconnect: true, callCool: true };
     const on = controls.breaker && controls.disconnect;
     if (on && controls.callCool) return [{ first: controls, seconds: RUN_SECONDS, noteFirst: true }];
     if (on) return [{ first: controls, seconds: 20, noteFirst: true }, { first: running, seconds: 150, then: controls, more: 200, noteFirst: false }];
@@ -141,6 +141,8 @@ export const AC_UNIT: LabUnit<AcState, AcParts, AcControls, AcTest, AcSight, AcF
   },
   cases: AC_CASES,
   partsFor: (fault) => acPartsFor(fault ? (casesById.get(fault.id) ?? fault) : null),
+  // A tripped overload, fan protector, high pressure switch or breaker waits; a call cycle (or a breaker reset) is the restart.
+  lockedOut: (s) => s.overloadOpen || s.hpsOpen || s.fanProtectorOpen || s.tripped,
 };
 
 export const AC_EVIDENCE = evidenceFor(AC_UNIT);

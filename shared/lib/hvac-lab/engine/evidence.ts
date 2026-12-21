@@ -61,6 +61,8 @@ export type LabUnit<State, Parts, Controls, Test extends { readonly tool: string
   readonly scenarios: (controls: Controls) => readonly Scenario<Controls>[];
   readonly cases: readonly Case<Fault>[];
   readonly partsFor: (fault: Fault | null) => Parts;
+  /** It has stopped and won't try again until it is reset (the furnace board's lockout, a tripped protector). */
+  readonly lockedOut: (state: State) => boolean;
 };
 
 /** Seconds a value has to stay put before it counts. */
@@ -323,5 +325,79 @@ export function evidenceFor<State, Parts, Controls, Test extends { readonly tool
     return best?.test ?? null;
   }
 
-  return { moments, visits, couldRead, couldLook, isAbnormal, suspectsFromScenes, problemsIn, grade, bestNextTest, readAgain, matches, sameAge };
+  type G = Grade<Test, Controls, Sight, Fault, Diagnosis>;
+  /** A test that would read wrong right now, for whatever is left standing. */
+  function failingTest(suspects: readonly C[], scene: Scene<Sight>, controls: Controls, tests: readonly Test[]): Test | null {
+    for (const fault of suspects) {
+      const at = moments(fault, controls).filter((m) => matches(m.scene, scene) && sameAge(m.scene.age, scene.age)).at(-1);
+      if (!at) continue;
+      for (const test of tests) if (isAbnormal({ test, value: unit.read(at.s, unit.partsFor(fault), test), controls, scene })) return test;
+    }
+    return null;
+  }
+  type Range = { readonly min: number; readonly max: number; readonly from: number; readonly to: number; readonly scene: Scene<Sight> };
+  /** The lowest and highest each test settles at in each way the unit looks, for leads left on through a whole try. */
+  function ranges(fault: Fault, controls: Controls, test: Test): Map<string, Range> {
+    const out = new Map<string, Range>();
+    for (const visit of visits(fault, controls)) {
+      const firm = stretches(visit, unit.partsFor(fault), test).filter((x) => x.to - x.from >= SETTLE);
+      if (!firm.length) continue;
+      const { scene } = visit.samples[0];
+      const now = { scene, from: visit.samples[0].scene.age, to: visit.end, min: Math.min(...firm.map((x) => x.min)), max: Math.max(...firm.map((x) => x.max)) };
+      const had = out.get(unit.sightKey(scene));
+      out.set(unit.sightKey(scene), had ? { scene, from: Math.min(had.from, now.from), to: Math.max(had.to, now.to), min: Math.min(had.min, now.min), max: Math.max(had.max, now.max) } : now);
+    }
+    return out;
+  }
+  /** The test that tells the most apart when it is left on while the unit tries. */
+  function bestWatch(suspects: readonly C[], controls: Controls, tests: readonly Test[]): Test | null {
+    const total = problemsIn(suspects).length;
+    let best: { test: Test; worst: number } | null = null;
+    for (const test of tests) {
+      if (unit.isLook(test)) continue;
+      const seen = suspects.map((s) => ranges(s, controls, test));
+      const apart = (a: (typeof seen)[number], b: (typeof seen)[number]) =>
+        [...a].some(([k, x]) => {
+          const y = b.get(k);
+          return y && x.to > 2.5 && y.to > 2.5 && !(unit.same(test, x.min, y.min) && unit.same(test, x.max, y.max));
+        });
+      const worst = Math.max(...seen.map((a) => problemsIn(suspects.filter((_, i) => seen[i] === a || !apart(a, seen[i]))).length));
+      if (worst < total && (!best || worst < best.worst)) best = { test, worst };
+    }
+    return best?.test ?? null;
+  }
+  /** A test that shows the last suspect failing when it is left on through a whole try. */
+  function watchItFail(suspects: readonly C[], controls: Controls, tests: readonly Test[]): Test | null {
+    for (const fault of suspects)
+      for (const test of tests) {
+        if (unit.isLook(test)) continue;
+        for (const r of ranges(fault, controls, test).values())
+          if (r.to - r.from >= 6 && isAbnormal({ test, value: r.max, controls, scene: { ...r.scene, age: r.to }, span: r })) return test;
+      }
+    return null;
+  }
+  /** What to do next, from what has been found so far. It never says more than the readings do. */
+  function adviseNext(g: G, state: State, scene: Scene<Sight>, controls: Controls, all: readonly Test[]): Advice<Test> {
+    if (g.proven) return { kind: "done" };
+    const ck = unit.controlsKey(controls);
+    const done = new Set(
+      g.taken.filter((r) => unit.controlsKey(r.controls) === ck && matches(r.scene, scene) && sameAge(Math.max(r.scene.age, r.span?.to ?? 0), scene.age)).map((r) => JSON.stringify(r.test)),
+    );
+    const tests = all.filter((t) => !done.has(JSON.stringify(t)));
+    const many = g.answers.length > 1;
+    const cases = g.cases as unknown as readonly C[];
+    const now = many ? bestNextTest(cases, scene, controls, tests) : failingTest(cases, scene, controls, tests);
+    if (now) return { kind: "test", test: now };
+    const watched = new Map<string, number>();
+    for (const r of g.taken) if (r.span) watched.set(JSON.stringify(r.test), (watched.get(JSON.stringify(r.test)) ?? 0) + r.span.to - r.span.from);
+    let test: Test | null = null;
+    for (const most of [30, 60, 120, 240, Infinity]) {
+      const pool = all.filter((t) => (watched.get(JSON.stringify(t)) ?? 0) <= most);
+      test = many ? bestWatch(cases, controls, pool) : watchItFail(cases, controls, pool);
+      if (test) break;
+    }
+    return { kind: unit.lockedOut(state) ? "restart" : "watch", test };
+  }
+
+  return { moments, visits, couldRead, couldLook, isAbnormal, suspectsFromScenes, problemsIn, grade, bestNextTest, adviseNext, readAgain, matches, sameAge };
 }

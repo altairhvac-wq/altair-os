@@ -86,6 +86,18 @@ const healthy = run(good, 600);
   check("call off: the pressures equalize", Math.abs(U.readGauge(stopped, "suction") - U.readGauge(stopped, "liquid")) < 15);
 }
 
+// ------------------------------------------------------------------ 2b. the day changes the numbers, not the physics
+{
+  const at = (outdoorF, returnF) => sat(run(good, 600, { ...U.AC_CONTROLS, outdoorF, returnF }));
+  const hot = at(100, 78);
+  const mild = at(78, 78);
+  const warmHouse = at(90, 84);
+  check("a 100 F day: still 20 to 25 F condensing over outdoor air", hot.condF - 100 >= 19 && hot.condF - 100 <= 26, r1(hot.condF));
+  check("a 100 F day: higher head pressure than a 78 F day", hot.liquid > mild.liquid + 60, `${r1(hot.liquid)} vs ${r1(mild.liquid)}`);
+  check("a warmer house (84 F return): higher suction than 78 F", warmHouse.suction > sat(healthy).suction + 5, r1(warmHouse.suction));
+  check("every day: superheat stays in the TXV's range", [hot, mild, warmHouse].every((g) => g.sh >= 8 && g.sh <= 14));
+}
+
 // ------------------------------------------------------------------ 3. every problem
 check("30 problems", AC_FAULTS.length === 30, AC_FAULTS.length);
 check("every problem has a known section and answer", AC_FAULTS.every((f) => AC_SECTIONS.some((s) => s.id === f.section) && AC_DIAGNOSES[f.answer]));

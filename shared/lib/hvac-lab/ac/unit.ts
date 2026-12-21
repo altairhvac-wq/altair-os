@@ -99,6 +99,12 @@ export type AcControls = {
   /** The thermostat calling for cooling (Y and G). */
   readonly callCool: boolean;
   readonly lifted: readonly AcWireId[];
+  /**
+   * The day the call happens on: outdoor air and the air coming back from the house, F. Each call can differ, so the
+   * same problem never reads the same twice and can't be memorized (competitor research, 2026-12-21). Default 90 / 78.
+   */
+  readonly outdoorF?: number;
+  readonly returnF?: number;
 };
 
 export const AC_CONTROLS: AcControls = { breaker: true, disconnect: true, callCool: true, lifted: [] };
@@ -106,8 +112,8 @@ export const AC_CONTROLS: AcControls = { breaker: true, disconnect: true, callCo
 /** [T] Conditions for every call. */
 export const OUTDOOR_F = 90;
 export const RETURN_F = 78;
-/** [T] Where both sides settle with the compressor off: about 244 psig. */
-const EQUALIZED_F = 82;
+/** [T] With the compressor off both sides settle near the outdoor temperature, a little under it: about 244 psig on a 90 F day. */
+const equalizedF = (s: { readonly outdoorF: number }) => s.outdoorF - 8;
 /** [T] Pressure switches: the low opens at 50 psig and closes at 95; the high opens at 610 and closes at 420. */
 export const LPS_OPENS = 50;
 export const LPS_CLOSES = 95;
@@ -120,6 +126,8 @@ const FAN_START_UF = 3.5;
 
 export type AcState = {
   readonly time: number;
+  readonly outdoorF: number;
+  readonly returnF: number;
   /** The breaker's latch: tripped until the handle goes off and back on. */
   readonly tripped: boolean;
   readonly breakerHandle: boolean;
@@ -201,11 +209,12 @@ function refrigerantTargets(s: AcState, parts: AcParts) {
   const air = s.blowerRunning ? parts.filterOpen ** 0.7 * (1 - 0.6 * s.ice) : 0.08 * (1 - 0.6 * s.ice);
   const feed = Math.min(parts.meterFlow, parts.drierFlow, chargeFeed(parts.charge));
   const restricted = Math.min(parts.meterFlow, parts.drierFlow);
-  let te = 40 - 24 * (1 - air) - 30 * (1 - feed) + (parts.txvOverfeed ? 3 : 0);
+  // A warmer house loads the coil more and lifts the evaporating temperature; a cooler one lowers it.
+  let te = 40 + 0.45 * (s.returnF - RETURN_F) - 24 * (1 - air) - 30 * (1 - feed) + (parts.txvOverfeed ? 3 : 0);
   te = clamp(te, -10, 55);
   const load = clamp(air, 0.2, 1) * feed;
   const rejection = Math.max(0.1, s.fanSpeed * parts.condenserClean);
-  const tc = OUTDOOR_F + (24 * (0.55 + 0.45 * load)) / rejection + (parts.charge > 1.05 ? 40 * (parts.charge - 1.05) : 0);
+  const tc = s.outdoorF + (24 * (0.55 + 0.45 * load)) / rejection + (parts.charge > 1.05 ? 40 * (parts.charge - 1.05) : 0);
   let sc = parts.charge < 1 ? Math.max(0, 10 - 45 * (1 - parts.charge)) : 10 + 50 * (parts.charge - 1);
   if (restricted < 1) sc += 14 * (1 - restricted);
   let sh: number;
@@ -217,11 +226,13 @@ function refrigerantTargets(s: AcState, parts: AcParts) {
 }
 
 export function startAc(parts: AcParts, controls: AcControls = AC_CONTROLS): AcState {
+  const outdoorF = controls.outdoorF ?? OUTDOOR_F;
+  const returnF = controls.returnF ?? RETURN_F;
   const base: Omit<AcState, "circuit"> = {
-    time: 0, tripped: parts.breakerTripped, breakerHandle: controls.breaker, lowFuse: !parts.lowFuseBlown && !parts.yGrounded,
+    time: 0, outdoorF, returnF, tripped: parts.breakerTripped, breakerHandle: controls.breaker, lowFuse: !parts.lowFuseBlown && !parts.yGrounded,
     contactClosed: parts.contactWelded, compRunning: false, compStalled: 0, compHeat: parts.compHot ? 4 : 0, overloadOpen: parts.compHot,
     fanRunning: false, fanSpeed: 0, fanHeat: 0, fanProtectorOpen: false, blowerRunning: false, lpsOpen: false, hpsOpen: false,
-    te: EQUALIZED_F, tc: EQUALIZED_F, superheat: OUTDOOR_F - EQUALIZED_F, subcooling: 0, ice: 0, supplyAir: RETURN_F, coolTime: 0,
+    te: outdoorF - 8, tc: outdoorF - 8, superheat: 8, subcooling: 0, ice: 0, supplyAir: returnF, coolTime: 0,
   };
   return { ...base, circuit: circuitOf(base, parts, controls) };
 }
@@ -307,15 +318,15 @@ export function stepAc(prev: AcState, parts: AcParts, controls: AcControls, dt: 
     subcooling = approach(subcooling, t.sc, 40, dt);
     coolTime += dt;
     ice = te < 29 ? Math.min(1, ice + (dt * (29 - te)) / 2400) : Math.max(0, ice - dt / 1800);
-    supplyAir = approach(supplyAir, RETURN_F - t.split, 60, dt);
+    supplyAir = approach(supplyAir, s.returnF - t.split, 60, dt);
   } else {
-    te = approach(te, EQUALIZED_F, 50, dt);
-    tc = approach(tc, EQUALIZED_F, 50, dt);
-    superheat = approach(superheat, OUTDOOR_F - te, 120, dt);
+    te = approach(te, equalizedF(s), 50, dt);
+    tc = approach(tc, equalizedF(s), 50, dt);
+    superheat = approach(superheat, s.outdoorF - te, 120, dt);
     subcooling = approach(subcooling, 0, 60, dt);
     coolTime = 0;
     ice = Math.max(0, ice - dt / 1800);
-    supplyAir = approach(supplyAir, RETURN_F - (s.blowerRunning ? 0 : 2), 90, dt);
+    supplyAir = approach(supplyAir, s.returnF - (s.blowerRunning ? 0 : 2), 90, dt);
   }
 
   // The pressure switches, with their reset bands.
@@ -345,11 +356,11 @@ export function readProbe(s: AcState, parts: AcParts, p: AcProbe): number {
     case "drierOut":
       return s.compRunning && parts.drierFlow < 1 ? s.tc - s.subcooling - 30 * (1 - parts.drierFlow) : s.tc - s.subcooling - (s.compRunning ? 0.5 : 0);
     case "returnAir":
-      return RETURN_F;
+      return s.returnF;
     case "supplyAir":
       return s.supplyAir;
     case "outdoorAir":
-      return OUTDOOR_F;
+      return s.outdoorF;
   }
 }
 

@@ -1,0 +1,70 @@
+{
+ "units": "metres, Blender world (z up)",
+ "views": {
+  "indoor": {
+   "camera": [
+    0.7396,
+    -1.3652,
+    1.2798
+   ],
+   "rotation_wxyz": [
+    0.73848,
+    0.65846,
+    0.09664,
+    0.10839
+   ],
+   "lens_mm": 42.0,
+   "target": [
+    0.24,
+    0.3,
+    1.08
+   ],
+   "points": [
+    "FS1",
+    "FS2",
+    "lookBulb",
+    "lookCoil",
+    "lookPan",
+    "returnAir",
+    "supplyAir"
+   ]
+  }
+ },
+ "points": {
+  "FS1": [
+   0.362,
+   -0.134,
+   0.978
+  ],
+  "FS2": [
+   0.386,
+   -0.134,
+   0.978
+  ],
+  "lookPan": [
+   0.222,
+   0.06,
+   0.898
+  ],
+  "lookCoil": [
+   0.142,
+   0.06,
+   1.148
+  ],
+  "lookBulb": [
+   0.384,
+   0.098,
+   1.293
+  ],
+  "supplyAir": [
+   0.222,
+   0.2,
+   1.658
+  ],
+  "returnAir": [
+   -0.005,
+   0.45,
+   0.42
+  ]
+ }
+}
