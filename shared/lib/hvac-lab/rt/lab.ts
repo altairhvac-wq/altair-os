@@ -17,7 +17,7 @@ import {
 // --------------------------------------------------------------- looking at it
 export type RtLookId =
   | "belt" | "fireDamper" | "staticTube" | "outdoorDamper" | "filters" | "evapCoil" | "condCoil" | "fan1" | "harness"
-  | "drainTrap" | "coilHeaders" | "comp3Box" | "contactor3";
+  | "drainTrap" | "coilHeaders" | "comp1Box" | "comp2Box" | "comp3Box" | "contactor1" | "contactor2" | "contactor3";
 type Look = { readonly label: string; readonly good: string; readonly bad: string; readonly isBad: (p: RtParts, s: RtState) => boolean };
 
 /** What a careful look shows: only what a person could see with the part in front of them. */
@@ -33,7 +33,11 @@ export const RT_LOOKS: Readonly<Record<RtLookId, Look>> = {
   harness: { label: "Economizer harness where it passes the damper", good: "The harness is whole and tied off.", bad: "The jacket is rubbed through on the damper's edge; copper shows.", isBad: (p) => p.lowShorted },
   drainTrap: { label: "Condensate drain and trap", good: "Water runs out of the trap.", bad: "The trap is plugged with algae and the pan is full.", isBad: (p) => p.drainPlugged },
   coilHeaders: { label: "Evaporator coil headers and joints", good: "Clean, dry joints.", bad: "An oily, dusty spot on a header joint.", isBad: (p) => p.leaking },
+  comp1Box: { label: "Compressor 1's terminal box (power off)", good: "The leads and terminals are tight and clean.", bad: "", isBad: () => false },
+  comp2Box: { label: "Compressor 2's terminal box (power off)", good: "The leads and terminals are tight and clean.", bad: "", isBad: () => false },
   comp3Box: { label: "Compressor 3's terminal box (power off)", good: "The leads and terminals are tight and clean.", bad: "The T1 lead is burned through at its terminal.", isBad: (p) => p.openWires.includes("comp3T1") },
+  contactor1: { label: "Compressor 1's contactor (power off)", good: "The contactor's plunger springs back out.", bad: "The plunger stays in: the contacts are welded shut.", isBad: (p) => p.welded === 1 },
+  contactor2: { label: "Compressor 2's contactor (power off)", good: "The contactor's plunger springs back out.", bad: "The plunger stays in: the contacts are welded shut.", isBad: (p) => p.welded === 2 },
   contactor3: { label: "Compressor 3's contactor (power off)", good: "The contactor's plunger springs back out.", bad: "The plunger stays in: the contacts are welded shut.", isBad: (p) => p.welded === 3 },
 };
 export const rtLook = (s: RtState, id: RtLookId) => (RT_LOOKS[id].isBad(s.parts, s) ? RT_LOOKS[id].bad : RT_LOOKS[id].good);
