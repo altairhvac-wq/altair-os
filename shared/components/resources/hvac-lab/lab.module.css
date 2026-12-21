@@ -2822,3 +2822,15 @@
   width: 1.7%;
   background: radial-gradient(circle, #eaffe9 0 22%, #3fd66b 42%, rgba(63, 214, 107, 0) 70%);
 }
+
+/* The rooftop controller's 2-line screen. */
+.rtScreenOn {
+  fill: #0e2a1a;
+  stroke: #24382c;
+  stroke-width: 4;
+}
+.boDisplay .rtScreenText {
+  font-size: 30px;
+  font-weight: 700;
+  fill: #c6f7d2;
+}

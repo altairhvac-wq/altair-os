@@ -16,6 +16,8 @@ import { GP_POINTS } from "@/shared/lib/hvac-lab/gp/points";
 import type { GpState } from "@/shared/lib/hvac-lab/gp/unit";
 import { BO_POINTS } from "@/shared/lib/hvac-lab/bo/points";
 import type { BoState } from "@/shared/lib/hvac-lab/bo/unit";
+import { RT_POINTS } from "@/shared/lib/hvac-lab/rt/points";
+import type { RtState } from "@/shared/lib/hvac-lab/rt/unit";
 import type { LampCode, LedCode, MsState } from "@/shared/lib/hvac-lab/ms/unit";
 import styles from "./lab.module.css";
 
@@ -258,6 +260,51 @@ export function boStage(Schematic: ComponentType<Any>, schematicSize: StageSpec[
         const atCutoff = s.ctl.serviceSwitch && !s.parts.switchOff && !s.parts.openWires.includes("line") && !s.ctl.lifted.includes("line");
         if (!atCutoff) return null;
         return <span aria-hidden="true" className={`${styles.codeLight} ${s.lowWater ? styles.codeLed : styles.codeGreen} ${styles.codeOn}`} style={{ left: `${lwco.x * 100}%`, top: `${lwco.y * 100}%` }} />;
+      }
+      return null;
+    },
+    Schematic,
+    schematicSize,
+  };
+}
+
+/** The rooftop unit: doors on the roof picture lead to the economizer, the supply fan, the control panel and the compressors. */
+export function rtStage(Schematic: ComponentType<Any>, schematicSize: StageSpec["schematicSize"]): StageSpec {
+  const phm = RT_POINTS.find((p) => p.spot.kind === "readout" && p.spot.item === "phaseMonitor");
+  return {
+    home: "roof",
+    // Measured on the roof picture (fractions of 1760 x 1600).
+    doors: [
+      { view: "economizer", label: "Economizer", x: 0.235, y: 0.42, w: 0.07, h: 0.06 },
+      { view: "fan", label: "Supply fan", x: 0.38, y: 0.5, w: 0.1, h: 0.12 },
+      { view: "power", label: "Control panel", x: 0.61, y: 0.43, w: 0.13, h: 0.06 },
+      { view: "compressors", label: "Compressors", x: 0.61, y: 0.53, w: 0.13, h: 0.08 },
+    ],
+    insets: [],
+    file: (_view, base) => base,
+    crowded: {
+      power: { x: 0.5, y: 0.45, k: 1.5, glowK: 2.4, aimK: 2 },
+      controls: { x: 0.62, y: 0.55, k: 1.6, glowK: 2.4, aimK: 2 },
+      compressors: { x: 0.5, y: 0.6, k: 1.6, glowK: 2.4, aimK: 2 },
+      condenser: { x: 0.45, y: 0.5, k: 1.4, glowK: 2.2, aimK: 1.8 },
+    },
+    glowK: 1.8,
+    // The controller's screen (its render shows sample text, so it is always covered) and the phase monitor's lights.
+    inPicture: (view, s: RtState) => {
+      if (view === "controls") {
+        const comps = Object.values(s.running).filter(Boolean).length;
+        const top = !s.control ? "" : s.phase === "booting" ? "STARTING" : s.phase === "stopped" ? (s.ctl.occupied ? "STOPPED" : "UNOCC") : !s.fanRunning ? "FAN START" : s.econ ? (comps ? "ECON+DX" : "ECONOMIZE") : comps ? `COOL STG ${s.stage}` : "FAN ONLY";
+        const bottom = !s.control ? "" : s.diags.length ? `ALARM x${s.diags.length}` : `DAT ${Math.round(s.dischargeAir)}F OAT ${Math.round(s.outdoorF)}`;
+        return (
+          <svg aria-hidden="true" viewBox="0 0 210 100" className={styles.boDisplay} style={{ left: "62.6%", top: "60.5%", width: "8.1%", height: "4.4%" }}>
+            <rect width="210" height="100" rx="5" className={s.control ? styles.rtScreenOn : styles.boScreenOff} />
+            <text x="105" y="44" textAnchor="middle" className={styles.rtScreenText}>{top}</text>
+            <text x="105" y="84" textAnchor="middle" className={styles.rtScreenText}>{bottom}</text>
+          </svg>
+        );
+      }
+      if (view === "power" && phm && s.line) {
+        return <span aria-hidden="true" className={`${styles.codeLight} ${s.phaseOk ? styles.codeGreen : styles.codeLed} ${styles.codeOn}`} style={{ left: `${phm.x * 100}%`, top: `${phm.y * 100}%` }} />;
       }
       return null;
     },
