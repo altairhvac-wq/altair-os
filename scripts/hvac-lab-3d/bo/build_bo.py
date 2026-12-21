@@ -167,7 +167,7 @@ if r:
     tab("SEN1", Vector((mn.x - 0.002, c.y - 0.006, mn.z - 0.004)), LEFT, None, 0.003)
     tab("SEN2", Vector((mn.x - 0.002, c.y + 0.006, mn.z - 0.004)), LEFT, None, 0.003)
 r = bounds(P + "HB_relief_tapping_nipple")
-if r: mark("lookRelief", Vector((r[1].x - 0.03, r[0].y, r[2].z + 0.04)))
+if r: mark("lookRelief", Vector((r[1].x - 0.03, r[0].y, r[0].z - 0.01)))
 # ------------------------------------------------------------ the near-boiler piping: circulator, tank, fill, supply valve, aux limit
 pl = port("circ", "power_leads")
 for k, node in enumerate(("CIRCM1", "CIRCM2")):
@@ -188,7 +188,7 @@ text("LAB_lbl_aux", "AUX LIMIT", al + Vector((0, -0.011, 0.022)), 0.006, INK, (m
 tab("AL1", al + Vector((-0.012, -0.011, -0.006)), FRONT, None, 0.0035)
 tab("AL2", al + Vector((0.012, -0.011, -0.006)), FRONT, None, 0.0035)
 mark("supplyPipe", so + Vector((0.0, -0.03, 0.08)))
-mark("returnPipe", port("boiler", "return_inlet") + Vector((0.0, -0.03, 0.0)))
+mark("returnPipe", Vector((-3.0, 7.95, -1.72)))
 # ------------------------------------------------------------ the service switch on the wall by the stairs
 SW = Vector((-4.6, 8.22, -1.0))
 box("LAB_switch_box", (0.07, 0.05, 0.12), SW, mat("LAB_box_grey", (0.55, 0.56, 0.57), 0.6, 0.4))

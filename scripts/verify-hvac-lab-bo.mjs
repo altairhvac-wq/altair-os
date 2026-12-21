@@ -119,6 +119,103 @@ check("every call is in a section", BO_FAULTS.every((f) => BO_SECTIONS.some((s) 
 check("every diagnosis is some call's answer", Object.keys(BO_DIAGNOSES).every((d) => BO_FAULTS.some((f) => f.answer === d)));
 check("ohms lifts the thermostat wires on T1", boWiresAt("T1").length === 1);
 
+// ------------------------------------------------------------------ 5. the customer
+{
+  const C = await import("@/shared/lib/hvac-lab/bo/customer");
+  const { BO_KIT } = await import("@/shared/lib/hvac-lab/kits/bo");
+  for (const f of BO_FAULTS) {
+    const caller = C.boCallerFor(f);
+    check(`${f.id}: a caller with a dispatch note and at least two lines`, caller.name && caller.dispatch.length > 10 && caller.lines.length >= 2);
+    check(`${f.id}: the caller's house temperature is the call's`, caller.lines[0].includes(String(f.day.insideF)), caller.lines[0]);
+    const say = C.BO_SAY[f.id] ?? "";
+    const back = C.boReadBack(say, f.answer);
+    check(`${f.id}: the explanation names it, says what was done and what's next`, say.length > 60 && back.named && back.did && back.next, `${back.named}/${back.did}/${back.next}: ${say.slice(0, 60)}`);
+    check(`${f.id}: the explanation has no shop talk`, back.shop.length === 0, back.shop.join(","));
+    check(`${f.id}: the complaint never names the part`, !/switch|transformer|circulator|pump|valve|tank|cutoff|sensor|thermostat wire|damper|chimney|rollout|limit|spark|pilot|rod|gas|relay|control/i.test(C.boComplaint(f)), C.boComplaint(f));
+    const s = run(boPartsFor(f), BO_KIT.walkUp + BO_KIT.arrive, BO_KIT.controlsFor(f));
+    const sg = boSight(s);
+    const sym = C.BO_SYMPTOM[f.answer];
+    const ok = {
+      dead: !sg.display && !sg.circulator,
+      silent: sg.display && !sg.circulator && !sg.burners,
+      hotBoilerColdHouse: sg.display && !sg.heatAtRadiators && (sg.burners || sg.hotSupply),
+      gurgling: sg.gurgling && !sg.heatAtRadiators,
+      pumpNoFire: sg.circulator && !sg.burners,
+      lightsDropsOut: !sg.burners,
+      dripping: sg.dripping,
+    }[sym];
+    check(`${f.id}: what the caller says (${sym}) is what the house shows when the tech arrives`, ok, JSON.stringify({ ...sg, sta: s.status }));
+  }
+}
+
+// ------------------------------------------------------------------ 6. watch it solved, and the kit the bench uses
+{
+  const { BO_KIT } = await import("@/shared/lib/hvac-lab/kits/bo");
+  const W = await import("@/shared/lib/hvac-lab/walkthrough");
+  const B = await import("@/shared/lib/hvac-lab/engine/bench");
+  const { callControls } = await import("@/shared/lib/hvac-lab/kit");
+  const fs = await import("node:fs");
+  let WORDS = null;
+  try { WORDS = (await import("@/shared/lib/hvac-lab/bo/walkthrough-words")).BO_WALK_WORDS; } catch { WORDS = null; }
+  const showPlans = process.argv.includes("--plans");
+  let steps = 0;
+  for (const f of BO_FAULTS) {
+    const plan = W.planWalkthrough(f, BO_KIT);
+    steps += plan.steps.length;
+    if (showPlans) {
+      console.log(`\n${f.id} [${W.walkthroughSig(plan, true)}] solved=${plan.solved}`);
+      plan.steps.forEach((st, i) => console.log(`  ${i + 1}. ${st.kind} ${BO_KIT.describeTest(st.test)} = ${st.seen.map((x) => x.value).join(" / ")}`));
+    }
+    check(`${f.id}: watching it solved reaches the answer`, plan.solved, plan.steps.length);
+    check(`${f.id}: no more than 8 steps`, plan.steps.length <= 8, plan.steps.length);
+    const words = WORDS?.[f.id];
+    check(`${f.id}: one line of words for each step`, Boolean(words) && words.steps.length === plan.steps.length, `${words?.steps.length} words, ${plan.steps.length} steps`);
+    check(`${f.id}: the words were written against this plan`, words?.sig === W.walkthroughSig(plan, !words?.live), `${words?.sig} vs ${W.walkthroughSig(plan, !words?.live)}`);
+    if (words?.live) {
+      const missing = [-1, ...plan.steps.keys()].flatMap((i) => {
+        const text = i < 0 ? words.intro : words.steps[i];
+        const tokens = BO_KIT.wordTokens?.(plan.steps, i, f) ?? {};
+        return [...text.matchAll(/\{(\w+)\}/g)].map((m) => m[1]).filter((k) => !(k in tokens) || tokens[k] === "?").map((k) => `step ${i + 1}: {${k}}`);
+      });
+      check(`${f.id}: every number in the words is filled from the plan`, missing.length === 0, missing.join(", "));
+    }
+    for (const st of plan.steps) check(`${f.id}: the bench can place "${BO_KIT.describeTest(st.test)}"`, B.pointsOfTest(BO_KIT, st.test).length > 0);
+    // The player's way through it (WatchSolved.enter), on the call's own day.
+    const base = callControls(BO_KIT, f);
+    const r = B.beginBench(BO_KIT, f, 1);
+    const ticks = (sec) => { for (let i = Math.round(sec / B.TICK); i > 0; i -= 1) B.advanceBench(r, B.TICK); };
+    ticks(BO_KIT.arrive);
+    let same = true;
+    plan.steps.forEach((st, to) => {
+      if (W.restoreBefore(plan.steps, to)) { B.setControlsBench(r, base); ticks(W.RUN_FOR.restore); }
+      if (st.kind === "dead" || st.kind === "set") B.setControlsBench(r, st.controls);
+      B.placeTestBench(r, st.test);
+      if (st.kind === "restart") {
+        const t = BO_KIT.toggles.find((x) => x.id === (st.toggle ?? "call")) ?? BO_KIT.call;
+        B.setControlsBench(r, t.set(r.controls, false)); ticks(W.RUN_FOR.restartOff); B.setControlsBench(r, t.set(r.controls, true));
+      }
+      ticks(st.run);
+      const v = B.measureBench(r).value;
+      const got = typeof v === "number" ? Math.round(v * 10) / 10 : (v ?? "");
+      const want = st.seen.at(-1)?.value;
+      // DC on the signal line jumps 10 to 20 V: the same reading within the meter's tolerance.
+      const match = got === want || (st.test.tool === "vdc" && typeof got === "number" && typeof want === "number" && Math.abs(got - want) <= Math.max(0.6, Math.abs(want) * 0.35));
+      if (!match) { same = false; console.error(`    ${f.id} step ${to + 1}: player ${got}, planner ${want}`); }
+    });
+    check(`${f.id}: the player reads what the planner read`, same);
+  }
+  console.log(`  watch it solved: ${BO_FAULTS.length} calls, ${steps} steps`);
+  for (const t of BO_KIT.hintTests) check(`kit: the bench can place "${BO_KIT.describeTest(t)}"`, B.pointsOfTest(BO_KIT, t).length > 0);
+  check("kit: every point sits on its picture", BO_KIT.points.every((p) => p.x > 0.02 && p.x < 0.98 && p.y > 0.02 && p.y < 0.98), BO_KIT.points.filter((p) => !(p.x > 0.02 && p.x < 0.98 && p.y > 0.02 && p.y < 0.98)).map((p) => p.id).join(","));
+  check("kit: every point is on a known view", BO_KIT.points.every((p) => BO_KIT.views.some((v) => v.id === p.view)));
+  check("kit: point ids are unique", new Set(BO_KIT.points.map((p) => p.id)).size === BO_KIT.points.length);
+  for (const v of BO_KIT.views) check(`kit: the ${v.id} picture exists at all sizes`, ["", "-3520", "-thumb"].every((x) => fs.existsSync(`public${v.picture}${x}.webp`)));
+    check("kit: the Lab home card picture exists", fs.existsSync("public/marketing/hvac-lab/unit-bo.webp"));
+  check("kit: points from the 3D scenes carry their world position", BO_KIT.points.filter((p) => p.world).length >= 40, BO_KIT.points.filter((p) => p.world).length);
+  check("kit: every call starts on its own day", BO_FAULTS.every((f) => callControls(BO_KIT, f).outdoorF === f.day.outdoorF && callControls(BO_KIT, f).startWaterF === f.day.startWaterF));
+  for (const f of BO_FAULTS) check(`kit: ${f.id} has a complaint and a call number`, BO_KIT.complaint(f).length > 20 && BO_KIT.faultForCall(BO_KIT.callNumber(f.id))?.id === f.id);
+}
+
 for (const f of failures.slice(0, process.argv.includes("--all") ? 999 : 60)) console.error(`  FAIL  ${f}`);
 console.log(`\n${passed}/${passed + failures.length} checks passed`);
 if (failures.length) process.exitCode = 1;

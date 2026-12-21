@@ -23,7 +23,7 @@ export const BO_LOOKS: Readonly<Record<BoLookId, Look>> = {
   reliefValve: { label: "Relief valve and its discharge pipe", good: "Dry.", bad: "Water dripping from the discharge pipe, a puddle under it.", isBad: (_p, s) => s.reliefDripping },
   supplyValve: { label: "Supply isolation valve", good: "The handle is in line with the pipe: open.", bad: "The handle is across the pipe: closed.", isBad: (p) => p.valveClosed },
   chimneyTop: { label: "Chimney and the draft hood", good: "Strong draft at the hood; the chimney is clear.", bad: "Soot at the draft hood, and the chimney liner has dropped and blocked the flue.", isBad: (p) => p.chimneyOpen < 0.5 },
-  pilotInsulator: { label: "Pilot assembly", good: "The insulator is whole; the orifice is clean.", bad: "The porcelain insulator is cracked through.", isBad: (p) => p.sparkDead },
+  pilotInsulator: { label: "Pilot assembly", good: "The porcelain insulator is whole and the spark gap looks right.", bad: "The porcelain insulator is cracked through.", isBad: (p) => p.sparkDead },
   flameRod: { label: "Flame rod", good: "The rod is clean.", bad: "The rod has a dull white coating.", isBad: (p) => p.rodClean < 0.5 },
   rolloutButton: { label: "Rollout switch", good: "The reset button is down.", bad: "The reset button has popped up.", isBad: (p) => p.rolloutTripped },
 };

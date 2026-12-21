@@ -143,7 +143,9 @@ export function readBoOhms(s: BoState, a: NodeId, b: NodeId): number {
 
 /** Clamp meter. [T] The circulator 0.8 A running, 1.6 A locked; the control about 0.3 A plus the circulator. */
 export function readBoAmps(s: BoState, wire: "circulator" | "line"): number {
-  const circ = s.circRunning ? 0.8 : s.circHumming ? 1.6 : 0;
+  // Running: 0.8 A; spinning in air it unloads (0.5 A); against a closed valve it churns with no flow (0.65 A).
+  const p = s.parts;
+  const circ = s.circRunning ? (p.valveClosed ? 0.65 : 0.8 * (0.5 + 0.5 * p.airFree)) : s.circHumming ? 1.6 : 0;
   return wire === "circulator" ? circ : s.powered ? circ + 0.3 : 0;
 }
 

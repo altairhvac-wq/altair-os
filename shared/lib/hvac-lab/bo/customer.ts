@@ -68,7 +68,7 @@ export const BO_SAY: Readonly<Record<string, string>> = {
   "bo-stat-wire": "One of the thermostat wires was broken, so the boiler never knew you wanted heat. I repaired the wire and checked the heat.",
   "bo-low-water": "Your boiler was low on water, and a safety device shut it off so it wouldn't overheat. I found the leak, refilled the system, let the air out, and tested the safety device. Keep an eye on the gauge and call us if it drops.",
   "bo-tank": "The tank that gives the water room to expand had lost its air, so the pressure got too high as the water heated and the safety valve let some out. That's the dripping. I replaced the tank and checked the pressure. The valve did its job.",
-  "bo-fill": "The valve that keeps your boiler filled was leaking city water pressure in, so the pressure crept up until the safety valve dripped. I replaced it and set the pressure right.",
+  "bo-fill": "The valve that keeps your boiler filled was leaking city water pressure in, so the pressure crept up until the safety valve dripped. I replaced it, set the pressure right, and checked it.",
   "bo-air": "There was air trapped in your heating pipes, which is the gurgling you heard, and it blocked the hot water from the upstairs radiators. I let the air out of each loop and checked the radiators.",
   "bo-circ-dead": "The pump that pushes the hot water through your radiators had burned out, so the heat stayed at the boiler. I replaced the pump and checked the heat.",
   "bo-circ-seized": "The pump that pushes the hot water through your radiators was seized, so the heat stayed at the boiler. I replaced the pump and checked the heat.",

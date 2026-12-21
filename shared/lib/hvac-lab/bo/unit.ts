@@ -186,7 +186,7 @@ export function startBo(parts: BoParts, c: BoControls = BO_CONTROLS): BoState {
   const outdoorF = c.outdoorF ?? OUTDOOR_F;
   const insideF = c.insideF ?? INSIDE_F;
   const waterF = c.startWaterF ?? insideF + 25;
-  const fillNow = parts.fillLeaks ? 22 : parts.fillPsi;
+  const fillNow = parts.fillLeaks ? 29.5 : parts.fillPsi;
   const lowWater = fillNow < LWCO_PSI;
   const base = {
     time: 0, outdoorF, insideF, powered: false, lowWater, low: false, callSeen: false, phase: "standby" as BoPhase, phaseTime: 0, recycles: 0,
