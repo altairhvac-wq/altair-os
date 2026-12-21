@@ -53,7 +53,7 @@ const UNITS: readonly { readonly id: string; readonly name: string; readonly det
   { id: "bo", name: "Boiler", detail: "Hot water heat \u00b7 pump, damper, pilot, pressure", image: "/marketing/hvac-lab/unit-bo.webp", ready: true },
 ];
 /** Units still in testing open only from their private link (/hvac-lab?unit=hp) until they pass for the home. */
-const TESTING: readonly string[] = ["bo"];
+const TESTING: readonly string[] = [];
 
 /** One picture per kind of troubleshooting, for the phone's tiles (2026-12-20). */
 const SECTION_ICON: Readonly<Record<string, Readonly<Record<string, typeof Wrench>>>> = {
