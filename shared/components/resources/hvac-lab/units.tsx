@@ -14,6 +14,8 @@ import { msSight } from "@/shared/lib/hvac-lab/ms/lab";
 import { MS_POINTS } from "@/shared/lib/hvac-lab/ms/points";
 import { GP_POINTS } from "@/shared/lib/hvac-lab/gp/points";
 import type { GpState } from "@/shared/lib/hvac-lab/gp/unit";
+import { BO_POINTS } from "@/shared/lib/hvac-lab/bo/points";
+import type { BoState } from "@/shared/lib/hvac-lab/bo/unit";
 import type { LampCode, LedCode, MsState } from "@/shared/lib/hvac-lab/ms/unit";
 import styles from "./lab.module.css";
 
@@ -210,6 +212,54 @@ export function gpStage(Schematic: ComponentType<Any>, schematicSize: StageSpec[
           <span aria-hidden="true" className={`${styles.codeLight} ${styles.codeAmber} ${amberOn ? styles.codeOn : ""}`} style={{ left: `${amber.x * 100}%`, top: `${amber.y * 100}%` }} />
         </>
       );
+    },
+    Schematic,
+    schematicSize,
+  };
+}
+
+/** The boiler: doors on the basement picture lead to the control, the burners, the damper, the gauge side, the piping and the service switch. */
+export function boStage(Schematic: ComponentType<Any>, schematicSize: StageSpec["schematicSize"]): StageSpec {
+  const display = BO_POINTS.find((p) => p.spot.kind === "readout" && p.spot.item === "display");
+  const lwco = BO_POINTS.find((p) => p.spot.kind === "readout" && p.spot.item === "lwco");
+  return {
+    home: "room",
+    // Measured on the basement picture (fractions of 1760 x 1600).
+    doors: [
+      { view: "control", label: "Control", x: 0.335, y: 0.42, w: 0.19, h: 0.1 },
+      { view: "burners", label: "Burners", x: 0.335, y: 0.53, w: 0.19, h: 0.13 },
+      { view: "top", label: "Damper", x: 0.4, y: 0.3, w: 0.08, h: 0.09 },
+      { view: "piping", label: "Piping", x: 0.53, y: 0.22, w: 0.2, h: 0.2 },
+    ],
+    insets: [],
+    file: (_view, base) => base,
+    crowded: {
+      control: { x: 0.5, y: 0.5, k: 1.4, glowK: 2.2, aimK: 1.8 },
+      burners: { x: 0.45, y: 0.55, k: 1.4, glowK: 2.2, aimK: 1.8 },
+      side: { x: 0.5, y: 0.5, k: 1.3, glowK: 2.2, aimK: 1.8 },
+    },
+    glowK: 1.8,
+    // The control's display and the low-water cutoff's lights.
+    inPicture: (view, s: BoState) => {
+      // The control's screen is blank in the render; drawn here, measured on the control picture.
+      if (view === "control" && display) {
+        const words = !s.powered ? "" : s.status === "Err" ? "Err" : `STA ${s.status}`;
+        const temp = s.powered ? `${Math.round(s.waterF)}\u00b0F` : "";
+        return (
+          <svg aria-hidden="true" viewBox="0 0 240 158" className={styles.boDisplay} style={{ left: "24.8%", top: "15.4%", width: "27.2%", height: "18.1%" }}>
+            <rect width="240" height="158" rx="6" className={s.powered ? styles.boScreenOn : styles.boScreenOff} />
+            <text x="120" y="78" textAnchor="middle">{words}</text>
+            <text x="120" y="128" textAnchor="middle" className={styles.boScreenSmall}>{temp}</text>
+          </svg>
+        );
+      }
+      // The low-water cutoff's light: red LOW WATER, green when the water is fine and it has power.
+      if (view === "side" && lwco && lwco.view === "side") {
+        const atCutoff = s.ctl.serviceSwitch && !s.parts.switchOff && !s.parts.openWires.includes("line") && !s.ctl.lifted.includes("line");
+        if (!atCutoff) return null;
+        return <span aria-hidden="true" className={`${styles.codeLight} ${s.lowWater ? styles.codeLed : styles.codeGreen} ${styles.codeOn}`} style={{ left: `${lwco.x * 100}%`, top: `${lwco.y * 100}%` }} />;
+      }
+      return null;
     },
     Schematic,
     schematicSize,

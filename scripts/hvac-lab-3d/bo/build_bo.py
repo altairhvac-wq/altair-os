@@ -109,8 +109,13 @@ if r:
         mark(node, p + Vector((0, -0.006, 0)))
     box("LAB_cstrip_back", (len(strip) * 0.022 + 0.01, 0.004, 0.03), Vector((mn.x + 0.012 + (len(strip) - 1) * 0.011, y + 0.004, mn.z - 0.012)), BLOCK)
     # the 24 V transformer's taps beside the strip, and the display as a readout
+    # On a dark plate so the white labels read, side by side and far enough apart for a thumb.
+    # Under the strip on the right, inside the picture.
+    tx, tz = mx.x - 0.045, mn.z - 0.05
+    box("LAB_xfmr_plate", (0.06, 0.004, 0.03), Vector((tx, y + 0.003, tz)), BLOCK)
+    text("LAB_xfmr_lbl", "24 V TRANSFORMER", Vector((tx, y - 0.0005, tz + 0.01)), 0.0045, INK, (math.radians(90), 0, 0))
     for k, (node, lbl) in enumerate((("XR", "24V"), ("XC", "COM"))):
-        tab(node, Vector((mx.x + 0.018, y, c.z + 0.01 - k * 0.02)), FRONT, lbl)
+        tab(node, Vector((tx - 0.014 + k * 0.028, y, tz - 0.006)), FRONT, lbl)
     d = bounds(P + "HB_control_display")
     if d: mark("display", Vector((d[0].x, d[1].y - 0.004, d[0].z)))
 # the limit string's feed from the control
