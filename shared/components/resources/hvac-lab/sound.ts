@@ -21,10 +21,10 @@ export type Sound = {
 };
 
 const SFX = "/marketing/hvac-lab/sfx/";
-const ONE_SHOTS = ["ring", "clip", "beep", "relay", "contactor", "ignite", "correct", "wrong", "solved"] as const;
+const ONE_SHOTS = ["ring", "clip", "beep", "relay", "contactor", "whoosh", "ignite", "correct", "wrong", "solved"] as const;
 // Owner 2026-12-20: "It beeps pretty loud every time you put the leads on something": the lead click and the
 // reading beep are kept soft; they happen dozens of times a call.
-const LOUD: Record<string, number> = { ring: 0.55, clip: 0.25, beep: 0.08, relay: 0.6, contactor: 0.55, ignite: 0.75, correct: 0.6, wrong: 0.5, solved: 0.7 };
+const LOUD: Record<string, number> = { ring: 0.55, clip: 0.25, beep: 0.08, relay: 0.6, contactor: 0.55, whoosh: 0.5, ignite: 0.75, correct: 0.6, wrong: 0.5, solved: 0.7 };
 
 /** `loops`: the unit's looping sounds (the kit says which). */
 export function makeSound(loopNames: readonly string[]): Sound {
@@ -90,12 +90,17 @@ export function makeSound(loopNames: readonly string[]): Sound {
   const ease = (p: AudioParam, v: number) => p.setTargetAtTime(v, ctx.currentTime, 0.12);
   let relays = "";
   let lit = false;
+  const events: Record<string, boolean> = {};
   return {
     update: (mix) => {
       for (const [name, loop] of loops) {
         const [gain, rate] = mix?.loops[name] ?? [0, 1];
         ease(loop.gain.gain, gain);
         ease(loop.src.playbackRate, rate);
+      }
+      for (const [name, on] of Object.entries(mix?.events ?? {})) {
+        if (events[name] !== undefined && events[name] !== on) shot(name);
+        events[name] = on;
       }
       if (mix?.lit && !lit) shot("ignite");
       lit = Boolean(mix?.lit);

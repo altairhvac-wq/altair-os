@@ -68,7 +68,7 @@ OUTDOOR = {
                        cps=["compC", "compS", "compR", "suction_gauge_port", "suctionLine"], looks={}),
     "valve": dict(c=(0.15, -0.09, 0.38), d=(0.08, -1, 0.45), dist=0.55, lens=40, hide=COIL, light=(0.2, -0.6, 0.8),
                   cps=["RV1", "RV2", "HP1", "HP2", "LP1", "LP2"], looks={}),
-    "sensor": dict(c=(0.326, -0.12, 0.075), d=(1, 0.15, 0.55), dist=0.2, lens=45, hide=["access_panel", "corner_panel", "corner_posts", "guard_front", "guard_right"], light=(0.6, -0.4, 0.3),
+    "sensor": dict(c=(0.326, -0.12, 0.075), d=(1, 0.15, 0.55), dist=0.2, lens=45, hide=["access_panel", "corner_panel", "corner_posts", "guard_front", "guard_right"], light=(0.45, -0.1, 0.22), energy=40, exposure=0.8,
                    cps=["DS1", "DS2", "outdoorCoil"], looks={}),
     "valves": dict(c=(0.37, -0.23, 0.16), d=(0.7, -1, 0.35), dist=0.55, lens=40, hide=["access_panel", "corner_panel"], light=(0.7, -0.7, 0.5),
                    cps=["vapor_gauge_port", "liquid_gauge_port", "vaporLine", "liquidLine"], looks={"lookPiston": (U + "metering_body", "centre")}),
@@ -83,9 +83,9 @@ INDOOR = {
                  cps=["K1O", "LM1A", "LM1B", "EL1A", "EL1B", "K2O", "LM2A", "LM2B", "EL2A", "EL2B", "lookStrips"], looks={}),
     "board": dict(c=(0.08, -0.3, 1.16), d=(0.08, -1, 0.12), dist=0.42, lens=40, hide=["upper_door", "ah_wedge", "fx_"], light=(0.1, -0.7, 1.3),
                   cps=["AR", "AC", "AY", "AO", "AG", "AW", "XFR", "BRO", "AL1", "AL2", "ACHASSIS"], looks={}),
-    "tstat": dict(c=(-0.75, -0.27, 1.232), d=(0.05, -1, 0.04), dist=0.42, lens=45, hide=["ah_wedge", "fx_"], light=None,
+    "tstat": dict(c=(-0.75, -0.27, 1.232), d=(0.05, -1, 0.04), dist=0.42, lens=45, hide=["ah_wedge", "fx_"], light=None, exposure=-1.9,
                   cps=["lookStatMode", "lookStatSetting"], looks={}),
-    "subbase": dict(c=(-0.75, -0.26, 1.21), d=(0.05, -1, 0.06), dist=0.3, lens=45, hide=["hp_thermostat.housing", "hp_thermostat.display", "hp_thermostat.control_board", "ah_wedge", "fx_"], light=None,
+    "subbase": dict(c=(-0.75, -0.26, 1.21), d=(0.05, -1, 0.06), dist=0.3, lens=45, hide=["hp_thermostat.housing", "hp_thermostat.display", "hp_thermostat.control_board", "ah_wedge", "fx_"], light=None, exposure=-2.2,
                     cps=["STR", "STC", "STY", "STO", "STG", "STW"], looks={}),
 }
 VIEWS = OUTDOOR if side == "outdoor" else INDOOR
@@ -113,7 +113,8 @@ for name, v in VIEWS.items():
                 o.hide_render = replaced or any(h in o.name for h in v["hide"] + ALWAYS)
     d = Vector(v["d"]).normalized(); c = Vector(v["c"])
     cam.location = c + d * v["dist"]; cam.rotation_euler = (-d).to_track_quat("-Z", "Y").to_euler(); cam.data.lens = v["lens"]
-    inside_o.location = v["light"] or (0, 0, 5); inside.energy = 6 if v["light"] else 0
+    inside_o.location = v["light"] or (0, 0, 5); inside.energy = v.get("energy", 6) if v["light"] else 0
+    sc.view_settings.exposure = v.get("exposure", -0.6 if side == "indoor" else 0)
     bpy.context.view_layer.update()
     here = {}
     for cpn in v["cps"] + v.get("extra", []):
