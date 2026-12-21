@@ -164,8 +164,8 @@ function Diagram({ red, black, volts, circuit, glow = [], over, onOver, notes }:
   text(L + 24, 246, "Line H", "pin", "start");
   text(R - 24, 246, "Line N", "pin", "end");
   // Cabinet ground
-  const g = circuit.openWires.includes("ground");
-  path("CHASSIS", `M320 168V${g ? 182 : 206}`);
+  // Drawn bonded: a lost ground is for the meter to find.
+  path("CHASSIS", "M320 168V206");
   shape("M302 206h36M308 213h24M314 220h12");
   dot("CHASSIS", 320, 168);
   text(344, 174, "Cabinet ground", "name", "start");

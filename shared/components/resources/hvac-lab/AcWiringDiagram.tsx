@@ -126,8 +126,8 @@ function Diagram({ red, black, volts, circuit, glow = [], over, onOver, notes }:
   text(R - 20, 28, "L2 from the panel", "note", "end");
   path("P1", `M${L} 20V52`, true);
   path("P2", `M${R} 20V52`, true);
-  bladeV(L, 52, !circuit.breaker);
-  bladeV(R, 52, !circuit.breaker);
+  bladeV(L, 52, false);
+  bladeV(R, 52, false);
   text(320, 74, "2-pole breaker", "note");
   run("BK1", "DL1", L, 84, L, 118, true);
   run("BK2", "DL2", R, 84, R, 118, true);
@@ -137,8 +137,6 @@ function Diagram({ red, black, volts, circuit, glow = [], over, onOver, notes }:
   text(R - 18, 122, "Line", "pin", "end");
   fuse(L, 126);
   fuse(R, 126);
-  if (!circuit.fuse1) shape(`M${L - 7} 134l14 18`, styles.heavy);
-  if (!circuit.fuse2) shape(`M${R - 7} 134l14 18`, styles.heavy);
   if (!circuit.disconnect) text(320, 150, "Pulled out", "pin");
   dot("DT1", L, 172);
   dot("DT2", R, 172);
@@ -171,7 +169,7 @@ function Diagram({ red, black, volts, circuit, glow = [], over, onOver, notes }:
   dot("COMPC", 110, 340);
   text(110, 326, "C", "pin");
   shape(`M110 340h30`);
-  blade(140, 340, !circuit.overloadClosed);
+  blade(140, 340, false);
   text(156, 366, "overload", "pin");
   shape(`M172 340h18`);
   motor(222, 362, "COMP");
@@ -183,8 +181,6 @@ function Diagram({ red, black, volts, circuit, glow = [], over, onOver, notes }:
   dot("COMPS", 300, 388);
   text(300, 410, "S", "pin");
   run("COMPS", "CAPH", 300, 388, 470, 388);
-  if (circuit.startWindingOpen) text(222, 412, "start winding open", "pin");
-  if (circuit.compGrounded) text(222, 316, "shorted to the shell", "pin");
 
   // ------------------------------------------------------------ the condenser fan (PSC): common, run, start
   run("CT1", "FANCOM", L, 480, 110, 480);
@@ -213,7 +209,7 @@ function Diagram({ red, black, volts, circuit, glow = [], over, onOver, notes }:
   path("CAPC", "M560 340V516");
   dot("CAPC", 560, 340);
   text(574, 360, "C", "pin", "start");
-  text(510, 318, `${circuit.hermUf} + ${circuit.fanUf} µF`, "note");
+  text(510, 318, "45 + 5 µF", "note");
 
   // ------------------------------------------------------------ ground
   dot("OCHASSIS", 120, 580);
@@ -226,7 +222,6 @@ function Diagram({ red, black, volts, circuit, glow = [], over, onOver, notes }:
   dot("XFR", L, 680);
   text(L + 18, 684, "Transformer", "pin", "start");
   fuse(L, 690);
-  if (!circuit.lowFuse) shape(`M${L - 7} 698l14 18`, styles.heavy);
   text(L + 18, 712, "3 A fuse", "pin", "start");
   dot("RBUS", L, 742);
   text(L + 18, 746, "R", "pin", "start");
@@ -236,7 +231,7 @@ function Diagram({ red, black, volts, circuit, glow = [], over, onOver, notes }:
   text(120, 764, "R", "pin");
   // R to Y and R to G inside the thermostat
   shape("M120 742h28");
-  blade(150, 742, !circuit.statY);
+  blade(150, 742, !circuit.statG);
   dot("STY", 220, 742);
   text(220, 728, "Y", "pin");
   shape("M134 742v34h14");
@@ -253,7 +248,7 @@ function Diagram({ red, black, volts, circuit, glow = [], over, onOver, notes }:
   text(300, 728, "Y at furnace", "pin");
   path("FY", "M300 742V756");
   dot("FS1", 300, 756);
-  blade(304, 756, !circuit.floatClosed);
+  blade(304, 756, false);
   dot("FS2", 380, 756);
   text(340, 790, "Float switch", "pin");
   run("FS2", "OY", 380, 756, 380, 834);
@@ -262,19 +257,19 @@ function Diagram({ red, black, volts, circuit, glow = [], over, onOver, notes }:
   text(300, 820, "Y at condenser", "pin");
   dot("LP1", 300, 834);
   run("OY", "LP1", 300, 834, 310, 834);
-  blade(310, 834, !circuit.lpsClosed);
+  blade(310, 834, false);
   dot("LP2", 380, 834);
   text(345, 856, "Low pressure", "pin");
   run("LP2", "HP1", 380, 834, 420, 834);
   dot("HP1", 420, 834);
-  blade(424, 834, !circuit.hpsClosed);
+  blade(424, 834, false);
   dot("HP2", 500, 834);
   text(462, 856, "High pressure", "pin");
   run("HP2", "CC1", 500, 834, 500, 904);
   dot("CC1", 500, 904);
   coil(506, 904, 4, 12);
   dot("CC2", 560, 904);
-  text(530, 930, circuit.coilOpen ? "Contactor coil (open)" : "Contactor coil", "pin");
+  text(530, 930, "Contactor coil", "pin");
   run("CC2", "OC", 560, 904, 560, 960);
   dot("OC", 560, 960);
   text(574, 964, "C", "pin", "start");

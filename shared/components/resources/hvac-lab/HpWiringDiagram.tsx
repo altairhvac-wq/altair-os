@@ -140,8 +140,8 @@ function Diagram({ red, black, volts, circuit, glow = [], over, onOver, notes }:
   text(R - 20, 28, "L2 from the panel", "note", "end");
   path("P1", `M${L} 20V52`, true);
   path("P2", `M${R} 20V52`, true);
-  bladeV(L, 52, !circuit.breaker);
-  bladeV(R, 52, !circuit.breaker);
+  bladeV(L, 52, false);
+  bladeV(R, 52, false);
   text(320, 74, "Heat pump breaker", "note");
   run("BK1", "DL1", L, 84, L, 118, true);
   run("BK2", "DL2", R, 84, R, 118, true);
@@ -151,7 +151,6 @@ function Diagram({ red, black, volts, circuit, glow = [], over, onOver, notes }:
   text(R - 18, 122, "Line", "pin", "end");
   fuse(L, 126);
   fuse(R, 126);
-  if (!circuit.fuse1) shape(`M${L - 7} 134l14 18`, styles.heavy);
   if (!circuit.disconnect) text(320, 150, "Pulled out", "pin");
   dot("DT1", L, 172);
   dot("DT2", R, 172);
@@ -180,7 +179,7 @@ function Diagram({ red, black, volts, circuit, glow = [], over, onOver, notes }:
   dot("COMPC", 110, 340);
   text(110, 326, "C", "pin");
   shape(`M110 340h30`);
-  blade(140, 340, !circuit.overloadClosed);
+  blade(140, 340, false);
   text(156, 366, "overload", "pin");
   shape(`M172 340h18`);
   motor(222, 362, "COMP");
@@ -196,7 +195,7 @@ function Diagram({ red, black, volts, circuit, glow = [], over, onOver, notes }:
   // The outdoor fan's common goes through the defrost board's fan relay.
   run("CT1", "OF1", L, 480, 70, 480);
   dot("OF1", 70, 480);
-  blade(74, 480, !circuit.fanRelay);
+  blade(74, 480, circuit.boardW);
   dot("OF2", 120, 480);
   text(95, 504, "board fan relay", "pin");
   run("OF2", "FANCOM", 120, 480, 160, 480);
@@ -224,7 +223,7 @@ function Diagram({ red, black, volts, circuit, glow = [], over, onOver, notes }:
   path("CAPC", "M560 340V516");
   dot("CAPC", 560, 340);
   text(574, 360, "C", "pin", "start");
-  text(510, 318, `${circuit.hermUf} + ${circuit.fanUf} µF`, "note");
+  text(510, 318, "45 + 5 µF", "note");
 
   dot("OCHASSIS", 120, 580);
   shape("M120 586v12M108 598h24M113 604h14M117 610h6");
@@ -234,8 +233,8 @@ function Diagram({ red, black, volts, circuit, glow = [], over, onOver, notes }:
   heading(640, "Air handler, 240 V");
   path("P1", `M${L} 650V662`, true);
   path("P2", `M${R} 650V662`, true);
-  bladeV(L, 662, !circuit.ahBreaker);
-  bladeV(R, 662, !circuit.ahBreaker);
+  bladeV(L, 662, false);
+  bladeV(R, 662, false);
   text(320, 684, "Air handler breaker", "note");
   dot("AB1", L, 702);
   dot("AB2", R, 702);
@@ -264,7 +263,6 @@ function Diagram({ red, black, volts, circuit, glow = [], over, onOver, notes }:
   path("BLW2", "M250 820H350");
   dot("BLW2", 350, 820);
   run("BLW2", "AL2", 350, 820, R, 820);
-  if (circuit.blowerOpen) text(220, 864, "motor open", "pin");
   // Two strip stages: relay, limit, fusible link, element.
   const stage = (y: number, k: NodeId, la: NodeId, lb: NodeId, ea: NodeId, eb: NodeId, relay: boolean, limit: boolean, link: boolean, open: boolean, words: string) => {
     path("AL1", `M${L} ${y}H64`);
@@ -287,8 +285,8 @@ function Diagram({ red, black, volts, circuit, glow = [], over, onOver, notes }:
     run(eb, "AL2", 380, y, R, y);
     text(320, y - 14, words, "pin");
   };
-  stage(886, "K1O", "LM1A", "LM1B", "EL1A", "EL1B", circuit.heat1, circuit.limit1, circuit.link1, circuit.element1Open, "Stage 1, 5 kW");
-  stage(942, "K2O", "LM2A", "LM2B", "EL2A", "EL2B", circuit.heat2, circuit.limit2, circuit.link2, circuit.element2Open, "Stage 2, 5 kW");
+  stage(886, "K1O", "LM1A", "LM1B", "EL1A", "EL1B", circuit.heat1, true, true, false, "Stage 1, 5 kW");
+  stage(942, "K2O", "LM2A", "LM2B", "EL2A", "EL2B", circuit.heat2, true, true, false, "Stage 2, 5 kW");
 
   // =============================================================== 24 V, AT THE AIR HANDLER
   heading(990, "24 V: thermostat and air handler");
@@ -296,7 +294,6 @@ function Diagram({ red, black, volts, circuit, glow = [], over, onOver, notes }:
   dot("XFR", L, 1022);
   text(L + 18, 1026, "Transformer", "pin", "start");
   fuse(L, 1030);
-  if (!circuit.lowFuse) shape(`M${L - 7} 1038l14 18`, styles.heavy);
   text(L + 18, 1052, "3 A", "pin", "start");
   dot("AR", L, 1072);
   text(L - 4, 1094, "R", "pin", "start");
@@ -307,11 +304,11 @@ function Diagram({ red, black, volts, circuit, glow = [], over, onOver, notes }:
   shape("M120 1072h28");
   blade(150, 1072, !circuit.statY);
   shape("M134 1072v108");
-  blade(150, 1108, !circuit.statO);
+  blade(150, 1108, true);
   shape("M134 1108h14");
   blade(150, 1144, !circuit.statG);
   shape("M134 1144h14");
-  blade(150, 1180, !circuit.statW);
+  blade(150, 1180, true);
   shape("M134 1180h14");
   dot("STY", 220, 1072);
   dot("STO", 220, 1108);
@@ -350,19 +347,19 @@ function Diagram({ red, black, volts, circuit, glow = [], over, onOver, notes }:
   text(60, 1314, "Y in", "pin");
   run("OY", "LP1", 60, 1290, 110, 1290);
   dot("LP1", 110, 1290);
-  blade(114, 1290, !circuit.lpsClosed);
+  blade(114, 1290, false);
   dot("LP2", 150, 1290);
   text(130, 1312, "low", "pin");
   run("LP2", "HP1", 150, 1290, 210, 1290);
   dot("HP1", 210, 1290);
-  blade(214, 1290, !circuit.hpsClosed);
+  blade(214, 1290, false);
   dot("HP2", 250, 1290);
   text(230, 1312, "high", "pin");
   run("HP2", "CC1", 250, 1290, 360, 1290);
   dot("CC1", 360, 1290);
   coil(366, 1290, 4, 12);
   dot("CC2", 430, 1290);
-  text(395, 1314, circuit.coilOpen ? "contactor coil (open)" : "contactor coil", "pin");
+  text(395, 1314, "contactor coil", "pin");
   run("CC2", "OC", 430, 1290, 520, 1290);
   dot("OC", 520, 1290);
   text(534, 1294, "C in", "pin", "start");
@@ -376,12 +373,12 @@ function Diagram({ red, black, volts, circuit, glow = [], over, onOver, notes }:
   dot("RV1", 240, 1352);
   coil(246, 1352, 4, 12);
   dot("RV2", 310, 1352);
-  text(275, 1376, circuit.rvCoilOpen ? "reversing valve coil (open)" : "reversing valve coil", "pin");
+  text(275, 1376, "reversing valve coil", "pin");
   run("RV2", "OC", 310, 1352, 520, 1352);
   dot("OR", 60, 1430);
   text(60, 1454, "R in", "pin");
   path("OR", "M60 1430H124");
-  blade(124, 1430, !circuit.boardRv);
+  blade(124, 1430, !circuit.boardW);
   path("BRV", "M160 1430V1352");
   text(142, 1412, "defrost: valve", "pin");
   path("OR", "M60 1430V1490H64");
@@ -392,14 +389,13 @@ function Diagram({ red, black, volts, circuit, glow = [], over, onOver, notes }:
   dot("BD1", 60, 1540);
   run("BD1", "DS1", 60, 1540, 160, 1540);
   dot("DS1", 160, 1540);
-  blade(164, 1540, !circuit.sensorClosed);
+  blade(164, 1540, true);
   dot("DS2", 200, 1540);
   text(180, 1566, "coil sensor (closed when cold)", "pin");
   run("DS2", "BD2", 200, 1540, 280, 1540);
   dot("BD2", 280, 1540);
   text(292, 1544, "board sense", "pin", "start");
   text(120, 1342, "defrost board", "note");
-  if (circuit.rGrounded) text(380, 1430, "R rubbed through to the cabinet", "pin");
 
   const areas = PARTS.map((p) => (
     <rect

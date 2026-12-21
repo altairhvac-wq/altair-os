@@ -56,7 +56,6 @@ const PARTS: readonly { readonly name: string; readonly x: number; readonly y: n
 
 function Diagram({ red, black, volts, circuit: s, glow = [], over, onOver, notes }: Props) {
   const kit = useKit();
-  const parts = s.parts;
   const ctl = s.ctl;
   const where = new Map<NodeId, { x: number; y: number }>();
   const lit = new Set(over?.nodes ?? []);
@@ -135,17 +134,17 @@ function Diagram({ red, black, volts, circuit: s, glow = [], over, onOver, notes
     text(L, y, words, "name", "start");
   };
   const cut = (x: number, y: number) => shape(`M${x - 9} ${y - 7}l18 14`, styles.heavy);
-  const open = (w: string) => parts.openWires.includes(w as never) || ctl.lifted.includes(w as never);
+  const open = (w: string) => ctl.lifted.includes(w as never);
 
   // =============================================================== 240 V
   text(L + 20, 28, "L1 from the panel", "note", "start");
   text(R - 20, 28, "L2 from the panel", "note", "end");
   path("BK1", `M${L} 20V52`, true);
   path("BK2", `M${R} 20V52`, true);
-  const breakerOn = ctl.breaker && !s.tripped && !parts.breakerTripped;
+  const breakerOn = ctl.breaker;
   bladeV(L, 52, !breakerOn);
   bladeV(R, 52, !breakerOn);
-  text(L + 26, 74, breakerOn ? "Breaker" : "Breaker (off or tripped)", "note", "start");
+  text(L + 26, 74, breakerOn ? "Breaker" : "Breaker (off)", "note", "start");
   run("BK1", "DL1", L, 84, L, 118, true);
   run("BK2", "DL2", R, 84, R, 118, true);
   dot("DL1", L, 118);
@@ -154,7 +153,7 @@ function Diagram({ red, black, volts, circuit: s, glow = [], over, onOver, notes
   text(R - 18, 122, "Line", "pin", "end");
   fuse(L, 126);
   fuse(R, 126);
-  if (!ctl.disconnect || parts.disconnectOff) text(320, 150, "Pulled out", "pin");
+  if (!ctl.disconnect) text(320, 150, "Pulled out", "pin");
   dot("DT1", L, 172);
   dot("DT2", R, 172);
   text(L + 18, 176, "Load", "pin", "start");
@@ -167,7 +166,6 @@ function Diagram({ red, black, volts, circuit: s, glow = [], over, onOver, notes
   dot("CL1", L, 228);
   dot("CL2", R, 228);
   bladeV(L, 232, !s.contactClosed);
-  if (parts.contactsPitted) text(L + 24, 252, "contacts burned", "pin", "start");
   path("CL2", `M${R} 228V266`, true);
   dot("CT1", L, 268);
   dot("CT2", R, 268);
@@ -184,7 +182,6 @@ function Diagram({ red, black, volts, circuit: s, glow = [], over, onOver, notes
   text(100, 326, "C", "pin");
   path("COMPC", "M100 340H170");
   motor(200, 360, "COMP");
-  if (parts.compLocked) text(200, 402, "locked", "pin");
   path("COMPR", "M230 340H300");
   dot("COMPR", 300, 340);
   text(300, 326, "R", "pin");
@@ -199,7 +196,6 @@ function Diagram({ red, black, volts, circuit: s, glow = [], over, onOver, notes
   text(100, 446, "Com", "pin");
   path("FANC", "M100 460H170");
   motor(200, 460, "FAN");
-  if (parts.condFanDead) text(200, 500, "winding open", "pin");
   path("FANR", "M230 450H300");
   dot("FANR", 300, 450);
   text(300, 436, "Run", "pin");
@@ -215,7 +211,7 @@ function Diagram({ red, black, volts, circuit: s, glow = [], over, onOver, notes
   path("CAPC", "M560 320V480");
   dot("CAPC", 560, 320);
   text(574, 340, "C", "pin", "start");
-  text(510, 300, `${parts.hermUf} + 5 µF`, "note");
+  text(510, 300, "45 + 5 µF", "note");
   path("FANR", "M300 470H330V480H470");
   // The transformer and the board's relays, across L1 and L2.
   heading(520, "On the board: transformer, inducer, blower");
@@ -226,7 +222,7 @@ function Diagram({ red, black, volts, circuit: s, glow = [], over, onOver, notes
   coil(296, 560, 3, 16);
   dot("XP2", 350, 560);
   path("XP2", `M350 560H${R}`);
-  text(320, 586, parts.transformerOpen ? "transformer (open)" : "transformer primary", "pin");
+  text(320, 586, "transformer primary", "pin");
   path("CL1", `M${L} 560V676`);
   const relay = (y: number, a: NodeId, b: NodeId, on: boolean, words: string, dead: boolean) => {
     path(a === "IND1" ? "IND1" : "BLW1", `M${L} ${y}H70`);
@@ -238,8 +234,8 @@ function Diagram({ red, black, volts, circuit: s, glow = [], over, onOver, notes
     path(b, `M320 ${y}H${R}`);
     dot(b, 420, y);
   };
-  relay(620, "IND1", "IND2", s.inducerOn && !parts.inducerRelayFailed, "IND", parts.inducerDead);
-  relay(676, "BLW1", "BLW2", s.blowerOut !== "off", "BLW", parts.blowerDead);
+  relay(620, "IND1", "IND2", s.inducerOn, "IND", false);
+  relay(676, "BLW1", "BLW2", s.blowerOut !== "off", "BLW", false);
 
   // =============================================================== 24 V
   heading(736, "24 V: thermostat, board, safeties");
@@ -249,7 +245,6 @@ function Diagram({ red, black, volts, circuit: s, glow = [], over, onOver, notes
   path("XR", `M${L} 766V780`);
   dot("FU1", L, 780);
   fuse(L, 784);
-  if (parts.fuseBlown || s.fuseBlown) shape(`M${L - 7} 792l14 18`, styles.heavy);
   dot("FU2", L, 824);
   text(L + 18, 808, "3 A", "pin", "start");
   run("FU2", "BR", L, 824, 380, 780);
@@ -287,21 +282,20 @@ function Diagram({ red, black, volts, circuit: s, glow = [], over, onOver, notes
   text(400, 934, "C, bonded to the cabinet", "pin", "start");
   dot("XC", L, 930);
   path("XC", `M${L} 930H380`);
-  if (parts.rGrounded) text(190, 950, "cable rubbed through: R to ground", "pin", "start");
   // The limit string, from the board and back.
   dot("RO1", 80, 1000);
-  blade(84, 1000, parts.rolloutTripped);
+  blade(84, 1000, false);
   dot("RO2", 120, 1000);
   text(100, 1024, "rollout", "pin");
   run("RO2", "LM1", 120, 1000, 200, 1000);
   dot("LM1", 200, 1000);
-  blade(204, 1000, parts.primaryLimitFailed || s.limitOpen);
+  blade(204, 1000, false);
   dot("LM2", 240, 1000);
   text(220, 1024, "limit", "pin");
   path("LM2", "M240 1000H300");
   text(306, 1004, "to the board", "pin", "start");
   dot("PS1", 470, 1000);
-  blade(474, 1000, !(parts.pressureSwitchStuckClosed || s.psClosed));
+  blade(474, 1000, true);
   dot("PS2", 510, 1000);
   text(490, 1024, "pressure switch", "pin");
   // The gas valve: M opens it, HI is high fire, C is common.
@@ -311,22 +305,22 @@ function Diagram({ red, black, volts, circuit: s, glow = [], over, onOver, notes
   coil(86, 1086, 4, 12);
   dot("GVC", 200, 1072);
   path("GVC", "M134 1056H170V1086H134M170 1072H200");
-  text(250, 1062, parts.valveCoilOpen ? "gas valve (coil open)" : "gas valve: M, HI, C", "pin", "start");
+  text(250, 1062, "gas valve: M, HI, C", "pin", "start");
   // Cooling: the board's Y out through the loss-of-charge and high pressure switches to the contactor's coil.
   dot("LP1", 80, 1140);
-  blade(84, 1140, s.lpsOpen);
+  blade(84, 1140, false);
   dot("LP2", 120, 1140);
   text(100, 1164, "loss of charge", "pin");
   run("LP2", "HP1", 120, 1140, 220, 1140);
   dot("HP1", 220, 1140);
-  blade(224, 1140, s.hpsOpen);
+  blade(224, 1140, false);
   dot("HP2", 260, 1140);
   text(240, 1164, "high pressure", "pin");
   run("HP2", "CC1", 260, 1140, 360, 1140);
   dot("CC1", 360, 1140);
   coil(366, 1140, 4, 12);
   dot("CC2", 430, 1140);
-  text(395, 1164, parts.contactorCoilOpen ? "contactor coil (open)" : "contactor coil", "pin");
+  text(395, 1164, "contactor coil", "pin");
 
   const areas = PARTS.map((p) => (
     <rect
