@@ -138,6 +138,36 @@ check("[M] R-454B: 100 F bubble 300.8 psig", near(bubblePsig(100), 300.8, 0.1));
   }
 }
 
+// ------------------------------------------------------------------ 5. the customer
+const WALK_UP = 1200;
+{
+  const C = await import("@/shared/lib/hvac-lab/rt/customer");
+  for (const f of RT_FAULTS) {
+    const caller = C.rtCallerFor(f);
+    check(`${f.id}: a caller with a dispatch note and at least two lines`, caller.name && caller.dispatch.length > 10 && caller.lines.length >= 2);
+    check(`${f.id}: the caller's building temperature is the call's`, caller.lines[0].includes(String(f.day.insideF)), caller.lines[0]);
+    const say = C.RT_SAY[f.id] ?? "";
+    const back = C.rtReadBack(say, f.answer);
+    check(`${f.id}: the explanation names it, says what was done and what's next`, say.length > 60 && back.named && back.did && back.next, `${back.named}/${back.did}/${back.next}: ${say.slice(0, 60)}`);
+    check(`${f.id}: the explanation has no shop talk`, back.shop.length === 0, back.shop.join(","));
+    check(`${f.id}: the complaint never names the part`, !/\b(belt|motor|drive|sensor|damper|actuator|compressors?|contactor|switch|refrigerant|coil|filters?|drain|fuse|phase|breaker|transformer|tube)\b/i.test(C.rtComplaint(f)), C.rtComplaint(f));
+    const s = run(rtPartsFor(f), WALK_UP, dayOf(f));
+    const sg = rtSight(s);
+    const sym = C.RT_SYMPTOM[f.answer];
+    const ok = {
+      noAir: !sg.supplyFan,
+      warmAir: sg.supplyFan && sg.compressors === 0,
+      weakAir: sg.supplyFan && s.air < 0.5,
+      roaring: sg.roar,
+      cantKeepUp: sg.supplyFan && sg.compressors >= 1 && !sg.roar,
+      onAndOff: sg.supplyFan && s.history.length > 0,
+      energy: sg.supplyFan && sg.compressors >= 1 && !sg.damperOpen && s.outdoorF < 62,
+      alarmRunning: sg.display && sg.compressors >= 1 && s.diags.length > 0,
+    }[sym];
+    check(`${f.id}: what the caller says (${sym}) is what the unit shows when the tech arrives`, ok, JSON.stringify({ ...sg, air: Math.round(s.air * 100) / 100, diags: s.diags }));
+  }
+}
+
 // ------------------------------------------------------------------ 4. the lists
 check("26 calls", RT_FAULTS.length === 26);
 check("call ids are unique", new Set(RT_FAULTS.map((f) => f.id)).size === RT_FAULTS.length);
