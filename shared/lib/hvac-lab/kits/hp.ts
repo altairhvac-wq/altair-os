@@ -152,6 +152,8 @@ export const HP_KIT: LabKit<HpState, HpParts, HpControls, HpTest, HpSight, HpFau
         return ({ suctionLine: ["LP1", "LP2"], vaporLine: ["HP1", "HP2"], liquidLine: ["HP1", "HP2"], outdoorCoil: ["DS1", "DS2"], outdoorAir: ["FANCOM", "FANRUN"], supplyAir: ["AG"], returnAir: ["AG"] } as Record<string, NodeId[]>)[spot.probe] ?? [];
       case "flame":
         return [];
+      case "readout":
+        return [];
       case "look":
         return (
           {

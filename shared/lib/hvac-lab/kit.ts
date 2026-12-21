@@ -16,7 +16,9 @@ export type Spot =
   | { readonly kind: "port"; readonly port: string }
   | { readonly kind: "probe"; readonly probe: string }
   | { readonly kind: "flame" }
-  | { readonly kind: "look"; readonly item: string };
+  | { readonly kind: "look"; readonly item: string }
+  /** Something you read off the unit as it runs (a mini split's blinking lamp and LED codes). */
+  | { readonly kind: "readout"; readonly item: string };
 
 export type Point = {
   readonly id: string;

@@ -140,6 +140,8 @@ export const AC_KIT: LabKit<AcState, AcParts, AcControls, AcTest, AcSight, AcFau
         return ({ suctionLine: ["LP1", "LP2"], liquidLine: ["HP1", "HP2"], drierOut: ["HP1", "HP2"], outdoorAir: ["FANCOM", "FANRUN"], supplyAir: ["FG"], returnAir: ["FG"] } as Record<string, string[]>)[spot.probe] ?? [];
       case "flame":
         return [];
+      case "readout":
+        return [];
       case "look":
         return (
           {

@@ -95,7 +95,7 @@ export function pointsOfTest(kit: AnyKit, test: BaseTest & Record<string, unknow
 }
 
 function labelFor(red: Point, black: Point | null): string {
-  if (!black) return red.spot.kind === "clamp" ? `${red.label} wire, clamp` : red.spot.kind === "look" ? `Look: ${red.label.toLowerCase()}` : pointName(red);
+  if (!black) return red.spot.kind === "clamp" ? `${red.label} wire, clamp` : red.spot.kind === "look" ? `Look: ${red.label.toLowerCase()}` : red.spot.kind === "readout" ? `Read: ${red.label.toLowerCase()}` : pointName(red);
   return red.group === black.group ? `${red.group}, ${red.label} to ${black.label}` : `${pointName(red)} to ${pointName(black)}`;
 }
 

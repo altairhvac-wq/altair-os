@@ -43,16 +43,18 @@ export function formatValue(mode: MeterMode, v: number | string | null): string 
   if (mode === "ohms") return v >= 1e6 ? `${(v / 1e6).toFixed(2)}M` : v >= 1000 ? `${(v / 1000).toFixed(2)}k` : v.toFixed(1);
   if (mode === "temperature") return v.toFixed(0);
   if (mode === "volts") return (v < 0.05 ? 0 : v).toFixed(1);
+  if (mode === "vdc") return (Math.abs(v) < 0.05 ? 0 : v).toFixed(1);
   if (mode === "pressure" && Math.abs(v) >= 20) return v.toFixed(0);
   if (mode === "microfarads") return v.toFixed(1);
   return (Math.abs(v) < 0.005 ? 0 : v).toFixed(2);
 }
 
-const entryValue = (e: LogEntry) => (e.test.tool === "look" ? "" : `${formatValue(e.test.tool, e.value)}${e.value === Infinity ? "" : ` ${e.unit}`}`);
+const wordsOnly = (tool: string) => tool === "look" || tool === "code";
+const entryValue = (e: LogEntry) => (wordsOnly(e.test.tool) ? "" : `${formatValue(e.test.tool, e.value)}${e.value === Infinity ? "" : ` ${e.unit}`}`);
 
 /** Leads left on long enough to see a change show the whole range they saw. */
 function entryRange(e: LogEntry): string | null {
-  if (!e.span || e.span.to - e.span.from < 6 || e.test.tool === "look") return null;
+  if (!e.span || e.span.to - e.span.from < 6 || wordsOnly(e.test.tool)) return null;
   const low = formatValue(e.test.tool, e.span.min);
   const high = formatValue(e.test.tool, e.span.max);
   const held = `${Math.round(e.span.to - e.span.from)} s`;
@@ -75,7 +77,7 @@ function notesFrom(kit: AnyKit, log: readonly LogEntry[]): readonly Note[] {
     if (!at) continue;
     if (seen.has(k) || out.some((n) => n.at === at)) continue;
     seen.add(k);
-    const unit = ({ volts: " V", ohms: " \u03a9", amps: " A", microamps: " \u00b5A", microfarads: " \u00b5F", pressure: kit.id === "furnace" ? " in." : " psi" } as Record<string, string>)[t.tool] ?? "";
+    const unit = ({ volts: " V", ohms: " \u03a9", amps: " A", microamps: " \u00b5A", microfarads: " \u00b5F", vdc: " V DC", pressure: kit.id === "furnace" ? " in." : " psi" } as Record<string, string>)[t.tool] ?? "";
     out.push({
       id: e.id, at, to: two ? (t.b as NodeId) : null, words: e.value === Infinity ? "OL" : `${formatValue(t.tool, e.value)}${unit}`,
       tone: t.tool !== "volts" ? "plain" : e.value > 60 ? "hot" : e.value > 3 ? "low" : "dead", newest: out.length === 0,
@@ -348,7 +350,7 @@ function Bench({ kit, fault, mode, onClose, onAnother, onTry }: { readonly kit: 
   const notes = useMemo(() => (stop ? [] : notesFrom(kit, screen.log)), [kit, screen.log, stop]);
   const toolViews = useMemo(() => new Set((kit.points as readonly Point[]).filter((p) => fits(kit, p, screen.mode)).map((p) => p.view)), [kit, screen.mode]);
   const side = mode === "live" || mode === "tour" || showLog;
-  const finding = screen.mode === "look" && screen.red && typeof screen.value === "string" ? { point: screen.red, words: screen.value } : null;
+  const finding = (screen.mode === "look" || screen.mode === "code") && screen.red && typeof screen.value === "string" ? { point: screen.red, words: screen.value } : null;
   // The heat is back on: the customer wants to know what it was.
   const asked = useRef(false);
   useEffect(() => {
