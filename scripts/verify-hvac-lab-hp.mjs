@@ -251,6 +251,57 @@ check("every diagnosis is some call's answer", Object.keys(HP_DIAGNOSES).every((
   }
 }
 
+// ------------------------------------------------------------------ 7. watch it solved, and the kit the bench uses
+{
+  const { HP_KIT } = await import("@/shared/lib/hvac-lab/kits/hp");
+  const { HP_WALK_WORDS } = await import("@/shared/lib/hvac-lab/hp/walkthrough-words");
+  const W = await import("@/shared/lib/hvac-lab/walkthrough");
+  const B = await import("@/shared/lib/hvac-lab/engine/bench");
+  const { callControls } = await import("@/shared/lib/hvac-lab/kit");
+  const fs = await import("node:fs");
+  let steps = 0;
+  for (const f of HP_FAULTS) {
+    const plan = W.planWalkthrough(f, HP_KIT);
+    const words = HP_WALK_WORDS[f.id];
+    steps += plan.steps.length;
+    check(`${f.id}: watching it solved reaches the answer`, plan.solved, plan.steps.length);
+    check(`${f.id}: no more than 8 steps`, plan.steps.length <= 8, plan.steps.length);
+    check(`${f.id}: one line of words for each step`, Boolean(words) && words.steps.length === plan.steps.length, `${words?.steps.length} words, ${plan.steps.length} steps`);
+    check(`${f.id}: the words were written against this plan`, words?.sig === W.walkthroughSig(plan), `${words?.sig} vs ${W.walkthroughSig(plan)}`);
+    for (const s of plan.steps) check(`${f.id}: the bench can place "${HP_KIT.describeTest(s.test)}"`, B.pointsOfTest(HP_KIT, s.test).length > 0);
+    // The player's way through it (WatchSolved.enter), on the call's own day.
+    const base = callControls(HP_KIT, f);
+    const r = B.beginBench(HP_KIT, f, 1);
+    const ticks = (sec) => { for (let i = Math.round(sec / B.TICK); i > 0; i -= 1) B.advanceBench(r, B.TICK); };
+    ticks(HP_KIT.arrive);
+    let same = true;
+    plan.steps.forEach((s, to) => {
+      if (W.restoreBefore(plan.steps, to)) { B.setControlsBench(r, base); ticks(W.RUN_FOR.restore); }
+      if (s.kind === "dead" || s.kind === "set") B.setControlsBench(r, s.controls);
+      B.placeTestBench(r, s.test);
+      if (s.kind === "restart") {
+        const t = HP_KIT.toggles.find((x) => x.id === (s.toggle ?? "call")) ?? HP_KIT.call;
+        B.setControlsBench(r, t.set(r.controls, false)); ticks(W.RUN_FOR.restartOff); B.setControlsBench(r, t.set(r.controls, true));
+      }
+      ticks(s.run);
+      const v = B.measureBench(r).value;
+      const got = typeof v === "number" ? Math.round(v * 10) / 10 : (v ?? "");
+      if (got !== s.seen.at(-1)?.value) { same = false; console.error(`    ${f.id} step ${to + 1}: player ${got}, planner ${s.seen.at(-1)?.value}`); }
+    });
+    check(`${f.id}: the player reads what the planner read`, same);
+  }
+  console.log(`  watch it solved: ${HP_FAULTS.length} calls, ${steps} steps, each with its words`);
+  for (const t of HP_KIT.hintTests) check(`kit: the bench can place "${HP_KIT.describeTest(t)}"`, B.pointsOfTest(HP_KIT, t).length > 0);
+  check("kit: every point sits on its picture", HP_KIT.points.every((p) => p.x > 0.02 && p.x < 0.98 && p.y > 0.02 && p.y < 0.98), HP_KIT.points.filter((p) => !(p.x > 0.02 && p.x < 0.98 && p.y > 0.02 && p.y < 0.98)).map((p) => p.id).join(","));
+  check("kit: every point is on a known view", HP_KIT.points.every((p) => HP_KIT.views.some((v) => v.id === p.view)));
+  check("kit: point ids are unique", new Set(HP_KIT.points.map((p) => p.id)).size === HP_KIT.points.length);
+  for (const v of HP_KIT.views) check(`kit: the ${v.id} picture exists at all sizes`, ["", "-3520", "-thumb"].every((x) => fs.existsSync(`public${v.picture}${x}.webp`)));
+  check("kit: the iced unit picture exists", fs.existsSync("public/marketing/hvac-lab/hp/unit-ice.webp"));
+  check("kit: points from the 3D scenes carry their world position", HP_KIT.points.filter((p) => p.world).length >= 80, HP_KIT.points.filter((p) => p.world).length);
+  check("kit: every call starts on its own day", HP_FAULTS.every((f) => callControls(HP_KIT, f).outdoorF === f.day.outdoorF && callControls(HP_KIT, f).mode === f.day.mode));
+  for (const f of HP_FAULTS) check(`kit: ${f.id} has a complaint and a call number`, HP_KIT.complaint(f).length > 20 && HP_KIT.faultForCall(HP_KIT.callNumber(f.id))?.id === f.id);
+}
+
 // ------------------------------------------------------------------ the result
 for (const f of failures.slice(0, 60)) console.error(`  FAIL  ${f}`);
 console.log(`\n${passed}/${passed + failures.length} checks passed`);

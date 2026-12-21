@@ -103,7 +103,7 @@ const ROUTINE: Partial<Record<HpSymptom, readonly { test: HpTest; controls?: (c:
     { test: { tool: "ohms", a: "FANCOM", b: "FANRUN" }, controls: FAN_DEAD },
   ],
   // Cold air in heat, or warm air in cool: is the valve's coil getting 24 volts, and is it set up right?
-  coldAir: [{ test: { tool: "volts", a: "RV1", b: "RV2" } }, { test: { tool: "look", item: "statSetting" } }],
+  coldAir: [{ test: { tool: "pressure", port: "suction" } }, { test: { tool: "volts", a: "RV1", b: "RV2" } }, { test: { tool: "look", item: "statSetting" } }],
   warmInCool: [{ test: { tool: "volts", a: "RV1", b: "RV2" } }, { test: { tool: "ohms", a: "RV1", b: "RV2" }, controls: (c) => ({ ...c, disconnect: false, ahBreaker: false, call: false, lifted: hpWiresAt("RV1", "RV2") }) }],
   // The house can't keep up on a cold day: does aux heat get asked for, and does it arrive?
   behind: [{ test: { tool: "volts", a: "STW", b: "STC" } }, { test: { tool: "volts", a: "AW", b: "AC" } }],
