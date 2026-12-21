@@ -311,6 +311,49 @@ check("ac-blower: suction drops and the coil ices", G("ac-blower").suction < 95 
   check("kit: microfarads with the disconnect pulled is allowed", !AC_KIT.liveAcross(run(good, 5, { ...U.AC_CONTROLS, disconnect: false, callCool: false }, live), { tool: "microfarads", a: "CAPH", b: "CAPC" }));
 }
 
+// ------------------------------------------------------------------ 6. watch it solved
+// Every call can be watched solved; each step can be placed on the bench; the in-app player, doing what it does
+// (WatchSolved.enter), reads what the planner read; and the text was written against the plan as it stands now.
+{
+  const { AC_KIT } = await import("@/shared/lib/hvac-lab/kits/ac");
+  const { AC_WALK_WORDS } = await import("@/shared/lib/hvac-lab/ac/walkthrough-words");
+  const W = await import("@/shared/lib/hvac-lab/walkthrough");
+  const B = await import("@/shared/lib/hvac-lab/engine/bench");
+  const { pointsOfTest } = B;
+  let steps = 0;
+  for (const f of AC_FAULTS) {
+    const plan = W.planWalkthrough(f, AC_KIT);
+    const words = AC_WALK_WORDS[f.id];
+    steps += plan.steps.length;
+    check(`${f.id}: watching it solved reaches the answer`, plan.solved, plan.steps.length);
+    check(`${f.id}: no more than 8 steps`, plan.steps.length <= 8, plan.steps.length);
+    check(`${f.id}: one line of words for each step`, Boolean(words) && words.steps.length === plan.steps.length, `${words?.steps.length} words, ${plan.steps.length} steps`);
+    check(`${f.id}: the words were written against this plan`, words?.sig === W.walkthroughSig(plan), `${words?.sig} vs ${W.walkthroughSig(plan)}`);
+    for (const s of plan.steps) check(`${f.id}: the bench can place "${AC_KIT.describeTest(s.test)}"`, pointsOfTest(AC_KIT, s.test).length > 0);
+    // The player's way through it.
+    const r = B.beginBench(AC_KIT, f, 1);
+    const ticks = (sec) => { for (let i = Math.round(sec / B.TICK); i > 0; i -= 1) B.advanceBench(r, B.TICK); };
+    ticks(AC_KIT.arrive);
+    let same = true;
+    plan.steps.forEach((s, to) => {
+      if (W.restoreBefore(plan.steps, to)) { B.setControlsBench(r, AC_KIT.controls); ticks(W.RUN_FOR.restore); }
+      if (s.kind === "dead" || s.kind === "set") B.setControlsBench(r, s.controls);
+      B.placeTestBench(r, s.test);
+      if (s.kind === "restart") {
+        const t = AC_KIT.toggles.find((x) => x.id === (s.toggle ?? "call")) ?? AC_KIT.call;
+        B.setControlsBench(r, t.set(r.controls, false)); ticks(W.RUN_FOR.restartOff); B.setControlsBench(r, t.set(r.controls, true));
+      }
+      ticks(s.run);
+      const v = B.measureBench(r).value;
+      const want = s.seen.at(-1)?.value;
+      const got = typeof v === "number" ? Math.round(v * 10) / 10 : (v ?? "");
+      if (got !== want) { same = false; console.error(`    ${f.id} step ${to + 1}: player ${got}, planner ${want}`); }
+    });
+    check(`${f.id}: the player reads what the planner read`, same);
+  }
+  console.log(`  watch it solved: ${AC_FAULTS.length} calls, ${steps} steps, each with its words`);
+}
+
 // ------------------------------------------------------------------ the result
 for (const f of failures.slice(0, 60)) console.error(`  FAIL  ${f}`);
 console.log(`\n${passed}/${passed + failures.length} checks passed`);

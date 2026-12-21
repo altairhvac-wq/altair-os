@@ -7,7 +7,7 @@
  * tenth-second steps, so playing it back on screen with the same steps shows the same readings the narration talks
  * about. Each step freezes when its time is up, while the voice explains it.
  */
-import { type BenchRun, TICK, adviceBench, advanceBench, beginBench, gradeBench, measureBench, placeTestBench, screenOfBench, setControlsBench } from "@/shared/lib/hvac-lab/engine/bench";
+import { type BenchRun, TICK, adviceBench, advanceBench, beginBench, gradeBench, measureBench, placeTestBench, sceneOfBench, screenOfBench, setControlsBench } from "@/shared/lib/hvac-lab/engine/bench";
 import type { AnyKit, BaseFault, BaseTest } from "@/shared/lib/hvac-lab/kit";
 import { FURNACE_KIT } from "@/shared/lib/hvac-lab/kits/furnace";
 
@@ -21,7 +21,8 @@ export const RUN_FOR = { test: 12, look: 0.6, watch: 45, restartOff: 2, restartO
 export type Seen = { readonly phase: string; readonly value: number | string };
 
 export type WalkStep = {
-  readonly kind: "test" | "watch" | "restart" | "dead";
+  /** dead: a power-off test; set: a test with a control changed (the thermostat off). Both put the controls back after. */
+  readonly kind: "test" | "watch" | "restart" | "dead" | "set";
   readonly test: BaseTest;
   /** Seconds to run after the leads go on (after the call is cycled, for a restart), then freeze. */
   readonly run: number;
@@ -50,6 +51,30 @@ const codeOf = (r: BenchRun): string =>
   r.kit.id === "furnace" ? (r.kit.signs(r.s, true)[0]?.value === "Dark" ? "" : String(r.kit.signs(r.s, true)[0]?.value ?? "")) : r.kit.phaseWords(r.s, r.controls);
 
 /** Runs a set time, noting each change on the meter (to the tenth), so the narration describes what was on screen. */
+/**
+ * A short fingerprint of a plan: each step's kind, test and where its reading ended. Text-only walkthrough words keep
+ * the one they were written against, so a change to the unit or the planner flags the words to be looked at again.
+ */
+export function walkthroughSig(w: Walkthrough): string {
+  const text = w.steps.map((s) => {
+    const v = s.seen.at(-1)?.value;
+    return `${s.kind}|${JSON.stringify(s.test)}|${typeof v === "number" ? Math.round(v) : v}`;
+  }).join(";");
+  let h = 5381;
+  for (let i = 0; i < text.length; i += 1) h = ((h * 33) ^ text.charCodeAt(i)) >>> 0;
+  return h.toString(36);
+}
+
+/** Whether the player puts the controls back before step `to` (it held other controls for the step before). */
+export function restoreBefore(steps: readonly WalkStep[], to: number): boolean {
+  const before = steps[to - 1];
+  if (!before || (before.kind !== "dead" && before.kind !== "set")) return false;
+  const now = steps[to];
+  // Only routine steps in a row keep them (the planner can't know a later hint's controls before it puts them back).
+  const keeps = now && before.kind === "set" && now.kind === "set" && JSON.stringify(now.controls) === JSON.stringify(before.controls);
+  return !keeps;
+}
+
 export function runWatching(r: BenchRun, seconds: number): Seen[] {
   const seen: Seen[] = [];
   const note = () => {
@@ -71,6 +96,7 @@ export function runWatching(r: BenchRun, seconds: number): Seen[] {
 export function runTime(kind: WalkStep["kind"], test: BaseTest): number {
   if (test.tool === "look") return RUN_FOR.look;
   if (kind === "dead") return RUN_FOR.dead;
+  if (kind === "set") return test.tool === "ohms" || test.tool === "microfarads" ? RUN_FOR.dead : RUN_FOR.test;
   return kind === "restart" ? RUN_FOR.restartOn : kind === "watch" ? RUN_FOR.watch : RUN_FOR.test;
 }
 
@@ -79,17 +105,29 @@ export function planWalkthrough(fault: BaseFault, kit: AnyKit = FURNACE_KIT): Wa
   runFor(r, kit.arrive ?? ARRIVE);
   const code = codeOf(r);
   const steps: WalkStep[] = [];
-  let wasDead = false;
+  let held: unknown = null;
+  let heldBySet = false;
+  const routine = [...(kit.routine?.(fault as never) ?? [])];
   for (let turn = 0; turn < 20; turn += 1) {
-    // After a power-off test the power comes back on and settles a moment (the player does the same).
-    if (wasDead) {
+    const first = routine[0];
+    const next = first?.controls ? first.controls(kit.controls as never) : null;
+    // After a power-off (or thermostat-off) test the controls go back and it settles a moment, unless the next step
+    // keeps them the same (the player does the same: restoreBefore).
+    if (held && !(heldBySet && next && JSON.stringify(held) === JSON.stringify(next))) {
       setControlsBench(r, kit.controls);
       runFor(r, RUN_FOR.restore);
     }
-    const advice = adviceBench(r);
+    routine.shift();
+    let advice: { kind: WalkStep["kind"] | "done"; test?: unknown; controls?: unknown } = first
+      ? next ? { kind: "set", test: first.test, controls: next } : { kind: "test", test: first.test }
+      : adviceBench(r);
+    if (advice.kind === "done" && kit.showFailing) {
+      const show = kit.evidence.showFailing(gradeBench(r), sceneOfBench(r), r.controls, kit.hintTests);
+      if (show) advice = { kind: "test", test: show };
+    }
     if (advice.kind === "done" || !advice.test) break;
     const test = advice.test as BaseTest;
-    if (advice.kind === "dead") setControlsBench(r, advice.controls);
+    if (advice.kind === "dead" || advice.kind === "set") setControlsBench(r, advice.controls);
     placeTestBench(r, test);
     const toggle = advice.kind === "restart" ? kit.restartToggle(r.s) : null;
     if (toggle) {
@@ -97,12 +135,13 @@ export function planWalkthrough(fault: BaseFault, kit: AnyKit = FURNACE_KIT): Wa
       runFor(r, RUN_FOR.restartOff);
       setControlsBench(r, toggle.set(r.controls, true));
     }
-    wasDead = advice.kind === "dead";
+    held = advice.kind === "dead" || advice.kind === "set" ? advice.controls : null;
+    heldBySet = advice.kind === "set";
     const run = runTime(advice.kind, test);
     const seen = runWatching(r, run);
     steps.push({
       kind: advice.kind, test, run, seen, unit: screenOfBench(r).unit, code: codeOf(r), left: gradeBench(r).answers.length,
-      ...(advice.kind === "dead" ? { controls: advice.controls } : {}), ...(toggle ? { toggle: toggle.id } : {}),
+      ...(advice.kind === "dead" || advice.kind === "set" ? { controls: advice.controls } : {}), ...(toggle ? { toggle: toggle.id } : {}),
     });
   }
   return { fault, code, steps, solved: gradeBench(r).proven };

@@ -4,7 +4,8 @@
  * the Lab checker holds the two together. Written for someone in school: what we test, why there, what we see, and
  * what it means. The close is the call's own `why` from faults.ts.
  */
-export type WalkWords = { readonly intro: string; readonly steps: readonly string[] };
+/** `sig`: for a unit still in testing (text only), the plan the words were written against (see walkthroughSig). */
+export type WalkWords = { readonly intro: string; readonly steps: readonly string[]; readonly sig?: string };
 
 const POWER_IN =
   "First, the board itself. 120 volts lands on the board at Line H and Line N. If it's there, the problem is past this point. If it isn't, we work backward toward the panel.";

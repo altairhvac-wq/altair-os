@@ -95,6 +95,40 @@ const SYMPTOM: Readonly<Record<AcDiagnosis, keyof typeof SAYS>> = {
   dirtyCondenser: "weak", lowCharge: "weak", overcharge: "weak", txvStuck: "weak", drier: "weak", txvOverfeed: "weak",
   dirtyFilter: "lowAir", blowerMotor: "frozen",
 };
+/** The refrigerant workup: both pressures and both line temperatures give superheat and subcooling. */
+const WORKUP: readonly { test: AcTest }[] = [
+  { test: { tool: "pressure", port: "suction" } as AcTest }, { test: { tool: "temperature", probe: "suctionLine" } as AcTest },
+  { test: { tool: "pressure", port: "liquid" } as AcTest }, { test: { tool: "temperature", probe: "liquidLine" } as AcTest },
+];
+/** Disconnect pulled, thermostat off, and the wires lifted off these terminals, for a run of power-off checks. */
+const deadAt = (nodes: readonly string[]) => (c: AcControls): AcControls => ({
+  ...c, disconnect: false, callCool: false,
+  lifted: (Object.keys(AC_WIRES) as (keyof typeof AC_WIRES)[]).filter((w) => AC_WIRES[w].ends.some((n) => nodes.includes(n))),
+});
+const COMP_DEAD = deadAt(["COMPC", "COMPR", "COMPS"]);
+const FAN_DEAD = deadAt(["FANCOM", "FANRUN", "FANSTART"]);
+const ROUTINE: Partial<Record<keyof typeof SAYS, readonly { test: AcTest; controls?: (c: AcControls) => AcControls }[]>> = {
+  // Poor cooling: the workup, and the temperature drop across the drier (a restriction shows as a cold drier outlet).
+  weak: [...WORKUP, { test: { tool: "temperature", probe: "drierOut" } as AcTest }], lowAir: WORKUP, frozen: WORKUP,
+  // Hums and won't start: power off, the capacitor's HERM side, then the compressor's three windings.
+  hums: [
+    { test: { tool: "microfarads", a: "CAPH", b: "CAPC" }, controls: COMP_DEAD },
+    { test: { tool: "ohms", a: "COMPC", b: "COMPR" }, controls: COMP_DEAD },
+    { test: { tool: "ohms", a: "COMPC", b: "COMPS" }, controls: COMP_DEAD },
+    { test: { tool: "ohms", a: "COMPR", b: "COMPS" }, controls: COMP_DEAD },
+  ],
+  // The fan won't turn: power off, the capacitor's FAN side, spin the blade, the motor's winding.
+  fanStill: [
+    { test: { tool: "microfarads", a: "CAPF", b: "CAPC" }, controls: FAN_DEAD },
+    { test: { tool: "look", item: "fanBlade" } as AcTest, controls: FAN_DEAD },
+    { test: { tool: "ohms", a: "FANCOM", b: "FANRUN" }, controls: FAN_DEAD },
+  ],
+  // Won't shut off: turn the thermostat off and read the contactor's coil while it stays pulled in.
+  wontStop: [
+    { test: { tool: "volts", a: "CC1", b: "CC2" }, controls: (c) => ({ ...c, callCool: false }) },
+    { test: { tool: "volts", a: "CT1", b: "CT2" }, controls: (c) => ({ ...c, callCool: false }) },
+  ],
+};
 const pick = (id: string, list: readonly string[]) => list[[...id].reduce((h, ch) => h + ch.charCodeAt(0), 0) % list.length];
 
 export const AC_KIT: LabKit<AcState, AcParts, AcControls, AcTest, AcSight, AcFault, AcDiagnosis> = {
@@ -150,6 +184,8 @@ export const AC_KIT: LabKit<AcState, AcParts, AcControls, AcTest, AcSight, AcFau
   call: CALL,
   withLifted: (c, wires) => ({ ...c, lifted: wires as AcControls["lifted"] }),
   restartToggle: (s) => (s.tripped ? BREAKER : CALL),
+  routine: (f) => ROUTINE[SYMPTOM[f.answer]] ?? [],
+  showFailing: true,
   arrive: 300,
   powered: (c) => c.breaker && c.disconnect,
   working: (s) => s.compRunning && s.fanRunning && s.blowerRunning && s.coolTime > 60,

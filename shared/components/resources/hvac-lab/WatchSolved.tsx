@@ -4,7 +4,7 @@ import { ArrowLeft, ArrowRight, Pause, Play, Volume2, VolumeX, Wrench } from "lu
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { pointsOfTest } from "@/shared/lib/hvac-lab/engine/bench";
 import type { AnyKit, BaseFault, BaseTest, NodeId, Point } from "@/shared/lib/hvac-lab/kit";
-import { ARRIVE, RUN_FOR, TICK, type Walkthrough, planWalkthrough } from "@/shared/lib/hvac-lab/walkthrough";
+import { ARRIVE, RUN_FOR, TICK, type Walkthrough, planWalkthrough, restoreBefore } from "@/shared/lib/hvac-lab/walkthrough";
 import { WALK_WORDS, closeWords, voiceId } from "@/shared/lib/hvac-lab/walkthrough-words";
 import { AC_WALK_WORDS } from "@/shared/lib/hvac-lab/ac/walkthrough-words";
 import { useKit } from "./kitContext";
@@ -91,11 +91,11 @@ export function WatchSolved({
       const s = plan.steps[to];
       if (!s) return 0;
       // Exactly the planner's order (walkthrough.ts): power back on after a dead test, then this step's controls.
-      if (plan.steps[to - 1]?.kind === "dead") {
+      if (restoreBefore(plan.steps, to)) {
         actions.setControls(kit.controls);
         actions.ticks(Math.round(RUN_FOR.restore / TICK));
       }
-      if (s.kind === "dead") actions.setControls(s.controls);
+      if (s.kind === "dead" || s.kind === "set") actions.setControls(s.controls);
       actions.placeTest(s.test);
       if (s.kind === "restart") {
         const id = s.toggle ?? "call";

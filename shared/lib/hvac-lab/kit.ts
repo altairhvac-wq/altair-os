@@ -131,6 +131,15 @@ export type LabKit<State, Parts, Controls extends { readonly lifted: readonly st
   readonly restartToggle: (state: State) => ControlToggle<Controls>;
   /** Seconds the call has been running when the tech walks up (the AC runs a while so its pressures settle). */
   readonly arrive: number;
+  /** End a walkthrough proven only by ruling things out on a reading that shows the part failing (the furnace's are voiced as they are). */
+  readonly showFailing?: boolean;
+  /**
+   * What a tech always does first for what the customer says, before reasoning from the readings: on a cooling
+   * complaint with the unit running, gauges on and both line temperatures (superheat and subcooling); on "it won't
+   * shut off", the thermostat off. It may use only the complaint, never the answer. A step's `controls` are set while
+   * it is taken, and put back after.
+   */
+  readonly routine?: (fault: Fault) => readonly { readonly test: BaseTest; readonly controls?: (c: Controls) => Controls }[];
   readonly withLifted: (c: Controls, wires: readonly string[]) => Controls;
   /** Power reaches the unit (the furnace switch; the AC's breaker and disconnect). */
   readonly powered: (c: Controls) => boolean;

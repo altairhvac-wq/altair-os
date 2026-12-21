@@ -443,5 +443,18 @@ export function evidenceFor<State, Parts, Controls, Test extends { readonly tool
     return { kind: unit.lockedOut(state) ? "restart" : "watch", test };
   }
 
-  return { moments, visits, couldRead, couldLook, isAbnormal, suspectsFromScenes, problemsIn, grade, bestNextTest, adviseNext, readAgain, matches, sameAge };
+  /**
+   * A walkthrough's last step once the answer is proven: a look that shows the bad part, if there is one not yet
+   * taken; otherwise, when it was proven only by ruling the rest out, a reading that shows it failing.
+   */
+  function showFailing(g: G, scene: Scene<Sight>, controls: Controls, all: readonly Test[]): Test | null {
+    if (!g.proven) return null;
+    const done = new Set(g.taken.map((r) => JSON.stringify(r.test)));
+    const fresh = all.filter((t) => !done.has(JSON.stringify(t)));
+    const look = failingTest(g.cases, scene, controls, fresh.filter((t) => unit.isLook(t)));
+    if (look || g.steps.some((s) => isAbnormal(s.reading))) return look;
+    return failingTest(g.cases, scene, controls, fresh);
+  }
+
+  return { moments, visits, couldRead, couldLook, isAbnormal, suspectsFromScenes, problemsIn, grade, bestNextTest, adviseNext, showFailing, readAgain, matches, sameAge };
 }
