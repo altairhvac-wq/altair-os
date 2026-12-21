@@ -24,10 +24,10 @@ import { buildPublicSocialMetadata, PUBLIC_SITE_NAME, PUBLIC_SITE_ORIGIN } from 
  * the same furnace model the bench runs (shared/lib/hvac-lab).
  */
 
-const TITLE = "Free HVAC Troubleshooting Simulator: Furnace and AC";
+const TITLE = "Free HVAC Troubleshooting Simulator: Furnace, AC, Heat Pump";
 const H1 = "Free HVAC troubleshooting simulator";
 const DESCRIPTION =
-  "Troubleshoot a gas furnace and an air conditioner in your browser. Put a meter on the test points, read volts, ohms, amps, pressures and temperatures, and prove what's wrong. 74 problems, free, no account.";
+  "Troubleshoot a gas furnace, an air conditioner and a heat pump in your browser. Put a meter on the test points, read volts, ohms, amps, pressures and temperatures, and prove what's wrong. 104 problems, free, no account.";
 const PUBLISHED = "2026-12-13T00:00:00.000Z";
 
 export const metadata: Metadata = {
@@ -71,6 +71,10 @@ const FAQ: readonly FaqItem[] = [
   {
     question: "Is there an air conditioner too?",
     answer: "Yes. Pick the air conditioner on the lab and you get 30 no-cooling calls on a 3-ton R-410A split system: the 240 volt side, the contactor, the capacitor, the compressor, the fan, the safeties, and the refrigerant side with gauges, superheat and subcooling.",
+  },
+  {
+    question: "Is there a heat pump?",
+    answer: "Yes. 30 calls on a 3-ton R-410A heat pump with an electric air handler and two stages of heat strips, in winter and in summer: the reversing valve, defrost and its board, aux and emergency heat, the thermostat's O/B setting, and the refrigerant side read the heat pump way. Each call happens on its own day, from 22 to 92 degrees outside.",
   },
   {
     question: "Which furnace is it?",
@@ -126,7 +130,7 @@ export default function HvacLabPage() {
               <p className="font-semibold text-[#c2a05a]">Altair HVAC Lab</p>
               <h1 className="mt-1.5 text-[1.85rem] font-semibold sm:mt-2 leading-[1.06] tracking-tight text-[#fff9ea] sm:text-5xl">{H1}</h1>
               <p className="mt-3 max-w-2xl text-[15.5px] leading-normal sm:mt-4 sm:text-lg sm:leading-relaxed">
-                Open up a gas furnace or an air conditioner, put your meter anywhere, and find out why it isn{"’"}t working. Then prove it.
+                Open up a gas furnace, an air conditioner or a heat pump, put your meter anywhere, and find out why it isn{"’"}t working. Then prove it.
               </p>
             </div>
             <Image
