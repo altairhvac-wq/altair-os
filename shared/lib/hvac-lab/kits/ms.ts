@@ -11,7 +11,7 @@ import { MS_SAY, MS_SYMPTOM, MS_THANKS_ASK, MS_THANKS_DONE, type MsSymptom, msCa
 import { MS_DIAGNOSES, MS_FAULTS, MS_SECTIONS, type MsDiagnosis, type MsFault, msCallNumber, msFaultById } from "@/shared/lib/hvac-lab/ms/faults";
 import { MS_CASES, MS_EVIDENCE, MS_HINT_TESTS, MS_UNIT, type MsSight, type MsTest, takeMsReading } from "@/shared/lib/hvac-lab/ms/lab";
 import { MS_POINTS, MS_VIEWS } from "@/shared/lib/hvac-lab/ms/points";
-import { GOOD_MS, MS_CONTROLS, type MsControls, type MsParts, type MsState, lampWords } from "@/shared/lib/hvac-lab/ms/unit";
+import { GOOD_MS, MS_CONTROLS, type MsControls, type MsParts, type MsState } from "@/shared/lib/hvac-lab/ms/unit";
 
 const TOOLS: readonly Tool[] = [
   { mode: "volts", mark: "V~", name: "Volts", title: "AC volts", unit: "V AC", spot: "terminal", twoLead: true, deadOnly: false },
@@ -20,7 +20,7 @@ const TOOLS: readonly Tool[] = [
   { mode: "amps", mark: "A", name: "Clamp", title: "Clamp meter", unit: "A AC", spot: "clamp", twoLead: false, deadOnly: false },
   { mode: "pressure", mark: "psi", name: "Gauge", title: "Gauge", unit: "psig", spot: "port", twoLead: false, deadOnly: false },
   { mode: "temperature", mark: "°F", name: "Temp", title: "Thermometer", unit: "°F", spot: "probe", twoLead: false, deadOnly: false },
-  { mode: "code", mark: "Code", name: "Codes", title: "Read the codes", unit: "", spot: "readout", twoLead: false, deadOnly: false },
+  { mode: "code", mark: "Err", name: "Codes", title: "Read the codes", unit: "", spot: "readout", twoLead: false, deadOnly: false },
   { mode: "look", mark: "Look", name: "Closer", title: "Look closer", unit: "", spot: "look", twoLead: false, deadOnly: false },
 ];
 
@@ -181,7 +181,7 @@ export const MS_KIT: LabKit<MsState, MsParts, MsControls, MsTest, MsSight, MsFau
     (heating(s) ? s.supplyAir > s.roomF + 15 : s.valve < 0.5 && s.supplyAir < s.roomF - 12),
   workingWords: "It is running right.",
   signs: (s, showCodes) => [
-    { name: "Head lamp", on: s.lamp !== 0 || s.ctl.remoteOn, value: s.lamp === 0 ? (s.ctl.remoteOn && s.ctl.breaker && s.ctl.disconnect && s.indoorFanRpm > 0 ? "Lit" : "Off") : showCodes ? lampWords(s.lamp, true) : "Blinking" },
+    { name: "Head lamp", on: s.lamp !== 0 || s.ctl.remoteOn, value: s.lamp === 0 ? (s.ctl.remoteOn && s.ctl.breaker && s.ctl.disconnect && s.indoorFanRpm > 0 ? "Lit" : "Off") : showCodes ? (s.lamp === "fast" ? "Blinking fast" : `Blinks ${s.lamp}`) : "Blinking" },
     { name: "Indoor fan", on: s.indoorFanRpm > 200, value: s.indoorFanRpm > 200 ? "Running" : "Off", spin: Math.min(1, s.indoorFanRpm / 1200) },
     { name: "Compressor", on: s.compRunning, value: s.compRunning ? "Running" : s.compTrying > 0 ? "Trying to start" : "Off" },
     { name: "Outdoor fan", on: s.fanRpm > 200, value: s.fanRpm > 200 ? "Running" : "Off", spin: Math.min(1, s.fanRpm / 800) },

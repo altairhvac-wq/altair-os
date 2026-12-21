@@ -24,10 +24,10 @@ import { buildPublicSocialMetadata, PUBLIC_SITE_NAME, PUBLIC_SITE_ORIGIN } from 
  * the same furnace model the bench runs (shared/lib/hvac-lab).
  */
 
-const TITLE = "Free HVAC Troubleshooting Simulator: Furnace, AC, Heat Pump";
+const TITLE = "Free HVAC Troubleshooting Simulator: Furnace, AC, Heat Pump, Mini Split";
 const H1 = "Free HVAC troubleshooting simulator";
 const DESCRIPTION =
-  "Troubleshoot a gas furnace, an air conditioner and a heat pump in your browser. Put a meter on the test points, read volts, ohms, amps, pressures and temperatures, and prove what's wrong. 104 problems, free, no account.";
+  "Troubleshoot a gas furnace, an air conditioner, a heat pump and a mini split in your browser. Put a meter on the test points, read volts, ohms, amps, pressures, temperatures and error codes, and prove what's wrong. 135 problems, free, no account.";
 const PUBLISHED = "2026-12-13T00:00:00.000Z";
 
 export const metadata: Metadata = {
@@ -75,6 +75,10 @@ const FAQ: readonly FaqItem[] = [
   {
     question: "Is there a heat pump?",
     answer: "Yes. 30 calls on a 3-ton R-410A heat pump with an electric air handler and two stages of heat strips, in winter and in summer: the reversing valve, defrost and its board, aux and emergency heat, the thermostat's O/B setting, and the refrigerant side read the heat pump way. Each call happens on its own day, from 22 to 92 degrees outside.",
+  },
+  {
+    question: "Is there a mini split?",
+    answer: "Yes. 31 calls on a single-zone inverter mini split (an outdoor unit and one wall head), in summer and in winter: power through S1 and S2, the S2 to S3 signal between the boards, the inverter and indoor boards, thermistors, the inverter compressor, the fans, the expansion valve, the reversing valve and defrost, and the drain, filters and remote. You read DC volts and the blink codes on the head and the outdoor board. The codes are the training unit's own, modeled on a common manufacturer's, so on a real unit always use its service manual.",
   },
   {
     question: "Which furnace is it?",
@@ -130,7 +134,7 @@ export default function HvacLabPage() {
               <p className="font-semibold text-[#c2a05a]">Altair HVAC Lab</p>
               <h1 className="mt-1.5 text-[1.85rem] font-semibold sm:mt-2 leading-[1.06] tracking-tight text-[#fff9ea] sm:text-5xl">{H1}</h1>
               <p className="mt-3 max-w-2xl text-[15.5px] leading-normal sm:mt-4 sm:text-lg sm:leading-relaxed">
-                Open up a gas furnace, an air conditioner or a heat pump, put your meter anywhere, and find out why it isn{"’"}t working. Then prove it.
+                Open up a gas furnace, an air conditioner, a heat pump or a mini split, put your meter anywhere, and find out why it isn{"’"}t working. Then prove it.
               </p>
             </div>
             <Image

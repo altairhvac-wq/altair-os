@@ -40,9 +40,9 @@ const PARTS: readonly { readonly name: string; readonly x: number; readonly y: n
   { name: "Reversing valve coil", x: 400, y: 626, w: 200, h: 40, nodes: ["RV1", "RV2"] },
   { name: "LEV coil", x: 400, y: 672, w: 200, h: 46, nodes: ["LVR", "LVA", "LVB"] },
   { name: "Outdoor thermistors", x: 70, y: 540, w: 150, h: 150, nodes: ["TA1", "TA2", "TD1", "TD2", "TF1", "TF2"] },
-  { name: "Outdoor terminal block", x: 170, y: 760, w: 300, h: 40, nodes: ["OS1", "OS2", "OS3"] },
-  { name: "Head terminal block", x: 170, y: 870, w: 300, h: 40, nodes: ["IS1", "IS2", "IS3"] },
-  { name: "Indoor board fuse", x: 170, y: 920, w: 60, h: 80, nodes: ["IFU1", "IFU2"] },
+  { name: "Outdoor terminal block", x: 236, y: 760, w: 300, h: 40, nodes: ["OS1", "OS2", "OS3"] },
+  { name: "Head terminal block", x: 236, y: 870, w: 300, h: 40, nodes: ["IS1", "IS2", "IS3"] },
+  { name: "Indoor board fuse", x: 230, y: 920, w: 60, h: 80, nodes: ["IFU1", "IFU2"] },
   { name: "Indoor fan motor", x: 130, y: 1100, w: 180, h: 130, nodes: ["IFV", "IFS", "IFG"] },
   { name: "Room and coil thermistors", x: 340, y: 1040, w: 120, h: 90, nodes: ["TR1", "TR2", "TI1", "TI2"] },
 ];
@@ -138,7 +138,7 @@ function Diagram({ red, black, volts, circuit: s, glow = [], over, onOver, notes
   const breakerOn = ctl.breaker && !s.tripped && !parts.breakerTripped;
   bladeV(L, 52, !breakerOn);
   bladeV(R, 52, !breakerOn);
-  text(320, 74, breakerOn ? "Breaker" : "Breaker (off or tripped)", "note");
+  text(L + 26, 74, breakerOn ? "Breaker" : "Breaker (off or tripped)", "note", "start");
   run("BK1", "DL1", L, 84, L, 118, true);
   run("BK2", "DL2", R, 84, R, 118, true);
   dot("DL1", L, 118);
@@ -173,7 +173,7 @@ function Diagram({ red, black, volts, circuit: s, glow = [], over, onOver, notes
   if (parts.inverterFuseBlown) shape(`M${L - 7} 412l14 18`, styles.heavy);
   dot("OFU2", L, 456);
   text(L + 14, 432, "fuse", "pin", "start");
-  box(80, 360, 320, 360, "");
+  box(98, 360, 300, 360, "");
   path("OFU2", `M${L} 456H110`);
   // The rectifier, fed L1 through the fuse and L2 straight in.
   box(110, 430, 80, 56, "");
@@ -216,7 +216,7 @@ function Diagram({ red, black, volts, circuit: s, glow = [], over, onOver, notes
   coil(436, 646, 4, 12);
   dot("RV2", 500, 646);
   path("RV2", `M500 646H${R}`);
-  text(520, 640, parts.rvCoilOpen ? "valve coil (open)" : "reversing valve coil", "pin", "start");
+  text(468, 630, parts.rvCoilOpen ? "valve coil (open)" : "reversing valve coil", "pin");
   path("RV1", "M360 646H430");
   dot("LVR", 430, 698);
   dot("LVA", 490, 698);
@@ -247,49 +247,49 @@ function Diagram({ red, black, volts, circuit: s, glow = [], over, onOver, notes
   text(240, 382, "Inverter board", "name");
 
   // =============================================================== THE TERMINAL BLOCK AND THE CABLE
-  heading(740, "Between the units: S1, S2, S3");
-  path("OL1", `M${L} 456V780H200`);
-  path("OL2", `M${R} 760V780H320`);
-  dot("OS1", 200, 780);
-  dot("OS2", 320, 780);
-  dot("OS3", 440, 780);
-  text(200, 806, "S1 (L1)", "pin");
-  text(320, 806, "S2 (L2)", "pin");
-  text(440, 806, "S3 (signal)", "pin");
+  heading(740, "Between the units");
+  path("OL1", `M${L} 456V780H260`);
+  path("OL2", `M${R} 760V780H380`);
+  dot("OS1", 260, 780);
+  dot("OS2", 380, 780);
+  dot("OS3", 500, 780);
+  text(274, 800, "S1 (L1)", "pin", "start");
+  text(394, 800, "S2 (L2)", "pin", "start");
+  text(514, 800, "S3 (signal)", "pin", "start");
   // The signal leaves the board on S3.
-  path("OS3", "M325 600H380V770H440V780");
-  if (ctl.bridgeS2S3) shape("M320 790q60 22 120 0", styles.heavy);
+  path("OS3", "M325 620V740H500V780");
+  if (ctl.bridgeS2S3) shape("M380 790q60 22 120 0", styles.heavy);
   // The cable, with the swap at the head when the install crossed S2 and S3.
-  run("OS1", "IS1", 200, 780, 200, 890);
+  run("OS1", "IS1", 260, 780, 260, 890);
   if (parts.s23Swapped) {
-    path("OS2", "M320 780V840L440 870V890");
-    path("OS3", "M440 780V840L320 870V890");
-    text(470, 860, "crossed at the head", "pin", "start");
+    path("OS2", "M380 780V840L500 870V890");
+    path("OS3", "M500 780V840L380 870V890");
+    text(512, 858, "crossed at the head", "pin", "start");
   } else {
-    run("OS2", "IS2", 320, 780, 320, 890);
-    run("OS3", "IS3", 440, 780, 440, 890);
+    run("OS2", "IS2", 380, 780, 380, 890);
+    run("OS3", "IS3", 500, 780, 500, 890);
   }
-  if (open("s1")) cut(200, 840);
-  if (open("s2")) cut(320, 830);
-  if (open("s3")) cut(440, 830);
-  dot("IS1", 200, 890);
-  dot("IS2", 320, 890);
-  dot("IS3", 440, 890);
-  text(484, 894, "Head terminal block", "note", "start");
+  if (open("s1")) cut(260, 840);
+  if (open("s2")) cut(380, 830);
+  if (open("s3")) cut(500, 830);
+  dot("IS1", 260, 890);
+  dot("IS2", 380, 890);
+  dot("IS3", 500, 890);
+  text(512, 878, "Head terminals", "note", "start");
 
   // =============================================================== THE HEAD
-  heading(930, "Indoor head: the control board");
-  path("IS1", "M200 890V940");
-  dot("IFU1", 200, 940);
-  fuse(200, 944);
-  if (parts.indoorFuseBlown) shape("M193 952l14 18", styles.heavy);
-  dot("IFU2", 200, 996);
-  text(216, 972, "fuse", "pin", "start");
-  box(120, 1012, 400, 200, "");
-  text(320, 1006, parts.indoorBoardDead ? "Indoor control board (failed)" : "Indoor control board", "note");
-  path("IFU2", "M200 996V1012");
-  path("IS2", "M320 890V1012");
-  path("IS3", "M440 890V1012");
+  heading(930, "Indoor head");
+  path("IS1", "M260 890V940");
+  dot("IFU1", 260, 940);
+  fuse(260, 944);
+  if (parts.indoorFuseBlown) shape("M253 952l14 18", styles.heavy);
+  dot("IFU2", 260, 996);
+  text(276, 972, "fuse", "pin", "start");
+  box(120, 1012, 420, 200, "");
+  text(134, 1034, parts.indoorBoardDead ? "Indoor control board (failed)" : "Indoor control board", "note", "start");
+  path("IFU2", "M260 996V1012");
+  path("IS2", "M380 890V1012");
+  path("IS3", "M500 890V1012");
   // The DC fan motor's plug: 300 V supply, the speed signal, ground.
   dot("IFV", 160, 1130);
   dot("IFS", 220, 1130);
