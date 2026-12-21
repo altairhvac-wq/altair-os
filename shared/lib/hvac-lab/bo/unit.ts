@@ -106,8 +106,8 @@ export const MANIFOLD = 3.5;
 const MAIN_HOLDS = 2.4;
 /** [T] 80,000 BTU/h input at 82%. */
 const OUTPUT = 65600;
-/** [T] The radiation: 600 BTU/h per degree between the water and the room. */
-const RAD_UA = 600;
+/** [T] The radiation: 450 BTU/h per degree between the water and the room. */
+const RAD_UA = 450;
 /** [T] Water and iron: the boiler alone, and with the system's water moving through it. */
 const MASS_BOILER = 60;
 const MASS_SYSTEM = 140;
@@ -257,9 +257,10 @@ export function stepBo(prev: BoState, parts: BoParts, c: BoControls, dt: number)
   }
 
   // The vent damper: driven open from the call until the call ends (and closed in a lockout or on a limit).
-  const damperDriven = p.low && ["damper", "damperFailed", "prePurge", "trial", "running"].includes(phase);
+  const damperDriven = p.low && p.live("damperOut") && ["damper", "damperFailed", "prePurge", "trial", "running"].includes(phase);
   damperPos = parts.damperStuck ? 0 : approach(damperPos, damperDriven ? 1 : 0, TIMING.damperOpens / 3, dt);
-  const endSwitch = damperPos > 0.95 && !parts.endSwitchFailed;
+  // The end switch makes at the damper; the control hears it only through the harness's return wire.
+  const endSwitch = damperPos > 0.95 && !parts.endSwitchFailed && p.live("damperBack");
   // Ignition: spark and the pilot valve together; the main valve once the pilot is proven.
   const sparking = phase === "trial" && !parts.sparkDead;
   const pilotValve = phase === "trial" || phase === "running";
