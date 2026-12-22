@@ -6,6 +6,7 @@ import { fetchAllAuthUsers } from "@/lib/database/services/auth-users";
 import { fetchLatestPlatformAutomationRun } from "@/lib/database/services/platform-automation-runs";
 import { isInternalAnalyticsEmail } from "@/lib/analytics/internal";
 import { countListSubscribers } from "@/lib/resources/subscribers";
+import { LAB_PREFIX, type LabSummary, summarizeLab } from "@/shared/lib/hvac-lab/analytics";
 import {
   DIRECTORY_STEP_LABELS,
   ENGAGEMENT_EVENT_LABELS,
@@ -659,6 +660,7 @@ export async function getPlatformAnalytics(
   // Null, not empty, while migration 209 is not applied: "nobody played the
   // video" and "we are not measuring it yet" must not look the same.
   let actions: NamedCount[] | null = null;
+  let hvacLab: LabSummary | null = null;
   if (actionsResult.error) {
     const missing =
       actionsResult.error.code === "PGRST202" ||
@@ -666,7 +668,11 @@ export async function getPlatformAnalytics(
       /function|does not exist/i.test(actionsResult.error.message);
     if (!missing) diagnostics.push(`platform_web_analytics_engagement: ${actionsResult.error.message}`);
   } else {
-    const rows = Array.isArray(actionsResult.data) ? (actionsResult.data as ActionRow[]) : [];
+    const all = Array.isArray(actionsResult.data) ? (actionsResult.data as ActionRow[]) : [];
+    // The HVAC Lab's per-call steps get their own tab; here they would bury every other tool.
+    const isLab = (row: ActionRow) => row.event === "calculator_used" && typeof row.label === "string" && row.label.startsWith(LAB_PREFIX);
+    hvacLab = summarizeLab(all.filter(isLab).map((row) => ({ label: row.label as string, events: num(row.events), visitors: num(row.visitors) })));
+    const rows = all.filter((row) => !isLab(row));
     actions = rows
       .filter((row) => row && typeof row.event === "string")
       .map((row) => {
@@ -1017,6 +1023,7 @@ export async function getPlatformAnalytics(
     },
     excludedInternalCompanies: internalCompanyIds.size,
     diagnostics,
+    hvacLab,
     overview: {
       newCompanies: {
         current: companiesCreatedInRange.length,

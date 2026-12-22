@@ -1,3 +1,4 @@
+import type { LabSummary } from "@/shared/lib/hvac-lab/analytics";
 import type { AnalyticsRangeKey, FunnelStep, MetricValue } from "@/shared/lib/analytics/platform-metrics";
 
 /**
@@ -264,4 +265,6 @@ export type PlatformAnalytics = {
   product: PlatformAnalyticsProduct;
   revenue: PlatformAnalyticsRevenue;
   marketing: PlatformAnalyticsMarketing;
+  /** The HVAC Lab's play (2026-12-22): null while the engagement counts (migration 209) aren't readable. */
+  hvacLab: LabSummary | null;
 };
