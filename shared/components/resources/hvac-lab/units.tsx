@@ -19,6 +19,8 @@ import type { BoState } from "@/shared/lib/hvac-lab/bo/unit";
 import { RT_POINTS } from "@/shared/lib/hvac-lab/rt/points";
 import type { RtState } from "@/shared/lib/hvac-lab/rt/unit";
 import { WI_POINTS } from "@/shared/lib/hvac-lab/wi/points";
+import { CH_POINTS } from "@/shared/lib/hvac-lab/ch/points";
+import { SETPOINT as CH_SETPOINT, type ChState } from "@/shared/lib/hvac-lab/ch/unit";
 import { SETPOINT, type WiParts, type WiState } from "@/shared/lib/hvac-lab/wi/unit";
 import type { LampCode, LedCode, MsState } from "@/shared/lib/hvac-lab/ms/unit";
 import styles from "./lab.module.css";
@@ -383,6 +385,48 @@ export function acStage(Schematic: ComponentType<Any>, schematicSize: StageSpec[
       control: { x: 0.5, y: 0.5, k: 1.15, glowK: 2.2, aimK: 1.8 },
     },
     glowK: 1.8,
+    Schematic,
+    schematicSize,
+  };
+}
+
+/** The chiller plant: the plant room, the drive cabinet and its controller, the pumps, the compressor, the water side. */
+const CH_STATUS: Readonly<Record<ChState["phase"], string>> = {
+  dark: "", off: "READY", timeout: "RECYCLE DELAY", prestart: "PRESTART", pumps: "PUMPS ON", vanes: "VANES CLOSING", oil: "OIL PUMP ON",
+  prelube: "PRELUBE", starting: "STARTING", running: "RUNNING", softStop: "STOPPING", postlube: "POST-LUBE", tripped: "TRIPPED",
+};
+export function chStage(Schematic: ComponentType<Any>, schematicSize: StageSpec["schematicSize"]): StageSpec {
+  const display = CH_POINTS.find((p) => p.spot.kind === "readout" && p.spot.item === "display");
+  return {
+    home: "plant",
+    doors: [],
+    insets: [],
+    file: (_view, base) => base,
+    crowded: {
+      terminals: { x: 0.38, y: 0.47, k: 1.6, glowK: 2.6, aimK: 2.2 },
+      chwPump: { x: 0.48, y: 0.52, k: 1.1, glowK: 2.2, aimK: 1.8 },
+      cwPump: { x: 0.44, y: 0.55, k: 1.1, glowK: 2.2, aimK: 1.8 },
+      oil: { x: 0.6, y: 0.4, k: 1.25, glowK: 2.4, aimK: 2 },
+      evap: { x: 0.47, y: 0.54, k: 1.5, glowK: 2.4, aimK: 2 },
+      mcc: { x: 0.525, y: 0.52, k: 2.2, glowK: 2.8, aimK: 2.4 },
+    },
+    glowK: 1.8,
+    // The controller's screen on the cabinet door: its status, the leaving chilled water against its setpoint, an alarm.
+    inPicture: (view, s: ChState, o) => {
+      if (view !== "panel" || !display || !s.control) return null;
+      const alarm = s.alarms[0];
+      const warn = Boolean(alarm) || s.lcw > CH_SETPOINT + 5;
+      return (
+        <svg aria-hidden="true" viewBox="0 0 600 420" className={styles.boDisplay} style={{ left: "19.5%", top: "11%", width: "61%", height: "46%" }}>
+          <rect width="600" height="420" rx="8" className={styles.rtScreenOn} />
+          <text x="300" y="80" textAnchor="middle" className={styles.rtScreenText} fontSize="52" fill={s.phase === "tripped" ? "#ff6a4d" : undefined}>{CH_STATUS[s.phase] || "OFF"}</text>
+          <text x="300" y="190" textAnchor="middle" className={styles.rtScreenText} fontSize="88" fill={warn ? "#ff6a4d" : undefined}>{`${Math.round(s.lcw)}\u00b0F`}</text>
+          <text x="300" y="240" textAnchor="middle" className={styles.rtScreenText} fontSize="30">{`LEAVING CHILLED WATER  \u00b7  SETPOINT ${CH_SETPOINT}\u00b0F`}</text>
+          <text x="300" y="320" textAnchor="middle" className={styles.rtScreenText} fontSize="40" fill="#ff6a4d">{o.showCodes && alarm ? alarm.replace("A", "ALM ") : alarm ? "ALARM" : ""}</text>
+          <text x="300" y="380" textAnchor="middle" className={styles.rtScreenText} fontSize="30">{s.compRunning ? `${Math.round(s.amps)}% AMPS` : ""}</text>
+        </svg>
+      );
+    },
     Schematic,
     schematicSize,
   };
