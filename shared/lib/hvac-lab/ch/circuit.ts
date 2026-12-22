@@ -2,8 +2,8 @@
  * What a meter reads in the chiller plant (unit.ts runs the controller). A 480Y/277 V three-phase service: 277 V each
  * phase to ground, 480 V between phases. Every terminal carries an AC phasor; a meter reads the difference between two.
  *
- * Power: the building's feeder lands on the chiller's main disconnect (line side ML1-ML3); through its blades and main
- * fuses it feeds the load side DL1-DL3, the starter's line side. The starter's leads to the motor (T1-T3) are live while
+ * Power: the building's feeder lands on the drive cabinet's main breaker (line side ML1-ML3, always live); through the
+ * breaker and the drive's input fuses it feeds DL1-DL3 (the fuses' load side), the drive's input. The starter's leads to the motor (T1-T3) are live while
  * the compressor runs. The pumps' and the tower fan's starters (in the plant's motor control centre) take the same
  * service; the oil pump's contactor is in the chiller's power panel.
  * Control: a control power transformer, its primary on DL1-DL2 (480 V), its secondary X1-X2 120 V (X2 grounded), the
@@ -65,10 +65,10 @@ export function chPots(s: ChState): ReadonlyMap<NodeId, Complex> {
   const m = new Map<NodeId, Complex>();
   const put = (n: NodeId, v: Complex) => m.set(n, v);
   put("G", ZERO);
-  if (parts.mainOff) return m;
   const [a, b, cc] = phases(s);
+  // The feeder is always live on the main breaker's line side; the breaker off (left off, or opened to test) kills the rest.
   put("ML1", a); put("ML2", b); put("ML3", cc);
-  if (!s.ctl.disconnect) return m;
+  if (!s.ctl.disconnect || parts.mainOff) return m;
   put("DL1", a); put("DL2", b);
   if (!parts.phaseLost) put("DL3", cc);
   put("H1", a); put("H2", b);
@@ -153,7 +153,7 @@ function ohmsEdges(s: ChState): Edge[] {
   const addE = (a: NodeId, b: NodeId, ohms: number) => { if (Number.isFinite(ohms)) e.push({ a, b, ohms }); };
   const live = (w: ChWireId) => !parts.openWires.includes(w) && !s.ctl.lifted.includes(w);
   for (const w of Object.keys(CH_WIRES) as ChWireId[]) if (live(w)) addE(CH_WIRES[w].ends[0], CH_WIRES[w].ends[1], 0.1);
-  if (s.ctl.disconnect) {
+  if (s.ctl.disconnect && !parts.mainOff) {
     addE("ML1", "DL1", OHMS.contact); addE("ML2", "DL2", OHMS.contact);
     addE("ML3", "DL3", parts.phaseLost ? Infinity : OHMS.contact);
   }

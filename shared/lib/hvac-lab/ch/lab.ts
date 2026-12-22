@@ -27,8 +27,8 @@ type Look = { readonly label: string; readonly good: string; readonly bad: strin
  * the plant stands when the tech arrives, so a look depends on the parts, never on a later moment.
  */
 export const CH_LOOKS: Readonly<Record<ChLookId, Look>> = {
-  feeder: { label: "The chiller's feeder breaker (switchgear)", good: "The breaker is on.", bad: "The breaker is off, a lockout tag from last week's shutdown still hanging on its handle.", isBad: (p) => p.mainOff },
-  mainFuses: { label: "Main fuses (disconnect open)", good: "All three fuses' indicators sit flush.", bad: "The C-phase fuse's indicator pin has popped out.", isBad: (p) => p.phaseLost },
+  feeder: { label: "The drive cabinet's main breaker", good: "The breaker's toggle is up: ON.", bad: "The breaker's toggle is down at OFF, a lockout tag from last week's shutdown still hanging on it.", isBad: (p) => p.mainOff },
+  mainFuses: { label: "The drive's input fuses (breaker off)", good: "All three fuses' indicators sit flush.", bad: "The third fuse's indicator pin has popped out.", isBad: (p) => p.phaseLost },
   rotation: { label: "Phase rotation (meter on the main lugs)", good: "The rotation meter lights ABC: clockwise.", bad: "The rotation meter lights CBA: counterclockwise.", isBad: (p) => p.phaseReversed },
   ctrlFuse: { label: "Control transformer's fuse holder", good: "The blown-fuse light on the holder is dark.", bad: "The blown-fuse light on the holder glows.", isBad: (p) => p.ctrlFuseOpen },
   chwPump: { label: "Chilled water pump", good: "When it's called, the motor hums and the coupling spins.", bad: "Called, the motor is silent and cold; the coupling sits still.", isBad: (p) => p.chwPumpDead },
