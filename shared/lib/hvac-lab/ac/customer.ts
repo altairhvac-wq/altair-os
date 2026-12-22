@@ -158,7 +158,7 @@ const NAMED: Readonly<Record<AcDiagnosis, RegExp>> = {
   txvStuck: /valve|txv|metering/, drier: /filter|drier|dryer|clog|restrict/, txvOverfeed: /valve|bulb|sensor|txv/,
   dirtyFilter: /filter/, blowerMotor: /blower|fan|motor/,
 };
-const DID = /replac|clean|wash|fix|repair|reconnect|reset|tighten|install|clear|flush|correct|adjust|charg|recover|took out|strapp|insulat|swapp?ed|reattach|shut (it|the unit) (off|down)|put (it|in|a|on)|new /;
+const DID = /replac|clean|wash|fix|repair|reconnect|reset|tighten|install|clear|flush|correct|adjust|charg|recover|took out|strapp|insulat|swapp?ed|reattach|shut (it|the unit) (off|down)|put (it|in|a|on)|new |pulled|removed|added|changed|put (it|in|back)/;
 const NEXT = /test|ran |run |check|watch|call (me|us)|every|year|month|spring|keep|cool|cold|working|good to go|all set|recommend|should|option|quote/;
 const SHOP = /\b(superheat|sub-?cool\w*|psig|psi|micro ?farads?|µf|mfd|ohms?|volts?|vac|contactor|txv|metering device|suction|liquid line|high side|low side|saturat\w*|lra|rla|herm|run cap(acitor)?|pressure switch|float switch|delta t|windings?|overload|y wire|24 ?v)\b/gi;
 

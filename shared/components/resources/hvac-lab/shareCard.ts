@@ -40,6 +40,8 @@ function star(ctx: CanvasRenderingContext2D, cx: number, cy: number, r: number, 
 
 export type CardFacts = {
   readonly call: number;
+  /** The unit worked (2026-12-22: the card said "Gas furnace" and showed the furnace for every unit). */
+  readonly unit: { readonly id: string; readonly name: string; readonly missing: string };
   readonly score: CallScore;
   readonly readings: number;
   readonly wrong: number;
@@ -78,7 +80,16 @@ export async function drawShareCard(f: CardFacts): Promise<Blob | null> {
   ctx.fillStyle = glow;
   ctx.fillRect(0, 0, W, H);
 
-  const furnace = await loadImage("/marketing/hvac-lab/furnace-open.webp");
+  const furnace = f.unit.id === "furnace" ? await loadImage("/marketing/hvac-lab/furnace-open.webp") : null;
+  const card = f.unit.id === "furnace" ? null : await loadImage(`/marketing/hvac-lab/unit-${f.unit.id}.webp`);
+  if (card) {
+    // The unit's own picture (640 x 524), large on the right, clear of the score and its "/100".
+    const w = 520;
+    const h = (w * card.naturalHeight) / card.naturalWidth;
+    ctx.globalAlpha = 0.97;
+    ctx.drawImage(card, W - w - 24, 330, w, h);
+    ctx.globalAlpha = 1;
+  }
   if (furnace) {
     // Only the cabinet (x 380-806 and y 0-1265 of the 1100x1380 picture): the gas pipe that
     // sticks out to the left would run through the words. Tall, on the right, uncropped.
@@ -104,10 +115,10 @@ export async function drawShareCard(f: CardFacts): Promise<Blob | null> {
 
   ctx.fillStyle = INK;
   ctx.font = `400 78px ${display}`;
-  ctx.fillText(`Call ${f.call}: no heat`, 72, 220);
+  ctx.fillText(`Call ${f.call}: no ${f.unit.missing}`, 72, 220);
   ctx.fillStyle = MUTE;
   ctx.font = `400 34px ${sans}`;
-  ctx.fillText("Gas furnace, 80,000 BTU", 72, 272);
+  ctx.fillText(f.unit.id === "furnace" ? "Gas furnace, 80,000 BTU" : f.unit.name, 72, 272);
 
   const pts = f.score.points;
   ctx.fillStyle = INK;

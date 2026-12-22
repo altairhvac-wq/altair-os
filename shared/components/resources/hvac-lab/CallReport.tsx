@@ -35,14 +35,15 @@ export function CallReport({
   const lesson = kit.lessonFor(fault.section);
   // A furnace call is just ?call=N; any other unit says which one.
   const link = `${window.location.origin}${HVAC_LAB_PATH}?${kit.id === "furnace" ? "" : `unit=${kit.id}&`}call=${call}`;
-  const facts = { call, score, readings, wrong, hints };
+  const unit = { id: kit.id, name: kit.name, missing: kit.missing };
+  const facts = { call, unit, score, readings, wrong, hints };
   const text = score.points === null ? `I worked call ${call} in the Altair HVAC Lab. Can you find it?` : `I scored ${score.points}/100 on call ${call} in the Altair HVAC Lab (${score.time}). Can you beat it?`;
 
   useEffect(() => {
     trackEngagement("calculator_used", "lab-report", { repeat: true });
     let url = "";
     let live = true;
-    void drawShareCard({ call, score, readings, wrong, hints }).then((blob) => {
+    void drawShareCard({ call, unit: { id: kit.id, name: kit.name, missing: kit.missing }, score, readings, wrong, hints }).then((blob) => {
       if (!blob || !live) return;
       url = URL.createObjectURL(blob);
       setCard({ blob, url });
@@ -51,7 +52,7 @@ export function CallReport({
       live = false;
       if (url) URL.revokeObjectURL(url);
     };
-  }, [call, score, readings, wrong, hints]);
+  }, [call, score, readings, wrong, hints, kit.id, kit.name, kit.missing]);
 
   const share = async () => {
     const file = card ? new File([card.blob], `altair-hvac-lab-call-${call}.png`, { type: "image/png" }) : null;

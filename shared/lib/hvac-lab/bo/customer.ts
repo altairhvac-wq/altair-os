@@ -96,7 +96,7 @@ const NAMED: Readonly<Record<BoDiagnosis, RegExp>> = {
   spark: /spark/, pilotOrifice: /pilot|opening/, flameRod: /sensor/, mainCoil: /gas valve|valve/,
   gasOff: /gas/, lowGas: /gas/,
 };
-const DID = /replac|clean|clear|fix|repair|reset|turned (it|them) (back )?on|turned it on|opened|refilled|let the air out|help you call|set the pressure/;
+const DID = /replac|clean|clear|fix|repair|reset|turned (it|them) (back )?on|turned it on|opened|refilled|let the air out|help you call|set the pressure|pulled|removed|recover|added|changed|swapp|tighten|took out|put (it|in|back)/;
 const NEXT = /check|test|call (me|us)|keep an eye|let us know|gas company/;
 const SHOP = /\b(psi|ohms?|volts?|microamps?|circulator|aquastat|lwco|cutoff|expansion tank|prv|end switch|spill switch|rollout|thermocouple|flame rod|manifold|w\.c\.|lockout|sta \d+|t-t)\b/gi;
 

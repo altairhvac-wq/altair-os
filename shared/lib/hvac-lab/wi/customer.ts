@@ -102,7 +102,7 @@ const NAMED: Readonly<Record<WiDiagnosis, RegExp>> = {
   evapFan: /fan/, doorAjar: /door|case/, gasket: /seal|gasket/, doorHeater: /heater|frame/,
   lowCharge: /refrigerant|leak/, txv: /valve/, drier: /filter|drier/, dirtyCondenser: /coil|clean/, condFan: /fan/, overcharge: /refrigerant|too much/,
 };
-const DID = /replac|clean|clear|fix|repair|reset|melted|moved|clipped|took out|filled|thawed|set it/;
+const DID = /replac|clean|clear|fix|repair|reset|melted|moved|clipped|took out|filled|thawed|set it|pulled|removed|recover|added|changed|swapp|tighten|put (it|in|back)/;
 const NEXT = /check|watch|call (me|us)|keep|price|let us know/;
 const SHOP = /\b(psig?|ohms?|volts?|amps?|superheat|subcooling|txv|evaporator|condenser|compressor|contactor|klixon|thermistor|probe|e0|e1|ed|hps|capacitor|µf|microfarads?|r-?404a)\b/gi;
 

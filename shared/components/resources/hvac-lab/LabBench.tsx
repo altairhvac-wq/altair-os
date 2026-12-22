@@ -554,7 +554,7 @@ function Bench({ kit, fault, mode, onClose, onAnother, onTry }: { readonly kit: 
                   actions.repair();
                   actions.setSpeed(12);
                   actions.pause(false);
-                  setView("system");
+                  setView(spec.home);
                 }}
                 onTry={onTry ?? onAnother}
                 onQuiet={() => setQuiet(!quiet)}
@@ -674,7 +674,7 @@ function Bench({ kit, fault, mode, onClose, onAnother, onTry }: { readonly kit: 
             setShowLog(false);
             actions.pause(false);
             setTip(null);
-            setView("system");
+            setView(spec.home);
             close();
           }}
           onAnother={onAnother}
