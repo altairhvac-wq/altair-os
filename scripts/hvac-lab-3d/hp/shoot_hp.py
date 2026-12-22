@@ -61,7 +61,7 @@ OUTDOOR = {
                  cps=[], looks={"lookOutdoorCoil": (U + "coil_fins", "front"), "lookFanTop": (U + "fan_guard", "top")}),
     "disconnect": dict(c=(0.62, 0.38, 0.95), d=(0.12, -1, 0.1), dist=0.72, lens=50, hide=[], light=None,
                        cps=["DL1", "DL2", "DT1", "DT2", "DCHASSIS"], looks={"lookFuses": ("LAB_pullout", "centre")}),
-    "box": dict(c=(0.3, -0.262, 0.545), d=(1.0, -0.04, 0.1), dist=0.52, lens=40, hide=["access_panel", "corner_panel", "corner_posts", "guard_front", "guard_right"], light=(0.75, -0.45, 0.6),
+    "box": dict(c=(0.3, -0.262, 0.545), d=(1.0, -0.04, 0.1), dist=0.52, lens=40, hide=["access_panel", "corner_panel", "corner_posts", "guard_front", "guard_right"], light=(0.7, -0.27, 0.66),
                 cps=["CL1", "CL2", "CT1", "CT2", "CC1", "CC2", "CAPH", "CAPF", "CAPC", "OCHASSIS", "OR", "OC", "OY", "OO", "BW", "BRV", "OF1", "OF2", "BD1", "BD2", "testPins", "lookRWire"],
                 looks={"lookContacts": (U + "contactor_cover", "centre")}),
     "compressor": dict(c=(0.06, -0.09, 0.2), d=(0.3, -1, 0.3), dist=0.5, lens=40, hide=COIL + ["comp_scroll.terminal_cover", "refrigerant_piping", "rv_", "high_pressure", "low_pressure", "biflow", "line_supports", "valve_bracket", "liquid_service", "vapor_service", "metering", "feeder"], light=(0.25, -0.45, 0.5),
