@@ -8,7 +8,8 @@ import { LABOR_WORKSPACE_PATH } from "@/shared/lib/resources/tool-hub";
 import { TECHNICIAN_PAY_DEFAULTS, calculateTechnicianPay } from "@/shared/lib/resources/technician-pay";
 import { buildPublicSocialMetadata } from "@/shared/lib/site/public-site";
 
-const TITLE = "HVAC Tech Pay Calculator: Hourly, Flat Rate, Commission";
+// The search that finds this page (Search Console, 2026-12-22): "flat rate pay calculator".
+const TITLE = "HVAC Flat Rate Pay Calculator: vs Hourly and Commission";
 const DESCRIPTION =
   "Compare one week of HVAC technician pay: hourly with overtime, flat rate and commission. Chart, what-if table, share link and PDF. Free, no sign-up.";
 

@@ -61,7 +61,9 @@ export async function generateMetadata({ params }: { params: Promise<{ lesson: s
   if (!found) return {};
   const { title, description } = lessonSearchText(found.lesson);
   return {
-    title,
+    // Written for the search result itself: the site's " · Altair Operating System" suffix pushed every lesson's title
+    // past what Google shows, cutting off its key words (Search Console, 2026-12-22).
+    title: { absolute: title },
     description,
     ...(lessonIsWrittenOut(slug) ? {} : { robots: { index: false, follow: true } }),
     ...buildPublicSocialMetadata({ path: schoolLessonPath(slug), title, description }),
