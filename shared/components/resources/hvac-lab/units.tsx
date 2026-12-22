@@ -406,9 +406,9 @@ export function chStage(Schematic: ComponentType<Any>, schematicSize: StageSpec[
       terminals: { x: 0.38, y: 0.47, k: 1.6, glowK: 2.6, aimK: 2.2 },
       chwPump: { x: 0.48, y: 0.52, k: 1.1, glowK: 2.2, aimK: 1.8 },
       cwPump: { x: 0.44, y: 0.55, k: 1.1, glowK: 2.2, aimK: 1.8 },
-      oil: { x: 0.6, y: 0.4, k: 1.25, glowK: 2.4, aimK: 2 },
+      oil: { x: 0.52, y: 0.46, k: 1.1, glowK: 2.2, aimK: 1.8 },
       evap: { x: 0.47, y: 0.54, k: 1.5, glowK: 2.4, aimK: 2 },
-      mcc: { x: 0.525, y: 0.52, k: 2.2, glowK: 2.8, aimK: 2.4 },
+      mcc: { x: 0.545, y: 0.48, k: 1.35, glowK: 2.4, aimK: 2 },
     },
     glowK: 1.8,
     // The controller's screen on the cabinet door: its status, the leaving chilled water against its setpoint, an alarm.
