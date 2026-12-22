@@ -421,7 +421,7 @@ export function chStage(Schematic: ComponentType<Any>, schematicSize: StageSpec[
           <rect width="600" height="420" rx="8" className={styles.rtScreenOn} />
           <text x="300" y="80" textAnchor="middle" className={styles.rtScreenText} fontSize="52" fill={s.phase === "tripped" ? "#ff6a4d" : undefined}>{CH_STATUS[s.phase] || "OFF"}</text>
           <text x="300" y="190" textAnchor="middle" className={styles.rtScreenText} fontSize="88" fill={warn ? "#ff6a4d" : undefined}>{`${Math.round(s.lcw)}\u00b0F`}</text>
-          <text x="300" y="240" textAnchor="middle" className={styles.rtScreenText} fontSize="30">{`LEAVING CHILLED WATER  \u00b7  SETPOINT ${CH_SETPOINT}\u00b0F`}</text>
+          <text x="300" y="240" textAnchor="middle" className={styles.rtScreenText} fontSize="34">{`LCW  \u00b7  SETPOINT ${CH_SETPOINT}\u00b0F`}</text>
           <text x="300" y="320" textAnchor="middle" className={styles.rtScreenText} fontSize="40" fill="#ff6a4d">{o.showCodes && alarm ? alarm.replace("A", "ALM ") : alarm ? "ALARM" : ""}</text>
           <text x="300" y="380" textAnchor="middle" className={styles.rtScreenText} fontSize="30">{s.compRunning ? `${Math.round(s.amps)}% AMPS` : ""}</text>
         </svg>
