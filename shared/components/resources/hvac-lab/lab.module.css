@@ -2909,3 +2909,11 @@
   font-weight: 700;
   fill: #c6f7d2;
 }
+
+/* The IntelliPak's TD7 page (units.tsx Td7), after Trane's own alarm screen. */
+.boDisplay .td7Text { font: 500 22px/1 Arial, Helvetica, sans-serif; fill: #1d1f20; }
+.boDisplay .td7Light { font: 500 22px/1 Arial, Helvetica, sans-serif; fill: #f4f5f5; }
+.boDisplay .td7Small { font: 500 17px/1 Arial, Helvetica, sans-serif; fill: #1d1f20; }
+.boDisplay .td7SmallLight { font: 500 17px/1 Arial, Helvetica, sans-serif; fill: #f4f5f5; }
+.boDisplay .td7Head { font: 600 26px/1 Arial, Helvetica, sans-serif; fill: #1d1f20; }
+.boDisplay .td7Big { font: 800 64px/1 Arial, Helvetica, sans-serif; fill: #1d1f20; letter-spacing: 0.08em; }

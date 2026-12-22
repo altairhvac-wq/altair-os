@@ -19,6 +19,9 @@ import type { BoState } from "@/shared/lib/hvac-lab/bo/unit";
 import { RT_POINTS } from "@/shared/lib/hvac-lab/rt/points";
 import type { RtState } from "@/shared/lib/hvac-lab/rt/unit";
 import { WI_POINTS } from "@/shared/lib/hvac-lab/wi/points";
+import { IP_DOORS, IP_TD7_SCREEN } from "@/shared/lib/hvac-lab/ip/points";
+import { DIAG_NAMES as IP_DIAG_NAMES } from "@/shared/lib/hvac-lab/ip/lab";
+import type { IpParts, IpState } from "@/shared/lib/hvac-lab/ip/unit";
 import { SETPOINT, type WiParts, type WiState } from "@/shared/lib/hvac-lab/wi/unit";
 import type { LampCode, LedCode, MsState } from "@/shared/lib/hvac-lab/ms/unit";
 import styles from "./lab.module.css";
@@ -383,6 +386,106 @@ export function acStage(Schematic: ComponentType<Any>, schematicSize: StageSpec[
       control: { x: 0.5, y: 0.5, k: 1.15, glowK: 2.2, aimK: 1.8 },
     },
     glowK: 1.8,
+    Schematic,
+    schematicSize,
+  };
+}
+
+/** The TD7's alarm page, laid out like Trane's own (BAS-SVX080E): the top bar, the alarm table, the tabs along the bottom. */
+function Td7({ s }: { readonly s: IpState }) {
+  const box = IP_TD7_SCREEN;
+  const style = { left: `${box.left * 100}%`, top: `${box.top * 100}%`, width: `${(box.right - box.left) * 100}%`, height: `${(box.bottom - box.top) * 100}%` };
+  if (!s.powered) return <svg aria-hidden="true" viewBox="0 0 800 480" className={styles.boDisplay} style={style} preserveAspectRatio="none"><rect width="800" height="480" fill="#050607" /></svg>;
+  if (s.phase === "booting") {
+    return (
+      <svg aria-hidden="true" viewBox="0 0 800 480" className={styles.boDisplay} style={style} preserveAspectRatio="none">
+        <rect width="800" height="480" fill="#f4f4f2" />
+        <text x="400" y="230" textAnchor="middle" className={styles.td7Big}>TRANE</text>
+        <text x="400" y="290" textAnchor="middle" className={styles.td7Text}>Starting up...</text>
+      </svg>
+    );
+  }
+  const rows = s.diags;
+  return (
+    <svg aria-hidden="true" viewBox="0 0 800 480" className={styles.boDisplay} style={style} preserveAspectRatio="none">
+      <rect width="800" height="480" fill="#d9d9d6" />
+      <rect width="800" height="62" fill="#3b3c3d" />
+      <rect x="12" y="8" width="50" height="46" rx="5" fill="#6d6f70" />
+      <rect x="70" y="8" width="50" height="46" rx="5" fill="#6d6f70" />
+      <rect x="126" y="8" width="196" height="46" rx="5" fill="#5b5d5e" />
+      <text x="140" y="38" className={styles.td7Light}>{!s.ctl.occupied ? "Unoccupied" : s.econ && s.compressors ? "Econ + Cooling" : s.econ ? "Economizing" : s.compressors ? "Cooling" : "Fan Only"}</text>
+      <text x="332" y="26" className={styles.td7SmallLight}>Discharge Air Temperature</text>
+      <text x="332" y="50" className={styles.td7Light}>Active {s.dischargeAir.toFixed(1)} {"\u00b0"}F</text>
+      <rect x="548" y="8" width="114" height="46" rx="5" fill="#101112" />
+      <text x="605" y="38" textAnchor="middle" className={styles.td7Light}>Auto</text>
+      <rect x="672" y="8" width="116" height="46" rx="5" fill="#a32121" />
+      <text x="730" y="38" textAnchor="middle" className={styles.td7Light}>Stop</text>
+      <rect x="14" y="68" width="772" height="350" fill="#ffffff" />
+      <text x="736" y="92" textAnchor="end" className={styles.td7Head}>Active Alarms</text>
+      <text x="736" y="114" textAnchor="end" className={styles.td7Text}>{rows.length} Active Alarm{rows.length === 1 ? "" : "s"}</text>
+      <rect x="24" y="74" width="136" height="44" rx="4" fill="#7a7c7d" />
+      <text x="92" y="102" textAnchor="middle" className={styles.td7Light}>Reset Alarms</text>
+      <rect x="22" y="124" width="760" height="34" fill="#8c8e8f" />
+      {["!", "Target", "Severity", "Date and Time", "Description"].map((h, i) => (
+        <text key={h} x={[36, 86, 196, 332, 442][i]} y="146" className={styles.td7Light}>{h}</text>
+      ))}
+      {rows.length === 0 ? <text x="400" y="230" textAnchor="middle" className={styles.td7Text}>No active alarms</text> : null}
+      {rows.map((d, i) => (
+        <g key={d}>
+          <rect x="22" y={162 + i * 52} width="760" height="48" fill="#f4f0e4" />
+          <rect x="22" y={162 + i * 52} width="8" height="48" fill="#e8a33a" />
+          <path d={`M58 ${172 + i * 52}l14 26h-28z`} fill="#e8a33a" />
+          <text x="86" y={192 + i * 52} className={styles.td7Text}>Unit</text>
+          <text x="196" y={192 + i * 52} className={styles.td7Text}>Warning</text>
+          <text x="332" y={192 + i * 52} className={styles.td7Text}>Today</text>
+          <text x="442" y={192 + i * 52} className={styles.td7Small}>{IP_DIAG_NAMES[d]}</text>
+        </g>
+      ))}
+      <rect x="18" y="364" width="150" height="46" rx="4" fill="#c9cbcc" />
+      <text x="93" y="393" textAnchor="middle" className={styles.td7Text}>Active Alarms</text>
+      <rect x="174" y="364" width="150" height="46" rx="4" fill="#f4f4f4" stroke="#bbb" />
+      <text x="249" y="393" textAnchor="middle" className={styles.td7Text}>Historic Alarms</text>
+      <rect y="420" width="800" height="60" fill="#2f3031" />
+      {["Alarms", "Reports", "Data Graphs", "Settings"].map((t, i) => (
+        <g key={t}>
+          <rect x={34 + i * 184} y="428" width="178" height="46" rx="4" fill={i === 0 ? (rows.length ? "#8a1414" : "#4a4c4d") : "#4a4c4d"} />
+          <text x={123 + i * 184} y="458" textAnchor="middle" className={styles.td7Light}>{t}</text>
+        </g>
+      ))}
+    </svg>
+  );
+}
+
+/** The IntelliPak: the unit outside, its air handler control panel, the outdoor air intake, the RHPX opened, the return sensor, the TD7. */
+export function ipStage(Schematic: ComponentType<Any>, schematicSize: StageSpec["schematicSize"]): StageSpec {
+  const door = (view: string, label: string, cp: string, w: number, h: number): Region => {
+    const [x, y] = IP_DOORS[cp] ?? [0.5, 0.5];
+    return { view, label, x: x - w / 2, y: y - h / 2, w, h };
+  };
+  return {
+    home: "unit",
+    doors: [
+      door("intake", "Outdoor air intake", "doorIntake", 0.1, 0.12),
+      door("return", "Return sensor", "doorReturn", 0.1, 0.08),
+      door("controls", "Control panel", "doorPanel", 0.1, 0.12),
+      door("td7", "TD7", "doorMain", 0.08, 0.1),
+    ],
+    insets: [],
+    // The opened RHPX shows its wires the way they're landed, and its switch 3, until it's repaired.
+    file: (view, base, _s, parts: IpParts, fixed) => {
+      if (view !== "rhpx" || fixed) return base;
+      if (parts.landing === "blackOnVinMinus") return `${base}-vinm`;
+      if (parts.landing === "blackLoose") return `${base}-loose`;
+      if (parts.landing === "swapped") return `${base}-swapped`;
+      if (parts.voltageMode) return `${base}-sw3`;
+      return base;
+    },
+    crowded: {
+      controls: { x: 0.5, y: 0.5, k: 1, glowK: 2.6, aimK: 2 },
+      intake: { x: 0.6, y: 0.55, k: 1.2, glowK: 2.4, aimK: 1.8 },
+    },
+    glowK: 2,
+    inPicture: (view, s: IpState) => (view === "td7" ? <Td7 s={s} /> : null),
     Schematic,
     schematicSize,
   };

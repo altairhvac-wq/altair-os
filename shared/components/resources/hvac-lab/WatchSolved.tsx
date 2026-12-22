@@ -8,13 +8,14 @@ import { ARRIVE, RUN_FOR, TICK, type Walkthrough, planWalkthrough, restoreBefore
 import { WALK_WORDS, closeWords, fillWords, voiceId } from "@/shared/lib/hvac-lab/walkthrough-words";
 import { AC_WALK_WORDS } from "@/shared/lib/hvac-lab/ac/walkthrough-words";
 import { HP_WALK_WORDS } from "@/shared/lib/hvac-lab/hp/walkthrough-words";
+import { IP_WALK_WORDS } from "@/shared/lib/hvac-lab/ip/walkthrough-words";
 import { useKit } from "./kitContext";
 import styles from "./lab.module.css";
 
 type Fault = BaseFault;
 /** Each unit's walkthrough script. Only the furnace's is recorded in the owner's voice so far; a unit still in testing
  * plays its words on screen (owner 2026-12-21: no voice until a unit is approved). */
-const SCRIPTS: Readonly<Record<string, Readonly<Record<string, { readonly intro: string; readonly steps: readonly string[]; readonly live?: boolean }>>>> = { furnace: WALK_WORDS, ac: AC_WALK_WORDS, hp: HP_WALK_WORDS };
+const SCRIPTS: Readonly<Record<string, Readonly<Record<string, { readonly intro: string; readonly steps: readonly string[]; readonly live?: boolean }>>>> = { furnace: WALK_WORDS, ac: AC_WALK_WORDS, hp: HP_WALK_WORDS, ip: IP_WALK_WORDS };
 const VOICED = new Set(["furnace"]);
 
 /**
