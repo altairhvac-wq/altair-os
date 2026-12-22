@@ -13,6 +13,7 @@ import { MS_DIAGNOSES, MS_FAULTS } from "@/shared/lib/hvac-lab/ms/faults";
 import { RT_DIAGNOSES, RT_FAULTS } from "@/shared/lib/hvac-lab/rt/faults";
 import { WI_DIAGNOSES, WI_FAULTS } from "@/shared/lib/hvac-lab/wi/faults";
 import { CH_DIAGNOSES, CH_FAULTS } from "@/shared/lib/hvac-lab/ch/faults";
+import { AH_DIAGNOSES, AH_FAULTS } from "@/shared/lib/hvac-lab/ah/faults";
 
 type Catalog = { readonly name: string; readonly calls: readonly { readonly name: string }[]; readonly answers: Readonly<Record<string, { readonly label: string }>> };
 
@@ -26,6 +27,7 @@ const UNITS: Readonly<Record<string, Catalog>> = {
   rt: { name: "Rooftop unit", calls: RT_FAULTS, answers: RT_DIAGNOSES },
   wi: { name: "Walk-in", calls: WI_FAULTS, answers: WI_DIAGNOSES },
   ch: { name: "Chiller plant", calls: CH_FAULTS, answers: CH_DIAGNOSES },
+  ah: { name: "Air handler", calls: AH_FAULTS, answers: AH_DIAGNOSES },
 };
 
 const slug = (s: string) => s.toLowerCase().replace(/[^a-z0-9]+/g, "").slice(0, 24);

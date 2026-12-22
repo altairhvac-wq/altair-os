@@ -211,6 +211,7 @@ steps.push(
   { name: "hvac-lab-wi", script: "scripts/verify-hvac-lab-wi.mjs", typescript: true },
   { name: "hvac-lab-ip", script: "scripts/verify-hvac-lab-ip.mjs", typescript: true },
   { name: "hvac-lab-ch", script: "scripts/verify-hvac-lab-ch.mjs", typescript: true },
+  { name: "hvac-lab-ah", script: "scripts/verify-hvac-lab-ah.mjs", typescript: true },
   { name: "hvac-lab-kits", script: "scripts/verify-hvac-lab-kits.mjs", typescript: true },
   // Price the Call: the owners' pricing game, worked by hand, its price book file
   // read by the real import, and its wiring and "methods, not prices" rule.
