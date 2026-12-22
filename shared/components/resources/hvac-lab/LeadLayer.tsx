@@ -6,6 +6,7 @@ import { useKit } from "./kitContext";
 type ViewId = string;
 import styles from "./lab.module.css";
 import { nameOf, nearest, type Over, pointOf } from "./link";
+import { LEAD_COLOUR as COLOUR, PLAIN_LEAD as PLAIN } from "./leadColours";
 import type { MeterMode } from "./useBench";
 import type { NodeId } from "@/shared/lib/hvac-lab/kit";
 
@@ -38,23 +39,6 @@ type Loupe = { readonly x: number; readonly y: number; readonly picture: string;
 
 const TRAVEL = 260;
 const SNAP = 30;
-const COLOUR: Readonly<Record<string, { readonly body: string; readonly cable: string }>> = {
-  volts: { body: "#d8402e", cable: "#c93524" },
-  ohms: { body: "#d8402e", cable: "#c93524" },
-  microfarads: { body: "#d8402e", cable: "#c93524" },
-  vdc: { body: "#d8402e", cable: "#c93524" },
-  dcVolts: { body: "#d8402e", cable: "#c93524" },
-  microamps: { body: "#e0a233", cable: "#c98a1d" },
-  amps: { body: "#e0762f", cable: "#b9581a" },
-  pressure: { body: "#4d93bf", cable: "#5aa9d6" },
-  gas: { body: "#4d93bf", cable: "#5aa9d6" },
-  static: { body: "#4d93bf", cable: "#5aa9d6" },
-  temperature: { body: "#8f9aa3", cable: "#a9b4bd" },
-  code: { body: "#8f9aa3", cable: "#a9b4bd" },
-  look: { body: "#8f9aa3", cable: "#a9b4bd" },
-};
-/** A tool the table doesn't know still draws (a missing colour took the whole page down, 2026-12-21). */
-const PLAIN = COLOUR.look;
 
 export function LeadLayer({ bench, mode, red, black, view, onOver, onDrop, onView, onTap }: Props) {
   const kit = useKit();
