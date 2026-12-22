@@ -207,6 +207,7 @@ steps.push(
   { name: "hvac-lab-gp", script: "scripts/verify-hvac-lab-gp.mjs", typescript: true },
   { name: "hvac-lab-bo", script: "scripts/verify-hvac-lab-bo.mjs", typescript: true },
   { name: "hvac-lab-rt", script: "scripts/verify-hvac-lab-rt.mjs", typescript: true },
+  { name: "hvac-lab-analytics", script: "scripts/verify-hvac-lab-analytics.mjs", typescript: true },
   { name: "hvac-lab-wi", script: "scripts/verify-hvac-lab-wi.mjs", typescript: true },
   { name: "hvac-lab-kits", script: "scripts/verify-hvac-lab-kits.mjs", typescript: true },
   // Price the Call: the owners' pricing game, worked by hand, its price book file
