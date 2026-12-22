@@ -101,3 +101,6 @@ next-env.d.ts
 # Probe output. Regenerate with the probe that writes it; it captures text
 # pulled straight off authenticated pages, so it can carry customer data.
 /ui-audit/text-contrast.json
+
+# Python bytecode from the 3D scripts
+__pycache__/
