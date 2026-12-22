@@ -2,17 +2,26 @@
 Turns the walk-in's renders into the Lab's pictures: each view at 1760 x 1600, a 3520 x 3200 copy for zooming in, a
 176 x 160 thumbnail, the evaporator's iced and frozen-drain pictures, and the Lab home's card (the box with its unit,
 640 x 524). Copies the projection data next to the points generator.
-  python -I scripts/hvac-lab-3d/wi/publish_pictures.py <renders dir>
+  python -I scripts/hvac-lab-3d/wi/publish_pictures.py <renders dir> [<renders dir> ...]   (later dirs win)
 """
 import json, os, shutil, sys
 from PIL import Image
 OUT = "public/marketing/hvac-lab/wi"
 DATA = "shared/lib/hvac-lab/wi/data"
 os.makedirs(OUT, exist_ok=True); os.makedirs(DATA, exist_ok=True)
-src = sys.argv[1]
-for f in ("points-wi.json", "world-wi.json"):
-    shutil.copy(os.path.join(src, f), os.path.join(DATA, f))
-pngs = {f[:-4]: os.path.join(src, f) for f in os.listdir(src) if f.endswith(".png")}
+# Several render folders may be given; later ones win (a re-render of a few views over a full run).
+pngs, data = {}, {}
+for src in sys.argv[1:]:
+    for f in os.listdir(src):
+        if f.endswith(".png"): pngs[f[:-4]] = os.path.join(src, f)
+    pts = json.load(open(os.path.join(src, "points-wi.json")))
+    wld = json.load(open(os.path.join(src, "world-wi.json")))
+    data.setdefault("points", {}).update(pts)
+    base = data.setdefault("world", {"views": {}, "points": {}})
+    base.update({k: v for k, v in wld.items() if k not in ("views", "points")})
+    base["views"].update(wld["views"]); base["points"].update(wld["points"])
+json.dump(data["points"], open(os.path.join(DATA, "points-wi.json"), "w"), indent=1)
+json.dump(data["world"], open(os.path.join(DATA, "world-wi.json"), "w"), indent=1)
 for name, path in sorted(pngs.items()):
     im = Image.open(path).convert("RGB")
     im.resize((3520, 3200), Image.LANCZOS).save(f"{OUT}/{name}-3520.webp", quality=80, method=6)

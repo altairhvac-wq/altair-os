@@ -44,7 +44,7 @@ quarry_tile(TILE)
 
 FRP = L.mat_painted("WI_frp_wall", (0.80, 0.80, 0.76), rough=0.6, scuff=0.5, dust=0.1)
 PANEL = L.mat_painted("WI_box_panel", (0.86, 0.86, 0.84), rough=0.42, scuff=0.35, dust=0.15)
-STAINLESS = L.mat_galvanized("WI_stainless", tone=(0.72, 0.73, 0.74), rough=0.22, spangle=0.0, dust=0.05, scuff=0.8)
+STAINLESS = L.mat_galvanized("WI_stainless", tone=(0.6, 0.62, 0.65), rough=0.3, spangle=0.0, dust=0.05, scuff=0.8)
 GALV = L.mat_galvanized("WI_galv", tone=(0.58, 0.60, 0.62), rough=0.36, spangle=0.6, dust=0.4)
 UNIT = L.mat_painted("WI_unit_cabinet", (0.82, 0.82, 0.80), rough=0.4, scuff=0.3, dust=0.45)
 RUBBER = L.mat_rubber("WI_rubber", (0.03, 0.03, 0.03))
@@ -191,7 +191,11 @@ box("unit_base", (UX0, UY0, UZ0), (UX1, UY1, UZ0 + 0.04), GALV)
 box("unit_back", (UX0, UY1 - 0.02, UZ0), (UX1, UY1, UZ1), UNIT)
 box("unit_left", (UX0, UY0, UZ0), (UX0 + 0.02, UY1, UZ1), UNIT)
 box("unit_top", (UX0, UY0, UZ1 - 0.02), (UX1, UY1, UZ1), UNIT)
-# The service panel (front) is off for the pictures.
+# The service panel on the front, louvred; the service views take it off (shoot_wi.py hides "unit_front_panel").
+box("unit_front_panel", (UX0, UY0 - 0.012, UZ0), (UX1 - 0.2, UY0, UZ1), UNIT)
+for i in range(10):
+    z = UZ0 + 0.1 + 0.045 * i
+    box(f"unit_front_panel_louver_{i}", (UX0 + 0.55, UY0 - 0.02, z), (UX1 - 0.24, UY0 - 0.012, z + 0.012), UNIT)
 # Condenser coil at the right end, its fan pulling air out through a guard on the right.
 box("cond_coil", (UX1 - 0.11, UY0 + 0.05, UZ0 + 0.05), (UX1 - 0.03, UY1 - 0.05, UZ1 - 0.05), FIN, bevel=0)
 box("cond_coil_frame_t", (UX1 - 0.12, UY0 + 0.04, UZ1 - 0.06), (UX1 - 0.02, UY1 - 0.04, UZ1 - 0.04), GALV)
@@ -292,9 +296,9 @@ for pid, i, lab in (("s1", 0, "S1"), ("s2", 1, "S2"), ("gn", 2, "GND")):
 # The compressor contactor (right) and the defrost contactor (middle).
 cc = gold("contactor@gold_v2", "comp_contactor", (EX0 + 0.36, by - 0.045, EZ0 + 0.06), yaw=0)
 dc = gold("contactor@gold_v2", "defrost_contactor", (EX0 + 0.24, by - 0.045, EZ0 + 0.06), yaw=0)
-# The gold contactor's printed label reads a 24 V coil; these coils are 208 V, so the label is left off.
+# The gold contactor's printed coil rating reads 24 V; these coils are 208 V, so that print is left off.
 for o in cc["objects"] + dc["objects"]:
-    if "__Label" in o.name: o.hide_render = True; o.hide_viewport = True
+    if "__CoilMark" in o.name: o.hide_render = True; o.hide_viewport = True
 for name, g, coil, lineT, loads in (("cc", cc, ("cca", "ccb"), ("ct1", "ct2"), ("T1", "T2")), ("dc", dc, ("dca", "dcb"), ("dh", "dn"), ("HOT", "L2"))):
     mn, mx = G.bbox_world(g)
     cx, fy = (mn.x + mx.x) / 2, mn.y - 0.002
@@ -388,7 +392,11 @@ def ice_lump(name, p0, p1, amp=0.012):
     d = o.modifiers.new("disp", "DISPLACE"); d.texture = tex; d.strength = amp; d.mid_level = 0.5
     return o
 ice_lump("LAB_variant_ice_coil", (VX0 + 0.19, CF - 0.01, VZ0 + 0.06), (VX1 - 0.03, CF + 0.04, VZ1 - 0.02), amp=0.035)
-ice_lump("LAB_variant_ice_guard", (fcx - 0.15, VY1 + 0.004, fcz - 0.15), (fcx + 0.15, VY1 + 0.03, fcz + 0.15), amp=0.02)
+# Frost grown over the round fan guard: a lumpy disc the guard's shape, its wires still showing through at the edge.
+g_ice = L.cyl("LAB_variant_ice_guard", (fcx, VY1 + 0.004, fcz), (fcx, VY1 + 0.022, fcz), 0.13, FROST, verts=48, c=LAB)
+gt = bpy.data.textures.new("LAB_variant_ice_guard_tex", "CLOUDS"); gt.noise_scale = 0.03; gt.noise_depth = 4
+gs = g_ice.modifiers.new("sub", "SUBSURF"); gs.levels = 3; gs.render_levels = 3
+gd = g_ice.modifiers.new("disp", "DISPLACE"); gd.texture = gt; gd.strength = 0.012; gd.mid_level = 0.5
 ice_lump("LAB_variant_ice_panel", (0.5, VY1 - 0.005, VZ0 + 0.05), (VX1, VY1 + 0.012, VZ0 + 0.1), amp=0.01)
 for i in range(6):
     x = 0.55 + 0.1 * i

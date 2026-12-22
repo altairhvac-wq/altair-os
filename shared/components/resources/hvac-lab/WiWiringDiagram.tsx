@@ -223,7 +223,7 @@ function Diagram({ red, black, volts, circuit: s, glow = [], over, onOver, notes
   dot("RCA", 430, 560);
   cap(440, 560);
   dot("RCB", 470, 560);
-  text(450, 584, "run cap 15 µF", "pin");
+  text(450, 584, "run cap 45 + 5 µF", "pin");
   path("RCB", "M470 560H490V600H320V590");
   path("CMR", "M380 520H540V600");
   dot("SCA", 540, 600);

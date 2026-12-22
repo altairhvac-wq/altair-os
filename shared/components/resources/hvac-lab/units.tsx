@@ -18,6 +18,8 @@ import { BO_POINTS } from "@/shared/lib/hvac-lab/bo/points";
 import type { BoState } from "@/shared/lib/hvac-lab/bo/unit";
 import { RT_POINTS } from "@/shared/lib/hvac-lab/rt/points";
 import type { RtState } from "@/shared/lib/hvac-lab/rt/unit";
+import { WI_POINTS } from "@/shared/lib/hvac-lab/wi/points";
+import { SETPOINT, type WiParts, type WiState } from "@/shared/lib/hvac-lab/wi/unit";
 import type { LampCode, LedCode, MsState } from "@/shared/lib/hvac-lab/ms/unit";
 import styles from "./lab.module.css";
 
@@ -307,6 +309,50 @@ export function rtStage(Schematic: ComponentType<Any>, schematicSize: StageSpec[
         return <span aria-hidden="true" className={`${styles.codeLight} ${s.phaseOk ? styles.codeGreen : styles.codeLed} ${styles.codeOn}`} style={{ left: `${phm.x * 100}%`, top: `${phm.y * 100}%` }} />;
       }
       return null;
+    },
+    Schematic,
+    schematicSize,
+  };
+}
+
+/** The walk-in: the box in the kitchen, the unit on its roof, the evaporator inside, and the kitchen's breaker panel. */
+export function wiStage(Schematic: ComponentType<Any>, schematicSize: StageSpec["schematicSize"]): StageSpec {
+  const display = WI_POINTS.find((p) => p.spot.kind === "readout" && p.spot.item === "display");
+  return {
+    home: "box",
+    // Measured on the box picture (fractions of 1760 x 1600).
+    doors: [
+      { view: "condensing", label: "Unit on the roof", x: 0.58, y: 0.06, w: 0.27, h: 0.13 },
+      { view: "evaporator", label: "Inside the box", x: 0.31, y: 0.3, w: 0.2, h: 0.12 },
+    ],
+    insets: [],
+    // The evaporator iced solid, or its drain frozen with ice on the floor, until it is repaired.
+    file: (view, base, s: WiState, parts: WiParts, fixed) => {
+      if (view !== "evaporator" || fixed) return base;
+      if (s.ice > 0.5) return `${base}-ice`;
+      if (parts.drainHeaterOpen && s.drainIce > 0.6) return `${base}-drain`;
+      return base;
+    },
+    crowded: {
+      electrical: { x: 0.5, y: 0.55, k: 1.3, glowK: 2.2, aimK: 1.8 },
+      condensing: { x: 0.5, y: 0.45, k: 1.6, glowK: 2.4, aimK: 2 },
+      evaporator: { x: 0.6, y: 0.4, k: 1.4, glowK: 2.2, aimK: 1.8 },
+      panel: { x: 0.55, y: 0.4, k: 1.3, glowK: 2.2, aimK: 1.8 },
+    },
+    glowK: 1.8,
+    // The controller's display beside the door: the box temperature (or E0), its alarm codes, and its icons.
+    inPicture: (view, s: WiState, o) => {
+      if (view !== "box" || !display || !s.line) return null;
+      const big = s.alarms.includes("E0") ? "E0" : `${Math.round(s.boxF)}`;
+      const codes = o.showCodes ? s.alarms.filter((a) => a !== "E0").join(" ") : "";
+      const warn = s.boxF > SETPOINT[s.box] + 10;
+      return (
+        <svg aria-hidden="true" viewBox="0 0 120 50" className={styles.boDisplay} style={{ left: `${display.x * 100 - 1.5}%`, top: `${display.y * 100 - 0.75}%`, width: "3%", height: "1.5%" }}>
+          <rect width="120" height="50" rx="4" className={styles.rtScreenOn} />
+          <text x="60" y="30" textAnchor="middle" className={styles.rtScreenText} fill={warn ? "#ff6a4d" : undefined}>{big}</text>
+          <text x="60" y="45" textAnchor="middle" className={styles.rtScreenText}>{codes}</text>
+        </svg>
+      );
     },
     Schematic,
     schematicSize,

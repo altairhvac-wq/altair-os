@@ -116,8 +116,8 @@ export const OHMS = {
 } as const;
 /** [T] The controller's probes: 10 kΩ NTC thermistors at 77 F (B 3435). */
 export const probeOhms = (f: number) => 10000 * Math.exp(3435 * (1 / ((f - 32) / 1.8 + 273.15) - 1 / 298.15));
-/** [T] The capacitors' ratings. */
-export const RUN_CAP_UF = 15;
+/** [T] The capacitors' ratings: a dual run capacitor (45 µF to the compressor, 5 µF to the fan) and a start capacitor. */
+export const RUN_CAP_UF = 45;
 export const START_CAP_RATING = "88-106 µF";
 const START_CAP_UF = 97;
 
