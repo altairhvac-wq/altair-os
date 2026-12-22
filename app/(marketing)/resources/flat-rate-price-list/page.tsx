@@ -44,7 +44,8 @@ import { buildArticleAuthorStructuredData, buildFaqPageStructuredData } from "@/
 // "residential hvac service price list pdf", so the free PDF is a button in the header, phones included.
 // 2026-12-12: the searches that show this page say "hvac flat rate pricing", then "pdf", "examples",
 // "formula" and "template"; the page said only "price list builder".
-const TITLE = "HVAC Flat-Rate Pricing: Free Builder, Examples and PDF";
+// The searches that find this page (Search Console, 2026-12-22): "hvac flat rate pricing formula", "... pdf", "... examples".
+const TITLE = "HVAC Flat Rate Pricing: Formula, Examples and Free PDF";
 const H1 = "HVAC flat-rate pricing builder";
 const PDF_PATH = "/resources/hvac-flat-rate-pricing-example.pdf";
 const DESCRIPTION =
