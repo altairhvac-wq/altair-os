@@ -18,7 +18,7 @@ VIEWS = [
     ("compressor", "Compressor", "Comp", "The inverter compressor's U, V and W pins and its discharge line"),
     ("head", "Indoor head", "Head", "The wall head and its remote"),
     ("inside", "Inside the head", "Inside", "The head with its front panel off: filters, coil and drain pan"),
-    ("box", "Indoor board", "Board in", "The head's control board: fuse, fan connector, room and coil thermistors"),
+    ("box", "Indoor board", "Board in", "The head's main board, cover off: the fuse, the fan motor plug, the room and coil sensor plugs"),
     ("terminalsIn", "Head terminals", "Terms in", "The head's S1, S2, S3 terminal block, cover off"),
     ("remote", "Remote", "Remote", "The remote control's screen"),
 ]
