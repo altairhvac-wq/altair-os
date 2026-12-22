@@ -28,7 +28,7 @@ type Look = { readonly label: string; readonly good: string; readonly bad: strin
  */
 export const CH_LOOKS: Readonly<Record<ChLookId, Look>> = {
   feeder: { label: "The drive cabinet's main breaker", good: "The breaker's toggle is up: ON.", bad: "The breaker's toggle is down at OFF, a lockout tag from last week's shutdown still hanging on it.", isBad: (p) => p.mainOff },
-  mainFuses: { label: "The drive's input fuses (breaker off)", good: "All three fuses' indicators sit flush.", bad: "The third fuse's indicator pin has popped out.", isBad: (p) => p.phaseLost },
+  mainFuses: { label: "The chiller's feeder fuses (at the switchgear)", good: "All three fuses' indicators sit flush.", bad: "The C-phase fuse's indicator pin has popped out.", isBad: (p) => p.phaseLost },
   rotation: { label: "Phase rotation (meter on the main lugs)", good: "The rotation meter lights ABC: clockwise.", bad: "The rotation meter lights CBA: counterclockwise.", isBad: (p) => p.phaseReversed },
   ctrlFuse: { label: "Control transformer's fuse holder", good: "The blown-fuse light on the holder is dark.", bad: "The blown-fuse light on the holder glows.", isBad: (p) => p.ctrlFuseOpen },
   chwPump: { label: "Chilled water pump", good: "When it's called, the motor hums and the coupling spins.", bad: "Called, the motor is silent and cold; the coupling sits still.", isBad: (p) => p.chwPumpDead },
@@ -71,7 +71,7 @@ export function displayWords(s: ChState): string {
 // ------------------------------------------------------------------- readings
 export type ChPressurePort = ChGauge | "evapWater" | "condWater";
 export type ChTest =
-  | { readonly tool: "volts" | "dcvolts" | "ohms"; readonly a: NodeId; readonly b: NodeId }
+  | { readonly tool: "volts" | "vdc" | "ohms"; readonly a: NodeId; readonly b: NodeId }
   | { readonly tool: "amps"; readonly wire: ChClamp }
   | { readonly tool: "pressure"; readonly port: ChPressurePort }
   | { readonly tool: "temperature"; readonly probe: ChProbe }
@@ -88,7 +88,7 @@ export function takeChReading(s: ChState, _parts: ChParts, test: ChTest): Value 
   switch (test.tool) {
     case "volts":
       return readChVolts(s, test.a, test.b);
-    case "dcvolts":
+    case "vdc":
       return readChDcVolts(s, test.a, test.b);
     case "ohms":
       return readChOhms(s, test.a, test.b);
@@ -109,7 +109,7 @@ export const sameChReading = sameBy((tool, size) => {
   switch (tool) {
     case "volts":
       return Math.max(4, size * 0.04);
-    case "dcvolts":
+    case "vdc":
       return Math.max(0.05, size * 0.04);
     case "ohms":
       return Math.max(0.3, size * 0.12);
@@ -206,7 +206,7 @@ export const CH_HINT_TESTS: readonly ChTest[] = [
   V("ML1", "ML2"), V("ML1", "ML3"), V("DL1", "DL2"), V("DL1", "DL3"), V("DL2", "DL3"), V("DL1", "G"), V("X1", "X2"), V("F1B", "X2"),
   V("OCP", "X2"), V("ODP", "X2"), V("OTL", "X2"), V("OTH", "X2"), V("OOP", "X2"), V("OHT", "X2"), V("OH1", "OH2"),
   V("PC1", "PC2"), V("PD1", "PD2"), V("TW1", "TW2"), V("OP1", "OP2"), V("FC1", "FC2"), V("IN1", "INC"), V("FD1", "FD2"), V("IN2", "INC"),
-  { tool: "dcvolts", a: "ETS", b: "ETG" }, { tool: "dcvolts", a: "ET5", b: "ETG" },
+  { tool: "vdc", a: "ETS", b: "ETG" }, { tool: "vdc", a: "ET5", b: "ETG" },
   { tool: "amps", wire: "motorA" }, { tool: "amps", wire: "motorC" }, { tool: "amps", wire: "chwPump" }, { tool: "amps", wire: "cwPump" }, { tool: "amps", wire: "towerFan" },
   { tool: "amps", wire: "oilPump" }, { tool: "amps", wire: "oilHeater" },
   { tool: "pressure", port: "evap" }, { tool: "pressure", port: "cond" }, { tool: "pressure", port: "oil" }, { tool: "pressure", port: "evapWater" }, { tool: "pressure", port: "condWater" },

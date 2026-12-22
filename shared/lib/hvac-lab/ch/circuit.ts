@@ -67,7 +67,9 @@ export function chPots(s: ChState): ReadonlyMap<NodeId, Complex> {
   put("G", ZERO);
   const [a, b, cc] = phases(s);
   // The feeder is always live on the main breaker's line side; the breaker off (left off, or opened to test) kills the rest.
-  put("ML1", a); put("ML2", b); put("ML3", cc);
+  // A blown feeder fuse at the switchgear (upstream) leaves the third leg dead right from the feeder lugs.
+  put("ML1", a); put("ML2", b);
+  if (!parts.phaseLost) put("ML3", cc);
   if (!s.ctl.disconnect || parts.mainOff) return m;
   put("DL1", a); put("DL2", b);
   if (!parts.phaseLost) put("DL3", cc);
@@ -155,7 +157,7 @@ function ohmsEdges(s: ChState): Edge[] {
   for (const w of Object.keys(CH_WIRES) as ChWireId[]) if (live(w)) addE(CH_WIRES[w].ends[0], CH_WIRES[w].ends[1], 0.1);
   if (s.ctl.disconnect && !parts.mainOff) {
     addE("ML1", "DL1", OHMS.contact); addE("ML2", "DL2", OHMS.contact);
-    addE("ML3", "DL3", parts.phaseLost ? Infinity : OHMS.contact);
+    addE("ML3", "DL3", OHMS.contact);
   }
   addE("DL1", "H1", 0.1); addE("DL2", "H2", 0.1);
   addE("H1", "H2", OHMS.cptPrimary);
