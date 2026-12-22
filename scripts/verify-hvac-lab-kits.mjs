@@ -31,6 +31,23 @@ for (const [id, kit] of Object.entries(KITS)) {
   check(`${id}: every point is on one of its pictures`, kit.points.every((p) => kit.views.some((v) => v.id === p.view)));
   check(`${id}: every tool has at least one point it can use`, kit.tools.every((t) => kit.points.some((p) => p.spot.kind === t.spot)), kit.tools.filter((t) => !kit.points.some((p) => p.spot.kind === t.spot)).map((t) => t.mode).join(","));
 }
+// A hint puts its own test's tool in hand (2026-12-22: a DC hint left the meter on AC volts, where 24 V DC reads about
+// zero), but never an ohmmeter or a capacitance meter; and the lead directions follow each unit's own tool list.
+{
+  const fs = await import("node:fs");
+  for (const [id, kit] of Object.entries(KITS)) {
+    const tool = (m) => kit.tools.find((t) => t.mode === m);
+    const wrong = [];
+    for (const t of [...kit.hintTests, ...(kit.unit.deadTests ?? [])]) for (const now of kit.tools) {
+      const got = B.hintMode(kit, t, now.mode);
+      if (tool(t.tool).deadOnly ? got !== (now.spot === "terminal" ? now.mode : "volts") : got !== t.tool) wrong.push(`${t.tool} from ${now.mode}: ${got}`);
+    }
+    check(`${id}: a hint puts the right tool in hand from any setting`, wrong.length === 0, [...new Set(wrong)].slice(0, 4).join("; "));
+    check(`${id}: every two-lead tool gets red and black lead directions`, kit.tools.every((t) => B.twoLead(kit, t.mode) === t.twoLead));
+  }
+  const bench = fs.readFileSync("shared/components/resources/hvac-lab/LabBench.tsx", "utf8");
+  check("the bench asks the unit's tools which take two leads", /const two = twoLead\(kit, screen\.mode\)/.test(bench) && /hintMode\(kit, next\.test, screen\.mode\)/.test(bench));
+}
 // The score report names each unit's own wrong answers (2026-12-22: it looked them up in the furnace's list and
 // crashed on every other unit, so See your score did nothing after a wrong pick).
 {

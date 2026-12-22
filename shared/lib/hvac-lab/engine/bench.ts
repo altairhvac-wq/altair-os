@@ -66,7 +66,18 @@ export type BenchScreen = {
 
 export const TICK = 0.1;
 const toolOf = (kit: AnyKit, mode: string) => kit.tools.find((t: { mode: string }) => t.mode === mode);
-const twoLead = (kit: AnyKit, mode: string) => Boolean(toolOf(kit, mode)?.twoLead);
+/** Whether a tool takes a red and a black lead: each unit's own tool list says (DC volts and microfarads do too). */
+export const twoLead = (kit: AnyKit, mode: string) => Boolean(toolOf(kit, mode)?.twoLead);
+
+/**
+ * The tool in hand after a hint: the one its test uses, so a DC test never leaves the meter on AC volts (it would read
+ * about zero, 2026-12-22). A power-off tool is the tech's own choice, so a hint never puts ohms on a live circuit.
+ */
+export function hintMode(kit: AnyKit, test: BaseTest, now: string): string {
+  const tool = toolOf(kit, test.tool);
+  if (tool && !tool.deadOnly) return tool.mode;
+  return toolOf(kit, now)?.spot === "terminal" ? now : "volts";
+}
 
 /** The tool a spot calls for: a terminal keeps ohms or microfarads if that's in hand, else volts. */
 export function modeForSpot(kit: AnyKit, spot: Spot, now: string): string {
