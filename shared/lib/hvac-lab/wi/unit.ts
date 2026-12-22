@@ -24,6 +24,8 @@ export type WiParts = {
   readonly breakerTripped: boolean;
   /** The controller's compressor relay has burned open. */
   readonly compRelayFailed: boolean;
+  /** The compressor contactor's coil is open: it gets 208 and never pulls in. */
+  readonly contactorCoilOpen: boolean;
   /** The compressor's start capacitor is dead: it hums and trips its overload. */
   readonly startCapFailed: boolean;
   readonly compLocked: boolean;
@@ -52,7 +54,7 @@ export type WiParts = {
 };
 
 export const GOOD_WI: WiParts = {
-  openWires: [], breakerTripped: false, compRelayFailed: false, startCapFailed: false, compLocked: false,
+  openWires: [], breakerTripped: false, compRelayFailed: false, contactorCoilOpen: false, startCapFailed: false, compLocked: false,
   controlProbeOpen: false, defrostProbeOpen: false, defrostProbeLoose: false, heatersOpen: 0, heaterLimitOpen: false, drainHeaterOpen: false,
   evapFanDead: false, condFanDead: false, condCoil: 1, charge: 1, txvFlow: 1, drierFlow: 1, gasketTorn: false, doorHeaterOpen: false, doorAjar: false,
 };
@@ -159,13 +161,17 @@ export function startWi(parts: WiParts, c: WiControls = WI_CONTROLS): WiState {
   const box = c.box ?? "freezer";
   const roomF = c.roomF ?? 80;
   const boxF = c.startBoxF ?? SETPOINT[box] + 1;
+  // Ice built up over the days before the call only where these parts would build it: on the coil when defrost can't
+  // clear it or the door lets moist air in, in the drain when its heater is out. A repaired unit starts clear (melting
+  // the ice off is part of the repair).
+  const icing = parts.heatersOpen >= 2 || parts.heaterLimitOpen || parts.defrostProbeLoose || parts.doorAjar || parts.gasketTorn || parts.doorHeaterOpen;
   return {
     // It has been running for days when the call comes in: mid-cycle, not powering up (no start-up defrost).
     time: 0, box, roomF, line: false, phase: c.breaker && !parts.breakerTripped ? "cooling" : "off", phaseTime: 0, sinceDefrost: TIMING.defrostEvery - (c.nextDefrostMin ?? 180) * 60, offTime: TIMING.minOff,
     // The last defrost before the call ran as these parts let it: without heat (or with no coil probe) it ran to time.
     endedOnTime: parts.heatersOpen >= 2 || parts.heaterLimitOpen || parts.defrostProbeOpen,
     compOut: false, fanOut: false, defrostOut: false, compClosed: false, compRunning: false, stalled: 0, overload: 0, hpsOpen: false, condFan: false, evapFans: false, heaters: false, heaterCount: 0,
-    boxF, coilF: boxF - 4, ice: c.startIce ?? 0.05, drainIce: c.startDrainIce ?? 0, te: roomF - 5, tc: roomF, superheat: 6, subcooling: 0, alarms: [], ctl: c, parts,
+    boxF, coilF: boxF - 4, ice: icing ? (c.startIce ?? 0.05) : 0.05, drainIce: parts.drainHeaterOpen ? (c.startDrainIce ?? 0) : 0, te: roomF - 5, tc: roomF, superheat: 6, subcooling: 0, alarms: [], ctl: c, parts,
   };
 }
 
@@ -219,7 +225,7 @@ export function stepWi(prev: WiState, parts: WiParts, c: WiControls, dt: number)
   let { stalled, overload } = s;
   overload = Math.max(0, overload - dt);
   // The overload is an external protector on the common lead: it opens the compressor alone, the contactor stays in.
-  const compClosed = compOut && !parts.compRelayFailed && !hpsOpen;
+  const compClosed = compOut && !parts.compRelayFailed && !hpsOpen && !parts.contactorCoilOpen;
   const powered = compClosed && overload <= 0;
   const starts = !parts.startCapFailed && !parts.compLocked;
   const compRunning = powered && (s.compRunning || starts);
@@ -327,3 +333,6 @@ export function readProbe(s: WiState, pr: WiProbe): number {
       return s.roomF;
   }
 }
+
+/** The high side's saturation pressure right now (the discharge gauge). */
+export const bubblePsigOf = (s: WiState) => bubblePsig(s.tc);

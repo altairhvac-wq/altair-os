@@ -133,7 +133,7 @@ function ohmsEdges(s: WiState): { a: NodeId; b: NodeId; ohms: number }[] {
   addE("HP1", "HP2", s.hpsOpen ? Infinity : OHMS.contact);
   addE("K1", "HP1", 0.1);
   addE("HP2", "CCA", 0.1);
-  addE("CCA", "CCB", OHMS.coil);
+  addE("CCA", "CCB", s.parts.contactorCoilOpen ? Infinity : OHMS.coil);
   addE("K2", "DCA", 0.1);
   addE("DCA", "DCB", OHMS.coil);
   addE("OL1", "OL2", s.overload > 0 ? Infinity : OHMS.contact);

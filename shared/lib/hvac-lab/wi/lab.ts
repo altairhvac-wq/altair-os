@@ -15,7 +15,7 @@ import {
 // --------------------------------------------------------------- looking at it
 export type WiLookId =
   | "breakerPanel" | "evapCoil" | "defrostProbe" | "drainLine" | "evapFan" | "condFan" | "condCoil" | "door" | "gasket" | "doorFrame"
-  | "startCap" | "sightGlass" | "drier";
+  | "startCap" | "sightGlass" | "drier" | "contactor" | "probeWire" | "heaters";
 type Look = { readonly label: string; readonly good: string; readonly bad: string; readonly isBad: (p: WiParts, s: WiState) => boolean };
 
 /**
@@ -33,6 +33,9 @@ export const WI_LOOKS: Readonly<Record<WiLookId, Look>> = {
   door: { label: "The box's door", good: "The door swings shut and latches.", bad: "A case of product on the floor stops the door an inch short of latching.", isBad: (p) => p.doorAjar },
   gasket: { label: "Door gasket", good: "The gasket is soft and seals all the way round.", bad: "The gasket is torn along the bottom; frost has built up around the tear.", isBad: (p) => p.gasketTorn },
   doorFrame: { label: "Door frame", good: "The frame is dry and slightly warm to the touch.", bad: "Ice runs along the frame and the door sticks; the frame is cold to the touch.", isBad: (p, s) => p.doorHeaterOpen && s.box === "freezer" },
+  heaters: { label: "Defrost heater elements (power off)", good: "The three heater elements are whole along their length.", bad: "Two of the three heater elements are burned through, their sheaths split open.", isBad: (p) => p.heatersOpen >= 2 },
+  contactor: { label: "Compressor contactor (power off)", good: "The contactor's coil is clean and whole.", bad: "The contactor's coil is scorched brown and cracked across its face.", isBad: (p) => p.contactorCoilOpen },
+  probeWire: { label: "Defrost probe's wire", good: "The wire runs clean to the controller.", bad: "The wire is crushed flat where the cover closes on it, the jacket split.", isBad: (p) => p.defrostProbeOpen },
   startCap: { label: "Start capacitor (power off)", good: "The capacitor is whole.", bad: "The capacitor's vent has blown open at the top.", isBad: (p) => p.startCapFailed },
   sightGlass: { label: "Liquid line sight glass", good: "Clear, full of liquid.", bad: "Bubbles stream through the glass.", isBad: (p) => p.charge < 0.9 || p.drierFlow < 0.7 },
   drier: { label: "Filter drier", good: "The same temperature on both ends.", bad: "The outlet end is cold and sweating; the inlet end is warm.", isBad: (p) => p.drierFlow < 0.7 },
@@ -59,7 +62,7 @@ export function displayWords(s: WiState): string {
 export type WiTest =
   | { readonly tool: "volts" | "ohms" | "microfarads"; readonly a: NodeId; readonly b: NodeId }
   | { readonly tool: "amps"; readonly wire: WiClamp }
-  | { readonly tool: "gauges"; readonly port: WiGauge }
+  | { readonly tool: "pressure"; readonly port: WiGauge }
   | { readonly tool: "temperature"; readonly probe: WiProbe }
   | { readonly tool: "code"; readonly item: "display" }
   | { readonly tool: "look"; readonly item: WiLookId };
@@ -74,7 +77,7 @@ export function takeWiReading(s: WiState, _parts: WiParts, test: WiTest): Value 
       return readWiMicrofarads(s, test.a, test.b);
     case "amps":
       return readWiAmps(s, test.wire);
-    case "gauges":
+    case "pressure":
       return readGauge(s, test.port);
     case "temperature":
       return readProbe(s, test.probe);
@@ -95,7 +98,7 @@ export const sameWiReading = sameBy((tool, size) => {
       return Math.max(1, size * 0.06);
     case "amps":
       return Math.max(0.3, size * 0.12);
-    case "gauges":
+    case "pressure":
       return Math.max(3, size * 0.06);
     case "temperature":
       return 3;
@@ -142,7 +145,7 @@ const WI_DEAD_TESTS: readonly WiTest[] = [
   { tool: "ohms", a: "CMC", b: "CMR" }, { tool: "ohms", a: "CMC", b: "CMS" }, { tool: "ohms", a: "OL1", b: "OL2" }, { tool: "ohms", a: "CF1", b: "CF2" },
   { tool: "ohms", a: "EF1", b: "EF2" }, { tool: "ohms", a: "HL1", b: "HL2" }, { tool: "ohms", a: "HB", b: "DN" }, { tool: "ohms", a: "H1A", b: "DN" },
   { tool: "ohms", a: "DR1", b: "DR2" }, { tool: "ohms", a: "DF1", b: "DF2" }, { tool: "ohms", a: "S1", b: "GN" }, { tool: "ohms", a: "S2", b: "GN" },
-  { tool: "ohms", a: "CCA", b: "CCB" }, { tool: "ohms", a: "HP1", b: "HP2" },
+  { tool: "ohms", a: "CCA", b: "CCB" }, { tool: "ohms", a: "HP1", b: "HP2" }, { tool: "ohms", a: "PB1", b: "GN" },
   { tool: "microfarads", a: "RCA", b: "RCB" }, { tool: "microfarads", a: "SCA", b: "SCB" },
 ];
 
@@ -174,8 +177,11 @@ export const WI_UNIT: LabUnit<WiState, WiParts, WiControls, WiTest, WiSight, WiF
   // The compressor's overload resets on its own: waiting is the cure, like a soft lockout.
   lockedOut: (s) => s.overload > 0,
   deadTests: WI_DEAD_TESTS,
-  // An alarm code names a group of parts (a probe, a defrost), never the part: a walkthrough still ends on its reading.
-  pointsAtGroup: (t) => t.tool === "code",
+  // Readings that only narrow it to a group of parts, never the part: an alarm code (a probe, a defrost), an iced coil
+  // (defrost or airflow), the box and coil temperatures, the unit's total amps. A walkthrough still ends on the part.
+  pointsAtGroup: (t) =>
+    t.tool === "code" || (t.tool === "look" && t.item === "evapCoil") || (t.tool === "temperature" && (t.probe === "boxAir" || t.probe === "coil" || t.probe === "kitchen")) ||
+    (t.tool === "amps" && t.wire === "line"),
   // The breaker off, and the wires lifted off the part for an ohms reading.
   deadControls: (c, t) => ({ ...c, breaker: false, manualDefrost: false, lifted: t.tool === "ohms" ? wiWiresAt(t.a, t.b) : [] }),
 };
@@ -189,10 +195,9 @@ export const WI_HINT_TESTS: readonly WiTest[] = [
   V("PL1", "PL2"), V("BL1", "BL2"), V("TB1", "TB2"), V("K1", "TB2"), V("HP2", "TB2"), V("CCA", "CCB"), V("CT1", "CT2"), V("CMC", "CMR"), V("OL1", "OL2"),
   V("CF1", "CF2"), V("K3", "TB2"), V("EF1", "EF2"), V("K2", "TB2"), V("DH", "DN"), V("HL1", "HL2"), V("HB", "DN"), V("DR1", "DR2"), V("DF1", "DF2"),
   { tool: "amps", wire: "common" }, { tool: "amps", wire: "condFan" }, { tool: "amps", wire: "evapFan" }, { tool: "amps", wire: "heaters" }, { tool: "amps", wire: "line" },
-  { tool: "gauges", port: "suction" }, { tool: "gauges", port: "discharge" },
+  { tool: "pressure", port: "suction" }, { tool: "pressure", port: "discharge" },
   { tool: "temperature", probe: "boxAir" }, { tool: "temperature", probe: "coil" }, { tool: "temperature", probe: "suctionLine" }, { tool: "temperature", probe: "liquidLine" },
   { tool: "temperature", probe: "kitchen" },
-  ...WI_DEAD_TESTS,
   ...(Object.keys(WI_LOOKS) as WiLookId[]).map((item): WiTest => ({ tool: "look", item })),
 ];
 

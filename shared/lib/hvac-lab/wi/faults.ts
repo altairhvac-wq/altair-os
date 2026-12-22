@@ -15,7 +15,7 @@ export const WI_SECTIONS: readonly { readonly id: WiSection; readonly title: str
 ];
 
 export type WiDiagnosis =
-  | "breaker" | "compRelay" | "startCap" | "compLocked" | "controlProbe"
+  | "breaker" | "compRelay" | "contactorCoil" | "probeLead" | "startCap" | "compLocked" | "controlProbe"
   | "heaters" | "heaterLimit" | "defrostProbe" | "probeLoose" | "drainHeater"
   | "evapFan" | "doorAjar" | "gasket" | "doorHeater"
   | "lowCharge" | "txv" | "drier" | "dirtyCondenser" | "condFan" | "overcharge";
@@ -23,6 +23,8 @@ export type WiDiagnosis =
 export const WI_DIAGNOSES: Readonly<Record<WiDiagnosis, { readonly label: string; readonly group: string }>> = {
   breaker: { label: "Breaker tripped", group: "Power, controller and compressor" },
   compRelay: { label: "Controller's compressor relay", group: "Power, controller and compressor" },
+  contactorCoil: { label: "Compressor contactor coil", group: "Power, controller and compressor" },
+  probeLead: { label: "Box probe lead broken", group: "Power, controller and compressor" },
   startCap: { label: "Start capacitor", group: "Power, controller and compressor" },
   compLocked: { label: "Compressor locked", group: "Power, controller and compressor" },
   controlProbe: { label: "Box (control) probe", group: "Power, controller and compressor" },
@@ -66,6 +68,8 @@ export const WI_FAULTS: readonly WiFault[] = [
     fix: "Find why it tripped, then reset the breaker.", why: "The controller's display is dark and nothing runs: no power at the unit. The breaker in the panel is tripped." },
   { id: "wi-relay", name: "The controller's compressor relay has failed", section: "power", answer: "compRelay", level: 2, day: COOLER(46), parts: { compRelayFailed: true },
     fix: "Replace the controller.", why: "The controller shows the compressor called and the box warm, the evaporator fans run, but the compressor gets no power: nothing leaves the controller's compressor terminal." },
+  { id: "wi-contactor", name: "The compressor contactor's coil is open", section: "power", answer: "contactorCoil", level: 2, day: FREEZER(13), parts: { contactorCoilOpen: true },
+    fix: "Replace the compressor contactor.", why: "The controller calls and its output carries 208 through the high pressure switch to the contactor's coil, but the contactor never pulls in. The coil reads open." },
   { id: "wi-startcap", name: "The start capacitor has failed", section: "power", answer: "startCap", level: 2, day: COOLER(44), parts: { startCapFailed: true },
     fix: "Replace the start capacitor (and check the start relay).", why: "The compressor gets 208 and hums, then its overload trips, again and again. The start capacitor reads nothing near its rating." },
   { id: "wi-locked", name: "The compressor is locked", section: "power", answer: "compLocked", level: 3, day: FREEZER(14), parts: { compLocked: true },
@@ -74,6 +78,9 @@ export const WI_FAULTS: readonly WiFault[] = [
     fix: "Replace the box (control) probe.", why: "The controller shows E0: it can't read the box, so it won't cool. The probe reads open at the controller." },
 
   // Defrost
+  { id: "wi-probe-lead", name: "The box probe's lead is broken at the controller", section: "power", answer: "probeLead", level: 2, day: COOLER(45), parts: { openWires: ["probeLead"] },
+    fix: "Repair the probe lead.", why: "The controller shows E0, like a failed probe. But the probe itself reads right at its own lead end: the lead is broken where it reaches the controller." },
+
   { id: "wi-heaters", name: "Two of the three defrost heaters are open", section: "defrost", answer: "heaters", level: 2, day: FREEZER(8, { startIce: 0.7, nextDefrostMin: 3 }), parts: { heatersOpen: 2 },
     fix: "Replace the open heaters, then defrost the coil clear.", why: "The coil is iced solid. A defrost runs its whole 40 minutes and the controller shows Ed: the coil never reached 65. The heater circuit draws a third of what it should, and two heaters read open." },
   { id: "wi-limit", name: "The heater limit is open", section: "defrost", answer: "heaterLimit", level: 2, day: FREEZER(10, { startIce: 0.85, nextDefrostMin: 3 }), parts: { heaterLimitOpen: true },
@@ -88,7 +95,7 @@ export const WI_FAULTS: readonly WiFault[] = [
   // Box and airflow
   { id: "wi-evap-fan", name: "The evaporator fan motor has failed", section: "box", answer: "evapFan", level: 1, day: FREEZER(10), parts: { evapFanDead: true },
     fix: "Replace the evaporator fan motor.", why: "The compressor runs and the suction is low, but no air moves across the coil: the evaporator fan has power and doesn't turn. Its winding reads open." },
-  { id: "wi-door", name: "The door isn't closing", section: "box", answer: "doorAjar", level: 1, day: FREEZER(14, { startIce: 0.5 }), parts: { doorAjar: true },
+  { id: "wi-door", name: "The door isn't closing", section: "box", answer: "doorAjar", level: 1, day: FREEZER(14, { startIce: 0.65 }), parts: { doorAjar: true },
     fix: "Move the case blocking the door, clear the coil, and show the staff.", why: "Everything runs and the refrigeration side reads right, but the box won't come down and the coil frosts fast. A case of product is against the door and it never latches." },
   { id: "wi-gasket", name: "The door gasket is torn", section: "box", answer: "gasket", level: 2, day: COOLER(41, { startIce: 0.3 }), parts: { gasketTorn: true },
     fix: "Replace the door gasket.", why: "The box runs long and stays warm, with frost around the door. The system reads right; warm air leaks in where the gasket is torn." },
