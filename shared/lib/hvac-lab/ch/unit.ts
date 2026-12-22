@@ -27,6 +27,8 @@ export type ChWireId = "chwSwitchLead" | "cwSwitchLead" | "oilPumpLead" | "lcwSe
 
 export type ChParts = {
   readonly openWires: readonly ChWireId[];
+  /** The main disconnect has been left open (someone locked it out and walked away). */
+  readonly mainOff: boolean;
   /** The control power transformer's fuse: the controller and starter controls go dark. */
   readonly ctrlFuseOpen: boolean;
   /** The utility swapped two phases: BAC instead of ABC. */
@@ -64,7 +66,7 @@ export type ChParts = {
 };
 
 export const GOOD_CH: ChParts = {
-  openWires: [], ctrlFuseOpen: false, phaseReversed: false, phaseLost: false, lowLine: false, chwPumpDead: false, cwPumpDead: false,
+  openWires: [], mainOff: false, ctrlFuseOpen: false, phaseReversed: false, phaseLost: false, lowLine: false, chwPumpDead: false, cwPumpDead: false,
   chwSwitchFailed: false, chwValveClosed: false, cwStrainer: 1, towerFanDead: false, bypassStuck: false, condTubes: 1, evapTubes: 1, charge: 1,
   oilPumpDead: false, oilFilter: 1, oilHeaterOpen: false, motorCoolingRestricted: false, lcwSensorOpen: false, evapTransducerFailed: false, vanesStuck: false,
 };
@@ -198,7 +200,7 @@ const clamp = (x: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, x
 
 export function powerOf(parts: ChParts, c: ChControls) {
   const live = (w: ChWireId) => !parts.openWires.includes(w) && !c.lifted.includes(w);
-  const line = c.disconnect;
+  const line = c.disconnect && !parts.mainOff;
   return { live, line, control: line && !parts.ctrlFuseOpen };
 }
 
