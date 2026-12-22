@@ -17,6 +17,7 @@ import { LeadLayer } from "./LeadLayer";
 import { fits, nearest, nodeOf, type Over, pointOf, wireWords } from "./link";
 import { makeSound, type Sound } from "./sound";
 import { Stage } from "./Stage";
+import { hintMode, twoLead } from "@/shared/lib/hvac-lab/engine/bench";
 import { type LogEntry, type MeterMode, type Screen, type Hint, useBench } from "./useBench";
 import { DIAGRAM_SIZE, type Note, WiringDiagram } from "./WiringDiagram";
 import { ZoomBox } from "./ZoomBox";
@@ -344,9 +345,9 @@ function Bench({ kit, fault, mode, onClose, onAnother, onTry }: { readonly kit: 
     if (counted) sendLab("hint", kit.id, callNo);
     const next = hint();
     setTip(next);
-    const tool = next.points[0]?.spot.kind;
-    // The right tool comes to hand, so its places show.
-    if (tool && !fits(kit, next.points[0], screen.mode)) actions.setMode(tool === "terminal" ? "volts" : (kit.tools.find((t: { spot: string }) => t.spot === tool)?.mode ?? "look"));
+    // The tool the test uses comes to hand, so its places show and it reads what the hint is about.
+    const tool = next.test ? hintMode(kit, next.test, screen.mode) : screen.mode;
+    if (tool !== screen.mode) actions.setMode(tool);
     const first = next.points[0];
     if (!first) return;
     if (!next.points.some((p) => p.view === view)) setView(first.view);
@@ -406,7 +407,9 @@ function Bench({ kit, fault, mode, onClose, onAnother, onTry }: { readonly kit: 
     if (counted) sendLab("repaired", kit.id, callNo);
     sound.current?.play("solved");
   }, [done, counted, kit.id, callNo, sendLab]);
-  const two = screen.mode === "volts" || screen.mode === "ohms";
+  const two = twoLead(kit, screen.mode);
+  // Where a black lead usually goes: DC boards have a common, not a neutral.
+  const usual = screen.mode === "vdc" || screen.mode === "dcVolts" ? "Common or GND" : "C or neutral";
   const notes = useMemo(() => (stop ? [] : notesFrom(kit, screen.log)), [kit, screen.log, stop]);
   const toolViews = useMemo(() => new Set((kit.points as readonly Point[]).filter((p) => fits(kit, p, screen.mode)).map((p) => p.view)), [kit, screen.mode]);
   const side = mode === "live" || mode === "tour" || showLog;
@@ -604,8 +607,8 @@ function Bench({ kit, fault, mode, onClose, onAnother, onTry }: { readonly kit: 
                   </>
                 ) : nudge === "black" ? (
                   <>
-                    <span className={styles.withMouse}>Now right click for the black lead. C or neutral is the usual spot.</span>
-                    <span className={styles.withTouch}>Now tap a spot for the black lead. C or neutral is the usual one.</span>
+                    <span className={styles.withMouse}>Now right click for the black lead. {usual} is the usual spot.</span>
+                    <span className={styles.withTouch}>Now tap a spot for the black lead. {usual} is the usual one.</span>
                   </>
                 ) : nudge === "red" ? (
                   <>

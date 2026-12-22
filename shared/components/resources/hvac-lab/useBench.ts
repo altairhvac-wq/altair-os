@@ -9,8 +9,8 @@ import { type AnyKit, type BaseFault, type BaseTest, callControls, type Hand, ty
 export type { LogEntry };
 export type Screen = BenchScreen;
 export type MeterMode = string;
-/** A suggestion, and the points on the pictures it talks about. */
-export type Hint = { readonly text: string; readonly points: readonly Point[] };
+/** A suggestion, the points on the pictures it talks about, and its test (so the bench can put the right tool in hand). */
+export type Hint = { readonly text: string; readonly points: readonly Point[]; readonly test: BaseTest | null };
 export { pointName } from "@/shared/lib/hvac-lab/kit";
 
 /**
@@ -177,28 +177,31 @@ export function useBench(kit: AnyKit, initial: BaseFault | null, initialSpeed = 
     const points = test ? pointsOfTest(kit, test as BaseTest & Record<string, unknown>) : [];
     const name = test ? kit.describeTest(test) : "";
     const call = kit.call.short.toLowerCase();
-    switch (advice.kind) {
-      case "test":
-        return { text: `${name}.`, points };
-      case "restart":
-        return {
-          points,
-          text: test
-            ? `${name}. Put it on first, then turn the ${call} off and back on and watch while the ${kit.noun} tries.`
-            : `${kit.id === "furnace" ? "The board quit trying" : "It stopped trying"}. Turn the ${call} off and back on, then test while it tries again.`,
-        };
-      case "watch":
-        return {
-          points,
-          text: test
-            ? `${name}. Leave it on and watch while the ${kit.noun} runs.`
-            : "Nothing you can measure right now would narrow it down. Let it run to its next step, then ask again.",
-        };
-      case "dead":
-        return { points, text: `Pull the disconnect and turn the thermostat off${test?.tool === "ohms" ? ", lift the wires off the part" : ""}, then: ${name}.` };
-      case "done":
-        return { text: "You have enough to name the part. Tap \u201cI found it.\u201d", points };
-    }
+    const say = (): Omit<Hint, "test"> => {
+      switch (advice.kind) {
+        case "test":
+          return { text: `${name}.`, points };
+        case "restart":
+          return {
+            points,
+            text: test
+              ? `${name}. Put it on first, then turn the ${call} off and back on and watch while the ${kit.noun} tries.`
+              : `${kit.id === "furnace" ? "The board quit trying" : "It stopped trying"}. Turn the ${call} off and back on, then test while it tries again.`,
+          };
+        case "watch":
+          return {
+            points,
+            text: test
+              ? `${name}. Leave it on and watch while the ${kit.noun} runs.`
+              : "Nothing you can measure right now would narrow it down. Let it run to its next step, then ask again.",
+          };
+        case "dead":
+          return { points, text: `Pull the disconnect and turn the thermostat off${test?.tool === "ohms" ? ", lift the wires off the part" : ""}, then: ${name}.` };
+        case "done":
+          return { text: "You have enough to name the part. Tap \u201cI found it.\u201d", points };
+      }
+    };
+    return { ...say(), test };
   }, [kit]);
 
   /** Works out the other problems a little at a time, so the first grade is instant. */
