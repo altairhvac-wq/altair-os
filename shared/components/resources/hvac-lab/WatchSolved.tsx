@@ -1,6 +1,6 @@
 "use client";
 
-import { ArrowLeft, ArrowRight, Pause, Play, Volume2, VolumeX, Wrench } from "lucide-react";
+import { Pause, Play, RotateCcw, SkipForward, Volume2, VolumeX, Wrench } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { pointsOfTest } from "@/shared/lib/hvac-lab/engine/bench";
 import { type AnyKit, type BaseFault, type BaseTest, callControls, type NodeId, type Point } from "@/shared/lib/hvac-lab/kit";
@@ -18,13 +18,23 @@ const SCRIPTS: Readonly<Record<string, Readonly<Record<string, { readonly intro:
 const VOICED = new Set(["furnace"]);
 
 /**
- * "Watch it solved" (owner 2026-12-20): the bench works the call by itself, step by step, while the owner's voice says
- * what we test, why there, and what the reading means. Each step runs the furnace forward the exact tenth-second ticks
- * the plan ran, so the meter shows what the words describe, then holds still until the voice is done.
+ * "Watch troubleshooting" (owner 2026-12-20, made to play like a video 2026-12-22: "it needs to jump into it better...
+ * more like that video we made for our YouTube Shorts... it needs to just almost run through like a video").
+ *
+ * It opens on a title card and starts by itself. The picture glides to each test, the meter reading sits on the
+ * picture, the words run along the bottom like captions, and a bar at the bottom shows every step like chapters on a
+ * video. At the answer it fixes the unit, lets it run, and ends on "Start simulator". Each step runs the unit forward
+ * the exact tenth-second ticks the plan ran, so the meter shows what the words describe.
  */
 
-/** Tenth-second ticks per real second on screen: the furnace runs at 4x while a step plays. */
+/** Tenth-second ticks per real second on screen: the unit runs at 4x while a step plays, faster once the words end. */
 const TICKS_PER_SECOND = 40;
+const CATCH_UP = 3;
+/** The title card's least time on screen, a breath between steps, and how long the repaired unit runs before the end. */
+const TITLE_MS = 2600;
+const BREATH_MS = 300;
+const RUN_FIXED_MS = 5200;
+const WORDS_PER_SECOND = 2.9;
 const VOICE = "/marketing/hvac-lab/walk/";
 
 type Actions = {
@@ -53,8 +63,27 @@ function wordsAt(kit: AnyKit, fault: Fault, at: number, count: number, plan?: Wa
   return step ? `${kit.describeTest(step.test)}. Watch the meter while it runs.` : "";
 }
 
+/** The words cut into captions: whole sentences, long ones split at a comma, each with its share of the time. */
+function captionsOf(text: string): { readonly line: string; readonly from: number }[] {
+  const parts = (text.match(/[^.!?]+[.!?]+["\u201d]?|[^.!?]+$/g) ?? [text]).flatMap((s) => {
+    const t = s.trim();
+    if (t.split(" ").length <= 22) return [t];
+    const cut = t.indexOf(", ", Math.floor(t.length / 2) - 20);
+    return cut > 0 ? [t.slice(0, cut + 1), t.slice(cut + 2)] : [t];
+  }).filter(Boolean);
+  const total = parts.reduce((a, p) => a + p.split(" ").length, 0) || 1;
+  let run = 0;
+  return parts.map((line) => {
+    const from = run / total;
+    run += line.split(" ").length;
+    return { line, from };
+  });
+}
+
+type Stage = "title" | "play" | "fixed" | "end";
+
 export function WatchSolved({
-  fault, actions, quiet, onFocus, onRepair, onTry, onQuiet,
+  fault, actions, quiet, onFocus, onRepair, onTry, onAnother, onQuiet,
 }: {
   readonly fault: Fault;
   readonly actions: Actions;
@@ -62,22 +91,30 @@ export function WatchSolved({
   readonly onFocus: (focus: Focus | null) => void;
   readonly onRepair: () => void;
   readonly onTry: () => void;
+  readonly onAnother: () => void;
   readonly onQuiet: () => void;
 }) {
   const kit = useKit();
   const [plan, setPlan] = useState<Walkthrough | null>(null);
+  const [stage, setStage] = useState<Stage>("title");
   const [at, setAt] = useState(-1);
-  const [started, setStarted] = useState(false);
-  const [playing, setPlaying] = useState(false);
-  const [repaired, setRepaired] = useState(false);
+  const [playing, setPlaying] = useState(true);
+  /** How far through the current place's words, 0 to 1 (drives the captions and the chapter bar). */
+  const [through, setThrough] = useState(0);
+  const [muted, setMuted] = useState(false);
   const left = useRef(0);
   const voiceDone = useRef(false);
   const audio = useRef<HTMLAudioElement | null>(null);
-  const timer = useRef(0);
+  /** The words' own clock when there is no recording (or it is paused): ms spoken so far, and how long they take. */
+  const clock = useRef({ spent: 0, length: 1 });
+  /** When the current place finished (its run and its words), for the breath before the next one. */
+  const doneAt = useRef(0);
+  const opened = useRef(0);
 
-  // Planning runs the whole call once on the bench's own engine: a moment's work, done off the first paint.
+  // Planning runs the whole call once on the bench's own engine, behind the title card.
   useEffect(() => {
     actions.pause(true);
+    opened.current = performance.now();
     const id = window.setTimeout(() => setPlan(planWalkthrough(fault, kit)), 30);
     return () => window.clearTimeout(id);
   }, [actions, fault, kit]);
@@ -86,6 +123,7 @@ export function WatchSolved({
   const section = (kit.sections as readonly { id: string; title: string }[]).find((x) => x.id === fault.section)?.title ?? "";
   const words = wordsAt(kit, fault, at, count, plan);
   const step = plan && at >= 0 && at < count ? plan.steps[at] : null;
+  const voiced = VOICED.has(kit.id) && !quiet;
 
   /** Puts the bench where place `to` begins: the leads on, the call cycled for a restart. Returns the ticks it runs. */
   const enter = useCallback(
@@ -126,32 +164,31 @@ export function WatchSolved({
   const stopVoice = () => {
     audio.current?.pause();
     audio.current = null;
-    window.clearTimeout(timer.current);
   };
 
-  /** Plays place `to` from its start. */
+  /** Plays place `to` from its start: its words out loud (or on their own clock), the unit running. */
   const play = useCallback(
     (to: number) => {
       stopVoice();
       setAt(to);
+      setThrough(0);
       left.current = enter(to);
       showFocus(to);
       voiceDone.current = false;
       const text = wordsAt(kit, fault, to, count, plan);
-      const fallback = () => {
-        timer.current = window.setTimeout(() => { voiceDone.current = true; }, (text.split(" ").length / 2.9) * 1000);
-      };
-      if (quiet || !VOICED.has(kit.id)) fallback();
-      else {
+      clock.current = { spent: 0, length: (text.split(" ").length / WORDS_PER_SECOND) * 1000 };
+      doneAt.current = 0;
+      if (voiced) {
         const a = new Audio(VOICE + voiceId(text) + ".mp3");
         a.onended = () => { voiceDone.current = true; };
-        a.onerror = fallback;
+        a.onerror = () => { audio.current = null; };
         audio.current = a;
-        a.play().catch(fallback);
+        // A phone may refuse sound that a tap didn't start: the captions carry on, and a tap on the sound key turns it on.
+        a.play().then(() => setMuted(false)).catch(() => { audio.current = null; setMuted(true); });
       }
       setPlaying(true);
     },
-    [count, enter, fault, kit, plan, quiet, showFocus],
+    [count, enter, fault, kit, plan, showFocus, voiced],
   );
 
   /** Starts over and runs the bench, without waiting, to where place `to` begins. */
@@ -160,137 +197,209 @@ export function WatchSolved({
       actions.load(fault, 1);
       actions.pause(true);
       if (to >= 0) {
-        actions.ticks(Math.round(ARRIVE / TICK));
+        actions.ticks(Math.round((kit.arrive ?? ARRIVE) / TICK));
         for (let i = 0; i < Math.min(to, count); i += 1) actions.ticks(enter(i));
       }
+      setStage("play");
       play(to);
     },
-    [actions, count, enter, fault, play],
+    [actions, count, enter, fault, kit.arrive, play],
   );
 
-  // The furnace runs while a place plays; when its time is up and the voice is done, the next place starts.
+  // The title card, then straight in: no button to find.
   useEffect(() => {
-    if (!playing || !started) return;
+    if (!plan || stage !== "title") return;
+    const id = window.setTimeout(() => jump(-1), Math.max(0, TITLE_MS - (performance.now() - opened.current)));
+    return () => window.clearTimeout(id);
+  }, [jump, plan, stage]);
+
+  const fix = useCallback(() => {
+    stopVoice();
+    onFocus(null);
+    onRepair();
+    setStage("fixed");
+    setPlaying(true);
+  }, [onFocus, onRepair]);
+
+  // The unit runs while a place plays; when its time is up and the words are done, the next place starts. The loop
+  // reads the latest callbacks from a ref, so the bench redrawing doesn't restart its timing.
+  const next = useRef<() => void>(() => {});
+  useEffect(() => {
+    next.current = () => (at < count ? play(at + 1) : fix());
+  }, [at, count, fix, play]);
+  useEffect(() => {
+    if (!playing || stage !== "play") return;
     let frame = 0;
     let last = performance.now();
     let owed = 0;
-    let rest = 0;
+    let shown = -1;
     const loop = (now: number) => {
-      owed += ((now - last) / 1000) * TICKS_PER_SECOND;
+      const dt = Math.min(250, now - last);
       last = now;
+      // The words: the recording's own position, else their clock.
+      const a = audio.current;
+      let f: number;
+      if (a && Number.isFinite(a.duration) && a.duration > 0) f = a.ended ? 1 : a.currentTime / a.duration;
+      else if (a) f = 0;
+      else {
+        clock.current.spent += dt;
+        f = clock.current.spent / clock.current.length;
+      }
+      if (f >= 1) voiceDone.current = true;
+      const tenth = Math.min(1, Math.floor(f * 50) / 50);
+      if (tenth !== shown) {
+        shown = tenth;
+        setThrough(tenth);
+      }
+      // The unit: real time at 4x, and quicker once the words are done so nobody waits on it.
+      owed += (dt / 1000) * TICKS_PER_SECOND * (voiceDone.current ? CATCH_UP : 1);
       const n = Math.min(left.current, Math.floor(owed));
       if (n > 0) {
         actions.ticks(n);
         left.current -= n;
         owed -= n;
       }
-      if (left.current <= 0 && voiceDone.current && at < count) {
-        rest = rest || now;
-        if (now - rest > 700) return play(at + 1);
+      if (left.current <= 0 && voiceDone.current) {
+        doneAt.current = doneAt.current || now;
+        if (now - doneAt.current > BREATH_MS) return next.current();
       }
       frame = requestAnimationFrame(loop);
     };
     frame = requestAnimationFrame(loop);
     return () => cancelAnimationFrame(frame);
-  }, [actions, at, count, play, playing, started]);
+  }, [actions, at, playing, stage]);
+
+  // Fixed: the unit runs (the bench speeds it up), then the end card.
+  useEffect(() => {
+    if (stage !== "fixed") return;
+    const id = window.setTimeout(() => setStage("end"), RUN_FIXED_MS);
+    return () => window.clearTimeout(id);
+  }, [stage]);
 
   useEffect(() => () => stopVoice(), []);
 
-  const toggle = () => {
-    if (!started) {
-      setStarted(true);
-      jump(-1);
-      return;
-    }
+  const toggle = useCallback(() => {
+    if (stage !== "play") return;
     if (playing) {
       audio.current?.pause();
       setPlaying(false);
     } else {
-      void audio.current?.play().catch(() => { voiceDone.current = true; });
+      if (audio.current) void audio.current.play().catch(() => { audio.current = null; });
       setPlaying(true);
     }
+  }, [playing, stage]);
+
+  // Space pauses, like a video; the arrow keys skip a step.
+  useEffect(() => {
+    const key = (e: KeyboardEvent) => {
+      if (e.target instanceof HTMLElement && e.target.closest("button, input, textarea")) return;
+      if (e.key === " ") { e.preventDefault(); toggle(); }
+      if (e.key === "ArrowRight" && stage === "play" && at < count) jump(at + 1);
+      if (e.key === "ArrowLeft" && stage === "play" && at > -1) jump(at - 1);
+    };
+    window.addEventListener("keydown", key);
+    return () => window.removeEventListener("keydown", key);
+  }, [at, count, jump, stage, toggle]);
+
+  const caps = useMemo(() => captionsOf(words), [words]);
+  const cap = [...caps].reverse().find((c) => c.from <= through) ?? caps[0];
+  const sound = () => {
+    if (quiet) return onQuiet();
+    if (muted && stage === "play") {
+      setMuted(false);
+      // This tap may start sound: the current words again, from the top.
+      const a = new Audio(VOICE + voiceId(words) + ".mp3");
+      a.onended = () => { voiceDone.current = true; };
+      audio.current = a;
+      voiceDone.current = false;
+      void a.play().catch(() => { audio.current = null; voiceDone.current = true; setMuted(true); });
+      return;
+    }
+    onQuiet();
   };
 
-  const dots = useMemo(() => Array.from({ length: count + 2 }, (_, i) => i - 1), [count]);
-  const title = !started
-    ? "Watch this call get solved"
-    : at < 0
-      ? "The call"
-      : step
-        ? kit.describeTest(step.test)
-        : `Found it: ${fault.name.charAt(0).toLowerCase()}${fault.name.slice(1)}`;
+  const places = count + 2; // the arrival, each step, the answer
+  const label = step ? kit.describeTest(step.test) : at < 0 ? "Walking up to it" : "The answer";
+  const solvedIn = count;
 
   return (
-    <section className={styles.watch} aria-live="polite" aria-label="Watch it solved">
-      <p className={styles.watchTop}>
-        <span>Watch it solved {"·"} {section}</span>
-        {started && step ? <span>Step {at + 1} of {count}</span> : null}
-      </p>
-      <h2>{title}</h2>
-      <p className={styles.watchWords}>
-        {started
-          ? words
-          : VOICED.has(kit.id)
-            ? "A tech's voice walks you through every test: where we check, why there, and what the reading means. Turn your sound on."
-            : "Every test, step by step: where we check, why there, and what the reading means."}
-      </p>
-      <div className={styles.watchBar}>
-        {started ? (
-          <button type="button" aria-label="Back one step" disabled={at < 0} onClick={() => jump(at - 1)}>
-            <ArrowLeft aria-hidden="true" size={18} />
-          </button>
-        ) : null}
-        <button type="button" className={styles.watchPlay} onClick={toggle} disabled={!plan} data-cta={started ? undefined : "hvac-lab-watch-start"}>
-          {!started ? (
-            <>
-              <Play aria-hidden="true" size={17} /> {plan ? "Start" : "Getting the call ready"}
-            </>
-          ) : playing ? (
-            <>
-              <Pause aria-hidden="true" size={17} /> Pause
-            </>
-          ) : (
-            <>
-              <Play aria-hidden="true" size={17} /> Play
-            </>
-          )}
-        </button>
-        {started && at < count ? (
-          <button type="button" aria-label="Next step" onClick={() => jump(at + 1)}>
-            <ArrowRight aria-hidden="true" size={18} />
-          </button>
-        ) : null}
-        {started && at >= count ? (
-          repaired ? (
-            <button type="button" className={styles.watchGold} onClick={onTry} data-cta="hvac-lab-watch-try">
-              <Wrench aria-hidden="true" size={16} /> Now you try one
+    <section className={styles.film} aria-label="Watch troubleshooting">
+      {stage === "title" ? (
+        <div className={styles.filmTitle} role="status">
+          <p className={styles.filmKicker}>
+            <Play aria-hidden="true" size={14} /> Watch troubleshooting {"\u00b7"} Call {kit.callNumber(fault.id)}
+          </p>
+          <h2>{"\u201c"}{kit.complaint(fault)}{"\u201d"}</h2>
+          <p className={styles.filmSub}>{section ? `${section}. ` : ""}Watch a tech find it, one test at a time.</p>
+          <i className={styles.filmLoad} aria-hidden="true" />
+        </div>
+      ) : null}
+
+      {stage === "play" ? (
+        <>
+          <p className={`${styles.filmChip} ${at >= count ? styles.filmFound : ""}`} aria-live="polite">
+            <span>{at < 0 ? "The call" : at < count ? `Step ${at + 1} of ${count}` : "Found it"}</span>
+            <b>{at < count ? label : `${fault.name}`}</b>
+          </p>
+          <p className={styles.filmCaption} key={`${at}-${cap?.from ?? 0}`} aria-live="polite">
+            {cap?.line ?? ""}
+          </p>
+        </>
+      ) : null}
+
+      {stage === "fixed" ? (
+        <p className={`${styles.filmChip} ${styles.filmFound}`} role="status">
+          <span>Fixed</span>
+          <b>{kit.workingWords ?? "Repaired. Watch it run."}</b>
+        </p>
+      ) : null}
+
+      {stage === "end" ? (
+        <div className={styles.filmEnd} role="status">
+          <p className={styles.filmKicker}>Solved in {solvedIn} {solvedIn === 1 ? "test" : "tests"}</p>
+          <h2>{fault.name}</h2>
+          <p className={styles.filmSub}>Now take one yourself. Same simulator, your meter, your call.</p>
+          <div className={styles.filmActs}>
+            <button type="button" className={styles.filmGo} onClick={onTry} data-cta="hvac-lab-watch-try">
+              <Wrench aria-hidden="true" size={18} /> Start simulator
             </button>
-          ) : (
-            <button
-              type="button"
-              className={styles.watchGold}
-              onClick={() => {
-                stopVoice();
-                setPlaying(false);
-                setRepaired(true);
-                onFocus(null);
-                onRepair();
-              }}
-            >
-              Fix it and watch it run
+            <button type="button" onClick={onAnother} data-cta="hvac-lab-watch-another">
+              <Play aria-hidden="true" size={17} /> Watch another
             </button>
-          )
-        ) : null}
-        <button type="button" aria-pressed={!quiet} aria-label={quiet ? "Turn the sound on" : "Turn the sound off"} onClick={onQuiet}>
-          {quiet ? <VolumeX aria-hidden="true" size={17} /> : <Volume2 aria-hidden="true" size={17} />}
-        </button>
-      </div>
-      {started ? (
-        <ol className={styles.watchDots} aria-hidden="true">
-          {dots.map((d) => (
-            <li key={d} className={d <= at ? styles.on : ""} />
-          ))}
-        </ol>
+            <button type="button" onClick={() => jump(-1)} aria-label="Watch this one again">
+              <RotateCcw aria-hidden="true" size={17} />
+            </button>
+          </div>
+        </div>
+      ) : null}
+
+      {stage === "play" || stage === "fixed" ? (
+        <div className={styles.filmBar}>
+          <button type="button" onClick={toggle} aria-label={playing ? "Pause" : "Play"} disabled={stage !== "play"}>
+            {playing ? <Pause aria-hidden="true" size={18} /> : <Play aria-hidden="true" size={18} />}
+          </button>
+          <ol className={styles.filmTrack} aria-label="Steps">
+            {Array.from({ length: places }, (_, i) => i - 1).map((p) => {
+              const fill = stage === "fixed" || p < at ? 1 : p === at ? through : 0;
+              return (
+                <li key={p}>
+                  <button type="button" aria-label={p < 0 ? "The call" : p < count ? `Step ${p + 1}` : "The answer"} onClick={() => jump(p)} disabled={stage !== "play"}>
+                    <i style={{ width: `${Math.round(fill * 100)}%` }} />
+                  </button>
+                </li>
+              );
+            })}
+          </ol>
+          {stage === "play" && at < count ? (
+            <button type="button" onClick={() => jump(at + 1)} aria-label="Skip to the next step">
+              <SkipForward aria-hidden="true" size={17} />
+            </button>
+          ) : null}
+          <button type="button" onClick={sound} aria-pressed={!quiet && !muted} aria-label={quiet || muted ? "Turn the sound on" : "Turn the sound off"} className={muted && !quiet && VOICED.has(kit.id) ? styles.filmMuted : undefined}>
+            {quiet || muted ? <VolumeX aria-hidden="true" size={17} /> : <Volume2 aria-hidden="true" size={17} />}
+            {muted && !quiet && VOICED.has(kit.id) ? <span>Tap for sound</span> : null}
+          </button>
+        </div>
       ) : null}
     </section>
   );
