@@ -10,6 +10,10 @@ DATA = "shared/lib/hvac-lab/ch/data"
 os.makedirs(OUT, exist_ok=True); os.makedirs(DATA, exist_ok=True)
 # Several render folders may be given; later ones win (a re-render of a few views over a full run).
 pngs, data = {}, {}
+# Start from what is already published, so a re-render of a few views keeps every other view's points.
+if os.path.exists(os.path.join(DATA, "points-ch.json")):
+    data["points"] = json.load(open(os.path.join(DATA, "points-ch.json")))
+    data["world"] = json.load(open(os.path.join(DATA, "world-ch.json")))
 for src in sys.argv[1:]:
     for f in os.listdir(src):
         if f.endswith(".png"): pngs[f[:-4]] = os.path.join(src, f)
@@ -27,8 +31,10 @@ for name, path in sorted(pngs.items()):
     im.resize((1760, 1600), Image.LANCZOS).save(f"{OUT}/{name}.webp", quality=82, method=6)
     if "-" not in name: im.resize((176, 160), Image.LANCZOS).save(f"{OUT}/{name}-thumb.webp", quality=80, method=6)
     print("picture", name)
-u = Image.open(pngs["plant"]).convert("RGB")
-W, H = u.size
-box = (int(0.06 * W), int(0.12 * H), int(0.06 * W) + int(0.88 * W), int(0.12 * H) + int(0.88 * W / 1.2214))
-u.crop(box).resize((640, 524), Image.LANCZOS).save("public/marketing/hvac-lab/unit-ch.webp", quality=82, method=6)
-print("card", box)
+# The Lab home's card comes from the plant picture; a batch without it leaves the card as it is.
+if "plant" in pngs:
+    u = Image.open(pngs["plant"]).convert("RGB")
+    W, H = u.size
+    box = (int(0.06 * W), int(0.12 * H), int(0.06 * W) + int(0.88 * W), int(0.12 * H) + int(0.88 * W / 1.2214))
+    u.crop(box).resize((640, 524), Image.LANCZOS).save("public/marketing/hvac-lab/unit-ch.webp", quality=82, method=6)
+    print("card", box)
