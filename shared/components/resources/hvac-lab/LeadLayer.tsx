@@ -38,19 +38,28 @@ type Loupe = { readonly x: number; readonly y: number; readonly picture: string;
 
 const TRAVEL = 260;
 const SNAP = 30;
-const COLOUR: Record<MeterMode, { readonly body: string; readonly cable: string }> = {
+const COLOUR: Readonly<Record<string, { readonly body: string; readonly cable: string }>> = {
   volts: { body: "#d8402e", cable: "#c93524" },
   ohms: { body: "#d8402e", cable: "#c93524" },
+  microfarads: { body: "#d8402e", cable: "#c93524" },
+  vdc: { body: "#d8402e", cable: "#c93524" },
+  dcVolts: { body: "#d8402e", cable: "#c93524" },
   microamps: { body: "#e0a233", cable: "#c98a1d" },
   amps: { body: "#e0762f", cable: "#b9581a" },
   pressure: { body: "#4d93bf", cable: "#5aa9d6" },
+  gas: { body: "#4d93bf", cable: "#5aa9d6" },
+  static: { body: "#4d93bf", cable: "#5aa9d6" },
   temperature: { body: "#8f9aa3", cable: "#a9b4bd" },
+  code: { body: "#8f9aa3", cable: "#a9b4bd" },
   look: { body: "#8f9aa3", cable: "#a9b4bd" },
 };
+/** A tool the table doesn't know still draws (a missing colour took the whole page down, 2026-12-21). */
+const PLAIN = COLOUR.look;
 
 export function LeadLayer({ bench, mode, red, black, view, onOver, onDrop, onView, onTap }: Props) {
   const kit = useKit();
-  const two = mode === "volts" || mode === "ohms";
+  // Two leads for every two-lead tool the kit has (DC volts and microfarads too), not just volts and ohms.
+  const two = kit.tools.find((t) => t.mode === mode)?.twoLead ?? (mode === "volts" || mode === "ohms");
   const tips = useRef<Record<Lead, Tip | null>>({ red: null, black: null });
   const carry = useRef<Carry | null>(null);
   const [carrying, setCarrying] = useState<Lead | null>(null);
@@ -242,7 +251,7 @@ export function LeadLayer({ bench, mode, red, black, view, onOver, onDrop, onVie
     bench.current?.setAttribute("data-carry", lead);
   };
 
-  const paint = COLOUR[mode];
+  const paint = COLOUR[mode] ?? PLAIN;
   return (
     <>
       <svg ref={sheet} className={`${styles.leadLayer} ${carrying ? styles.carrying : ""}`} aria-hidden="true" onContextMenu={(e) => { e.preventDefault(); onTap(e.clientX, e.clientY, "black"); }}>
