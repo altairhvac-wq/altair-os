@@ -334,7 +334,7 @@ export function wiStage(Schematic: ComponentType<Any>, schematicSize: StageSpec[
       return base;
     },
     crowded: {
-      electrical: { x: 0.55, y: 0.58, k: 1.7, glowK: 2.4, aimK: 2 },
+      electrical: { x: 0.47, y: 0.47, k: 1.25, glowK: 2.4, aimK: 2 },
       condensing: { x: 0.5, y: 0.45, k: 1.6, glowK: 2.4, aimK: 2 },
       evaporator: { x: 0.6, y: 0.4, k: 1.4, glowK: 2.2, aimK: 1.8 },
       panel: { x: 0.55, y: 0.4, k: 1.3, glowK: 2.2, aimK: 1.8 },
