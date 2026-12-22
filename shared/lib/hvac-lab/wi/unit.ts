@@ -17,7 +17,7 @@
 import { bubblePsig, dewPsig } from "@/shared/lib/hvac-lab/wi/r404a";
 
 export type Box = "freezer" | "cooler";
-export type WiWireId = "heater1Lead" | "fanLead" | "probeLead";
+export type WiWireId = "heater1Lead" | "fanLead" | "condFanLead" | "probeLead";
 
 export type WiParts = {
   readonly openWires: readonly WiWireId[];
@@ -72,6 +72,8 @@ export type WiControls = {
   readonly startIce?: number;
   /** Minutes until the next timed defrost. */
   readonly nextDefrostMin?: number;
+  /** Ice already in the drain pan and line on the day of the call, 0 to 1. */
+  readonly startDrainIce?: number;
 };
 export const WI_CONTROLS: WiControls = { breaker: true, manualDefrost: false, lifted: [] };
 
@@ -114,7 +116,12 @@ export type WiState = {
   readonly sinceDefrost: number;
   readonly offTime: number;
   readonly endedOnTime: boolean;
+  /** The controller's outputs: compressor, evaporator fans, defrost. */
   readonly compOut: boolean;
+  readonly fanOut: boolean;
+  readonly defrostOut: boolean;
+  /** The compressor contactor is pulled in (its coil has power through the high pressure switch). */
+  readonly compClosed: boolean;
   readonly compRunning: boolean;
   readonly stalled: number;
   readonly overload: number;
@@ -122,6 +129,8 @@ export type WiState = {
   readonly condFan: boolean;
   readonly evapFans: boolean;
   readonly heaters: boolean;
+  /** How many defrost heaters are drawing current. */
+  readonly heaterCount: number;
   readonly boxF: number;
   readonly coilF: number;
   /** Ice on the coil, 0 (clean) to 1 (solid): it chokes the airflow. */
@@ -152,9 +161,11 @@ export function startWi(parts: WiParts, c: WiControls = WI_CONTROLS): WiState {
   const boxF = c.startBoxF ?? SETPOINT[box] + 1;
   return {
     // It has been running for days when the call comes in: mid-cycle, not powering up (no start-up defrost).
-    time: 0, box, roomF, line: false, phase: c.breaker && !parts.breakerTripped ? "cooling" : "off", phaseTime: 0, sinceDefrost: TIMING.defrostEvery - (c.nextDefrostMin ?? 180) * 60, offTime: TIMING.minOff, endedOnTime: false,
-    compOut: false, compRunning: false, stalled: 0, overload: 0, hpsOpen: false, condFan: false, evapFans: false, heaters: false,
-    boxF, coilF: boxF - 4, ice: c.startIce ?? 0.05, drainIce: 0, te: roomF - 5, tc: roomF, superheat: 6, subcooling: 0, alarms: [], ctl: c, parts,
+    time: 0, box, roomF, line: false, phase: c.breaker && !parts.breakerTripped ? "cooling" : "off", phaseTime: 0, sinceDefrost: TIMING.defrostEvery - (c.nextDefrostMin ?? 180) * 60, offTime: TIMING.minOff,
+    // The last defrost before the call ran as these parts let it: without heat (or with no coil probe) it ran to time.
+    endedOnTime: parts.heatersOpen >= 2 || parts.heaterLimitOpen || parts.defrostProbeOpen,
+    compOut: false, fanOut: false, defrostOut: false, compClosed: false, compRunning: false, stalled: 0, overload: 0, hpsOpen: false, condFan: false, evapFans: false, heaters: false, heaterCount: 0,
+    boxF, coilF: boxF - 4, ice: c.startIce ?? 0.05, drainIce: c.startDrainIce ?? 0, te: roomF - 5, tc: roomF, superheat: 6, subcooling: 0, alarms: [], ctl: c, parts,
   };
 }
 
@@ -207,24 +218,33 @@ export function stepWi(prev: WiState, parts: WiParts, c: WiControls, dt: number)
   const hpsOpen = s.hpsOpen ? bubblePsig(s.tc) > HPS_CLOSES : bubblePsig(s.tc) > HPS_OPENS;
   let { stalled, overload } = s;
   overload = Math.max(0, overload - dt);
-  const powered = compOut && !parts.compRelayFailed && !hpsOpen && overload <= 0;
+  // The overload is an external protector on the common lead: it opens the compressor alone, the contactor stays in.
+  const compClosed = compOut && !parts.compRelayFailed && !hpsOpen;
+  const powered = compClosed && overload <= 0;
   const starts = !parts.startCapFailed && !parts.compLocked;
   const compRunning = powered && (s.compRunning || starts);
   stalled = powered && !compRunning ? stalled + dt : 0;
   if (stalled >= 12) { overload = 300; stalled = 0; } // [T] the overload opens after 12 s locked, resets after 5 minutes
-  const condFan = compRunning && !parts.condFanDead;
   const evapFans = evapOut && !parts.evapFanDead && p.live("fanLead");
   const heaterCount = heaterOut && !parts.heaterLimitOpen ? 3 - parts.heatersOpen - (p.live("heater1Lead") ? 0 : 1) : 0;
   const heaters = heaterCount > 0;
 
-  s = { ...s, phase, phaseTime, sinceDefrost, offTime, endedOnTime, compOut, compRunning, stalled, overload, hpsOpen, condFan, evapFans, heaters };
+  // The condenser fan is wired across the compressor contactor's load side: it runs whenever the contactor is in.
+  const condFanOn = compClosed && !parts.condFanDead;
+  s = {
+    ...s, phase, phaseTime, sinceDefrost, offTime, endedOnTime, compOut, fanOut: evapOut, defrostOut: heaterOut, compClosed, compRunning, stalled, overload, hpsOpen,
+    condFan: condFanOn, evapFans, heaters, heaterCount,
+  };
 
   // ---------------------------------------------------------------- the box and the coil
   const air = evapFans ? clamp(1 - 0.85 * s.ice, 0.1, 1) : 0;
-  const door = parts.doorAjar ? 2.6 : parts.gasketTorn ? 1.5 : 1;
+  // A door that doesn't seal lets kitchen air pour in, on top of the walls' heat: propped open, a torn gasket, or (in a
+  // freezer) a frame iced up without its heater. [T] F per second of box temperature; full capacity is 0.008.
+  const leak = parts.doorAjar ? 0.007 : parts.gasketTorn ? 0.0045 : parts.doorHeaterOpen && s.box === "freezer" ? 0.0026 : 0;
+  const door = 1 + leak * 300;
   // [T] Heat into the box (walls and the door, by the temperature difference): a loaded box warms about 10 F an hour
   // from freezer temperature with nothing cooling it; full capacity pulls it down about 18 F an hour against that.
-  const gain = 0.000033 * (s.roomF - s.boxF) * door;
+  const gain = 0.000033 * (s.roomF - s.boxF) + leak;
   const capacity = compRunning ? refrigeration(s, parts, air) : 0;
   const coilPull = air * capacity;
   const heaterHeat = heaters ? heaterCount / 3 : 0;
