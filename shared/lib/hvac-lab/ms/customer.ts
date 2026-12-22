@@ -125,7 +125,7 @@ const NAMED: Readonly<Record<MsDiagnosis, RegExp>> = {
   rvCoil: /coil|valve|switch/, rvStuck: /valve|stuck/,
   dirtyFilters: /filter/, dirtyOutdoorCoil: /coil|dirt|clean/, drainClogged: /drain|clog/, remoteMode: /remote|mode|dry/,
 };
-const DID = /replac|clean|wash|fix|repair|reconnect|connected|reset|install|clear|open|correct|set it|took out|put (it|in|back)|melted|freeing|shut the unit off|new /;
+const DID = /replac|clean|wash|fix|repair|reconnect|connected|reset|install|clear|open|correct|set it|took out|put (it|in|back)|melted|freeing|shut the unit off|new |pulled|removed|recover|added|changed|swapp|tighten/;
 const NEXT = /test|ran |run |check|watch|call (me|us)|every|month|keep|cool|heat|working|should|option|price|let us know|showed/;
 const SHOP = /\b(superheat|sub-?cool\w*|psig|psi|ohms?|volts?|thermistor|inverter|lev|eev|txv|dc bus|bus|igbt|s1|s2|s3|serial|flare|reversing valve|solenoid|error code|e\d+)\b/gi;
 

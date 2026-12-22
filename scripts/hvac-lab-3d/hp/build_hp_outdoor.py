@@ -6,7 +6,7 @@ compressor's terminal and the disconnect (the same as the AC Lab's), the line se
 valve's coil and both pressure switches, the coil sensor's leads, and every test point as a CP_ empty.
 Run:  blender -b <hp_outdoor_unit/part_views.blend> --python build_hp_outdoor.py -- <out.blend>
 """
-import bpy, sys, math
+import bpy, sys, os, math
 from mathutils import Vector
 
 out = sys.argv[-1]
@@ -179,29 +179,67 @@ for n, part in (("CAPH", "run_capacitor_herm_terminal"), ("CAPF", "run_capacitor
     r = centre(U + part, "top")
     if r: mark(n, Vector((r[2].x - 0.004, r[0].y, r[2].z)))
 
-# ------------------------------------------------------------ the defrost board's terminals
-# A row of screw terminals along the board's lower edge, facing the access side, lettered like a real board.
+# ------------------------------------------------------------ the defrost board
+# The Gold board is hidden and a real defrost control is built on its spot, facing the access side (lib/pcb.py): the
+# R C Y O W2 RV screw strip, the L1 and FAN quick-connects of the fan relay, the DFT sensor plug, the TEST pins and the
+# 30 / 60 / 90 minute defrost-time jumper, the fan and reversing valve relays, the microcontroller and its status light.
 SCREW = mat("LAB_screw", (0.75, 0.75, 0.72), 1, 0.3)
 BLOCK = mat("LAB_term_block", (0.05, 0.18, 0.08), 0, 0.5)
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "lib"))
+import pcb
+def trim_wiring(prefix, inside):
+    """The Gold wiring is one mesh; the stretches that ran to the old board's terminals now cross the new board's face.
+    Cut the vertices in front of the board so those wires end at its edge."""
+    import bmesh
+    for o in bpy.data.objects:
+        if o.type != "MESH" or not o.name.startswith(prefix): continue
+        bm = bmesh.new(); bm.from_mesh(o.data); mw = o.matrix_world
+        kill = [v for v in bm.verts if inside(mw @ v.co)]
+        if kill: bmesh.ops.delete(bm, geom=kill, context="VERTS"); bm.to_mesh(o.data); o.data.update()
+        bm.free()
+for o in bpy.data.objects:
+    if o.name.startswith(U + "defrost_board"):
+        o.hide_render = True; o.hide_viewport = True
+trim_wiring(U + "wiring", lambda q: q.x > 0.2595 and -0.3315 < q.y < -0.1935 and 0.629 < q.z < 0.72)
 r = centre(U + "defrost_board")
 if r:
     c, mn, mx = r
-    face = mx.x + 0.004
-    z = mn.z + 0.012
-    names = [("OR", "R"), ("OC", "C"), ("OY", "Y"), ("OO", "O"), ("BW", "W2"), ("BRV", "RV"), ("OF1", "L1"), ("OF2", "FAN"), ("BD1", "DFT"), ("BD2", "DFT")]
-    y0, y1 = mn.y + 0.008, mx.y - 0.008
-    box("LAB_board_block", (0.008, (y1 - y0) + 0.008, 0.012), (face - 0.004, (y0 + y1) / 2, z), BLOCK)
-    for i, (node, letter) in enumerate(names):
-        y = y0 + (y1 - y0) * i / (len(names) - 1)
-        cyl(f"LAB_board_screw_{node}", 0.0028, 0.003, (face + 0.0015, y, z), (1, 0, 0), SCREW)
-        text(f"LAB_board_letter_{node}", letter, (face + 0.0002, y, z + 0.012), 0.0042, INK, (math.radians(90), 0, math.radians(90)))
-        mark(node, Vector((face + 0.003, y, z)))
-    # the TEST pins, up and to the side, with a jumper the lab can show
-    tp = Vector((face + 0.003, mn.y + 0.02, mx.z - 0.02))
-    for j, dy in enumerate((-0.003, 0.003)):
-        cyl(f"LAB_test_pin{j}", 0.0009, 0.006, tp + Vector((0, dy, 0)), (1, 0, 0), SCREW)
-    text("LAB_test_label", "TEST", tp + Vector((-0.0028, 0, 0.008)), 0.0042, INK, (math.radians(90), 0, math.radians(90)))
-    mark("testPins", tp)
+    db = pcb.Board("LAB_dfboard", origin=(0.2587, mn.y + 0.001, mn.z + 0.001), normal=(1, 0, 0), width=0.135, height=0.087, collection=col, seed=61)
+    db.traces(40)
+    db.screws()
+    strip = db.screw_terminal(0.006, 0.004, 6, ref=" ", labels=["R", "C", "Y", "O", "W2", "RV"], pitch=0.0125)
+    for k, colour in enumerate(("red", "blue", "yellow", "orange", "white", "black")):
+        x = 0.006 + 0.0125 * (k + 0.5)
+        db._wire(f"df_tstat_{colour}", [db.P(x, 0.0055, 0.006), db.P(x, 0.0, 0.007), db.P(x, -0.006, -0.002), db.P(x, -0.008, -0.02)], 0.0008, db.M[f"wire_{colour}"])
+    of1 = db.spade(0.092, 0.014, ref="L1", wire="black", wire_dir=(0, 1), wire_len=0.016)
+    of2 = db.spade(0.108, 0.014, ref="FAN", wire="brown" if "wire_brown" in db.M else "black", wire_dir=(0, 1), wire_len=0.016)
+    dft = db.connector(0.118, 0.004, 3, ref="CN3", name="DFT", pitch=0.00396, positions=(0, 2), wires=["black"], wire_len=0.02, wire_drop=True)
+    tp = (0.016, 0.068)
+    for j, du in enumerate((-0.00127, 0.00127)):
+        db.box("test_pin", tp[0] + du - 0.0003, tp[1] - 0.0003, 0.0006, 0.0006, 0.007, db.M["tin"])
+    db.box("test_base", tp[0] - 0.0026, tp[1] - 0.0013, 0.0052, 0.0026, 0.0025, db.M["black"])
+    db.label("TEST", tp[0], tp[1] + 0.005, 0.0024)
+    for k, t in enumerate(("30", "60", "90")):
+        db.box("dt_pin", 0.032 + 0.006 * k - 0.0003, 0.067, 0.0006, 0.0006, 0.007, db.M["tin"])
+        db.label(t, 0.032 + 0.006 * k, 0.073, 0.0022)
+    db.box("dt_pin_c", 0.0412, 0.061, 0.0006, 0.0006, 0.007, db.M["tin"])
+    db.box("dt_base", 0.029, 0.0595, 0.016, 0.0095, 0.0025, db.M["black"])
+    db.box("dt_jumper", 0.036, 0.0605, 0.0058, 0.0085, 0.006, db.M["black"], h0=0.0035, bevel=0.0005)
+    db.label("DEFROST TIME (MIN)", 0.038, 0.0555, 0.0018)
+    db.relay(0.064, 0.058, w=0.019, d=0.0125, h=0.015, ref="K1 FAN", body="relay_black", rating="24VDC 16A")
+    db.relay(0.092, 0.06, w=0.0155, d=0.0102, h=0.0122, ref="K2 RV", body="relay_blue", rating="24VDC 5A")
+    db.qfp(0.04, 0.028, size=0.01, pins_side=12, ref="U1", part="PIC16")
+    db.crystal(0.055, 0.034, ref="X1")
+    db.elcap(0.115, 0.04, 0.004, 0.01, ref="C1", rating="100uF 35V")
+    db.smd_field(0.006, 0.022, 0.028, 0.016, count=12)
+    db.smd_field(0.075, 0.026, 0.03, 0.016, count=12)
+    db.led(0.125, 0.075, "led_red", ref="STATUS")
+    db.label("DEFROST CONTROL", 0.08, 0.082, 0.0026)
+    fwd = Vector((0.002, 0, 0))
+    for node, pt in zip(("OR", "OC", "OY", "OO", "BW", "BRV"), strip): mark(node, pt + fwd)
+    mark("OF1", of1 + fwd); mark("OF2", of2 + fwd)
+    mark("BD1", dft[0] + fwd); mark("BD2", dft[1] + fwd)
+    mark("testPins", db.P(tp[0], tp[1], 0.008))
 # the cabinet's ground lug in the control box
 _, cmn, cmx = centre(U + "control_box")
 mark("OCHASSIS", Vector((cmx.x - 0.01, cmx.y - 0.03, cmn.z + 0.035)))

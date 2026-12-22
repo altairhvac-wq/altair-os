@@ -52,14 +52,15 @@ import { buildPublicSocialMetadata, PUBLIC_SITE_NAME, PUBLIC_SITE_ORIGIN } from 
  */
 
 const PATH = "/insights/how-to-calculate-hvac-labor-rate";
-const TITLE = "HVAC Labor Rate Calculator: Hourly Cost and Averages";
+const TITLE = "HVAC Labor Rate Calculator: Your Hourly Rate + Averages";
 /** Shared with the Insights cards, so a card names the page it opens. */
 const { title: H1, description: DESCRIPTION } = CODE_ROUTED_ARTICLES["how-to-calculate-hvac-labor-rate"];
 const PUBLISHED = "2026-11-12T04:10:16.965Z";
 const MODIFIED = "2026-11-20T00:00:00.000Z";
 
 export const metadata: Metadata = {
-  title: TITLE,
+  // Without the site's suffix: with it, Google cut the title off (Search Console, 2026-12-22).
+  title: { absolute: TITLE },
   description: DESCRIPTION,
   ...buildPublicSocialMetadata({ path: PATH, title: TITLE, description: DESCRIPTION }),
 };

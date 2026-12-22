@@ -12,8 +12,13 @@
 import { DIAGNOSES, FAULTS, callNumber, type Diagnosis, type Section } from "@/shared/lib/hvac-lab/faults";
 
 export type CallRecord = {
-  /** Wrong answers sent, in order: each is a part a customer would have paid for. */
-  readonly wrong: readonly Diagnosis[];
+  /** Wrong answers sent, in order: each is a part a customer would have paid for (any unit's answer ids). */
+  readonly wrong: readonly string[];
+  /**
+   * The unit's own name for an answer. 2026-12-22: the scorer looked every wrong answer up in the furnace's list, so on
+   * any other unit a wrong pick ("LEV stuck closed") crashed the score report: See your score did nothing.
+   */
+  readonly labelOf?: (answer: string) => string | undefined;
   readonly hints: number;
   readonly proven: boolean;
   /** Times an ohmmeter touched a live circuit. */
@@ -43,9 +48,8 @@ const UNSAFE = 20;
 
 export const clock = (seconds: number): string => `${Math.floor(seconds / 60)}:${String(Math.round(seconds) % 60).padStart(2, "0")}`;
 
-const lower = (d: Diagnosis) => DIAGNOSES[d].label.replace(/^./, (c) => c.toLowerCase());
-
 export function scoreCall(r: CallRecord): CallScore {
+  const lower = (d: string) => (r.labelOf?.(d) ?? DIAGNOSES[d as Diagnosis]?.label ?? "wrong part").replace(/^./, (c) => c.toLowerCase());
   const parts = [...new Set(r.wrong)];
   const lines: ScoreLine[] = [
     r.wrong.length === 0

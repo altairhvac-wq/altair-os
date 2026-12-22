@@ -28,8 +28,10 @@ for name, path in sorted(pngs.items()):
     im.resize((1760, 1600), Image.LANCZOS).save(f"{OUT}/{name}.webp", quality=82, method=6)
     if not name.endswith("-ice"): im.resize((176, 160), Image.LANCZOS).save(f"{OUT}/{name}-thumb.webp", quality=80, method=6)
     print("picture", name)
-u = Image.open(pngs["unit"]).convert("RGB")
-W, H = u.size
-box = (int(0.15 * W), int(0.29 * H), int(0.72 * W), int(0.29 * H + 0.57 * W / 1.2214))
-u.crop(box).resize((640, 524), Image.LANCZOS).save("public/marketing/hvac-lab/unit-ms.webp", quality=82, method=6)
-print("card", box)
+# The Lab home's card comes from the outdoor picture; an indoor-only batch leaves it as it is.
+if "unit" in pngs:
+    u = Image.open(pngs["unit"]).convert("RGB")
+    W, H = u.size
+    box = (int(0.15 * W), int(0.29 * H), int(0.72 * W), int(0.29 * H + 0.57 * W / 1.2214))
+    u.crop(box).resize((640, 524), Image.LANCZOS).save("public/marketing/hvac-lab/unit-ms.webp", quality=82, method=6)
+    print("card", box)

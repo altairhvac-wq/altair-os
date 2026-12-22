@@ -6,7 +6,7 @@ ground, the blower's plug, and on the heat kit: two strip relays, a limit and a 
 element's terminals; and the thermostat's sub-base terminals. Every test point is a CP_ empty.
 Run:  blender -b <hp_air_handler/part_views.blend> --python build_hp_indoor.py -- <hp_thermostat/part.blend> <out.blend>
 """
-import bpy, sys, math
+import bpy, sys, os, math
 from mathutils import Vector
 
 stat_blend, out = sys.argv[-2], sys.argv[-1]
@@ -73,42 +73,94 @@ W = {"black": mat("LAB_wire_black", (0.02, 0.02, 0.02), 0, 0.45), "red": mat("LA
 A = "hp_air_handler."
 
 # ------------------------------------------------------------ the air handler board: terminal strip, fuse, transformer
+# The Gold board is hidden and a real air handler control is built on its spot (lib/pcb.py): the R C Y O G W2
+# thermostat strip with its bell wire, the 3 A blade fuse on the transformer's 24 V output (its test point is the
+# lab's XFR), the blower relay and its BLW quick-connect, the time-delay circuit, the transformer plug; beside it a real
+# 24 V transformer, and left of it the 240 V line block (box lugs, barriers) and the ground lug.
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "lib"))
+import pcb
+def trim_wiring(prefix, inside):
+    """The Gold wiring is one mesh; the stretches that ran to the old board's terminals now cross the new board's face.
+    Cut the vertices in front of the board so those wires end at its edge."""
+    import bmesh
+    for o in bpy.data.objects:
+        if o.type != "MESH" or not o.name.startswith(prefix): continue
+        bm = bmesh.new(); bm.from_mesh(o.data); mw = o.matrix_world
+        kill = [v for v in bm.verts if inside(mw @ v.co)]
+        if kill: bmesh.ops.delete(bm, geom=kill, context="VERTS"); bm.to_mesh(o.data); o.data.update()
+        bm.free()
+for o in bpy.data.objects:
+    if o.name.startswith(A + "control_board"):
+        o.hide_render = True; o.hide_viewport = True
+trim_wiring(A + "wiring", lambda q: q.y < -0.2745 and 0.066 < q.x < 0.2185 and 1.1265 < q.z < 1.1976)
+GREEN_SCREW = mat("LAB_ground_green", (0.06, 0.4, 0.1), 0, 0.35)
+COPPERL = mat("LAB_lug_copper", (0.8, 0.45, 0.25), 1, 0.3)
+STEEL = mat("LAB_xfmr_steel", (0.2, 0.2, 0.21), 0.6, 0.45)
+PLATE = mat("LAB_xfmr_plate", (0.62, 0.63, 0.65), 0.9, 0.35)
+PAPER = mat("LAB_xfmr_paper", (0.86, 0.68, 0.2), 0, 0.55)
+LAM = mat("LAB_xfmr_lamline", (0.12, 0.12, 0.13), 0.5, 0.5)
+STICK = mat("LAB_xfmr_label", (0.9, 0.9, 0.86), 0, 0.5)
+for c_, rgb in {"white": (0.85, 0.85, 0.82), "blue": (0.04, 0.12, 0.45), "yellow": (0.75, 0.6, 0.05), "orange": (0.8, 0.35, 0.05)}.items():
+    W[c_] = mat(f"LAB_wire_{c_}", rgb, 0, 0.45)
 r = bounds(A + "control_board")
 if r:
     c, mn, mx = r
-    face = mn.y - 0.004                      # the board faces the front (-y)
-    z = mn.z + 0.012
-    strip = [("AR", "R"), ("AC", "C"), ("AY", "Y"), ("AO", "O"), ("AG", "G"), ("AW", "W2")]
-    x0, x1 = mn.x + 0.012, mn.x + 0.012 + 0.016 * (len(strip) - 1)
-    box("LAB_ah_block", ((x1 - x0) + 0.014, 0.008, 0.012), ((x0 + x1) / 2, face + 0.004, z), BLOCK)
-    for i, (node, letter) in enumerate(strip):
-        x = x0 + 0.016 * i
-        cyl(f"LAB_ah_screw_{node}", 0.003, 0.003, (x, face - 0.0005, z), (0, -1, 0), SCREW)
-        text(f"LAB_ah_letter_{node}", letter, (x, face - 0.0002, z + 0.013), 0.0055, DARKINK)
-        mark(node, Vector((x, face - 0.003, z)))
-    # the 3 A fuse (blade type) on the board, and the transformer beside the board with its secondary lead
-    fx = mx.x - 0.02
-    box("LAB_ah_fuse", (0.01, 0.004, 0.016), (fx, face - 0.001, mx.z - 0.02), FUSE)
-    text("LAB_ah_fuse_label", "3A", (fx, face - 0.0004, mx.z - 0.034), 0.005, DARKINK)
-    mark("XFR", Vector((fx, face - 0.004, mx.z - 0.01)))
-    box("LAB_xfr", (0.05, 0.04, 0.045), (mx.x + 0.035, c.y, c.z), XFRM)
-    text("LAB_xfr_label", "24V", (mx.x + 0.035, mn.y - 0.0001 + 0.0, c.z + 0.012), 0.006, INK)
-    # the blower relay's output on the board
-    bx = mx.x - 0.045
-    cyl("LAB_ah_blw_term", 0.003, 0.003, (bx, face - 0.0005, mx.z - 0.02), (0, -1, 0), SCREW)
-    text("LAB_ah_blw_label", "BLW", (bx, face - 0.0002, mx.z - 0.008), 0.0045, DARKINK)
-    mark("BRO", Vector((bx, face - 0.003, mx.z - 0.02)))
-    # line lugs and ground where the 240 V supply lands, left of the board
+    face = mn.y - 0.004
+    ab = pcb.Board("LAB_ahboard", origin=(mn.x + 0.001, -0.2739, mn.z + 0.0005), normal=(0, -1, 0), width=0.15, height=0.07, collection=col, seed=51)
+    ab.traces(40)
+    ab.screws(corners=("tl", "tr", "bl"))
+    strip = ab.screw_terminal(0.036, 0.004, 6, ref=" ", labels=["R", "C", "Y", "O", "G", "W2"], pitch=0.0145)
+    ab.label("THERMOSTAT  24 VAC", 0.0795, 0.0175, 0.0024)
+    for k, colour in enumerate(("red", "blue", "yellow", "orange", "green", "white")):
+        x = 0.036 + 0.0145 * (k + 0.5)
+        ab._wire(f"ah_tstat_{colour}", [ab.P(x, 0.0055, 0.006), ab.P(x, 0.0, 0.007), ab.P(x, -0.006, -0.002), ab.P(x, -0.008, -0.02)], 0.0008, ab.M[f"wire_{colour}"])
+    fu = ab.blade_fuse(0.112, 0.05, amps="3", ref="F1  3A")
+    ab.relay(0.01, 0.034, w=0.021, d=0.014, h=0.017, ref="K1 BLOWER", body="relay_blue", rating="24VAC 30A")
+    ab.relay(0.036, 0.034, w=0.0155, d=0.0102, h=0.0122, ref="K2 HEAT", body="relay_black", rating="24VAC 10A")
+    bro = ab.spade(0.07, 0.055, ref="BLW", wire="black", wire_dir=(0, 1), wire_len=0.02, label_at="left")
+    ab.ic(0.085, 0.03, pins=8, ref="U1", part="TDR 60S")
+    ab.elcap(0.1, 0.038, 0.0035, 0.009, ref="C1", rating="47uF 50V")
+    ab.smd_field(0.06, 0.024, 0.02, 0.008, count=8)
+    ab.disc(0.077, 0.04, ref="C2")
+    ab.axial(0.09, 0.044, length=0.009, ref="R1")
+    ab.led(0.008, 0.062, "led_green", ref="PWR")
+    xf = ab.connector(0.128, 0.02, 2, ref="CN1", name="XFMR", pitch=0.00396, wires=["red", "yellow"], wire_dir=(1, 0), wire_len=0.02, wire_drop=True)
+    ab.label("AIR HANDLER CONTROL", 0.045, 0.065, 0.0024)
+    fwd = Vector((0, -0.002, 0))
+    for node, pt in zip(("AR", "AC", "AY", "AO", "AG", "AW"), strip): mark(node, pt + fwd)
+    mark("XFR", fu[1] + fwd)
+    mark("BRO", bro + fwd)
+    # the 24 V transformer right of the board
+    tx, tz, ty = mx.x + 0.035, c.z, -0.29
+    box("LAB_xfmr_plate", (0.066, 0.002, 0.05), Vector((tx, ty + 0.016, tz)), PLATE)
+    box("LAB_xfmr_core", (0.046, 0.026, 0.034), Vector((tx, ty, tz)), STEEL)
+    for k in range(9):
+        box(f"LAB_xfmr_lam_{k}", (0.0005, 0.0262, 0.0342), Vector((tx - 0.022 + k * 0.0055, ty, tz)), LAM)
+    box("LAB_xfmr_coil", (0.024, 0.03, 0.03), Vector((tx, ty - 0.002, tz)), PAPER)
+    box("LAB_xfmr_sticker", (0.02, 0.0005, 0.016), Vector((tx, ty - 0.0173, tz + 0.002)), STICK)
+    for k, ln in enumerate(("CLASS 2", "PRI 240V", "SEC 24V 40VA")):
+        text(f"LAB_xfmr_txt_{k}", ln, Vector((tx, ty - 0.0177, tz + 0.007 - 0.0048 * k)), 0.0022, DARKINK)
+    for k, colour in enumerate(("black", "red")):
+        wire(f"LAB_xfmr_pri_{colour}", [Vector((tx + 0.016 - 0.005 * k, ty - 0.004, tz + 0.017)), Vector((tx + 0.022 - 0.005 * k, ty + 0.004, tz + 0.03)), Vector((tx + 0.025 - 0.005 * k, ty + 0.02, tz + 0.06))], 0.0012, W[colour])
+    # the 240 V line block, left of the board: black base, barriers, tinned box lugs with their set screws
     lx = mn.x - 0.06
+    box("LAB_ah_lineblock", (0.05, 0.012, 0.04), Vector((lx + 0.012, face + 0.008, c.z + 0.002)), BLOCK)
+    for k, bx in enumerate((lx - 0.012, lx + 0.012, lx + 0.036)):
+        box(f"LAB_ah_barrier_{k}", (0.002, 0.008, 0.04), Vector((bx, face + 0.0, c.z + 0.002)), BLOCK)
     for i, (node, colour) in enumerate((("AL1", "black"), ("AL2", "red"))):
-        p = Vector((lx + 0.024 * i, face + 0.002, c.z))
-        box(f"LAB_ah_lug_{node}", (0.016, 0.012, 0.02), p, BRASS)
-        wire(f"LAB_ah_feed_{node}", [p + Vector((0, 0, 0.01)), p + Vector((0, 0.01, 0.05)), Vector((p.x, 0.0, 1.24))], 0.003, W[colour])
-        text(f"LAB_ah_lug_label_{node}", "L1" if i == 0 else "L2", p + Vector((0, -0.0062, -0.018)), 0.0055, DARKINK)
-        mark(node, p + Vector((0, -0.007, 0)))
+        x = lx + 0.024 * i
+        box(f"LAB_ah_lug_{node}", (0.014, 0.008, 0.016), Vector((x, face - 0.0, c.z)), SCREW)
+        cyl(f"LAB_ah_lugscrew_{node}", 0.0042, 0.003, Vector((x, face - 0.0055, c.z)), (0, -1, 0), SCREW)
+        box(f"LAB_ah_lugslot_{node}", (0.007, 0.0006, 0.001), Vector((x, face - 0.0071, c.z)), DARKINK)
+        text(f"LAB_ah_lug_label_{node}", "L1" if i == 0 else "L2", Vector((x, face + 0.0015, c.z + 0.015)), 0.0055, INK)
+        wire(f"LAB_ah_feed_{node}", [Vector((x, face + 0.002, c.z + 0.008)), Vector((x, face + 0.012, c.z + 0.05)), Vector((x, 0.0, 1.24))], 0.003, W[colour])
+        mark(node, Vector((x, face - 0.009, c.z)))
     g = Vector((lx + 0.06, face + 0.002, c.z - 0.03))
-    box("LAB_ah_ground", (0.02, 0.01, 0.008), g, BRASS)
-    mark("ACHASSIS", g + Vector((0, -0.006, 0)))
+    box("LAB_ah_ground_base", (0.018, 0.003, 0.026), g + Vector((0, 0.002, 0)), SCREW)
+    box("LAB_ah_ground", (0.012, 0.008, 0.014), g + Vector((0, -0.002, 0)), COPPERL)
+    cyl("LAB_ah_ground_screw", 0.004, 0.003, g + Vector((0, -0.0075, 0)), (0, -1, 0), GREEN_SCREW)
+    text("LAB_ah_ground_label", "GND", g + Vector((0, 0.0003, 0.017)), 0.0045, DARKINK)
+    mark("ACHASSIS", g + Vector((0, -0.011, 0)))
 
 # ------------------------------------------------------------ the blower's plug
 r = bounds(A + "blower_motor_plugs")

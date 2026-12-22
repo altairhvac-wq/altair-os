@@ -66,14 +66,14 @@ OUTDOOR = {
                       cps=["OL1", "OL2", "OS1", "OS2", "OS3"], looks={}),
     "valves": dict(c=(0.395, 0.1, 0.19), d=(1, -0.45, 0.45), dist=0.42, lens=45, hide=["valve_cover", "LAB_whip"], light=(0.7, -0.1, 0.4),
                    cps=["service_port", "vaporLine", "liquidLine"], looks={}, extra=["lookValves"]),
-    "board": dict(c=(0.275, -0.04, 0.48), d=(0.12, -0.35, 1), dist=0.42, lens=45, hide=["inverter_box_lid", "top_cover"], light=(0.3, -0.2, 0.9),
+    "board": dict(c=(0.275, -0.04, 0.48), d=(0.12, -0.35, 1), dist=0.42, lens=45, hide=["inverter_box_lid", "top_cover", "inverter_board"], light=(0.3, -0.2, 0.9),
                   cps=["OFU1", "OFU2", "BUSP", "BUSN", "led", "CU", "CV", "CW", "FU", "FV", "FW", "RV1", "RV2", "LVR", "LVA", "LVB", "TA1", "TA2", "TD1", "TD2", "TF1", "TF2"], looks={}),
-    "compressor": dict(c=(0.258, 0.006, 0.26), d=(0.35, -1, 0.9), dist=0.24, lens=40, hide=SHELL + ["inverter_box", "inverter_board", "heat_sink", "comp_rotary.terminal_cover", "reversing_valve", "pilot_capillaries", "compressor_piping", "electronic_expansion_valve", "LAB_conn", "LAB_pin", "LAB_cap", "LAB_led", "LAB_fuse", "LAB_lbl"], light=(0.4, -0.5, 0.6),
+    "compressor": dict(c=(0.258, 0.006, 0.26), d=(0.35, -1, 0.9), dist=0.24, lens=40, hide=SHELL + ["inverter_box", "inverter_board", "heat_sink", "comp_rotary.terminal_cover", "reversing_valve", "pilot_capillaries", "compressor_piping", "electronic_expansion_valve", "LAB_conn", "LAB_pin", "LAB_cap", "LAB_led", "LAB_fuse", "LAB_lbl", "LAB_inv"], light=(0.4, -0.5, 0.6),
                        cps=["compU", "compV", "compW", "discharge"], looks={}),
 }
 H = "ms_indoor_head."
 INDOOR = {
-    "head": dict(c=(0.12, -0.12, 0.13), d=(0.2, -1, 0.12), dist=1.55, lens=45, hide=[], light=None,
+    "head": dict(c=(0.12, -0.12, 0.13), d=(0.2, -1, 0.12), dist=1.55, lens=45, hide=["LAB_board"], light=None,
                  exposure=-1.9, cps=["lamp", "supplyAir", "returnAir", "lookLouver"], looks={}),
     "inside": dict(c=(-0.03, -0.15, 0.15), d=(0.15, -1, 0.45), dist=1.1, lens=45, hide=["front_panel", "top_inlet_grille"], light=(0.0, -0.6, 0.6),
                    exposure=-1.7, cps=["lookFilters", "lookDrain"], looks={}),
@@ -81,7 +81,7 @@ INDOOR = {
                 exposure=-1.4, cps=["IFU1", "IFU2", "IFV", "IFS", "IFG", "TR1", "TR2", "TI1", "TI2"], looks={}),
     "terminalsIn": dict(c=(0.365, -0.08, 0.0), d=(0.25, -0.7, -1), dist=0.32, lens=45, hide=["terminal_cover"], light=(0.4, -0.4, -0.3),
                       exposure=-1.5, cps=["IS1", "IS2", "IS3"], looks={}),
-    "remote": dict(c=(0.62, -0.01, 0.1), d=(0.1, -1, 0.1), dist=0.38, lens=45, hide=[], light=None,
+    "remote": dict(c=(0.62, -0.01, 0.1), d=(0.1, -1, 0.1), dist=0.38, lens=45, hide=["LAB_board"], light=None,
                    exposure=-2.0, cps=["lookRemote"], looks={}),
 }
 VIEWS = OUTDOOR if side == "outdoor" else INDOOR

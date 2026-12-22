@@ -163,9 +163,9 @@ export function msStage(Schematic: ComponentType<Any>, schematicSize: StageSpec[
     // An iced outdoor coil shows from outside.
     file: (view, base, s: MsState) => (view === "unit" && s.frost > 0.6 ? `${base}-ice` : base),
     crowded: {
-      board: { x: 0.33, y: 0.6, k: 1.6, glowK: 2.4, aimK: 2 },
+      board: { x: 0.505, y: 0.53, k: 1.45, glowK: 2.6, aimK: 2 },
       compressor: { x: 0.47, y: 0.4, k: 1.8, glowK: 2.6, aimK: 2.2 },
-      box: { x: 0.3, y: 0.42, k: 1.3, glowK: 2.2, aimK: 1.8 },
+      box: { x: 0.38, y: 0.47, k: 1.15, glowK: 2.4, aimK: 1.9 },
     },
     glowK: 1.8,
     // The head's operation lamp and the inverter board's LED, blinking their codes.
@@ -238,7 +238,7 @@ export function boStage(Schematic: ComponentType<Any>, schematicSize: StageSpec[
     insets: [],
     file: (_view, base) => base,
     crowded: {
-      control: { x: 0.5, y: 0.5, k: 1.4, glowK: 2.2, aimK: 1.8 },
+      control: { x: 0.5, y: 0.52, k: 1.05, glowK: 2.2, aimK: 1.8 },
       burners: { x: 0.45, y: 0.55, k: 1.4, glowK: 2.2, aimK: 1.8 },
       side: { x: 0.5, y: 0.5, k: 1.3, glowK: 2.2, aimK: 1.8 },
     },
@@ -334,7 +334,7 @@ export function wiStage(Schematic: ComponentType<Any>, schematicSize: StageSpec[
       return base;
     },
     crowded: {
-      electrical: { x: 0.55, y: 0.58, k: 1.7, glowK: 2.4, aimK: 2 },
+      electrical: { x: 0.47, y: 0.47, k: 1.25, glowK: 2.4, aimK: 2 },
       condensing: { x: 0.5, y: 0.45, k: 1.6, glowK: 2.4, aimK: 2 },
       evaporator: { x: 0.6, y: 0.4, k: 1.4, glowK: 2.2, aimK: 1.8 },
       panel: { x: 0.55, y: 0.4, k: 1.3, glowK: 2.2, aimK: 1.8 },

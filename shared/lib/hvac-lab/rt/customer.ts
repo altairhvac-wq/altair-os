@@ -103,7 +103,7 @@ const NAMED: Readonly<Record<RtDiagnosis, RegExp>> = {
   lowCharge: /refrigerant|leak/, drier: /filter/, dirtyCondenser: /coil/, condFan: /fan|motor/, overcharge: /refrigerant/,
   filters: /filter/, evapCoil: /coil/, drain: /drain/, leak: /leak/, leakSensor: /sensor/,
 };
-const DID = /replac|clean|clear|fix|repair|reset|swapped|reopened|recharged|removed|set the charge|quote/;
+const DID = /replac|clean|clear|fix|repair|reset|swapped|reopened|recharged|removed|set the charge|quote|pulled|recover|added|changed|tighten|took out|put (it|in|back)/;
 const NEXT = /check|call us|let us know|have (it|your|the)|should be|keep the|until then/;
 const SHOP = /\b(psi|ohms?|volts?|amps?|contactor|proving|lockout|lpc|hpc|vfd|static pressure|rla|lra|superheat|subcool\w*|econ\w*|frostat|in\. w\.c\.|bas)\b/gi;
 

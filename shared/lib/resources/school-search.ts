@@ -14,7 +14,7 @@ import { openLessons, type OpenLesson } from "./school";
  */
 
 const OWN_WORDS: Readonly<Record<string, { readonly title: string; readonly description: string }>> = {
-  "five-compressor-types": { title: "5 Types of HVAC Compressors and How Each Works", description: "Reciprocating, rotary, scroll, screw and centrifugal: see each compressor cut open in 3D, how it squeezes the gas, and where each one is used." },
+  "five-compressor-types": { title: "5 Types of HVAC Compressors, Cut Open in 3D", description: "There are 5: reciprocating, rotary, scroll, screw and centrifugal. See each one cut open in 3D, how it squeezes the gas, and where it's used." },
   "centrifugal-chiller": { title: "How a Centrifugal Chiller Works, Step by Step", description: "Follow the refrigerant through a centrifugal chiller: evaporator, impeller, condenser and metering device, cut open in 3D and explained in plain words." },
   "chiller-evaporator": { title: "How a Chiller Evaporator Works (Cut Open in 3D)", description: "See inside a chiller evaporator: warm water in the tubes, refrigerant boiling around them at about 40°F, and why lost flow can freeze it." },
   "cooling-tower": { title: "How a Cooling Tower Works, Step by Step", description: "How a cooling tower gets rid of a building's heat: hot water in, fill, fan, evaporation and cool water out. 3D video, plain words and questions." },

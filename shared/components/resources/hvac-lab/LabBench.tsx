@@ -3,6 +3,7 @@
 import { ArrowLeft, ArrowRight, Check, ChevronRight, Fan, Lightbulb, List, MessageCircle, RotateCcw, Undo2, Volume2, VolumeX, X } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { trackEngagement } from "@/shared/lib/analytics/client";
+import { LAB_RETURN_LABEL, type LabStage, labLabels, labLeftLabel } from "@/shared/lib/hvac-lab/analytics";
 import type { Grade as AnyGrade } from "@/shared/lib/hvac-lab/engine/evidence";
 import { SECTIONS } from "@/shared/lib/hvac-lab/faults";
 import type { AnyKit, BaseFault, Hand, NodeId, Point } from "@/shared/lib/hvac-lab/kit";
@@ -38,6 +39,9 @@ import { CallChat } from "./CallChat";
 import { CallReport } from "./CallReport";
 
 export type LabMode = "help" | "solo" | "live" | "tour" | "watch";
+/** The last day this browser opened a Lab call (for "came back another day"). */
+const LAB_DAY_KEY = "altair_lab_day_v1";
+
 type Sheet = "none" | "answer" | "result" | "arrive" | "again" | "tell" | "report";
 type PhoneTab = "picture" | "wiring" | "readings";
 
@@ -185,10 +189,11 @@ function Bench({ kit, fault, mode, onClose, onAnother, onTry }: { readonly kit: 
     if (!fault) return;
     if (!report) {
       const s = solved.current ?? { seconds: (Date.now() - opened) / 1000, proven: false, readings: 0 };
-      const score = scoreCall({ wrong: wrongs.current as never, hints: hintsUsed.current, proven: s.proven, unsafe: screen.unsafe, shown: peeked.current, seconds: s.seconds });
+      const score = scoreCall({ wrong: wrongs.current, labelOf: (d) => (kit.diagnoses as Record<string, { label: string } | undefined>)[d]?.label, hints: hintsUsed.current, proven: s.proven, unsafe: screen.unsafe, shown: peeked.current, seconds: s.seconds });
       const best = score.points === null ? null : markBest(fault.id, score.points);
       setReport({ score, best, readings: s.readings, wrong: wrongs.current.length, hints: hintsUsed.current });
     }
+    if (sheet !== "report" && counted) sendLab("report", kit.id, callNo);
     setSheet("report");
   };
 
@@ -196,14 +201,55 @@ function Bench({ kit, fault, mode, onClose, onAnother, onTry }: { readonly kit: 
   // What people do inside a call, so we can see where they get stuck (2026-12-17). Labels are fixed
   // slugs from this file: the mode, never anything the visitor typed. One "first reading" per call.
   const firstReading = useRef(false);
+  // 2026-12-22 (owner: "track what's keeping people on the system, if they get stuck, if they're solving them"):
+  // every step of a call also goes out with its unit and call number (shared/lib/hvac-lab/analytics.ts).
+  const callNo = fault ? kit.callNumber(fault.id) : 0;
+  const counted = Boolean(fault) && mode !== "tour" && mode !== "watch";
+  const sendLab = useCallback(
+    (...args: Parameters<typeof labLabels>) => {
+      for (const label of labLabels(...args)) trackEngagement("calculator_used", label, { repeat: true });
+    },
+    [],
+  );
   useEffect(() => {
     trackEngagement("calculator_used", `lab-start-${mode}`, { repeat: true });
-  }, [mode]);
+    if (fault && mode !== "tour") sendLab("open", kit.id, callNo, { mode });
+    // Came back on a later day: once a day, from a browser that played the Lab before (only the day is kept).
+    if (fault && mode !== "tour") {
+      try {
+        const now = new Date();
+        const today = `${now.getFullYear()}-${now.getMonth() + 1}-${now.getDate()}`;
+        const last = window.localStorage.getItem(LAB_DAY_KEY);
+        if (last && last !== today) trackEngagement("calculator_used", LAB_RETURN_LABEL, { repeat: true });
+        if (last !== today) window.localStorage.setItem(LAB_DAY_KEY, today);
+      } catch {
+        // Storage blocked: nothing to compare with.
+      }
+    }
+  }, [mode, fault, kit.id, callNo, sendLab]);
   useEffect(() => {
     if (firstReading.current || visible.length === 0 || mode === "tour") return;
     firstReading.current = true;
     trackEngagement("calculator_used", `lab-first-reading-${mode}`, { repeat: true });
-  }, [mode, visible.length]);
+    if (counted) sendLab("read1", kit.id, callNo, { seconds: (Date.now() - opened) / 1000 });
+  }, [mode, visible.length, counted, kit.id, callNo, opened, sendLab]);
+
+  // Where someone was when they closed the page in the middle of a call (once per call).
+  const where = useRef<LabStage>("call");
+  useEffect(() => {
+    where.current = sheet === "report" ? "report" : screen.fixed ? "repaired" : sheet === "answer" || sheet === "result" ? "answer" : sheet === "arrive" || sheet === "again" ? "call" : "reading";
+  }, [sheet, screen.fixed]);
+  useEffect(() => {
+    if (!counted) return;
+    let sent = false;
+    const leave = () => {
+      if (sent) return;
+      sent = true;
+      trackEngagement("calculator_used", labLeftLabel(where.current, kit.id, callNo), { repeat: true });
+    };
+    window.addEventListener("pagehide", leave);
+    return () => window.removeEventListener("pagehide", leave);
+  }, [counted, kit.id, callNo]);
 
   // ------------------------------------------------------------------- sound
   const sound = useRef<Sound | null>(null);
@@ -292,6 +338,7 @@ function Bench({ kit, fault, mode, onClose, onAnother, onTry }: { readonly kit: 
   /** Says what to test next, turns to the picture that shows it and lights up the points. */
   const askHint = () => {
     hintsUsed.current += 1;
+    if (counted) sendLab("hint", kit.id, callNo);
     const next = hint();
     setTip(next);
     const tool = next.points[0]?.spot.kind;
@@ -322,6 +369,8 @@ function Bench({ kit, fault, mode, onClose, onAnother, onTry }: { readonly kit: 
     if (fault && pick && pick !== fault.answer) wrongs.current = [...wrongs.current, pick];
     if (fault && pick === fault.answer) solved.current = { seconds: (Date.now() - opened) / 1000, proven: g.proven, readings: g.steps.filter((x) => !(x.reading as LogEntry).quiet).length };
     if (fault) trackEngagement("calculator_used", pick === fault.answer ? (g.proven ? "lab-right-proven" : "lab-right-unproven") : "lab-wrong", { repeat: true });
+    if (counted && pick === fault?.answer) sendLab("solved", kit.id, callNo, { proven: g.proven, seconds: (Date.now() - opened) / 1000, readings: solved.current?.readings ?? 0 });
+    else if (counted && pick) sendLab("wrong", kit.id, callNo, { answer: pick });
     if (fault) sound.current?.play(pick === fault.answer ? "correct" : "wrong");
     setSheet("result");
   };
@@ -351,8 +400,9 @@ function Bench({ kit, fault, mode, onClose, onAnother, onTry }: { readonly kit: 
   useEffect(() => {
     if (!done) return;
     trackEngagement("calculator_used", "lab-repaired", { repeat: true });
+    if (counted) sendLab("repaired", kit.id, callNo);
     sound.current?.play("solved");
-  }, [done]);
+  }, [done, counted, kit.id, callNo, sendLab]);
   const two = screen.mode === "volts" || screen.mode === "ohms";
   const notes = useMemo(() => (stop ? [] : notesFrom(kit, screen.log)), [kit, screen.log, stop]);
   const toolViews = useMemo(() => new Set((kit.points as readonly Point[]).filter((p) => fits(kit, p, screen.mode)).map((p) => p.view)), [kit, screen.mode]);
@@ -554,7 +604,7 @@ function Bench({ kit, fault, mode, onClose, onAnother, onTry }: { readonly kit: 
                   actions.repair();
                   actions.setSpeed(12);
                   actions.pause(false);
-                  setView("system");
+                  setView(spec.home);
                 }}
                 onTry={onTry ?? onAnother}
                 onQuiet={() => setQuiet(!quiet)}
@@ -662,6 +712,7 @@ function Bench({ kit, fault, mode, onClose, onAnother, onTry }: { readonly kit: 
           shown={shown}
           unsafe={screen.unsafe}
           onShow={() => {
+            if (!peeked.current && counted) sendLab("giveup", kit.id, callNo);
             peeked.current = true;
             setShown(true);
           }}
@@ -674,7 +725,7 @@ function Bench({ kit, fault, mode, onClose, onAnother, onTry }: { readonly kit: 
             setShowLog(false);
             actions.pause(false);
             setTip(null);
-            setView("system");
+            setView(spec.home);
             close();
           }}
           onAnother={onAnother}
@@ -682,10 +733,10 @@ function Bench({ kit, fault, mode, onClose, onAnother, onTry }: { readonly kit: 
         />
       ) : null}
       {fault && (sheet === "arrive" || sheet === "again" || sheet === "tell") ? (
-        <CallChat key={sheet} fault={fault as never} part={sheet} guess={guess} told={told} repaired={kit.customer.repaired(f)} onGuess={setGuess} onTold={setTold} onClose={close} onAnother={onAnother} onReport={mode === "tour" ? undefined : openReport} quiet={quiet} />
+        <CallChat key={sheet} fault={fault as never} part={sheet} guess={guess} told={told} repaired={kit.customer.repaired(f)} onGuess={setGuess} onTold={(words) => { setTold(words); if (counted) sendLab("told", kit.id, callNo); }} onClose={close} onAnother={onAnother} onReport={mode === "tour" ? undefined : openReport} quiet={quiet} />
       ) : null}
       {sheet === "report" && fault && report ? (
-        <CallReport fault={fault as never} call={kit.callNumber(fault.id)} score={report.score} best={report.best} readings={report.readings} wrong={report.wrong} hints={report.hints} onAnother={onAnother} onBack={close} />
+        <CallReport fault={fault as never} call={kit.callNumber(fault.id)} score={report.score} best={report.best} readings={report.readings} wrong={report.wrong} hints={report.hints} onAnother={() => { if (counted) sendLab("next", kit.id, callNo); onAnother(); }} onBack={close} />
       ) : null}
     </div>
   );

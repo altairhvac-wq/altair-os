@@ -274,16 +274,34 @@ for pid, p in (("suction", (ccx - 0.13, UY0 + 0.25, UZ0 + 0.13)), ("discharge", 
 
 # The control box at the front left: terminal block, controller, two contactors.
 EX0, EX1, EZ0, EZ1, EY = 0.04, 0.5, UZ0 + 0.22, UZ1 - 0.04, UY0 + 0.02
-box("ctrl_box_back", (EX0, EY + 0.1, EZ0), (EX1, EY + 0.11, EZ1), GALV)
-box("ctrl_box_floor", (EX0, EY, EZ0), (EX1, EY + 0.11, EZ0 + 0.01), GALV)
-box("ctrl_box_side", (EX1 - 0.01, EY, EZ0), (EX1, EY + 0.11, EZ1), GALV)
+GALV_Q = L.mat_galvanized("WI_galv_quiet", tone=(0.6, 0.61, 0.63), rough=0.4, spangle=2.4, dust=0.3)
+box("ctrl_box_back", (EX0, EY + 0.1, EZ0), (EX1, EY + 0.11, EZ1), GALV_Q)
+box("ctrl_box_floor", (EX0, EY, EZ0), (EX1, EY + 0.11, EZ0 + 0.01), GALV_Q)
+box("ctrl_box_side", (EX1 - 0.01, EY, EZ0), (EX1, EY + 0.11, EZ1), GALV_Q)
 by = EY + 0.098
-# Terminal block L1 L2 ground, bottom left.
-box("tb_strip", (EX0 + 0.02, by - 0.02, EZ0 + 0.03), (EX0 + 0.13, by, EZ0 + 0.07), BLOCK)
-lug("tb1", (EX0 + 0.04, by - 0.021, EZ0 + 0.05), (0, -1, 0), "L1")
-lug("tb2", (EX0 + 0.075, by - 0.021, EZ0 + 0.05), (0, -1, 0), "L2")
-lug("gnd", (EX0 + 0.11, by - 0.021, EZ0 + 0.05), (0, -1, 0), "GND")
-box("ground_lug_green", (EX0 + 0.103, by - 0.024, EZ0 + 0.032), (EX0 + 0.117, by - 0.021, EZ0 + 0.038), WIRE["green"], bevel=0)
+# The supply terminal, bottom left: a two-pole power block (black base, barriers between the poles, tinned box lugs with
+# their set screws facing out, the wires entering from below) and a copper ground lug with its green screw on the panel.
+TIN = TAB
+COPPER = L.mat_copper("WI_lug_copper", patina=0.08)
+GREEN_SCREW = L.mat_plastic("WI_ground_green", (0.06, 0.4, 0.1), rough=0.35, dust=0.0)
+box("tb_base", (EX0 + 0.022, by - 0.016, EZ0 + 0.026), (EX0 + 0.093, by, EZ0 + 0.074), BLOCK)
+for k, bx in enumerate((EX0 + 0.0225, EX0 + 0.0575, EX0 + 0.0925)):
+    box(f"tb_barrier_{k}", (bx - 0.0015, by - 0.027, EZ0 + 0.026), (bx + 0.0015, by - 0.016, EZ0 + 0.074), BLOCK)
+for pid, x, lab in (("tb1", EX0 + 0.04, "L1"), ("tb2", EX0 + 0.075, "L2")):
+    box(f"tb_lug_{pid}", (x - 0.0075, by - 0.024, EZ0 + 0.036), (x + 0.0075, by - 0.016, EZ0 + 0.056), TIN, bevel=0.0008)
+    cyl(f"tb_screw_{pid}", (x, by - 0.024, EZ0 + 0.046), (x, by - 0.0265, EZ0 + 0.046), 0.0042, TIN, verts=32)
+    box(f"tb_slot_{pid}", (x - 0.0035, by - 0.0268, EZ0 + 0.0455), (x + 0.0035, by - 0.0262, EZ0 + 0.0465), BLACK, bevel=0)
+    text(f"LAB_lbl_{pid}", lab, Vector((x, by - 0.0162, EZ0 + 0.065)), 0.0075, INK, FRONT)
+    text(f"tb_rating_{pid}", "85A 600V", Vector((x, by - 0.0162, EZ0 + 0.031)), 0.0026, INK, FRONT)
+    mark(pid, (x, by - 0.03, EZ0 + 0.046))
+gx = EX0 + 0.115
+box("gnd_lug_base", (gx - 0.009, by - 0.003, EZ0 + 0.032), (gx + 0.009, by, EZ0 + 0.06), TIN, bevel=0.0006)
+box("gnd_lug_body", (gx - 0.006, by - 0.012, EZ0 + 0.036), (gx + 0.006, by - 0.003, EZ0 + 0.05), COPPER, bevel=0.0008)
+cyl("gnd_screw", (gx, by - 0.012, EZ0 + 0.043), (gx, by - 0.0155, EZ0 + 0.043), 0.004, GREEN_SCREW, verts=32)
+box("gnd_slot", (gx - 0.003, by - 0.0158, EZ0 + 0.0425), (gx + 0.003, by - 0.0152, EZ0 + 0.0435), BLACK, bevel=0)
+text("LAB_lbl_gnd", "GND", Vector((gx, by - 0.0032, EZ0 + 0.055)), 0.0055, INK, FRONT)
+mark("gnd", (gx, by - 0.019, EZ0 + 0.043))
+wire("supply_gnd", [(gx, by - 0.008, EZ0 + 0.036), (gx, by - 0.008, EZ0 + 0.0), (EX0 + 0.06, 0.9, UZ0 + 0.116), (UX0 + 0.035, 0.9, UZ0 + 0.116)], "green", 0.0028)
 mark("ampLine", (EX0 + 0.04, by - 0.05, EZ0 + 0.015))
 # The supply comes up through a liquid-tight conduit: from the kitchen's panel along the box's roof into the unit's
 # left side, then to the terminal block.
@@ -293,13 +311,64 @@ L.pipe("supply_conduit", [Vector(q) for q in ((X0 + 0.05, 0.9, 0.1), (X0 + 0.05,
 cyl("supply_conduit_fitting", (UX0 - 0.005, 0.9, cz), (UX0 + 0.035, 0.9, cz), 0.016, GALV)
 wire("supply_l1", [(EX0 + 0.04, by - 0.01, EZ0 + 0.03), (EX0 + 0.04, by - 0.01, EZ0 - 0.02), (EX0 + 0.04, 0.9, cz), (UX0 + 0.035, 0.9, cz)], "black", 0.003)
 wire("supply_l2", [(EX0 + 0.075, by - 0.01, EZ0 + 0.03), (EX0 + 0.075, by - 0.01, EZ0 - 0.02), (EX0 + 0.05, 0.9, cz + 0.008), (UX0 + 0.035, 0.9, cz + 0.008)], "red", 0.003)
-# The controller (a DIN-rail module), top left: outputs along the top, probe inputs along the bottom.
-box("controller_body", (EX0 + 0.02, by - 0.05, EZ1 - 0.15), (EX0 + 0.2, by, EZ1 - 0.02), BLACK)
-box("controller_label", (EX0 + 0.06, by - 0.0505, EZ1 - 0.1), (EX0 + 0.16, by - 0.05, EZ1 - 0.075), L.mat_greeked_label("WI_ctrl_label", header=(0.1, 0.35, 0.55)), bevel=0)
-for pid, i, lab in (("k1", 0, "COMP"), ("k2", 1, "DEF"), ("k3", 2, "FAN")):
-    lug(pid, (EX0 + 0.05 + 0.05 * i, by - 0.051, EZ1 - 0.035), (0, -1, 0), lab, 0.007)
-for pid, i, lab in (("s1", 0, "S1"), ("s2", 1, "S2"), ("gn", 2, "GND")):
-    lug(pid, (EX0 + 0.05 + 0.05 * i, by - 0.051, EZ1 - 0.135), (0, -1, 0), lab, 0.007)
+# The controller, top left: a board-style refrigeration controller on nylon standoffs (lib/pcb.py). Each output (COMP,
+# DEF, FAN) has its relay and its C / NO screw terminal along the top; the probes plug in along the bottom (S1 the box
+# probe, S2 the defrost probe) beside the probe common screw; the power supply, microcontroller, status LEDs and the
+# SET / UP / DOWN buttons fill the middle. The lab's points sit on the NO screws, the probe pins and the common screw.
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "lib"))
+import pcb
+NYLON = L.mat_plastic("WI_nylon", (0.88, 0.87, 0.82), rough=0.45, dust=0.05)
+bw, bh, bu0, bz0 = 0.18, 0.13, EX0 + 0.02, EZ1 - 0.15
+for (su, sv) in ((0.004, 0.004), (bw - 0.004, 0.004), (0.004, bh - 0.004), (bw - 0.004, bh - 0.004)):
+    cyl(f"ctrl_standoff_{su}_{sv}", (bu0 + su, by, bz0 + sv), (bu0 + su, by - 0.0105, bz0 + sv), 0.0032, NYLON, verts=6)
+cb = pcb.Board("WI_ctrl", origin=(bu0, by - 0.012, bz0), normal=(0, -1, 0), width=bw, height=bh, collection=C, seed=21)
+cb.traces(60)
+cb.bus(0.085, 0.056, 0.03, n=5); cb.bus(0.1, 0.03, 0.012, n=4, along="v")
+cb.screws()
+outs = {}
+for pid, u, name, (rw, rd, rh, rating, body) in (("k1", 0.012, "COMP", (0.029, 0.016, 0.02, "30A 277VAC", "relay_blue")),
+                                                ("k2", 0.075, "DEF", (0.024, 0.015, 0.018, "20A 250VAC", "relay_blue")),
+                                                ("k3", 0.135, "FAN", (0.0155, 0.0102, 0.0122, "10A 250VAC", "relay_black"))):
+    pts = cb.screw_terminal(u, 0.112, 2, ref=" ", labels=["C", "NO"], pitch=0.0095)
+    cb.label(name, u + 0.0215, 0.116, 0.0042, align="LEFT")
+    cb.relay(u + 0.0095 - rw / 2, 0.1 - rd, w=rw, d=rd, h=rh, ref=f"K{pid[1]}", body=body, rating=rating)
+    outs[pid] = pts[1]
+    # the output wires leave the top of the terminal and run behind the board (C fed from L1 in black, NO to the load)
+    for k, (pt, colour) in enumerate(zip(pts, ("black", {"k1": "blue", "k2": "orange", "k3": "yellow"}[pid]))):
+        x = u + 0.0095 * (k + 0.5)
+        cb._wire(f"ctrl_out_{pid}_{k}", [cb.P(x, 0.12, 0.006), cb.P(x, 0.126, 0.009), cb.P(x + 0.002, 0.134, -0.006)], 0.0011, cb.M[f"wire_{colour}"])
+pw = cb.screw_terminal(0.004, 0.06, 2, ref=" ", labels=["L1", "L2"], pitch=0.0095)
+cb.label("POWER 208-240V", 0.0135, 0.0745, 0.0022)
+for k, (pt, colour) in enumerate(zip(pw, ("black", "red"))):
+    cb._wire(f"ctrl_power_{colour}", [pt, cb.P(0.004 + 0.0095 * (k + 0.5), 0.064, 0.016), cb.P(-0.006, 0.066 - 0.003 * k, 0.01), cb.P(-0.012, 0.05 - 0.004 * k, -0.01)], 0.0011, cb.M[f"wire_{colour}"])
+cb.fuse(0.03, 0.062, ref="F1", rating="T1A 250V")
+cb.transformer(0.004, 0.032, ref="T1")
+cb.elcap(0.035, 0.04, 0.005, 0.012, ref="C1", rating="1000uF 25V")
+cb.regulator_on_heatsink(0.05, 0.035, ref="IC2", part="7812")
+cb.qfp(0.085, 0.036, size=0.014, ref="U1", part="R5F100")
+cb.crystal(0.103, 0.05, ref="X1")
+cb.ic(0.103, 0.038, pins=8, ref="U2", part="24C16")
+cb.ic(0.123, 0.034, pins=16, ref="U3", part="ULN2003")
+for k, (name, mat) in enumerate((("COMP", "led_green"), ("DEF", "led_red"), ("FAN", "led_green"), ("ALM", "led_red"))):
+    cb.led(0.124 + 0.013 * k, 0.074, mat, ref=name)
+for k, name in enumerate(("SET", "UP", "DOWN")):
+    u = 0.127 + 0.016 * k
+    cb.box("button_base", u - 0.003, 0.052, 0.006, 0.006, 0.0035, cb.M["tin"])
+    cb.cyl("button_cap", u, 0.055, 0.0021, 0.0025, cb.M["black"], h0=0.0035)
+    cb.label(name, u, 0.0475, 0.0017)
+cb.smd_field(0.055, 0.06, 0.03, 0.015, count=16)
+cb.smd_field(0.075, 0.024, 0.04, 0.008, count=14)
+cb.smd_field(0.004, 0.022, 0.025, 0.007, count=8)
+cb.axial(0.03, 0.03, ref="R1", bands=("brown", "black", "orange", "gold"))
+cb.disc(0.07, 0.055, ref="C4")
+cb.label("REFRIGERATION CONTROL  REV 3", 0.054, 0.106, 0.0018)
+s1 = cb.connector(0.03, 0.008, 2, ref="CN3", name="S1 PROBE", pitch=0.00396, wires=["white", "black"], wire_len=0.03, wire_drop=True)
+s2 = cb.connector(0.075, 0.008, 2, ref="CN4", name="S2 PROBE", pitch=0.00396, wires=["white", "black"], wire_len=0.03, wire_drop=True)
+com = cb.screw_terminal(0.118, 0.006, 1, ref=" ", labels=["COM"], pitch=0.0095)
+cb.connector(0.145, 0.008, 4, ref="CN5", name="DISPLAY", wires=["red", "black", "white", "blue"], wire_len=0.03, wire_drop=True)
+fwd = Vector((0, -0.002, 0))
+for pid, pt in (("k1", outs["k1"]), ("k2", outs["k2"]), ("k3", outs["k3"]), ("s1", s1[0]), ("s2", s2[0]), ("gn", com[0])):
+    mark(pid, pt + fwd)
 # The compressor contactor (right) and the defrost contactor (middle).
 cc = gold("contactor@gold_v2", "comp_contactor", (EX0 + 0.36, by - 0.045, EZ0 + 0.06), yaw=0)
 dc = gold("contactor@gold_v2", "defrost_contactor", (EX0 + 0.24, by - 0.045, EZ0 + 0.06), yaw=0)

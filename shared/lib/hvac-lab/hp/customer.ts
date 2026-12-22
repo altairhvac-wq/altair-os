@@ -124,7 +124,7 @@ const NAMED: Readonly<Record<HpDiagnosis, RegExp>> = {
   lowCharge: /refrigerant|leak|charge/, piston: /meter|clog|piston|part/, overcharge: /refrigerant|too much|charge/,
   dirtyFilter: /filter/, blowerMotor: /fan|motor|blower/, outdoorCoilBlocked: /coil|leaves|downspout/,
 };
-const DID = /replac|clean|fix|repair|reconnect|reset|install|clear|correct|adjust|charg|took out|redirect|changed|set it|ran a new|got it moving|melted|shut (it|the unit) (off|down)|put (it|in|a|on)|new /;
+const DID = /replac|clean|fix|repair|reconnect|reset|install|clear|correct|adjust|charg|took out|redirect|changed|set it|ran a new|got it moving|melted|shut (it|the unit) (off|down)|put (it|in|a|on)|new |pulled|removed|recover|added|swapp|tighten|put (it|in|back)/;
 const NEXT = /test|ran |run |check|watch|call (me|us)|every|year|month|keep|heat|cool|working|bill|should|option|price|only use/;
 const SHOP = /\b(superheat|sub-?cool\w*|psig|psi|micro ?farads?|µf|mfd|ohms?|volts?|contactor|reversing valve|solenoid|defrost board|dft|thermistor|piston|txv|accumulator|w2|o\/b|b terminal|o terminal|sequencer|lockout|heat strips?|aux)\b/gi;
 
