@@ -4,9 +4,14 @@
  * `readProgress` so the page and the bench stay in step.
  */
 import { AC_FAULTS } from "@/shared/lib/hvac-lab/ac/faults";
+import { BO_FAULTS } from "@/shared/lib/hvac-lab/bo/faults";
 import { FAULTS } from "@/shared/lib/hvac-lab/faults";
+import { GP_FAULTS } from "@/shared/lib/hvac-lab/gp/faults";
+import { HP_FAULTS } from "@/shared/lib/hvac-lab/hp/faults";
+import { MS_FAULTS } from "@/shared/lib/hvac-lab/ms/faults";
+import { RT_FAULTS } from "@/shared/lib/hvac-lab/rt/faults";
 
-/** One store for every unit: problem ids are unique across units (the AC's start "ac-"). */
+/** One store for every unit: problem ids are unique across units (the AC's start "ac-", the boiler's "bo-"...). */
 type Problem = { readonly id: string; readonly section: string; readonly level: number };
 
 const KEY = "altair_hvac_lab_v1";
@@ -36,7 +41,8 @@ export function readProgress(): Progress {
     const parsed: unknown = raw ? JSON.parse(raw) : null;
     if (parsed && typeof parsed === "object") {
       const p = parsed as { solved?: unknown; toured?: unknown; best?: unknown };
-      const known = new Set([...FAULTS, ...AC_FAULTS].map((f) => f.id));
+      // Every unit's calls (the first version kept only the furnace's and the AC's, so the newer units' progress was dropped on reading).
+      const known = new Set([...FAULTS, ...AC_FAULTS, ...HP_FAULTS, ...MS_FAULTS, ...GP_FAULTS, ...BO_FAULTS, ...RT_FAULTS].map((f) => f.id));
       const solved = p.solved && typeof p.solved === "object" ? Object.fromEntries(Object.entries(p.solved).filter(([id, v]) => known.has(id) && typeof v === "boolean")) : {};
       const best = p.best && typeof p.best === "object" ? Object.fromEntries(Object.entries(p.best).filter(([id, v]) => known.has(id) && typeof v === "number" && v >= 0 && v <= 100)) : {};
       value = { solved: solved as Record<string, boolean>, toured: p.toured === true, best: best as Record<string, number> };
