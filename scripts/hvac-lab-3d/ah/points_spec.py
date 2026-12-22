@@ -1,0 +1,169 @@
+"""
+The air handler's points: every spot a technician can put a lead, a clamp, a manometer, a thermometer or an eye on, per
+picture. build_ah.py puts a CP_<id> empty at each; shoot_ah.py projects them; make_points.py writes points.ts.
+"""
+VIEWS = [
+    ('unit', 'Air handler', 'Unit', "The air handler in its mechanical room: the outdoor air and return ducts, the coils' piping, the fan section"),
+    ('intake', 'Outdoor and return air', 'Intake', 'The outdoor air duct with its sensor, and the return air riser'),
+    ('panel', 'Control panel', 'Panel', "The unit's control panel, door open: the 24 V transformer, the controller's screen and its terminals"),
+    ('mixing', 'Mixing box and filters', 'Mixing', "The mixing box: the outdoor air damper's actuator and linkage, the mixed air sensor, the filter gauge, the filters"),
+    ('coils', 'Coils and valves', 'Coils', 'The coil sections: the hot and chilled water valves and their actuators, the strainer, the freezestat, the test ports'),
+    ('fan', 'Fan section', 'Fan', 'The fan section, door open: the motor and belts, the fan-proving switch'),
+    ('drive', 'Drive and disconnect', 'Drive', "The fan's drive, its keypad and its terminals, and the fused disconnect beside it"),
+    ('duct', 'Supply duct', 'Duct', 'The supply duct: the duct smoke detector, the supply air sensor, the static transducer and its tube'),
+]
+
+# (id, view, group, label, spot) with spot = ("terminal", node) | ("clamp", wire) | ("port", port) | ("probe", probe)
+# | ("readout", item) | ("look", item)
+POINTS = [
+    # the unit
+    ("lkChwSupply", "unit", "Look", "Chilled water supply pipe", ("look", "chwSupply")),
+    # outdoor and return air
+    ("probeOat", "intake", "Air", "Outdoor air (in the intake duct)", ("probe", "oat")),
+    ("probeRat", "intake", "Air", "Return air", ("probe", "rat")),
+    ("lkOatSensor", "intake", "Look", "Outdoor air sensor", ("look", "oatSensor")),
+    # the control panel
+    ("display", "panel", "Controller", "Screen", ("readout", "display")),
+    ("h1", "panel", "24 V transformer", "H1 (480 V)", ("terminal", "H1")),
+    ("h2", "panel", "24 V transformer", "H2 (480 V)", ("terminal", "H2")),
+    ("x1", "panel", "24 V transformer", "X1 (24 V)", ("terminal", "X1")),
+    ("x2", "panel", "24 V transformer", "X2 (common)", ("terminal", "X2")),
+    ("lkTransformer", "panel", "Look", "Transformer's breaker", ("look", "transformer")),
+    ("boc", "panel", "Controller terminals", "BO1 C (fan start relay)", ("terminal", "BOC")),
+    ("bon", "panel", "Controller terminals", "BO1 NO (to the drive's DI1)", ("terminal", "BON")),
+    ("bi1", "panel", "Controller terminals", "BI1 (fan status)", ("terminal", "BI1")),
+    ("bi3", "panel", "Controller terminals", "BI3 (low limit)", ("terminal", "BI3")),
+    ("bi4", "panel", "Controller terminals", "BI4 (drive fault)", ("terminal", "BI4")),
+    ("x2c", "panel", "Controller terminals", "X2 (24 V common)", ("terminal", "X2")),
+    ("ao1", "panel", "Controller terminals", "AO1 (fan speed)", ("terminal", "AO1")),
+    ("ao2", "panel", "Controller terminals", "AO2 (CHW valve)", ("terminal", "AO2")),
+    ("ao3", "panel", "Controller terminals", "AO3 (HW valve)", ("terminal", "AO3")),
+    ("ao4", "panel", "Controller terminals", "AO4 (OA damper)", ("terminal", "AO4")),
+    ("fb2", "panel", "Controller terminals", "AI2 (CHW valve feedback)", ("terminal", "FB2")),
+    ("fb3", "panel", "Controller terminals", "AI3 (HW valve feedback)", ("terminal", "FB3")),
+    ("fb4", "panel", "Controller terminals", "AI4 (OA damper feedback)", ("terminal", "FB4")),
+    ("sp", "panel", "Controller terminals", "AI5 (duct static)", ("terminal", "SP")),
+    ("sa", "panel", "Controller terminals", "AI6 (supply air sensor)", ("terminal", "SA")),
+    ("ma", "panel", "Controller terminals", "AI7 (mixed air sensor)", ("terminal", "MA")),
+    ("oa", "panel", "Controller terminals", "AI8 (outdoor air sensor)", ("terminal", "OA")),
+    ("ac", "panel", "Controller terminals", "AC (analog common)", ("terminal", "AC")),
+    # the mixing box and filters
+    ("da1", "mixing", "OA damper actuator", "1 (24 V common)", ("terminal", "X2")),
+    ("da2", "mixing", "OA damper actuator", "2 (24 V)", ("terminal", "X1")),
+    ("da3", "mixing", "OA damper actuator", "3 (command)", ("terminal", "AO4")),
+    ("da5", "mixing", "OA damper actuator", "5 (feedback)", ("terminal", "FB4")),
+    ("lkDamperActuator", "mixing", "Look", "Outdoor air damper actuator", ("look", "damperActuator")),
+    ("lkLinkage", "mixing", "Look", "Outdoor air damper linkage", ("look", "linkage")),
+    ("lkMatSensor", "mixing", "Look", "Mixed air sensor", ("look", "matSensor")),
+    ("probeMat", "mixing", "Air", "Mixed air (test port)", ("probe", "mat")),
+    ("gaugeFilter", "mixing", "Filters", "Across the filters", ("port", "filter")),
+    ("lkFilters", "mixing", "Look", "Filters", ("look", "filters")),
+    # the coils
+    ("cv1", "coils", "CHW valve actuator", "1 (24 V common)", ("terminal", "X2")),
+    ("cv2", "coils", "CHW valve actuator", "2 (24 V)", ("terminal", "X1")),
+    ("cv3", "coils", "CHW valve actuator", "3 (command)", ("terminal", "AO2")),
+    ("cv5", "coils", "CHW valve actuator", "5 (feedback)", ("terminal", "FB2")),
+    ("hv1", "coils", "HW valve actuator", "1 (24 V common)", ("terminal", "X2")),
+    ("hv2", "coils", "HW valve actuator", "2 (24 V)", ("terminal", "X1")),
+    ("hv3", "coils", "HW valve actuator", "3 (command)", ("terminal", "AO3")),
+    ("hv5", "coils", "HW valve actuator", "5 (feedback)", ("terminal", "FB3")),
+    ("fz1", "coils", "Freezestat", "C", ("terminal", "FZ1")),
+    ("fz2", "coils", "Freezestat", "NC (to the smoke detector)", ("terminal", "FZ2")),
+    ("lkChwActuator", "coils", "Look", "CHW valve actuator", ("look", "chwActuator")),
+    ("lkChwValve", "coils", "Look", "CHW valve (listen)", ("look", "chwValve")),
+    ("lkHwActuator", "coils", "Look", "HW valve actuator", ("look", "hwActuator")),
+    ("lkHwValve", "coils", "Look", "HW valve (feel)", ("look", "hwValve")),
+    ("lkStrainer", "coils", "Look", "CHW strainer", ("look", "strainer")),
+    ("lkFreezestat", "coils", "Look", "Freezestat", ("look", "freezestat")),
+    ("probePht", "coils", "Temperatures", "Air leaving the preheat coil", ("probe", "pht")),
+    ("probeChwIn", "coils", "Temperatures", "Chilled water in", ("probe", "chwIn")),
+    ("probeChwOut", "coils", "Temperatures", "Chilled water out", ("probe", "chwOut")),
+    ("probeHwIn", "coils", "Temperatures", "Hot water in", ("probe", "hwIn")),
+    ("probeHwOut", "coils", "Temperatures", "Hot water out", ("probe", "hwOut")),
+    # the fan section
+    ("fp1", "fan", "Fan-proving switch", "COM (24 V)", ("terminal", "FP1")),
+    ("fp2", "fan", "Fan-proving switch", "NO (to BI1)", ("terminal", "FP2")),
+    ("gaugeFan", "fan", "Fan", "Across the fan (the switch's tubes)", ("port", "fan")),
+    ("lkProofTube", "fan", "Look", "Fan-proving switch", ("look", "proofTube")),
+    ("lkBelts", "fan", "Look", "Fan belts", ("look", "belts")),
+    # the drive and its disconnect
+    ("ml1", "drive", "Disconnect, line", "L1", ("terminal", "ML1")),
+    ("ml2", "drive", "Disconnect, line", "L2", ("terminal", "ML2")),
+    ("ml3", "drive", "Disconnect, line", "L3", ("terminal", "ML3")),
+    ("dl1", "drive", "Disconnect, fuses' load side", "T1", ("terminal", "DL1")),
+    ("dl2", "drive", "Disconnect, fuses' load side", "T2", ("terminal", "DL2")),
+    ("dl3", "drive", "Disconnect, fuses' load side", "T3", ("terminal", "DL3")),
+    ("ground", "drive", "Disconnect", "Ground", ("terminal", "G")),
+    ("dlv1", "drive", "Drive power", "L1 (in)", ("terminal", "DL1")),
+    ("dlv2", "drive", "Drive power", "L2 (in)", ("terminal", "DL2")),
+    ("dlv3", "drive", "Drive power", "L3 (in)", ("terminal", "DL3")),
+    ("t1", "drive", "Drive power", "T1 (to the motor)", ("terminal", "T1")),
+    ("t2", "drive", "Drive power", "T2 (to the motor)", ("terminal", "T2")),
+    ("t3", "drive", "Drive power", "T3 (to the motor)", ("terminal", "T3")),
+    ("ai1", "drive", "Drive control", "2 AI1 (speed in)", ("terminal", "AI1")),
+    ("agnd", "drive", "Drive control", "3 AGND", ("terminal", "AGND")),
+    ("d24", "drive", "Drive control", "10 +24 V", ("terminal", "D24")),
+    ("dcom", "drive", "Drive control", "11 DCOM", ("terminal", "DCOM")),
+    ("di1", "drive", "Drive control", "13 DI1 (start)", ("terminal", "DI1")),
+    ("di4", "drive", "Drive control", "16 DI4 (interlock)", ("terminal", "DI4")),
+    ("r25", "drive", "Drive control", "25 RO3 (fault relay)", ("terminal", "R25")),
+    ("r26", "drive", "Drive control", "26 RO3 (to BI4)", ("terminal", "R26")),
+    ("keypad", "drive", "Drive", "Keypad", ("readout", "keypad")),
+    ("ampMotor", "drive", "Drive power", "Motor lead (T1)", ("clamp", "fanMotor")),
+    ("lkDriveMode", "drive", "Look", "Keypad mode", ("look", "driveMode")),
+    ("lkFuses", "drive", "Look", "Disconnect's fuses", ("look", "fuses")),
+    ("lkSpeedCable", "drive", "Look", "Speed signal cable", ("look", "speedCable")),
+    # the supply duct
+    ("sd1", "duct", "Smoke detector", "AUX C", ("terminal", "SD1")),
+    ("sd2", "duct", "Smoke detector", "AUX NC (to DI4)", ("terminal", "SD2")),
+    ("lkSmoke", "duct", "Look", "Duct smoke detector", ("look", "smoke")),
+    ("lkSatSensor", "duct", "Look", "Supply air sensor", ("look", "satSensor")),
+    ("lkStaticTube", "duct", "Look", "Static tube", ("look", "staticTube")),
+    ("lkTransducer", "duct", "Look", "Static transducer", ("look", "transducer")),
+    ("probeSat", "duct", "Air", "Supply air (test port)", ("probe", "sat")),
+    ("gaugeStatic", "duct", "Duct", "Duct static (the transducer's tap)", ("port", "static")),
+]
+
+def ts_spot(spot):
+    kind, value = spot
+    key = {"terminal": "node", "clamp": "wire", "port": "port", "probe": "probe", "readout": "item", "look": "item"}[kind]
+    return '{ kind: "%s", %s: "%s" }' % (kind, key, value)
+
+
+def write_points(path, placed, note):
+    """placed: id -> (x, y, world or None)."""
+    lines = [
+        "/**",
+        " * Where everything on the air handler is, on each picture (fractions, y down) and in its 3D scene (metres, z up).",
+        f" * {note}",
+        " * Do not edit by hand: change the scene or scripts/hvac-lab-3d/ah/points_spec.py and run the generator again.",
+        " */",
+        'import type { Point, View } from "@/shared/lib/hvac-lab/kit";',
+        "",
+        "export const AH_VIEWS: readonly (View & { readonly picture: string })[] = [",
+    ]
+    for vid, label, short, alt in VIEWS:
+        lines.append(f'  {{ id: "{vid}", label: "{label}", short: "{short}", alt: "{alt}", picture: "/marketing/hvac-lab/ah/{vid}" }},')
+    lines += ["];", "", "export const AH_POINTS: readonly Point[] = ["]
+    for pid, view, group, label, spot in POINTS:
+        x, y, world = placed[pid]
+        w = "" if world is None else ", world: [%.3f, %.3f, %.3f]" % tuple(world)
+        lines.append(f'  {{ id: "{pid}", view: "{view}", group: "{group}", label: "{label}", x: {x:.4f}, y: {y:.4f}, spot: {ts_spot(spot)}{w} }},')
+    lines += ["];", ""]
+    with open(path, "w", encoding="utf-8", newline="\n") as f:
+        f.write("\n".join(lines))
+
+
+def write_stub(path):
+    placed, count = {}, {}
+    for pid, view, *_ in POINTS:
+        i = count.get(view, 0)
+        count[view] = i + 1
+        placed[pid] = (0.1 + 0.16 * (i % 6), 0.12 + 0.13 * (i // 6), None)
+    write_points(path, placed, "STUB: laid out on a grid until the air handler's scene is built (points_spec.py write_stub).")
+
+
+if __name__ == "__main__":
+    import os
+    here = os.path.dirname(os.path.abspath(__file__))
+    write_stub(os.path.join(here, "..", "..", "..", "shared", "lib", "hvac-lab", "ah", "points.ts"))

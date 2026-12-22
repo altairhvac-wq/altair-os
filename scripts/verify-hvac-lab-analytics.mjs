@@ -13,7 +13,7 @@ const failures = [];
 const check = (name, ok, detail = "") => { if (ok) passed += 1; else failures.push(`${name}${detail === "" ? "" : ` (${detail})`}`); };
 
 // Every label the bench can send is a valid engagement label (lowercase slug, 64 characters at most).
-const units = ["furnace", "ac", "hp", "ms", "gp", "bo", "rt", "wi", "ip"];
+const units = ["furnace", "ac", "hp", "ms", "gp", "bo", "rt", "wi", "ip", "ch", "ah"];
 const all = [LAB_RETURN_LABEL];
 for (const u of units) {
   for (const step of ["open", "read1", "hint", "giveup", "wrong", "solved", "repaired", "told", "report", "next"]) {

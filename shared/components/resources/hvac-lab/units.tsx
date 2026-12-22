@@ -23,6 +23,8 @@ import { IP_DOORS, IP_TD7_SCREEN } from "@/shared/lib/hvac-lab/ip/points";
 import { DIAG_NAMES as IP_DIAG_NAMES } from "@/shared/lib/hvac-lab/ip/lab";
 import type { IpParts, IpState } from "@/shared/lib/hvac-lab/ip/unit";
 import { CH_POINTS } from "@/shared/lib/hvac-lab/ch/points";
+import { AH_POINTS } from "@/shared/lib/hvac-lab/ah/points";
+import { SAT_SP as AH_SAT_SP, type AhState } from "@/shared/lib/hvac-lab/ah/unit";
 import { SETPOINT as CH_SETPOINT, type ChState } from "@/shared/lib/hvac-lab/ch/unit";
 import { SETPOINT, type WiParts, type WiState } from "@/shared/lib/hvac-lab/wi/unit";
 import type { LampCode, LedCode, MsState } from "@/shared/lib/hvac-lab/ms/unit";
@@ -534,3 +536,41 @@ export function chStage(Schematic: ComponentType<Any>, schematicSize: StageSpec[
     schematicSize,
   };
 }
+
+/** The air handler: the unit in its mechanical room, its control panel, the mixing box, the coils, the fan, the drive, the duct. */
+const AH_STATUS: Readonly<Record<AhState["phase"], string>> = { dark: "", off: "UNOCCUPIED", starting: "FAN STARTING", running: "OCCUPIED", tripped: "ALARM" };
+export function ahStage(Schematic: ComponentType<Any>, schematicSize: StageSpec["schematicSize"]): StageSpec {
+  const display = AH_POINTS.find((p) => p.spot.kind === "readout" && p.spot.item === "display");
+  return {
+    home: "unit",
+    doors: [],
+    insets: [],
+    file: (_view, base) => base,
+    crowded: {
+      panel: { x: 0.45, y: 0.42, k: 1.25, glowK: 2.2, aimK: 1.8 },
+      drive: { x: 0.62, y: 0.5, k: 1.3, glowK: 2.4, aimK: 2 },
+      coils: { x: 0.5, y: 0.45, k: 1.3, glowK: 2.4, aimK: 2 },
+      mixing: { x: 0.6, y: 0.55, k: 1.15, glowK: 2.2, aimK: 1.8 },
+    },
+    glowK: 1.8,
+    // The controller's screen in the open panel: its mode, the supply air against its setpoint, the fan, an alarm.
+    inPicture: (view, s: AhState, o) => {
+      if (view !== "panel" || !display || !s.control) return null;
+      const alarm = s.alarms[0];
+      const warn = Boolean(alarm) || Math.abs(s.sat - AH_SAT_SP) > 5;
+      return (
+        <svg aria-hidden="true" viewBox="0 0 600 340" className={styles.boDisplay} style={{ left: `${AH_LCD.left}%`, top: `${AH_LCD.top}%`, width: `${AH_LCD.width}%`, height: `${AH_LCD.height}%` }}>
+          <rect width="600" height="340" rx="8" className={styles.rtScreenOn} />
+          <text x="300" y="66" textAnchor="middle" className={styles.rtScreenText} fontSize="44" fill={s.phase === "tripped" ? "#ff6a4d" : undefined}>{AH_STATUS[s.phase] || "OFF"}</text>
+          <text x="300" y="168" textAnchor="middle" className={styles.rtScreenText} fontSize="84" fill={warn ? "#ff6a4d" : undefined}>{`${Math.round(s.parts.satOpen ? -40 : s.sat)}\u00b0F`}</text>
+          <text x="300" y="214" textAnchor="middle" className={styles.rtScreenText} fontSize="30">{`SAT  \u00b7  SETPOINT ${AH_SAT_SP}\u00b0F`}</text>
+          <text x="300" y="290" textAnchor="middle" className={styles.rtScreenText} fontSize="36" fill={alarm ? "#ff6a4d" : undefined}>{alarm ? (o.showCodes ? alarm : "ALARM") : s.fanCmd ? `FAN ${Math.round(s.speedCmd)}%` : ""}</text>
+        </svg>
+      );
+    },
+    Schematic,
+    schematicSize,
+  };
+}
+/** Where the controller's screen sits on the panel picture, in percent (measured on the render). */
+const AH_LCD = { left: 43.8, top: 15.5, width: 12.4, height: 6.9 } as const;

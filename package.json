@@ -60,6 +60,7 @@
     "verify:hvac-lab-ip": "node --experimental-strip-types --import ./scripts/lib/ts-alias-loader-register.mjs scripts/verify-hvac-lab-ip.mjs",
     "verify:hvac-lab-wi": "node --experimental-strip-types --import ./scripts/lib/ts-alias-loader-register.mjs scripts/verify-hvac-lab-wi.mjs",
     "verify:hvac-lab-ch": "node --experimental-strip-types --import ./scripts/lib/ts-alias-loader-register.mjs scripts/verify-hvac-lab-ch.mjs",
+    "verify:hvac-lab-ah": "node --experimental-strip-types --import ./scripts/lib/ts-alias-loader-register.mjs scripts/verify-hvac-lab-ah.mjs",
     "verify:hvac-lab-kits": "node --experimental-strip-types --import ./scripts/lib/ts-alias-loader-register.mjs scripts/verify-hvac-lab-kits.mjs",
     "verify:price-the-call": "node --experimental-strip-types --import ./scripts/lib/ts-alias-loader-register.mjs scripts/verify-price-the-call.mjs",
     "verify:lead-trash": "node scripts/verify-lead-trash.mjs",

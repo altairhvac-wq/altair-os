@@ -1,0 +1,186 @@
+/**
+ * Checks the HVAC Lab's air handler (shared/lib/hvac-lab/ah/*): the unit's sequence in summer, a mild day and winter,
+ * its alarms, the circuit (what a meter reads), that a technician with every tool proves every call to its one answer,
+ * the lists, the callers' words against what the unit does, and the pictures and points.
+ *
+ *   node --experimental-strip-types --import ./scripts/lib/ts-alias-loader-register.mjs scripts/verify-hvac-lab-ah.mjs
+ */
+import fs from "node:fs";
+import * as U from "@/shared/lib/hvac-lab/ah/unit";
+import { readAhAmps, readAhDcVolts, readAhOhms, readAhVolts } from "@/shared/lib/hvac-lab/ah/circuit";
+import { AH_DIAGNOSES, AH_FAULTS, AH_SECTIONS, MILD, SUMMER, WINTER, ahDayControls, ahPartsFor } from "@/shared/lib/hvac-lab/ah/faults";
+import { AH_EVIDENCE, AH_HINT_TESTS, AH_LOOKS, AH_UNIT, ahSight, displayWords, keypadWords } from "@/shared/lib/hvac-lab/ah/lab";
+import * as C from "@/shared/lib/hvac-lab/ah/customer";
+import { AH_POINTS, AH_VIEWS } from "@/shared/lib/hvac-lab/ah/points";
+
+let passed = 0;
+let failed = 0;
+const check = (name, ok, detail = "") => {
+  if (ok) passed += 1;
+  else { failed += 1; console.log(`FAIL ${name}${detail ? `: ${detail}` : ""}`); }
+};
+const near = (a, b, tol) => Math.abs(a - b) <= tol;
+const run = (parts, secs, c, each) => {
+  let s = U.startAh(parts, c);
+  for (let i = 0; i < secs * 10; i += 1) { s = U.stepAh(s, parts, c, 0.1); if (each) each(s); }
+  return s;
+};
+const day = (d) => ({ ...U.AH_CONTROLS, ...d });
+const at = (id, secs) => { const f = AH_FAULTS.find((x) => x.id === id); return run(ahPartsFor(f), secs, ahDayControls(f)); };
+
+// ------------------------------------------------------------------ 1. the unit
+check("a 10k Type III thermistor reads 10,000 ohms at 77 F", near(U.ntcOhms(77), 10000, 1));
+check("and about 32,600 at 32 F (the Type III table)", near(U.ntcOhms(32), 32650, 1600), U.ntcOhms(32));
+check("the thermistor curve runs both ways", near(U.ntcF(U.ntcOhms(55)), 55, 0.1));
+for (const [name, d] of [["summer", SUMMER()], ["a mild day", MILD()], ["winter", WINTER()]]) {
+  let proven = -1;
+  const s = run(U.GOOD_AH, 1500, day(d), (x) => { if (proven < 0 && x.proven) proven = x.time; });
+  check(`${name}: a healthy unit proves its fan within 15 seconds`, proven > 0 && proven < 15, proven);
+  check(`${name}: and runs with no alarm or alert`, s.phase === "running" && s.alarms.length === 0 && s.alerts.length === 0, `${s.phase} ${s.alarms} ${s.alerts}`);
+  check(`${name}: holding 55 F supply air`, near(s.sat, U.SAT_SP, 1), s.sat.toFixed(1));
+  check(`${name}: and 1.5 in. of duct static`, near(s.static, U.STATIC_SP, 0.1), s.static.toFixed(2));
+  check(`${name}: never heating and cooling at once`, !(s.chwPos > 5 && s.hwPos > 5), `${s.chwPos.toFixed(0)}/${s.hwPos.toFixed(0)}`);
+}
+{
+  const s = run(U.GOOD_AH, 1500, day(SUMMER()));
+  check("summer: the economizer stays at minimum above its 75 F high limit", near(s.oaPos, U.MIN_OA * 100, 1), s.oaPos);
+  const m = run(U.GOOD_AH, 1500, day(MILD()));
+  check("a mild day: the economizer opens the outdoor air", m.oaPos > 90, m.oaPos);
+  const w = run(U.GOOD_AH, 1500, day(WINTER()));
+  check("winter: the outdoor air at its minimum, the preheat coil heating", near(w.oaPos, U.MIN_OA * 100, 1) && w.hwPos > 2, `${w.oaPos} ${w.hwPos}`);
+  check("winter: the freezestat's capillary stays well above 38", w.bulb > 44, w.bulb);
+}
+for (const f of AH_FAULTS) {
+  const s = at(f.id, 1500);
+  check(`${f.id}: the unit does something wrong (an alarm, an alert, its static off, its air wrong, no power)`,
+    !s.control || s.alarms.length > 0 || s.alerts.length > 0 || Math.abs(s.static - U.STATIC_SP) > 0.5 || Math.abs(s.sat - U.SAT_SP) > 4 || s.oaFrac < 0.05 || (s.chwCmd < 1 && s.hwPos > 10), `${s.phase}`);
+}
+check("the freezestat trips: the fan stops, the outdoor air closes, both valves open [G36]", (() => { const s = at("ah-oa-linkage", 900); return s.phase === "tripped" && !s.driveRun && s.oaCmd === 0 && s.chwCmd === 100 && s.hwCmd === 100; })());
+check("a lost 24 V: the springs close the outdoor air and the cooling valve and open the heating valve", (() => { const s = at("ah-24v", 120); return s.oaPos === 0 && s.chwPos === 0 && s.hwPos === 100; })());
+
+// ------------------------------------------------------------------ 2. what a meter reads
+{
+  const s = run(U.GOOD_AH, 600, day(SUMMER()));
+  const dead = { ...s, ctl: { ...s.ctl, disconnect: false } };
+  check("480 between phases at the disconnect", near(readAhVolts(s, "ML1", "ML2"), 480, 3));
+  check("277 from a phase to ground", near(readAhVolts(s, "DL1", "G"), 277, 3));
+  check("24 on the control transformer's secondary", near(readAhVolts(s, "X1", "X2"), 24, 0.5));
+  check("the drive's output tracks its speed", near(readAhVolts(s, "T1", "T2"), (480 * s.hz) / 60, 3), readAhVolts(s, "T1", "T2"));
+  check("the fan proven: the input sees 24 V, the switch reads 0 across", near(readAhVolts(s, "BI1", "X2"), 24, 0.5) && readAhVolts(s, "FP1", "FP2") < 0.5);
+  check("the drive's 24 V DC: start on DI1, the interlock made on DI4", near(readAhDcVolts(s, "DI1", "DCOM"), 24, 0.1) && near(readAhDcVolts(s, "DI4", "DCOM"), 24, 0.1));
+  check("the safety string's contacts read 0 across, made", readAhDcVolts(s, "FZ1", "FZ2") === 0 && readAhDcVolts(s, "SD1", "SD2") === 0);
+  check("the speed signal is 2-10 V and arrives at AI1", readAhDcVolts(s, "AO1", "AC") > 2 && near(readAhDcVolts(s, "AI1", "AGND"), readAhDcVolts(s, "AO1", "AC"), 0.01));
+  check("the cooling valve's feedback follows its command", near(readAhDcVolts(s, "FB2", "AC"), readAhDcVolts(s, "AO2", "AC"), 0.3));
+  check("the static transducer: 2 V per inch", near(readAhDcVolts(s, "SP", "AC"), 2 * s.static, 0.01));
+  check("a motor winding pair reads a couple of ohms", near(readAhOhms(dead, "T1", "T2"), 2.4, 0.05), readAhOhms(dead, "T1", "T2"));
+  check("the supply air thermistor reads its table", near(readAhOhms(dead, "SA", "AC"), U.ntcOhms(s.sat), 5), readAhOhms(dead, "SA", "AC"));
+  check("the fan motor draws its amps, under its 14 A full load", readAhAmps(s, "fanMotor") > 6 && readAhAmps(s, "fanMotor") < U.FLA);
+}
+check("the 24 V breaker: 480 on its primary, nothing on its secondary", (() => { const s = at("ah-24v", 30); return near(readAhVolts(s, "H1", "H2"), 480, 3) && readAhVolts(s, "X1", "X2") === 0; })());
+check("a blown drive fuse: the line side live on L3, its load side dead", (() => { const s = at("ah-phase", 30); return near(readAhVolts(s, "ML1", "ML3"), 480, 3) && readAhVolts(s, "DL1", "DL3") === 0 && near(readAhVolts(s, "DL1", "DL2"), 480, 3); })());
+check("a broken speed lead: the controller sends, the drive's AI1 reads nothing", (() => { const s = at("ah-speed-lead", 30); return readAhDcVolts(s, "AO1", "AC") >= 2 && readAhDcVolts(s, "AI1", "AGND") === 0; })());
+check("the smoke detector in alarm: 24 V across its contact", (() => { const s = at("ah-smoke", 30); return near(readAhDcVolts(s, "SD1", "SD2"), 24, 0.1) && readAhDcVolts(s, "FZ1", "FZ2") === 0; })());
+check("a failed freezestat: 24 V across its contact, the controller's input sees it", (() => { const s = at("ah-freezestat", 30); return near(readAhDcVolts(s, "FZ1", "FZ2"), 24, 0.1) && near(readAhVolts(s, "BI3", "X2"), 24, 0.5); })());
+check("a broken belt: the motor runs at a fraction of its amps", (() => { const s = at("ah-belt", 8); return s.driveRun && readAhAmps(s, "fanMotor") < 3.5; })());
+check("a dead cooling valve actuator: 10 V command, 2 V feedback, 24 V power", (() => { const s = at("ah-chw-actuator", 900); return near(readAhDcVolts(s, "AO2", "AC"), 10, 0.1) && near(readAhDcVolts(s, "FB2", "AC"), 2, 0.1) && near(readAhVolts(s, "X1", "X2"), 24, 0.5); })());
+check("a pegged transducer: 10 V with the duct well under an inch", (() => { const s = at("ah-static-xducer", 600); return readAhDcVolts(s, "SP", "AC") === 10 && s.static < 0.5; })());
+check("the drive's keypad names its fault", keypadWords(at("ah-phase", 30)).includes("3130") && keypadWords(at("ah-speed-lead", 5)).includes("80A0"));
+check("the drive's keypad shows Off, and the interlock warning", keypadWords(at("ah-drive-off", 5)).includes("Off") && keypadWords(at("ah-smoke", 5)).includes("interlock"));
+check("the controller shows what its sensors say (a broken one too)", displayWords(at("ah-sat-sensor", 30)).includes("Supply air -40"));
+
+// ------------------------------------------------------------------ 3. every problem can be proven
+{
+  const DEAD = AH_UNIT.deadTests;
+  for (const f of AH_FAULTS) {
+    const parts = AH_UNIT.partsFor(f);
+    const d = ahDayControls(f);
+    let s = AH_UNIT.start(parts, d);
+    const scenes = [];
+    const readings = [];
+    let since = 0;
+    let key = "";
+    const look = (c) => {
+      const sg = ahSight(s);
+      const k = JSON.stringify(sg) + JSON.stringify(c);
+      if (k !== key) { key = k; since = s.time; }
+      scenes.push({ scene: { ...sg, age: s.time - since }, controls: c });
+    };
+    const take = (c) => { for (const t of AH_HINT_TESTS) readings.push({ test: t, value: AH_UNIT.read(s, parts, t), controls: c, scene: { ...ahSight(s), age: s.time - since } }); };
+    const go = (c, secs) => { for (let i = 0; i < secs * 10; i += 1) { s = AH_UNIT.step(s, parts, c, 0.1); if (i % 10 === 0) look(c); } };
+    for (const secs of [5, 10, 30, 60, 120, 300, 300, 300]) { go(d, secs); take(d); }
+    for (const t of DEAD) {
+      const deadC = AH_UNIT.deadControls(d, t);
+      let x = AH_UNIT.start(parts, deadC);
+      for (let i = 0; i < 30; i += 1) x = AH_UNIT.step(x, parts, deadC, 0.1);
+      readings.push({ test: t, value: AH_UNIT.read(x, parts, t), controls: deadC, scene: { ...ahSight(x), age: 3 } });
+    }
+    const g = AH_EVIDENCE.grade(scenes, readings, f);
+    check(`${f.id}: a tech with every tool proves it`, g.proven && g.answers.length === 1 && g.answers[0] === f.answer, g.answers.join(","));
+  }
+}
+
+// ------------------------------------------------------------------ 4. the lists
+check("22 calls", AH_FAULTS.length === 22, AH_FAULTS.length);
+check("call ids are unique", new Set(AH_FAULTS.map((f) => f.id)).size === AH_FAULTS.length);
+check("every call's answer is on the answer sheet", AH_FAULTS.every((f) => AH_DIAGNOSES[f.answer]));
+check("every call is in a section", AH_FAULTS.every((f) => AH_SECTIONS.some((s) => s.id === f.section)));
+check("every diagnosis is some call's answer", Object.keys(AH_DIAGNOSES).every((dg) => AH_FAULTS.some((f) => f.answer === dg)));
+check("every kind of day has calls", AH_FAULTS.some((f) => f.day.oatF >= 80) && AH_FAULTS.some((f) => f.day.oatF < 32) && AH_FAULTS.some((f) => f.day.oatF > 32 && f.day.oatF < 80));
+check("every look a call needs exists", Object.keys(AH_LOOKS).length === 22);
+
+// ------------------------------------------------------------------ 5. the callers
+for (const f of AH_FAULTS) {
+  const caller = C.ahCallerFor(f);
+  check(`${f.id}: a caller with a dispatch note and at least two lines`, caller.name && caller.dispatch.length > 10 && caller.lines.length >= 2);
+  const say = C.AH_SAY[f.id] ?? "";
+  const back = C.ahReadBack(say, f.answer);
+  check(`${f.id}: the explanation names it, says what was done and what's next`, say.length > 60 && back.named && back.did && back.next, `${back.named}/${back.did}/${back.next}`);
+  check(`${f.id}: the explanation has no shop talk`, back.shop.length === 0, back.shop.join(","));
+  check(`${f.id}: the complaint never names the part`, !/\b(breaker|transformer|fuses?|drive|vfd|belts?|filters?|switch|tubes?|transducer|valves?|actuator|strainer|dampers?|linkage|sensors?|freezestat|detector|coils?)\b/i.test(C.ahComplaint(f)), C.ahComplaint(f));
+  const parts = ahPartsFor(f);
+  const c = ahDayControls(f);
+  let airFor = 0;
+  let ranLong = false;
+  let tripped = false;
+  let ranThenTripped = false;
+  const s = run(parts, 1500, c, (x) => {
+    airFor = x.q > 0.3 ? airFor + 0.1 : 0;
+    if (airFor > 20) ranLong = true;
+    if (x.phase === "tripped") { if (ranLong) ranThenTripped = true; tripped = true; }
+  });
+  const running = s.phase === "running" && s.q > 0.2;
+  const truth = {
+    dark: !s.control,
+    wontRun: s.control && tripped && !ranLong,
+    runsThenTrips: ranThenTripped,
+    weakAir: running && s.static < U.STATIC_SP - 0.5,
+    roaring: running && s.static > U.STATIC_SP + 0.6,
+    warm: running && s.sat > U.SAT_SP + 5,
+    cold: running && s.sat < U.SAT_SP - 5,
+    fighting: running && s.chwCmd < 1 && s.hwPos > 10 && s.pht - s.sat > 5,
+    stuffy: running && s.oaFrac < 0.05,
+  }[C.AH_SYMPTOM[f.answer]];
+  check(`${f.id}: the complaint is what the unit does (${C.AH_SYMPTOM[f.answer]})`, truth, `${s.phase} sat ${s.sat.toFixed(1)} static ${s.static.toFixed(2)}`);
+}
+
+// ------------------------------------------------------------------ 6. the pictures and points
+const views = new Set(AH_VIEWS.map((v) => v.id));
+check("the views", AH_VIEWS.length >= 8, AH_VIEWS.length);
+check("every point is on one of the views", AH_POINTS.every((p) => views.has(p.view)));
+check("point ids are unique", new Set(AH_POINTS.map((p) => p.id)).size === AH_POINTS.length);
+check("every point sits inside its picture", AH_POINTS.every((p) => p.x > 0.02 && p.x < 0.98 && p.y > 0.02 && p.y < 0.98), AH_POINTS.filter((p) => !(p.x > 0.02 && p.x < 0.98 && p.y > 0.02 && p.y < 0.98)).map((p) => p.id).join(","));
+check("every look has a spot on a picture", Object.keys(AH_LOOKS).every((k) => AH_POINTS.some((p) => p.spot.kind === "look" && p.spot.item === k)), Object.keys(AH_LOOKS).filter((k) => !AH_POINTS.some((p) => p.spot.kind === "look" && p.spot.item === k)).join(","));
+check("both readouts have a spot", ["display", "keypad"].every((k) => AH_POINTS.some((p) => p.spot.kind === "readout" && p.spot.item === k)));
+for (const v of AH_VIEWS) {
+  for (const size of ["", "-3520", "-thumb"]) check(`picture ${v.id}${size}`, fs.existsSync(`public/marketing/hvac-lab/ah/${v.id}${size}.webp`));
+}
+check("the Lab home card", fs.existsSync("public/marketing/hvac-lab/unit-ah.webp"));
+const nodes = new Set(AH_POINTS.filter((p) => p.spot.kind === "terminal").map((p) => p.spot.node));
+check("every terminal a hint can test has a point", AH_HINT_TESTS.filter((t) => t.tool === "volts" || t.tool === "vdc" || t.tool === "ohms").every((t) => nodes.has(t.a) && nodes.has(t.b)),
+  [...new Set(AH_HINT_TESTS.filter((t) => t.tool === "volts" || t.tool === "vdc" || t.tool === "ohms").flatMap((t) => [t.a, t.b]).filter((n) => !nodes.has(n)))].join(","));
+for (const pr of ["oat", "mat", "pht", "sat", "rat", "chwIn", "chwOut", "hwIn", "hwOut"]) check(`a probe spot for ${pr}`, AH_POINTS.some((p) => p.spot.kind === "probe" && p.spot.probe === pr));
+for (const port of ["filter", "static", "fan"]) check(`a manometer spot for ${port}`, AH_POINTS.some((p) => p.spot.kind === "port" && p.spot.port === port));
+check("a clamp spot on the fan motor", AH_POINTS.some((p) => p.spot.kind === "clamp" && p.spot.wire === "fanMotor"));
+
+console.log(`${passed}/${passed + failed} checks passed`);
+if (failed) process.exit(1);
