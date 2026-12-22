@@ -87,10 +87,11 @@ export async function drawShareCard(f: CardFacts): Promise<Blob | null> {
   const card = f.unit.id === "furnace" ? null : await loadImage(`/marketing/hvac-lab/unit-${f.unit.id}.webp`);
   if (card) {
     // The unit's own picture (640 x 524), large on the right, under the fade like the furnace.
-    const w = 700;
+    // Clear of the score and its "/100" (they reach about x 500).
+    const w = 520;
     const h = (w * card.naturalHeight) / card.naturalWidth;
     ctx.globalAlpha = 0.97;
-    ctx.drawImage(card, W - w + 40, 300, w, h);
+    ctx.drawImage(card, W - w - 24, 330, w, h);
     ctx.globalAlpha = 1;
   }
   if (furnace) {
