@@ -436,3 +436,29 @@ class Board:
         self.cyl("disc", u, v + 0.0012, r, 0.0018, self.M["disc"], h0=r + 0.0012, axis="v")
         for s in (-0.0012, 0.0012): self.box("leg", u + s - 0.00025, v + 0.001, 0.0005, 0.0005, 0.0013, self.M["tin"])
         self.label(ref, u, v - 0.0016, 0.0013)
+
+    def spade(self, u, v, ref="U", wire="red", wire_dir=(0, 1), wire_len=0.02, label=None):
+        """A 6.3 mm tab soldered upright, a crimped female connector pushed on, its insulated sleeve and wire. Returns the
+        point on the connector's barrel where a meter lead touches."""
+        self.pad(u, v, 0.0016)
+        self.box("tab", u - 0.00315, v - 0.0004, 0.0063, 0.0008, 0.009, self.M["tin"])
+        self.box("receptacle", u - 0.0038, v - 0.0012, 0.0076, 0.0024, 0.006, self.M["tin"], h0=0.004, bevel=0.0003)
+        sleeve = f"wire_{wire}"
+        self.box("sleeve", u - 0.0045, v - 0.0018, 0.009, 0.0036, 0.0065, self.M[sleeve], h0=0.0098, bevel=0.0008)
+        a = self.P(u, v, 0.0163)
+        b = self.P(u + wire_dir[0] * 0.006, v + wire_dir[1] * 0.006, 0.019)
+        e = self.P(u + wire_dir[0] * wire_len, v + wire_dir[1] * wire_len, -0.004)
+        self._wire(f"wire_{wire}", [a, b, e], 0.0016, self.M[f"wire_{wire}"])
+        self.label(label or ref, u, v - 0.0042, 0.003)
+        return self.P(u, v - 0.0013, 0.0075)
+
+    def heatsink_module(self, u, v, w, d, h, ref="IPM1", marking="IPM 15A 600V", fins=9):
+        """The power module under a finned heatsink: the module's black body peeking out in front, its pins soldered in a row."""
+        self.box("ipm", u + 0.003, v - 0.006, w - 0.006, 0.008, 0.004, self.M["black"], bevel=0.0003)
+        self.text(marking, u + w / 2, v - 0.002, 0.0016, self.M["silk"], h=0.00402)
+        for i in range(14):
+            self.box("ipm_pin", u + 0.006 + i * (w - 0.012) / 13 - 0.0003, v - 0.0085, 0.0006, 0.0025, 0.0005, self.M["tin"])
+        self.box("hs_base", u, v, w, d, 0.004, self.M["heatsink"])
+        for i in range(fins):
+            self.box("hs_fin", u + i * (w - 0.0015) / (fins - 1), v, 0.0015, d, h, self.M["heatsink"], h0=0.004)
+        self.label(ref, u + w / 2, v - 0.0115, 0.0024)

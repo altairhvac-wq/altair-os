@@ -6,7 +6,7 @@ valve, LEV and thermistor connectors), each lettered, plus the compressor's U V 
 the LEV's coil leads, the one service port and the line clamps. Every test point is a CP_ empty.
 Run:  blender -b <ms_outdoor_unit/part_views.blend> --python build_ms_outdoor.py -- <out.blend>
 """
-import bpy, sys, math
+import bpy, sys, os, math
 from mathutils import Vector
 
 out = sys.argv[-1]
@@ -175,40 +175,74 @@ for i, node in enumerate(("OL1", "OL2", "OS1", "OS2", "OS3")):
     y = 0.01 + i * 0.024
     wire(f"LAB_tb_wire_{node}", [Vector((X + 0.007, y, 0.316)), Vector((X + 0.02, y, 0.28)), Vector((X + 0.04, y * 0.5, 0.2))], 0.0022, WMAT[WIRE_COL[node]])
 
-# ------------------------------------------------------------ the inverter board's test points (lid off)
+# ------------------------------------------------------------ the inverter board (lid off)
+# The Gold board is one mesh; the lab hides it in the board view and builds a real inverter board on its footprint with
+# lib/pcb.py: mains input, the input fuse F701, line filter, varistor, X2 capacitor and the two big bus capacitors with
+# the P and N tabs along the near edge; the power module under its heatsink, the bridge, the switching supply, the
+# microcontroller and the reversing valve's relay across the middle; and one row of terminations along the far edge,
+# the compressor's U V W spade terminals, then the fan, reversing valve, LEV and thermistor plugs, harnesses running off
+# the edge. Every lab point sits where a meter lead touches it.
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "lib"))
+import pcb
 r = bounds(U + "inverter_board")
 if r:
     c, mn, mx = r
-    top = mx.z + 0.002
-    def pin_row(name, nodes, letters, x, y0, dy=0.009):
-        box(f"LAB_conn_{name}", (0.012, dy * len(nodes) + 0.004, 0.008), Vector((x, y0 + dy * (len(nodes) - 1) / 2, top + 0.003)), CONN)
-        for k, (node, letter) in enumerate(zip(nodes, letters)):
-            p = Vector((x, y0 + dy * k, top + 0.008))
-            cyl(f"LAB_pin_{name}_{k}", 0.0016, 0.004, p, (0, 0, 1), SCREW)
-            if node: mark(node, p + Vector((0, 0, 0.002)))
-        text(f"LAB_lbl_{name}", letters[0] if len(set(letters)) == 1 else name, Vector((x - 0.011, y0 + dy * (len(nodes) - 1) / 2, top + 0.0005)), 0.006, INK, (0, 0, math.radians(90)))
-    x0, x1 = mn.x + 0.02, mx.x - 0.02
-    y0 = mn.y + 0.02
-    # power in: the input fuse (glass tube) and the two big smoothing capacitors (the bus)
-    cyl("LAB_fuse_tube", 0.003, 0.02, Vector((x0, y0 + 0.01, top + 0.004)), (0, 1, 0), mat("LAB_glass", (0.85, 0.85, 0.8), 0, 0.1))
-    mark("OFU1", Vector((x0, y0, top + 0.006))); mark("OFU2", Vector((x0, y0 + 0.02, top + 0.006)))
-    text("LAB_lbl_fuse", "F701", Vector((x0 - 0.009, y0 + 0.01, top + 0.0005)), 0.006, INK, (0, 0, math.radians(90)))
-    for k, node in enumerate(("BUSP", "BUSN")):
-        p = Vector((x0 + 0.035 + k * 0.03, y0 + 0.02, top + 0.016))
-        cyl(f"LAB_cap_{node}", 0.012, 0.03, p, (0, 0, 1), CAPBLUE)
-        mark(node, p + Vector((0, -0.012, 0.012)))
-    text("LAB_lbl_bus", "BUS + / -", Vector((x0 + 0.05, y0 - 0.006, top + 0.0005)), 0.006, INK, (0, 0, 0))
-    cyl("LAB_led", 0.0025, 0.004, Vector((x1 - 0.01, y0 + 0.005, top + 0.003)), (0, 0, 1), LEDRED)
-    mark("led", Vector((x1 - 0.01, y0 + 0.005, top + 0.006)))
-    text("LAB_lbl_led", "LED", Vector((x1 - 0.02, y0 + 0.005, top + 0.0005)), 0.006, INK, (0, 0, 0))
-    ym = y0 + 0.06
-    pin_row("COMP", ["CU", "CV", "CW"], ["U", "V", "W"], x0 + 0.01, ym)
-    pin_row("FAN", ["FU", "FV", "FW"], ["U", "V", "W"], x0 + 0.04, ym)
-    pin_row("RV", ["RV1", "RV2"], ["RV", "RV"], x0 + 0.07, ym)
-    pin_row("LEV", ["LVR", "LVA", "LVB"], ["R", "A", "B"], x0 + 0.1, ym)
-    pin_row("TA", ["TA1", "TA2"], ["TA", "TA"], x0 + 0.13, ym)
-    pin_row("TD", ["TD1", "TD2"], ["TD", "TD"], x0 + 0.15, ym)
-    pin_row("TF", ["TF1", "TF2"], ["TF", "TF"], x0 + 0.17, ym)
+    b = pcb.Board("LAB_inv", origin=(mn.x + 0.004, mn.y + 0.004, mn.z + 0.0035), normal=(0, 0, 1), up=(0, 1, 0), width=0.183, height=0.174, collection=col, seed=11)
+    W = b.w
+    b.traces(70)
+    b.bus(0.1, 0.086, 0.03, n=5); b.bus(0.12, 0.068, 0.012, n=4, along="v"); b.bus(0.03, 0.09, 0.035, n=3)
+    b.screws(corners=("tl", "tr", "bl"))
+    # mains in, fuse, filter, bus
+    b.connector(0.006, 0.04, 3, ref="CN1", name="AC IN", pitch=0.00396, positions=(0, 2), wires=["black", "white"], wire_dir=(-1, 0), wire_len=0.014, wire_drop=True)
+    f1, f2 = b.fuse(0.006, 0.02, length=0.028, ref="F701", rating="T20AH 250V")
+    b.choke(0.04, 0.006, w=0.02, d=0.016, h=0.018, ref="LF1")
+    b.varistor(0.05, 0.03, ref="ZNR1")
+    b.x2cap(0.062, 0.035, ref="CX1")
+    b.elcap(0.1, 0.022, 0.0125, 0.035, ref="C1", rating="560uF 450V")
+    b.elcap(0.128, 0.022, 0.0125, 0.035, ref="C2", rating="560uF 450V")
+    bp = b.spade(0.163, 0.04, ref="P", wire="orange", wire_dir=(1, 0), wire_len=0.03)
+    bn = b.spade(0.163, 0.022, ref="N", wire="blue", wire_dir=(1, 0), wire_len=0.03)
+    b.led(0.148, 0.05, "led_red", ref="LED1")
+    b.label("OUTDOOR INVERTER  REV B", 0.06, 0.052, 0.0022)
+    b.dashed(0.003, W - 0.003, 0.058)
+    b.label("DANGER  HIGH VOLTAGE  DC BUS", 0.12, 0.0605, 0.0017)
+    # power stage and control
+    b.heatsink_module(0.008, 0.105, 0.05, 0.025, 0.02, ref="IPM1", marking="IPM 15A 600V")
+    b.block(0.065, 0.112, 0.03, 0.0045, 0.018, ref="DB1", marking="GBJ2510")
+    b.transformer(0.1, 0.105, ref="T1")
+    b.relay(0.13, 0.108, ref="RY1", body="relay_black", rating="12VDC 3A")
+    b.elcap(0.165, 0.118, 0.004, 0.011, ref="C3", rating="470uF 25V")
+    b.elcap(0.075, 0.075, 0.004, 0.011, ref="C5", rating="220uF 35V")
+    b.ic(0.065, 0.09, pins=8, ref="U5", part="VIPER22A")
+    b.qfp(0.1, 0.068, size=0.014, ref="U1", part="R5F104")
+    b.crystal(0.118, 0.07, ref="X1")
+    b.ic(0.135, 0.082, pins=8, ref="U3", part="24C08")
+    b.block(0.135, 0.066, 0.007, 0.0045, 0.003, ref="PC1", marking="PC817")
+    b.block(0.146, 0.066, 0.007, 0.0045, 0.003, ref="PC2", marking="PC817")
+    b.ic(0.158, 0.08, pins=16, ref="U4", part="ULN2003")
+    b.axial(0.03, 0.068, ref="R1", bands=("brown", "black", "yellow", "gold"))
+    b.axial(0.03, 0.078, ref="R2", bands=("red", "red", "orange", "gold"))
+    b.disc(0.05, 0.065, ref="C7")
+    b.smd_field(0.012, 0.063, 0.015, 0.025, count=16)
+    b.smd_field(0.12, 0.092, 0.05, 0.009, count=16)
+    b.smd_field(0.05, 0.08, 0.04, 0.008, count=10)
+    b.jumper(0.088, 0.062, 0.01, ref="J1")
+    # the far row: compressor spades, then the plugs
+    comp = [b.spade(0.012 + 0.016 * k, 0.152, ref=l, wire=wc, wire_dir=(0, 1), wire_len=0.03) for k, (l, wc) in enumerate((("U", "red"), ("V", "white"), ("W", "blue")))]
+    b.label("COMP", 0.028, 0.1405, 0.0024)
+    fan = b.connector(0.056, 0.15, 5, ref="CN10", name="FAN", pitch=0.00396, positions=(0, 2, 4), wires=["red", "white", "black"], wire_dir=(0, 1), wire_len=0.016, wire_drop=True, label_at="below")
+    rv = b.connector(0.083, 0.15, 3, ref="CN11", name="RV", pitch=0.00396, positions=(0, 2), wires=["blue"], wire_dir=(0, 1), wire_len=0.016, wire_drop=True, label_at="below")
+    lev = b.connector(0.102, 0.15, 5, ref="CN12", name="LEV", pitch=0.00396, positions=(0, 2, 4), wires=["red", "orange", "yellow"], wire_dir=(0, 1), wire_len=0.016, wire_drop=True, label_at="below")
+    ta = b.connector(0.129, 0.15, 2, ref="CN13", name="TA", pitch=0.00396, wires=["white"], wire_dir=(0, 1), wire_len=0.016, wire_drop=True, label_at="below")
+    td = b.connector(0.143, 0.15, 2, ref="CN14", name="TD", pitch=0.00396, wires=["black"], wire_dir=(0, 1), wire_len=0.016, wire_drop=True, label_at="below")
+    tf = b.connector(0.157, 0.15, 2, ref="CN15", name="TF", pitch=0.00396, wires=["gray"], wire_dir=(0, 1), wire_len=0.016, wire_drop=True, label_at="below")
+    up = Vector((0, 0, 0.001))
+    mark("OFU1", f1 + up); mark("OFU2", f2 + up)
+    mark("BUSP", bp + up); mark("BUSN", bn + up)
+    mark("led", b.P(0.148, 0.05, 0.0055))
+    for names, pts in ((("CU", "CV", "CW"), comp), (("FU", "FV", "FW"), fan), (("RV1", "RV2"), rv), (("LVR", "LVA", "LVB"), lev),
+                       (("TA1", "TA2"), ta), (("TD1", "TD2"), td), (("TF1", "TF2"), tf)):
+        for n, p in zip(names, pts): mark(n, p + up)
 
 # ------------------------------------------------------------ the compressor's pins, the valve coils, the service port, probes
 r = bounds("comp_rotary.hermetic_terminal")

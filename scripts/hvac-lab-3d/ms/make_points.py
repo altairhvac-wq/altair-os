@@ -14,7 +14,7 @@ VIEWS = [
     ("disconnect", "Disconnect", "Disc", "The fused disconnect open: line lugs, the pull-out with two fuses, load lugs"),
     ("terminals", "Outdoor terminals", "Terms", "The outdoor unit's terminal block: L1, L2, S1, S2, S3"),
     ("valves", "Service valves", "Valves", "The service valves with the cover off: the one service port, the flares and the line set"),
-    ("board", "Inverter board", "Board", "The inverter board with its lid off: the fuse, the DC bus, the LED and every connector"),
+    ("board", "Inverter board", "Board", "The inverter board, lid off: the input fuse, the DC bus tabs, the LED, the compressor terminals and every plug"),
     ("compressor", "Compressor", "Comp", "The inverter compressor's U, V and W pins and its discharge line"),
     ("head", "Indoor head", "Head", "The wall head and its remote"),
     ("inside", "Inside the head", "Inside", "The head with its front panel off: filters, coil and drain pan"),

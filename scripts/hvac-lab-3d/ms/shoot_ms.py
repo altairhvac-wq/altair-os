@@ -66,9 +66,9 @@ OUTDOOR = {
                       cps=["OL1", "OL2", "OS1", "OS2", "OS3"], looks={}),
     "valves": dict(c=(0.395, 0.1, 0.19), d=(1, -0.45, 0.45), dist=0.42, lens=45, hide=["valve_cover", "LAB_whip"], light=(0.7, -0.1, 0.4),
                    cps=["service_port", "vaporLine", "liquidLine"], looks={}, extra=["lookValves"]),
-    "board": dict(c=(0.275, -0.04, 0.48), d=(0.12, -0.35, 1), dist=0.42, lens=45, hide=["inverter_box_lid", "top_cover"], light=(0.3, -0.2, 0.9),
+    "board": dict(c=(0.275, -0.04, 0.48), d=(0.12, -0.35, 1), dist=0.42, lens=45, hide=["inverter_box_lid", "top_cover", "inverter_board"], light=(0.3, -0.2, 0.9),
                   cps=["OFU1", "OFU2", "BUSP", "BUSN", "led", "CU", "CV", "CW", "FU", "FV", "FW", "RV1", "RV2", "LVR", "LVA", "LVB", "TA1", "TA2", "TD1", "TD2", "TF1", "TF2"], looks={}),
-    "compressor": dict(c=(0.258, 0.006, 0.26), d=(0.35, -1, 0.9), dist=0.24, lens=40, hide=SHELL + ["inverter_box", "inverter_board", "heat_sink", "comp_rotary.terminal_cover", "reversing_valve", "pilot_capillaries", "compressor_piping", "electronic_expansion_valve", "LAB_conn", "LAB_pin", "LAB_cap", "LAB_led", "LAB_fuse", "LAB_lbl"], light=(0.4, -0.5, 0.6),
+    "compressor": dict(c=(0.258, 0.006, 0.26), d=(0.35, -1, 0.9), dist=0.24, lens=40, hide=SHELL + ["inverter_box", "inverter_board", "heat_sink", "comp_rotary.terminal_cover", "reversing_valve", "pilot_capillaries", "compressor_piping", "electronic_expansion_valve", "LAB_conn", "LAB_pin", "LAB_cap", "LAB_led", "LAB_fuse", "LAB_lbl", "LAB_inv"], light=(0.4, -0.5, 0.6),
                        cps=["compU", "compV", "compW", "discharge"], looks={}),
 }
 H = "ms_indoor_head."
