@@ -238,7 +238,7 @@ export function boStage(Schematic: ComponentType<Any>, schematicSize: StageSpec[
     insets: [],
     file: (_view, base) => base,
     crowded: {
-      control: { x: 0.5, y: 0.5, k: 1.4, glowK: 2.2, aimK: 1.8 },
+      control: { x: 0.5, y: 0.52, k: 1.05, glowK: 2.2, aimK: 1.8 },
       burners: { x: 0.45, y: 0.55, k: 1.4, glowK: 2.2, aimK: 1.8 },
       side: { x: 0.5, y: 0.5, k: 1.3, glowK: 2.2, aimK: 1.8 },
     },
