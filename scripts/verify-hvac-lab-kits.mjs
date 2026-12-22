@@ -18,6 +18,7 @@ const KITS = {
   rt: (await import("@/shared/lib/hvac-lab/kits/rt")).RT_KIT,
   wi: (await import("@/shared/lib/hvac-lab/kits/wi")).WI_KIT,
   ip: (await import("@/shared/lib/hvac-lab/kits/ip")).IP_KIT,
+  ch: (await import("@/shared/lib/hvac-lab/kits/ch")).CH_KIT,
 };
 let passed = 0;
 const failures = [];
