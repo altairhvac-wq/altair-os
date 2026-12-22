@@ -16,6 +16,7 @@ export const LEAD_COLOUR: Readonly<Record<string, { readonly body: string; reado
   gas: { body: "#4d93bf", cable: "#5aa9d6" },
   static: { body: "#4d93bf", cable: "#5aa9d6" },
   temperature: { body: "#8f9aa3", cable: "#a9b4bd" },
+  rh: { body: "#8f9aa3", cable: "#a9b4bd" },
   code: { body: "#8f9aa3", cable: "#a9b4bd" },
   look: { body: "#8f9aa3", cable: "#a9b4bd" },
 };

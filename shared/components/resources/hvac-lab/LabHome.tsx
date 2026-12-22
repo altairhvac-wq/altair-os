@@ -12,6 +12,7 @@ import { GP_KIT } from "@/shared/lib/hvac-lab/kits/gp";
 import { BO_KIT } from "@/shared/lib/hvac-lab/kits/bo";
 import { RT_KIT } from "@/shared/lib/hvac-lab/kits/rt";
 import { WI_KIT } from "@/shared/lib/hvac-lab/kits/wi";
+import { IP_KIT } from "@/shared/lib/hvac-lab/kits/ip";
 import { CH_KIT } from "@/shared/lib/hvac-lab/kits/ch";
 import { FURNACE_KIT } from "@/shared/lib/hvac-lab/kits/furnace";
 
@@ -57,9 +58,10 @@ const UNITS: readonly { readonly id: string; readonly name: string; readonly det
   { id: "rt", name: "Rooftop unit", detail: "Commercial 40-ton \u00b7 three-phase, VAV, economizer", image: "/marketing/hvac-lab/unit-rt.webp", ready: true },
   { id: "wi", name: "Walk-in cooler and freezer", detail: "Restaurant walk-in \u00b7 R-404A, defrost, controller codes", image: "/marketing/hvac-lab/unit-wi.webp", ready: true },
   { id: "ch", name: "Chiller plant", detail: "500-ton centrifugal · drive, pumps, tower, oil, alarms", image: "/marketing/hvac-lab/unit-ch.webp", ready: true },
+  { id: "ip", name: "Trane IntelliPak controls", detail: "Rooftop controls \u00b7 4-20 mA humidity sensors, TD7, LLIDs", image: "/marketing/hvac-lab/unit-ip.webp", ready: false },
 ];
 /** Units still in testing open only from their private link (/hvac-lab?unit=hp) until they pass for the home. */
-const TESTING: readonly string[] = [];
+const TESTING: readonly string[] = ["ip"];
 
 /** One picture per kind of troubleshooting, for the phone's tiles (2026-12-20). */
 const SECTION_ICON: Readonly<Record<string, Readonly<Record<string, typeof Wrench>>>> = {
@@ -72,8 +74,9 @@ const SECTION_ICON: Readonly<Record<string, Readonly<Record<string, typeof Wrenc
   rt: { power: Plug, fan: Fan, economizer: Wind, compressors: CircuitBoard, refrigerant: Gauge, air: Wind, safeties: ShieldCheck },
   wi: { power: Plug, defrost: Snowflake, box: Wind, refrigerant: Gauge },
   ch: { power: Plug, water: Fan, refrigerant: Gauge, controls: CircuitBoard },
+  ip: { wiring: Zap, sensor: Thermometer, supply: CircuitBoard },
 };
-const KITS: Readonly<Record<string, AnyKit>> = { furnace: FURNACE_KIT, ac: AC_KIT, hp: HP_KIT, ms: MS_KIT, gp: GP_KIT, bo: BO_KIT, rt: RT_KIT, wi: WI_KIT, ch: CH_KIT };
+const KITS: Readonly<Record<string, AnyKit>> = { furnace: FURNACE_KIT, ac: AC_KIT, hp: HP_KIT, ms: MS_KIT, gp: GP_KIT, bo: BO_KIT, rt: RT_KIT, wi: WI_KIT, ch: CH_KIT, ip: IP_KIT };
 /** Watch troubleshooting is spoken only where the walkthrough is recorded (the furnace); elsewhere it plays in words. */
 const watchText = (unit: string) => (unit === "furnace" ? "A tech talks you through a whole call" : WATCH_TEXT);
 
@@ -190,7 +193,12 @@ export function LabHome() {
       <div className="grid gap-4 max-sm:hidden sm:gap-5">
         <Units unit={unitId} testing={testing} onPick={(u) => { setUnitId(u); setSection(null); }} />
         <div className="rounded-xl bg-[#f8f3e8] px-5 py-3 text-[14.5px] text-[#3b3527]">
-          {kit.id === "ch" ? (
+          {kit.id === "ip" ? (
+            <>
+              <h2 className="inline font-semibold text-[#14120e]">Service call: Trane IntelliPak controls.</h2> An IntelliPak 1 rooftop with Symbio 800 controls and a comparative enthalpy economizer. Two 4-20 mA humidity sensors, the TD7 touchscreen, the LLIDs.{" "}
+              <span className="text-[#14120e]">{"\u201cThe alarm on the rooftop unit\u2019s touchscreen is back.\u201d"}</span>
+            </>
+          ) : kit.id === "ch" ? (
             <>
               <h2 className="inline font-semibold text-[#14120e]">Service call: chiller plant.</h2> The chilled water plant of a hospital, a school or an office tower. A 500-ton centrifugal chiller on R-134a with a variable speed drive, its pumps and a cooling tower.{" "}
               <span className="text-[#14120e]">{"\u201cThe chiller tripped on an alarm and won\u2019t start back up.\u201d"}</span>
