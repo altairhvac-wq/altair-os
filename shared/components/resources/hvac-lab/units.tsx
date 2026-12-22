@@ -322,7 +322,7 @@ export function wiStage(Schematic: ComponentType<Any>, schematicSize: StageSpec[
     home: "box",
     // Measured on the box picture (fractions of 1760 x 1600).
     doors: [
-      { view: "condensing", label: "Unit on the roof", x: 0.58, y: 0.06, w: 0.27, h: 0.13 },
+      { view: "condensing", label: "Unit on the roof", x: 0.55, y: 0.06, w: 0.2, h: 0.12 },
       { view: "evaporator", label: "Inside the box", x: 0.31, y: 0.3, w: 0.2, h: 0.12 },
     ],
     insets: [],
@@ -334,7 +334,7 @@ export function wiStage(Schematic: ComponentType<Any>, schematicSize: StageSpec[
       return base;
     },
     crowded: {
-      electrical: { x: 0.5, y: 0.55, k: 1.3, glowK: 2.2, aimK: 1.8 },
+      electrical: { x: 0.55, y: 0.58, k: 1.7, glowK: 2.4, aimK: 2 },
       condensing: { x: 0.5, y: 0.45, k: 1.6, glowK: 2.4, aimK: 2 },
       evaporator: { x: 0.6, y: 0.4, k: 1.4, glowK: 2.2, aimK: 1.8 },
       panel: { x: 0.55, y: 0.4, k: 1.3, glowK: 2.2, aimK: 1.8 },

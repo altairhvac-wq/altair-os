@@ -10,7 +10,7 @@ import { WI_DIAGNOSES, WI_FAULTS, WI_SECTIONS, type WiDiagnosis, type WiFault, w
 import { type WiSight, type WiTest, WI_CASES, WI_EVIDENCE, WI_HINT_TESTS, WI_UNIT, takeWiReading } from "@/shared/lib/hvac-lab/wi/lab";
 import { WI_POINTS, WI_VIEWS } from "@/shared/lib/hvac-lab/wi/points";
 import { bubbleF, dewF } from "@/shared/lib/hvac-lab/wi/r404a";
-import { type WiControls, type WiParts, type WiState, GOOD_WI, SETPOINT, WI_CONTROLS, bubblePsigOf } from "@/shared/lib/hvac-lab/wi/unit";
+import { type WiControls, type WiParts, type WiState, GOOD_WI, WI_CONTROLS, bubblePsigOf } from "@/shared/lib/hvac-lab/wi/unit";
 import { type ControlToggle, type LabKit, type Point, pointName, type Tool } from "@/shared/lib/hvac-lab/kit";
 
 const TOOLS: readonly Tool[] = [
@@ -189,10 +189,9 @@ export const WI_KIT: LabKit<WiState, WiParts, WiControls, WiTest, WiSight, WiFau
       mono: showCodes && s.line,
     },
     { name: "Compressor", on: s.compRunning, value: s.compRunning ? "Running" : s.stalled > 0 ? "Humming" : "Off" },
-    { name: "Condenser fan", on: s.condFan, value: s.condFan ? "Running" : "Off", spin: s.condFan ? 1 : 0 },
-    { name: "Evaporator fan", on: s.evapFans, value: s.evapFans ? "Running" : "Off", spin: s.evapFans ? 1 : 0 },
+    { name: "Cond. fan", on: s.condFan, value: s.condFan ? "Running" : "Off", spin: s.condFan ? 1 : 0 },
+    { name: "Evap. fan", on: s.evapFans, value: s.evapFans ? "Running" : "Off", spin: s.evapFans ? 1 : 0 },
     { name: "Defrost", on: s.defrostOut, value: s.defrostOut ? "On" : "Off" },
-    { name: "Box", on: false, value: `${Math.round(s.boxF)}\u00b0F (set ${SETPOINT[s.box]}\u00b0F)`, mono: true },
   ],
   loops: ["compressor", "condenserfan", "blower", "lockedhum"],
   soundMix: (s) => ({

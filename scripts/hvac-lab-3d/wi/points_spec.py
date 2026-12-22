@@ -6,11 +6,11 @@ lays them out on a grid so the engine and the planner can be checked.
     python -I scripts/hvac-lab-3d/wi/points_spec.py   (writes the stub shared/lib/hvac-lab/wi/points.ts)
 """
 VIEWS = [
-    ("box", "Walk-in box", "Box", "The walk-in freezer's front in the restaurant kitchen: the door, its frame and gasket, and the controller's display beside it"),
-    ("panel", "Breaker panel", "Panel", "The kitchen's breaker panel, cover off, with the walk-in's two-pole breaker"),
-    ("electrical", "Unit control box", "Controls", "The packaged unit's control box: the terminal block, the controller's outputs and probe inputs, and both contactors"),
-    ("condensing", "Condensing section", "Condensing", "The unit's condensing section on the box's roof: the compressor's terminals, the capacitors, the overload, the high pressure switch, the condenser fan and coil, and the gauge ports"),
-    ("evaporator", "Evaporator inside the box", "Evaporator", "The evaporator hanging inside the box: the fan, the coil and its defrost heaters, the heater limit, the probes and the drain line"),
+    ("box", "Walk-in", "Box", "The walk-in freezer's front in the restaurant kitchen: the door, its frame and gasket, and the controller's display beside it"),
+    ("panel", "Panel", "Panel", "The kitchen's breaker panel, cover off, with the walk-in's two-pole breaker"),
+    ("electrical", "Control box", "Controls", "The packaged unit's control box: the terminal block, the controller's outputs and probe inputs, and both contactors"),
+    ("condensing", "Condensing unit", "Condensing", "The unit's condensing section on the box's roof: the compressor's terminals, the capacitors, the overload, the high pressure switch, the condenser fan and coil, and the gauge ports"),
+    ("evaporator", "Evaporator", "Evaporator", "The evaporator hanging inside the box: the fan, the coil and its defrost heaters, the heater limit, the probes and the drain line"),
 ]
 
 # (id, view, group, label, spot) with spot = ("terminal", node) | ("clamp", wire) | ("port", port) | ("probe", probe)

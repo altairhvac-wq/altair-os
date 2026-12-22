@@ -6,11 +6,11 @@
 import type { Point, View } from "@/shared/lib/hvac-lab/kit";
 
 export const WI_VIEWS: readonly (View & { readonly picture: string })[] = [
-  { id: "box", label: "Walk-in box", short: "Box", alt: "The walk-in freezer's front in the restaurant kitchen: the door, its frame and gasket, and the controller's display beside it", picture: "/marketing/hvac-lab/wi/box" },
-  { id: "panel", label: "Breaker panel", short: "Panel", alt: "The kitchen's breaker panel, cover off, with the walk-in's two-pole breaker", picture: "/marketing/hvac-lab/wi/panel" },
-  { id: "electrical", label: "Unit control box", short: "Controls", alt: "The packaged unit's control box: the terminal block, the controller's outputs and probe inputs, and both contactors", picture: "/marketing/hvac-lab/wi/electrical" },
-  { id: "condensing", label: "Condensing section", short: "Condensing", alt: "The unit's condensing section on the box's roof: the compressor's terminals, the capacitors, the overload, the high pressure switch, the condenser fan and coil, and the gauge ports", picture: "/marketing/hvac-lab/wi/condensing" },
-  { id: "evaporator", label: "Evaporator inside the box", short: "Evaporator", alt: "The evaporator hanging inside the box: the fan, the coil and its defrost heaters, the heater limit, the probes and the drain line", picture: "/marketing/hvac-lab/wi/evaporator" },
+  { id: "box", label: "Walk-in", short: "Box", alt: "The walk-in freezer's front in the restaurant kitchen: the door, its frame and gasket, and the controller's display beside it", picture: "/marketing/hvac-lab/wi/box" },
+  { id: "panel", label: "Panel", short: "Panel", alt: "The kitchen's breaker panel, cover off, with the walk-in's two-pole breaker", picture: "/marketing/hvac-lab/wi/panel" },
+  { id: "electrical", label: "Control box", short: "Controls", alt: "The packaged unit's control box: the terminal block, the controller's outputs and probe inputs, and both contactors", picture: "/marketing/hvac-lab/wi/electrical" },
+  { id: "condensing", label: "Condensing unit", short: "Condensing", alt: "The unit's condensing section on the box's roof: the compressor's terminals, the capacitors, the overload, the high pressure switch, the condenser fan and coil, and the gauge ports", picture: "/marketing/hvac-lab/wi/condensing" },
+  { id: "evaporator", label: "Evaporator", short: "Evaporator", alt: "The evaporator hanging inside the box: the fan, the coil and its defrost heaters, the heater limit, the probes and the drain line", picture: "/marketing/hvac-lab/wi/evaporator" },
 ];
 
 export const WI_POINTS: readonly Point[] = [

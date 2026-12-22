@@ -218,20 +218,20 @@ function Diagram({ red, black, volts, circuit: s, glow = [], over, onOver, notes
   path("CT2", "M510 440V520H380");
   dot("CMS", 320, 590);
   text(320, 610, "S", "pin");
-  // The run capacitor, run to start; the start capacitor across it through the start relay.
-  path("CMR", "M380 520V560H430");
+  // The run capacitor and the start capacitor, both from run to start (the start one through the start relay).
+  path("CMR", "M380 520V600");
+  path("CMR", "M380 560H430");
   dot("RCA", 430, 560);
   cap(440, 560);
   dot("RCB", 470, 560);
-  text(450, 584, "run cap 45 + 5 µF", "pin");
-  path("RCB", "M470 560H490V600H320V590");
-  path("CMR", "M380 520H540V600");
-  dot("SCA", 540, 600);
-  cap(550, 600);
-  dot("SCB", 580, 620);
-  path("SCB", "M560 600H580V620");
-  path("SCB", "M580 620H320V590");
-  text(520, 622, "start cap 88-106 µF", "pin", "end");
+  path("CMR", "M380 600H430");
+  dot("SCA", 430, 600);
+  cap(440, 600);
+  dot("SCB", 470, 600);
+  path("CMS", "M470 560H490V620H320V590");
+  path("CMS", "M470 600H490");
+  text(445, 545, "run cap 45 + 5 µF", "pin");
+  text(440, 645, "start cap 88-106 µF", "pin");
   // The condenser fan across the contactor's load side.
   path("CT1", "M130 440V670H200");
   if (open("condFanLead")) cut(165, 670);
