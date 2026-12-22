@@ -151,7 +151,8 @@ export function startWi(parts: WiParts, c: WiControls = WI_CONTROLS): WiState {
   const roomF = c.roomF ?? 80;
   const boxF = c.startBoxF ?? SETPOINT[box] + 1;
   return {
-    time: 0, box, roomF, line: false, phase: "off", phaseTime: 0, sinceDefrost: TIMING.defrostEvery - (c.nextDefrostMin ?? 180) * 60, offTime: TIMING.minOff, endedOnTime: false,
+    // It has been running for days when the call comes in: mid-cycle, not powering up (no start-up defrost).
+    time: 0, box, roomF, line: false, phase: c.breaker && !parts.breakerTripped ? "cooling" : "off", phaseTime: 0, sinceDefrost: TIMING.defrostEvery - (c.nextDefrostMin ?? 180) * 60, offTime: TIMING.minOff, endedOnTime: false,
     compOut: false, compRunning: false, stalled: 0, overload: 0, hpsOpen: false, condFan: false, evapFans: false, heaters: false,
     boxF, coilF: boxF - 4, ice: c.startIce ?? 0.05, drainIce: 0, te: roomF - 5, tc: roomF, superheat: 6, subcooling: 0, alarms: [], ctl: c, parts,
   };
@@ -164,7 +165,8 @@ export function stepWi(prev: WiState, parts: WiParts, c: WiControls, dt: number)
   const set = SETPOINT[s.box];
   // The probes the controller reads (an open probe reads nothing).
   const controlProbe = parts.controlProbeOpen || !p.live("probeLead") ? null : s.boxF;
-  const defrostProbe = parts.defrostProbeOpen ? null : parts.defrostProbeLoose ? s.boxF + 18 : s.coilF;
+  // A probe hanging loose by the heaters reads their heat, not the coil's: it ends a defrost early, ice left behind.
+  const defrostProbe = parts.defrostProbeOpen ? null : parts.defrostProbeLoose ? s.coilF + (s.heaters ? 34 : 4) : s.coilF;
 
   let { phase, phaseTime, sinceDefrost, offTime, endedOnTime } = s;
   if (!p.line) {
@@ -279,7 +281,7 @@ function refrigerantTargets(s: Omit<WiState, "ctl" | "parts">, parts: WiParts, a
   const te = s.boxF - 10 - 14 * (1 - air) - 25 * (1 - feed);
   const condAir = Math.max(0.1, (s.condFan ? 1 : 0.08) * parts.condCoil);
   const over = parts.charge > 1.05 ? 40 * (parts.charge - 1.05) : 0;
-  const tc = clamp(s.roomF + 20 / condAir + over - 6 * (1 - feed), te + 10, 170);
+  const tc = clamp(s.roomF + 20 / condAir + over - 6 * (1 - feed), te + 10, 158);
   const sh = feed < 0.95 ? 8 + 40 * (1 - feed) : 6;
   const sc = parts.charge < 1 ? Math.max(0, 9 - 40 * (1 - parts.charge)) : parts.drierFlow < 0.95 || parts.txvFlow < 0.95 ? 9 + 15 * (1 - Math.min(parts.drierFlow, parts.txvFlow)) : 9 + 60 * Math.max(0, parts.charge - 1);
   return { te, tc, sh, sc };

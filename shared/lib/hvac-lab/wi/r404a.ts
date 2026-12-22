@@ -31,6 +31,8 @@ const TABLE: readonly (readonly [number, number, number])[] = [
   [120, 318.5, 316.4],
   [130, 361.3, 359.1],
   [140, 408.4, 406.4],
+  [150, 460.4, 458.6],
+  [160, 518.1, 516.9],
 ];
 
 function lerp(x: number, from: 0 | 1 | 2, to: 0 | 1 | 2): number {
