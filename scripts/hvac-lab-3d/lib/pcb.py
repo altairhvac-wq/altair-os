@@ -49,7 +49,7 @@ def _mat(name, rgb, metal=0.0, rough=0.5, bump=0.0, noise=0.0, emit=None, transm
 
 def mats():
     return {
-        "mask": _mat("mask_green", (0.02, 0.17, 0.07), 0.0, 0.32, bump=0.04, noise=0.15),
+        "mask": _mat("mask_green", (0.02, 0.17, 0.07), 0.0, 0.32, bump=0.012, noise=0.12),
         "trace": _mat("trace", (0.05, 0.3, 0.12), 0.0, 0.28),
         "fr4": _mat("fr4_edge", (0.55, 0.5, 0.3), 0.0, 0.7),
         "tin": _mat("tin", (0.78, 0.78, 0.76), 1.0, 0.3),
@@ -81,6 +81,7 @@ def mats():
         "terminal_green": _mat("terminal_green", (0.08, 0.35, 0.15), 0.0, 0.45),
         "led_red": _mat("led_red", (0.9, 0.08, 0.05), 0.0, 0.1),
         "led_green": _mat("led_green", (0.1, 0.8, 0.2), 0.0, 0.1),
+        "led_amber": _mat("led_amber", (1.0, 0.55, 0.05), 0.0, 0.1),
         "wire_red": _mat("wire_red", (0.55, 0.04, 0.03), 0.0, 0.45),
         "wire_black": _mat("wire_black", (0.02, 0.02, 0.02), 0.0, 0.45),
         "wire_white": _mat("wire_white", (0.85, 0.85, 0.82), 0.0, 0.45),
@@ -437,7 +438,7 @@ class Board:
         for s in (-0.0012, 0.0012): self.box("leg", u + s - 0.00025, v + 0.001, 0.0005, 0.0005, 0.0013, self.M["tin"])
         self.label(ref, u, v - 0.0016, 0.0013)
 
-    def spade(self, u, v, ref="U", wire="red", wire_dir=(0, 1), wire_len=0.02, label=None):
+    def spade(self, u, v, ref="U", wire="red", wire_dir=(0, 1), wire_len=0.02, label=None, label_at="below"):
         """A 6.3 mm tab soldered upright, a crimped female connector pushed on, its insulated sleeve and wire. Returns the
         point on the connector's barrel where a meter lead touches."""
         self.pad(u, v, 0.0016)
@@ -449,7 +450,8 @@ class Board:
         b = self.P(u + wire_dir[0] * 0.006, v + wire_dir[1] * 0.006, 0.019)
         e = self.P(u + wire_dir[0] * wire_len, v + wire_dir[1] * wire_len, -0.004)
         self._wire(f"wire_{wire}", [a, b, e], 0.0016, self.M[f"wire_{wire}"])
-        self.label(label or ref, u, v - 0.0042, 0.003)
+        if label_at == "left": self.text(label or ref, u - 0.0065, v, 0.003, align="RIGHT")
+        else: self.label(label or ref, u, v - 0.0042, 0.003)
         return self.P(u, v - 0.0013, 0.0075)
 
     def heatsink_module(self, u, v, w, d, h, ref="IPM1", marking="IPM 15A 600V", fins=9):
@@ -462,3 +464,17 @@ class Board:
         for i in range(fins):
             self.box("hs_fin", u + i * (w - 0.0015) / (fins - 1), v, 0.0015, d, h, self.M["heatsink"], h0=0.004)
         self.label(ref, u + w / 2, v - 0.0115, 0.0024)
+
+    def blade_fuse(self, u, v, amps="3", color=(0.42, 0.14, 0.62), ref="F1"):
+        """An ATO blade fuse standing in its PCB socket, its top (the two test points and the rating) facing out. Returns
+        the two test points."""
+        m = _mat(f"blade_{amps}", color, 0.0, 0.2)
+        self.box("fuse_socket", u, v, 0.022, 0.0085, 0.006, self.M["black"], bevel=0.0004)
+        self.box("fuse_body", u + 0.0015, v + 0.0017, 0.019, 0.0051, 0.0115, m, h0=0.004, bevel=0.0006)
+        pts = []
+        for x in (u + 0.0045, u + 0.0175):
+            self.box("fuse_testpt", x - 0.0012, v + 0.0031, 0.0024, 0.0023, 0.0003, self.M["tin"], h0=0.0155)
+            pts.append(self.P(x, v + 0.00425, 0.016))
+        self.text(amps, u + 0.011, v + 0.00425, 0.003, self.M["silk"], h=0.01555)
+        self.label(ref, u + 0.011, v - 0.0024, 0.0018)
+        return pts

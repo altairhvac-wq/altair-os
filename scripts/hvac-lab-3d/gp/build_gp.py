@@ -7,7 +7,7 @@ the inducer, the compressor, the pressure switches, the condenser fan, the blowe
 to one side for its own picture. Every test point is a CP_ empty.
 Run:  blender -b <packaged_unit/part_views.blend> --python build_gp.py -- <out.blend>
 """
-import bpy, sys, math
+import bpy, sys, os, math
 from mathutils import Vector
 
 out = sys.argv[-1]
@@ -171,25 +171,48 @@ if r:
     c, mn, mx = r
     for node, fx, fz, lbl in (("XP1", 0.15, 0.75, "L1"), ("XP2", 0.15, 0.3, "L2"), ("XR", 0.85, 0.75, "R"), ("XC", 0.85, 0.3, "C")):
         spade(node, Vector((mn.x + fx * (mx.x - mn.x), mn.y - 0.002, mn.z + fz * (mx.z - mn.z))), lbl, 0.004)
-# the ignition board: thermostat strip along its bottom, the 3 A fuse, the red and amber lights, the relay outputs
+# the ignition board: the Gold part is one mesh; the controls and board views hide it and a real integrated furnace
+# control is built on its footprint (lib/pcb.py): the R C Y W G thermostat strip with its bell wire along the bottom, the
+# 3 A blade fuse in its socket (its two test points on top), the safeties harness plug and the igniter plug, the
+# inducer, blower and gas valve relays, the microcontroller, the red diagnostic and amber flame lights, and the IND, BLW
+# and GV quick-connect outputs down the right edge with their wires.
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "lib"))
+import pcb
 r = bounds(P + "ignition_control")
 if r:
     c, mn, mx = r
-    yf = mn.y - 0.002
-    for k, (node, lbl) in enumerate((("BR", "R"), ("BC", "C"), ("BY", "Y"), ("BW", "W"), ("BG", "G"))):
-        p = Vector((mn.x + 0.015 + k * 0.026, yf, mn.z + 0.012))
-        box(f"LAB_strip_{node}", (0.02, 0.008, 0.014), p + Vector((0, 0.002, 0)), BLOCK)
-        cyl(f"LAB_strip_screw_{node}", 0.0035, 0.004, p + Vector((0, -0.003, 0)), (0, 1, 0), SCREW)
-        text(f"LAB_strip_lbl_{node}", lbl, p + Vector((0, -0.0025, 0.012)), 0.007, INK, (math.radians(90), 0, 0))
-        mark(node, p + Vector((0, -0.006, 0)))
-    cyl("LAB_board_fuse", 0.0032, 0.022, Vector((mx.x - 0.025, yf - 0.003, mx.z - 0.018)), (1, 0, 0), mat("LAB_fuse_blade", (0.95, 0.45, 0.1), 0, 0.4))
-    mark("FU1", Vector((mx.x - 0.037, yf - 0.006, mx.z - 0.018))); mark("FU2", Vector((mx.x - 0.013, yf - 0.006, mx.z - 0.018)))
-    for item, dx, m in (("red", 0.02, LEDRED), ("amber", 0.04, LEDAMBER)):
-        p = Vector((mn.x + dx, yf - 0.002, mx.z - 0.015))
-        cyl(f"LAB_led_{item}", 0.003, 0.004, p, (0, 1, 0), m)
-        mark(f"led_{item}", p + Vector((0, -0.004, 0)))
-    for k, (node, lbl) in enumerate((("BIND", "IND"), ("BBLW", "BLW"), ("BGV", "GV"))):
-        spade(node, Vector((mx.x - 0.012, yf - 0.002, mn.z + 0.032 + k * 0.017)), lbl, 0.004)
+    gb = pcb.Board("LAB_gpboard", origin=(mn.x + 0.001, -0.4187, mn.z + 0.001), normal=(0, -1, 0), width=0.14, height=0.095, collection=col, seed=31)
+    gb.traces(45)
+    gb.bus(0.02, 0.045, 0.05, n=4); gb.bus(0.09, 0.04, 0.02, n=4, along="v")
+    gb.screws()
+    strip = gb.screw_terminal(0.012, 0.006, 5, ref=" ", labels=["R", "C", "Y", "W", "G"], pitch=0.011)
+    gb.label("THERMOSTAT", 0.0395, 0.019, 0.0024)
+    for k, colour in enumerate(("red", "blue", "yellow", "white", "green")):
+        x = 0.012 + 0.011 * (k + 0.5)
+        gb._wire(f"tstat_{colour}", [gb.P(x, 0.0075, 0.006), gb.P(x, 0.001, 0.008), gb.P(x + 0.0005, -0.004, 0.002), gb.P(x + 0.001, -0.003, -0.01)], 0.0008, gb.M[f"wire_{colour}"])
+    fu = gb.blade_fuse(0.06, 0.081, amps="3", ref="F1  3A")
+    gb.connector(0.004, 0.065, 6, ref="PL1", name="SAFETIES", pitch=0.0042, wires=["red", "orange", "blue", "white", "black", "yellow"], wire_dir=(0, 1), wire_len=0.024, wire_drop=True, label_at="below")
+    gb.connector(0.04, 0.08, 2, ref="PL2", name="HSI", pitch=0.00396, wires=["orange"], wire_dir=(0, 1), wire_len=0.02, wire_drop=True, label_at="below")
+    for k, (ref, rating, body) in enumerate((("K1 IND", "12VDC 10A", "relay_black"), ("K2 BLW", "12VDC 16A", "relay_blue"), ("K3 GV", "12VDC 5A", "relay_black"))):
+        gb.relay(0.034 + 0.02 * k, 0.05, w=0.0155, d=0.0102, h=0.0122, ref=ref, body=body, rating=rating)
+    gb.qfp(0.096, 0.028, size=0.01, pins_side=12, ref="U1", part="PIC16")
+    gb.crystal(0.096, 0.043, ref="X1")
+    gb.elcap(0.02, 0.045, 0.004, 0.01, ref="C1", rating="100uF 35V")
+    gb.ic(0.08, 0.026, pins=8, ref="U2", part="LM358")
+    gb.smd_field(0.012, 0.023, 0.07, 0.012, count=20)
+    gb.smd_field(0.034, 0.066, 0.02, 0.008, count=8)
+    gb.axial(0.068, 0.068, length=0.009, ref="R1", bands=("brown", "black", "yellow", "gold"))
+    lr = (0.118, 0.085); la = (0.13, 0.085)
+    gb.led(*lr, "led_red", ref="DIAG"); gb.led(*la, "led_amber", ref="FLAME")
+    gb.label("IGNITION CONTROL", 0.1, 0.0915, 0.0026)
+    outs = {}
+    for node, lab, vv, colour in (("BIND", "IND", 0.065, "orange"), ("BBLW", "BLW", 0.048, "red"), ("BGV", "GV", 0.031, "brown")):
+        outs[node] = gb.spade(0.128, vv, ref=lab, wire=colour, wire_dir=(1, 0), wire_len=0.013, label_at="left")
+    fwd = Vector((0, -0.002, 0))
+    for node, p in zip(("BR", "BC", "BY", "BW", "BG"), strip): mark(node, p + fwd)
+    mark("FU1", fu[0] + fwd); mark("FU2", fu[1] + fwd)
+    mark("led_red", gb.P(*lr, 0.0055)); mark("led_amber", gb.P(*la, 0.0055))
+    for node, p in outs.items(): mark(node, p + fwd)
 
 # ------------------------------------------------------------ the gas section (heating door off)
 # The safeties' cover in front of the heat exchanger: the limit and the pressure switch mount on its face.
