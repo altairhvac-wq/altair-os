@@ -14,6 +14,7 @@ import { RT_KIT } from "@/shared/lib/hvac-lab/kits/rt";
 import { FURNACE_KIT } from "@/shared/lib/hvac-lab/kits/furnace";
 
 type Section = string;
+import { callOfTheDay, careerOf, dayNumber, dueCalls, liveStreak } from "@/shared/lib/hvac-lab/game";
 import { emptyProgress, pickCall, readProgress, sectionProgress, subscribe } from "@/shared/lib/hvac-lab/progress";
 import type { LabMode } from "./LabBench";
 
@@ -32,7 +33,7 @@ const LabBench = dynamic(() => import("./LabBench").then((m) => m.LabBench), {
   ),
 });
 
-type Open = { readonly mode: LabMode; readonly fault: string | null; readonly n: number; readonly unit: string };
+type Open = { readonly mode: LabMode; readonly fault: string | null; readonly n: number; readonly unit: string; readonly daily?: boolean };
 
 const MODES: readonly { readonly id: LabMode; readonly title: string; readonly short: string; readonly text: string; readonly icon: typeof Wrench }[] = [
   { id: "watch", title: "Watch it solved", short: "Watch it", text: "A tech's voice walks the whole call, step by step", icon: Play },
@@ -86,13 +87,13 @@ export function LabHome() {
   const [open, setOpen] = useState<Open | null>(null);
 
   const start = useCallback(
-    (next: LabMode, avoid: string | null = null, assigned: string | null = null, inSection?: Section | null, unit: string = kit.id) => {
+    (next: LabMode, avoid: string | null = null, assigned: string | null = null, inSection?: Section | null, unit: string = kit.id, daily = false) => {
       const k = KITS[unit] ?? FURNACE_KIT;
       // The tour is the furnace's; every other mode takes a call from the chosen unit.
       const fault = next === "tour" ? null : (assigned ?? pickCall(readProgress(), inSection === undefined ? section : inSection, avoid, Math.random, k.faults));
       setOpen((was) => {
         if (!was) window.history.pushState({ lab: true }, "");
-        return { mode: next, fault, n: (was?.n ?? 0) + 1, unit: next === "tour" ? "furnace" : unit };
+        return { mode: next, fault, n: (was?.n ?? 0) + 1, unit: next === "tour" ? "furnace" : unit, daily };
       });
     },
     [kit.id, section],
@@ -129,7 +130,8 @@ export function LabHome() {
   return (
     <>
       {/* PHONES (owner 2026-12-20): every kind of troubleshooting is on the first screen, and a tap starts that call. */}
-      <div className="grid gap-3 sm:hidden">
+      <div className="grid grid-cols-[minmax(0,1fr)] gap-3 sm:hidden">
+        <GameStrip progress={progress} onStart={(unit, id, daily) => { setUnitId(unit); start(daily ? "solo" : mode === "watch" ? "help" : mode, null, id, undefined, unit, daily); }} />
         <Units unit={unitId} testing={testing} onPick={(u) => { setUnitId(u); setSection(null); }} />
         <h2 className="mt-1 text-[17px] font-semibold text-[#fff9ea]">How do you want to learn?</h2>
         <div role="radiogroup" aria-label="How do you want to learn?" className="grid grid-cols-3 gap-1 rounded-xl border border-[rgba(230,227,220,0.16)] p-1">
@@ -196,6 +198,7 @@ export function LabHome() {
       </div>
 
       <div className="grid gap-4 max-sm:hidden sm:gap-5">
+        <GameStrip progress={progress} onStart={(unit, id, daily) => { setUnitId(unit); start(daily ? "solo" : mode === "watch" ? "help" : mode, null, id, undefined, unit, daily); }} />
         <Units unit={unitId} testing={testing} onPick={(u) => { setUnitId(u); setSection(null); }} />
         <div className="rounded-xl bg-[#f8f3e8] px-5 py-3 text-[14.5px] text-[#3b3527]">
           {kit.id === "rt" ? (
@@ -330,6 +333,7 @@ export function LabHome() {
           mode={open.mode}
           kit={KITS[open.unit] ?? FURNACE_KIT}
           fault={open.fault ? ((KITS[open.unit] ?? FURNACE_KIT).faultById(open.fault) ?? null) : null}
+          daily={open.daily === true}
           onClose={() => window.history.back()}
           onAnother={() => start(open.mode === "tour" ? "help" : open.mode, open.fault, null, undefined, open.unit)}
           onTry={() => start("help", open.fault, null, open.fault ? ((KITS[open.unit] ?? FURNACE_KIT).faultById(open.fault)?.section ?? null) : null, open.unit)}
@@ -379,6 +383,68 @@ function Units({ unit, testing, onPick }: { readonly unit: string; readonly test
           );
         })}
       </ul>
+    </section>
+  );
+}
+
+const UNIT_NAMES: Readonly<Record<string, string>> = Object.fromEntries(UNITS.map((u) => [u.id, u.name]));
+
+/**
+ * The game strip (2026-12-21): your rank, today's Call of the Day with your streak, and the calls back for another
+ * try. Three compact buttons side by side on a phone (owner 2026-12-20: side by side, not stacked).
+ */
+function GameStrip({ progress, onStart }: { readonly progress: ReturnType<typeof readProgress>; readonly onStart: (unit: string, id: string, daily: boolean) => void }) {
+  // The day is read on the client only (server and browser can disagree near midnight).
+  const [day, setDay] = useState<number | null>(null);
+  useEffect(() => {
+    const id = window.setTimeout(() => setDay(dayNumber()), 0);
+    return () => window.clearTimeout(id);
+  }, []);
+  if (day === null) return <div className="h-[86px] sm:h-[78px]" aria-hidden="true" />;
+  const career = careerOf(progress.solved);
+  const today = callOfTheDay(day);
+  const doneToday = progress.streak.last === day;
+  const streak = liveStreak(progress.streak, day);
+  const due = dueCalls(progress.review, day);
+  const cell = `flex min-h-[78px] min-w-0 flex-col justify-center overflow-hidden rounded-xl border px-2.5 py-2 text-left sm:px-3 ${ring}`;
+  return (
+    <section aria-label="Your game" className="grid grid-cols-3 gap-2 sm:gap-3">
+      <div className={`${cell} border-[rgba(230,227,220,0.14)]`}>
+        <span className="text-[10.5px] font-semibold uppercase tracking-wide text-[#a89c88] sm:text-xs">Your rank</span>
+        <span className="text-[14px] font-semibold leading-tight text-[#fff9ea] sm:text-base">{career.rank.title}</span>
+        {career.next ? (
+          <>
+            <span className="mt-1.5 h-1.5 overflow-hidden rounded-full bg-[rgba(230,227,220,0.12)]" aria-hidden="true">
+              <span className="block h-full rounded-full bg-[#c2a05a]" style={{ width: `${Math.round(career.toNext * 100)}%` }} />
+            </span>
+            <span className="mt-1 text-[11.5px] leading-tight text-[#a89c88] max-sm:hidden">
+              {career.proven} proven. {career.next.title} at {career.next.proven}
+              {career.next.hard ? `, ${career.next.hard} hard` : ""}
+              {career.next.units > 1 ? `, ${career.next.units} units` : ""}
+            </span>
+          </>
+        ) : (
+          <span className="mt-1 text-[11.5px] text-[#8fd3b0]">Every rank earned</span>
+        )}
+      </div>
+      <button type="button" onClick={() => onStart(today.unit, today.id, true)} data-cta="hvac-lab-daily" className={`${cell} border-[#c2a05a] bg-[#c2a05a]/15 hover:bg-[#c2a05a]/25`}>
+        <span className="text-[10.5px] font-semibold uppercase leading-tight tracking-wide text-[#e2c27e] sm:text-xs">Call of the Day</span>
+        <span className="text-[14px] font-semibold leading-tight text-[#fff9ea] sm:text-base">{UNIT_NAMES[today.unit] ?? today.unit}</span>
+        <span className="mt-1 text-[11.5px] leading-tight text-[#c9bfae]">
+          {doneToday ? "Proven today" : `Level ${today.level}`}
+          {streak > 0 ? ` \u00b7 ${streak}-day streak` : ""}
+        </span>
+      </button>
+      <button
+        type="button"
+        disabled={due.length === 0}
+        onClick={() => due[0] && onStart(due[0].unit, due[0].id, false)}
+        className={`${cell} border-[rgba(230,227,220,0.14)] enabled:hover:border-[#c2a05a]/60 disabled:opacity-60`}
+      >
+        <span className="text-[10.5px] font-semibold uppercase tracking-wide text-[#a89c88] sm:text-xs">Missed calls</span>
+        <span className="text-[14px] font-semibold leading-tight text-[#fff9ea] sm:text-base">{due.length ? `${due.length} call${due.length > 1 ? "s" : ""}` : "None today"}</span>
+        <span className="mt-1 text-[11.5px] leading-tight text-[#c9bfae]">{due.length ? UNIT_NAMES[due[0].unit] : "They come back in 2 days"}</span>
+      </button>
     </section>
   );
 }

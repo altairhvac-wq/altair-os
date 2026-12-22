@@ -2842,3 +2842,7 @@
   font-weight: 700;
   fill: #c6f7d2;
 }
+
+/* The Call of the Day, proven (2026-12-21). */
+.daily { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 4px 0 10px; padding: 10px 12px; border-radius: 12px; background: rgba(194, 160, 90, 0.16); border: 1px solid rgba(194, 160, 90, 0.45); color: #fff3d6; font-weight: 600; font-size: 14.5px; }
+.daily button { flex: none; min-height: 40px; padding: 0 16px; border-radius: 10px; background: linear-gradient(180deg, #e2c27e, #b8954a); color: #14120e; font-weight: 700; }

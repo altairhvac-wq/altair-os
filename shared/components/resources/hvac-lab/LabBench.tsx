@@ -7,7 +7,8 @@ import type { Grade as AnyGrade } from "@/shared/lib/hvac-lab/engine/evidence";
 import { SECTIONS } from "@/shared/lib/hvac-lab/faults";
 import type { AnyKit, BaseFault, Hand, NodeId, Point } from "@/shared/lib/hvac-lab/kit";
 import { FURNACE_KIT } from "@/shared/lib/hvac-lab/kits/furnace";
-import { markBest, markSolved, markToured } from "@/shared/lib/hvac-lab/progress";
+import { dayNumber, liveStreak } from "@/shared/lib/hvac-lab/game";
+import { markBest, markGame, markSolved, markToured, readProgress } from "@/shared/lib/hvac-lab/progress";
 import { type CallScore, scoreCall } from "@/shared/lib/hvac-lab/score";
 import { TOUR } from "@/shared/lib/hvac-lab/tour";
 import { type Focus, WatchSolved } from "./WatchSolved";
@@ -93,7 +94,7 @@ function notesFrom(kit: AnyKit, log: readonly LogEntry[]): readonly Note[] {
 
 const noPick = () => {};
 
-export function LabBench(props: { readonly kit?: AnyKit; readonly fault: Fault | null; readonly mode: LabMode; readonly onClose: () => void; readonly onAnother: () => void; readonly onTry?: () => void }) {
+export function LabBench(props: { readonly kit?: AnyKit; readonly fault: Fault | null; readonly mode: LabMode; readonly onClose: () => void; readonly onAnother: () => void; readonly onTry?: () => void; readonly daily?: boolean }) {
   const kit = props.kit ?? FURNACE_KIT;
   return (
     <KitContext.Provider value={kit}>
@@ -102,7 +103,7 @@ export function LabBench(props: { readonly kit?: AnyKit; readonly fault: Fault |
   );
 }
 
-function Bench({ kit, fault, mode, onClose, onAnother, onTry }: { readonly kit: AnyKit; readonly fault: Fault | null; readonly mode: LabMode; readonly onClose: () => void; readonly onAnother: () => void; readonly onTry?: () => void }) {
+function Bench({ kit, fault, mode, onClose, onAnother, onTry, daily = false }: { readonly kit: AnyKit; readonly fault: Fault | null; readonly mode: LabMode; readonly onClose: () => void; readonly onAnother: () => void; readonly onTry?: () => void; readonly daily?: boolean }) {
   const furnace = kit.id === "furnace";
   const spec = useMemo(
     () => (furnace ? furnaceStage(WiringDiagram, DIAGRAM_SIZE) : kit.id === "hp" ? hpStage(HpWiringDiagram, HP_DIAGRAM_SIZE) : kit.id === "ms" ? msStage(MsWiringDiagram, MS_DIAGRAM_SIZE) : kit.id === "gp" ? gpStage(GpWiringDiagram, GP_DIAGRAM_SIZE) : kit.id === "bo" ? boStage(BoWiringDiagram, BO_DIAGRAM_SIZE) : kit.id === "rt" ? rtStage(RtWiringDiagram, RT_DIAGRAM_SIZE) : acStage(AcWiringDiagram, AC_DIAGRAM_SIZE)),
@@ -179,14 +180,15 @@ function Bench({ kit, fault, mode, onClose, onAnother, onTry }: { readonly kit: 
   const hintsUsed = useRef(0);
   const peeked = useRef(false);
   const solved = useRef<{ readonly seconds: number; readonly proven: boolean; readonly readings: number } | null>(null);
-  const [report, setReport] = useState<{ readonly score: CallScore; readonly best: number | null; readonly readings: number; readonly wrong: number; readonly hints: number } | null>(null);
+  const [report, setReport] = useState<{ readonly score: CallScore; readonly best: number | null; readonly readings: number; readonly wrong: number; readonly hints: number; readonly daily?: { readonly streak: number } } | null>(null);
   const openReport = () => {
     if (!fault) return;
     if (!report) {
       const s = solved.current ?? { seconds: (Date.now() - opened) / 1000, proven: false, readings: 0 };
       const score = scoreCall({ wrong: wrongs.current as never, hints: hintsUsed.current, proven: s.proven, unsafe: screen.unsafe, shown: peeked.current, seconds: s.seconds });
       const best = score.points === null ? null : markBest(fault.id, score.points);
-      setReport({ score, best, readings: s.readings, wrong: wrongs.current.length, hints: hintsUsed.current });
+      const proved = daily && s.proven ? { streak: liveStreak(readProgress().streak, dayNumber()) } : undefined;
+      setReport({ score, best, readings: s.readings, wrong: wrongs.current.length, hints: hintsUsed.current, daily: proved });
     }
     setSheet("report");
   };
@@ -318,6 +320,8 @@ function Bench({ kit, fault, mode, onClose, onAnother, onTry }: { readonly kit: 
     setResult(g);
     setShown(false);
     if (fault && pick === fault.answer) markSolved(fault.id, g.proven);
+    // The game (2026-12-21): a call not proven comes back in 2 days; the Call of the Day's streak counts proofs only.
+    if (fault && mode !== "tour" && mode !== "watch") markGame(fault.id, pick === fault.answer && g.proven, dayNumber(), daily);
     if (fault && pick && pick !== fault.answer) wrongs.current = [...wrongs.current, pick];
     if (fault && pick === fault.answer) solved.current = { seconds: (Date.now() - opened) / 1000, proven: g.proven, readings: g.steps.filter((x) => !(x.reading as LogEntry).quiet).length };
     if (fault) trackEngagement("calculator_used", pick === fault.answer ? (g.proven ? "lab-right-proven" : "lab-right-unproven") : "lab-wrong", { repeat: true });
@@ -678,13 +682,14 @@ function Bench({ kit, fault, mode, onClose, onAnother, onTry }: { readonly kit: 
           }}
           onAnother={onAnother}
           guess={guess}
+          daily={daily}
         />
       ) : null}
       {fault && (sheet === "arrive" || sheet === "again" || sheet === "tell") ? (
         <CallChat key={sheet} fault={fault as never} part={sheet} guess={guess} told={told} repaired={kit.customer.repaired(f)} onGuess={setGuess} onTold={setTold} onClose={close} onAnother={onAnother} onReport={mode === "tour" ? undefined : openReport} quiet={quiet} />
       ) : null}
       {sheet === "report" && fault && report ? (
-        <CallReport fault={fault as never} call={kit.callNumber(fault.id)} score={report.score} best={report.best} readings={report.readings} wrong={report.wrong} hints={report.hints} onAnother={onAnother} onBack={close} />
+        <CallReport fault={fault as never} call={kit.callNumber(fault.id)} score={report.score} best={report.best} readings={report.readings} wrong={report.wrong} hints={report.hints} onAnother={onAnother} onBack={close} daily={report.daily} />
       ) : null}
     </div>
   );
@@ -878,7 +883,7 @@ function AnswerSheet({ pick, onPick, onSubmit, onBack, readings }: { readonly pi
 }
 
 function ResultSheet({
-  fault, pick, grade, shown, unsafe, guess, onShow, onBack, onRepair, onAnother,
+  fault, pick, grade, shown, unsafe, guess, onShow, onBack, onRepair, onAnother, daily = false,
 }: {
   readonly guess: string;
   readonly fault: Fault;
@@ -890,6 +895,7 @@ function ResultSheet({
   readonly onBack: () => void;
   readonly onRepair: () => void;
   readonly onAnother: () => void;
+  readonly daily?: boolean;
 }) {
   const kit = useKit();
   const DIAGNOSES = kit.diagnoses as Readonly<Record<string, { readonly label: string; readonly group: string }>>;
@@ -906,6 +912,7 @@ function ResultSheet({
     <div className={styles.sheet} role="group" aria-label="Your result" aria-live="polite">
       <div className={styles.inner}>
         <h1>{title}</h1>
+        {daily && right && grade.proven ? <DailyDone /> : null}
         {reveal ? (
           <p className={styles.lede}>
             <b>{fault.name}.</b> {fault.why}
@@ -996,5 +1003,17 @@ function ResultSheet({
         </div>
       </div>
     </div>
+  );
+}
+
+/** The Call of the Day, proven: the streak, and a share that goes through the phone's own share sheet (text only). */
+function DailyDone() {
+  const streak = liveStreak(readProgress().streak, dayNumber());
+  return (
+    <p className={styles.daily}>
+      <span>
+        Call of the Day proven.{streak > 1 ? ` ${streak} days in a row.` : " Come back tomorrow for the next one."} Share it from the call report.
+      </span>
+    </p>
   );
 }
