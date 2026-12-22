@@ -27,7 +27,8 @@ import { MS_DIAGRAM_SIZE, MsWiringDiagram } from "./MsWiringDiagram";
 import { GP_DIAGRAM_SIZE, GpWiringDiagram } from "./GpWiringDiagram";
 import { BO_DIAGRAM_SIZE, BoWiringDiagram } from "./BoWiringDiagram";
 import { RT_DIAGRAM_SIZE, RtWiringDiagram } from "./RtWiringDiagram";
-import { acStage, boStage, chStage, furnaceStage, gpStage, hpStage, msStage, rtStage, wiStage } from "./units";
+import { acStage, boStage, chStage, furnaceStage, gpStage, hpStage, ipStage, msStage, rtStage, wiStage } from "./units";
+import { IP_DIAGRAM_SIZE, IpWiringDiagram } from "./IpWiringDiagram";
 import { WI_DIAGRAM_SIZE, WiWiringDiagram } from "./WiWiringDiagram";
 import { CH_DIAGRAM_SIZE, ChWiringDiagram } from "./ChWiringDiagram";
 
@@ -56,6 +57,7 @@ export function formatValue(mode: MeterMode, v: number | string | null): string 
   if (mode === "vdc") return (Math.abs(v) < 0.05 ? 0 : v).toFixed(1);
   if (mode === "pressure" && Math.abs(v) >= 20) return v.toFixed(0);
   if (mode === "microfarads") return v.toFixed(1);
+  if (mode === "rh") return v.toFixed(0);
   return (Math.abs(v) < 0.005 ? 0 : v).toFixed(2);
 }
 
@@ -111,7 +113,7 @@ export function LabBench(props: { readonly kit?: AnyKit; readonly fault: Fault |
 function Bench({ kit, fault, mode, onClose, onAnother, onTry }: { readonly kit: AnyKit; readonly fault: Fault | null; readonly mode: LabMode; readonly onClose: () => void; readonly onAnother: () => void; readonly onTry?: () => void }) {
   const furnace = kit.id === "furnace";
   const spec = useMemo(
-    () => (furnace ? furnaceStage(WiringDiagram, DIAGRAM_SIZE) : kit.id === "hp" ? hpStage(HpWiringDiagram, HP_DIAGRAM_SIZE) : kit.id === "ms" ? msStage(MsWiringDiagram, MS_DIAGRAM_SIZE) : kit.id === "gp" ? gpStage(GpWiringDiagram, GP_DIAGRAM_SIZE) : kit.id === "bo" ? boStage(BoWiringDiagram, BO_DIAGRAM_SIZE) : kit.id === "rt" ? rtStage(RtWiringDiagram, RT_DIAGRAM_SIZE) : kit.id === "wi" ? wiStage(WiWiringDiagram, WI_DIAGRAM_SIZE) : kit.id === "ch" ? chStage(ChWiringDiagram, CH_DIAGRAM_SIZE) : acStage(AcWiringDiagram, AC_DIAGRAM_SIZE)),
+    () => (furnace ? furnaceStage(WiringDiagram, DIAGRAM_SIZE) : kit.id === "hp" ? hpStage(HpWiringDiagram, HP_DIAGRAM_SIZE) : kit.id === "ms" ? msStage(MsWiringDiagram, MS_DIAGRAM_SIZE) : kit.id === "gp" ? gpStage(GpWiringDiagram, GP_DIAGRAM_SIZE) : kit.id === "bo" ? boStage(BoWiringDiagram, BO_DIAGRAM_SIZE) : kit.id === "rt" ? rtStage(RtWiringDiagram, RT_DIAGRAM_SIZE) : kit.id === "wi" ? wiStage(WiWiringDiagram, WI_DIAGRAM_SIZE) : kit.id === "ip" ? ipStage(IpWiringDiagram, IP_DIAGRAM_SIZE) : kit.id === "ch" ? chStage(ChWiringDiagram, CH_DIAGRAM_SIZE) : acStage(AcWiringDiagram, AC_DIAGRAM_SIZE)),
     [furnace, kit.id],
   );
   const { screen, actions, grade, hint } = useBench(kit, fault, mode === "tour" ? 1 : 4);

@@ -16,8 +16,30 @@ mode choke, a crystal, LEDs, and wired connectors with their harnesses.
 Everything a board makes is named "<name>_pcb_..."; it returns 3D points for the lab's test points. Pure Blender API
 (no roomlib), so any unit scene can use it.
 """
-import bpy, math, random
+import bpy, bmesh, math, random
 from mathutils import Vector, Matrix
+
+
+def _mesh_object(name, build):
+    """A new object from a bmesh recipe, without bpy.ops: an operator call per part slows a scene of thousands of
+    parts to a crawl (each one updates the whole scene), where building the mesh data directly does not."""
+    bm = bmesh.new(); build(bm)
+    me = bpy.data.meshes.new(name); bm.to_mesh(me); bm.free()
+    return bpy.data.objects.new(name, me)
+
+
+def new_box(name, size):
+    """A box of size (x, y, z), centred on its origin."""
+    return _mesh_object(name, lambda bm: bmesh.ops.create_cube(bm, size=1.0, matrix=Matrix.Diagonal((*size, 1))))
+
+
+def new_cylinder(name, r, depth, verts=32):
+    """A capped cylinder along z, centred on its origin."""
+    return _mesh_object(name, lambda bm: bmesh.ops.create_cone(bm, cap_ends=True, cap_tris=False, segments=verts, radius1=r, radius2=r, depth=depth))
+
+
+def new_sphere(name, r, segments=16, rings=8):
+    return _mesh_object(name, lambda bm: bmesh.ops.create_uvsphere(bm, u_segments=segments, v_segments=rings, radius=r))
 
 _MATS = {}
 
@@ -130,10 +152,7 @@ class Board:
     def box(self, what, u, v, du, dv, dh, m, h0=0.0, bevel=0.0):
         """A box from (u, v) of size (du, dv), from height h0 to h0 + dh above the board."""
         lo, hi = min(h0, h0 + dh), max(h0, h0 + dh)
-        bpy.ops.mesh.primitive_cube_add(size=1)
-        o = bpy.context.object; o.name = self._name(what)
-        o.scale = (du, dv, hi - lo); bpy.ops.object.transform_apply(location=False, rotation=False, scale=True)
-        o.location = (0, 0, 0)
+        o = new_box(self._name(what), (du, dv, hi - lo))
         if bevel:
             mod = o.modifiers.new("bevel", "BEVEL"); mod.width = bevel; mod.segments = 2
         self._link(o, m)
@@ -141,8 +160,7 @@ class Board:
 
     def cyl(self, what, u, v, r, h, m, h0=0.0, verts=32, axis="n"):
         """A cylinder standing up from the board (axis "n"), or lying along u ("u") or v ("v")."""
-        bpy.ops.mesh.primitive_cylinder_add(radius=r, depth=h, vertices=verts)
-        o = bpy.context.object; o.name = self._name(what)
+        o = new_cylinder(self._name(what), r, h, verts)
         self._link(o, m)
         if axis == "n":
             return self._place(o, self.P(u, v, h0 + h / 2))
@@ -160,8 +178,7 @@ class Board:
     def pad(self, u, v, r=0.0009):
         self.cyl("pad", u, v, r, 0.00012, self.M["tin"], verts=16)
         # A solder fillet: a low dome on the pad.
-        bpy.ops.mesh.primitive_uv_sphere_add(radius=r * 0.8, segments=12, ring_count=6)
-        o = bpy.context.object; o.name = self._name("solder"); self._link(o, self.M["tin"])
+        o = new_sphere(self._name("solder"), r * 0.8, 12, 6); self._link(o, self.M["tin"])
         self._place(o, self.P(u, v, 0.00012), Matrix.Diagonal((1, 1, 0.45, 1)))
 
     def _edge(self, t):
@@ -324,8 +341,7 @@ class Board:
 
     def led(self, u, v, color="led_green", ref="LED1"):
         self.cyl("led", u, v, 0.0015, 0.0035, self.M[color], h0=0.0003, verts=20)
-        bpy.ops.mesh.primitive_uv_sphere_add(radius=0.0015, segments=16, ring_count=8)
-        o = bpy.context.object; o.name = self._name("led_dome"); self._link(o, self.M[color]); self._place(o, self.P(u, v, 0.0038))
+        o = new_sphere(self._name("led_dome"), 0.0015, 16, 8); self._link(o, self.M[color]); self._place(o, self.P(u, v, 0.0038))
         self.label(ref, u, v - 0.0032)
 
     def connector(self, u, v, pins, ref="CN1", wires=None, pitch=0.0025, housing="conn_white", wire_dir=(0, -1), wire_len=0.05, name=None, label_at="above", wire_drop=False, positions=None):
