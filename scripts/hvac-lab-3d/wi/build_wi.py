@@ -370,6 +370,37 @@ cyl("box_probe", (VX0 + 0.4, VY1 - 0.09, VZ0 - 0.012), (VX0 + 0.4, VY1 - 0.09, V
 lug("pb1", (VX0 + 0.42, VY1 - 0.079, VZ0 - 0.006), (0, 1, 0), "PROBE", 0.007, rot=(math.radians(90), 0, math.pi))
 # The TXV on the liquid line where it enters the coil (inside the box, by the left end).
 txv = gold("txv@gold_v1", "txv", (VX0 + 0.4, CF + 0.07, VZ1 - 0.13), yaw=0)
+# Variant pictures from the evaporator's camera: the coil iced solid (heaters, limit, a loose probe, the door), and the
+# drain frozen with ice spilling over the pan onto the floor (the drain line heater).
+FROST = bpy.data.materials.new("LAB_frost"); FROST.use_nodes = True
+fb = FROST.node_tree.nodes["Principled BSDF"]
+fb.inputs["Base Color"].default_value = (0.74, 0.82, 0.9, 1); fb.inputs["Roughness"].default_value = 0.32
+if "Subsurface Weight" in fb.inputs: fb.inputs["Subsurface Weight"].default_value = 0.5
+if "Subsurface Radius" in fb.inputs: fb.inputs["Subsurface Radius"].default_value = (0.02, 0.03, 0.05)
+if "Coat Weight" in fb.inputs: fb.inputs["Coat Weight"].default_value = 0.4
+fn = FROST.node_tree.nodes.new("ShaderNodeTexNoise"); fn.inputs["Scale"].default_value = 40; fn.inputs["Detail"].default_value = 10
+fbump = FROST.node_tree.nodes.new("ShaderNodeBump"); fbump.inputs["Strength"].default_value = 0.9
+FROST.node_tree.links.new(fn.outputs["Fac"], fbump.inputs["Height"]); FROST.node_tree.links.new(fbump.outputs["Normal"], fb.inputs["Normal"])
+def ice_lump(name, p0, p1, amp=0.012):
+    o = L.box(name, p0, p1, FROST, bevel=0.006, c=LAB)
+    tex = bpy.data.textures.new(name + "_tex", "CLOUDS"); tex.noise_scale = 0.025; tex.noise_depth = 4
+    sub = o.modifiers.new("sub", "SUBSURF"); sub.levels = 3; sub.render_levels = 3; sub.subdivision_type = "SIMPLE"
+    d = o.modifiers.new("disp", "DISPLACE"); d.texture = tex; d.strength = amp; d.mid_level = 0.5
+    return o
+ice_lump("LAB_variant_ice_coil", (VX0 + 0.19, CF - 0.01, VZ0 + 0.06), (VX1 - 0.03, CF + 0.04, VZ1 - 0.02), amp=0.035)
+ice_lump("LAB_variant_ice_guard", (fcx - 0.15, VY1 + 0.004, fcz - 0.15), (fcx + 0.15, VY1 + 0.03, fcz + 0.15), amp=0.02)
+ice_lump("LAB_variant_ice_panel", (0.5, VY1 - 0.005, VZ0 + 0.05), (VX1, VY1 + 0.012, VZ0 + 0.1), amp=0.01)
+for i in range(6):
+    x = 0.55 + 0.1 * i
+    L.cyl(f"LAB_variant_ice_icicle_{i}", (x, VY1 + 0.006, VZ0 + 0.06), (x, VY1 + 0.006, VZ0 - 0.03 - 0.03 * ((i * 5) % 3)), 0.007, FROST, verts=8, c=LAB, r2=0.0005)
+ice_lump("LAB_variant_ice_pan", (VX0 + 0.19, VY0 + 0.4, VZ0 + 0.04), (VX1 - 0.03, CF + 0.03, VZ0 + 0.08))
+ice_lump("LAB_variant_drain_pan", (VX0 + 0.02, VY0 + 0.02, VZ0 + 0.03), (VX1 - 0.02, VY1 - 0.02, VZ0 + 0.075), amp=0.008)
+L.pipe("LAB_variant_drain_line", [Vector(q) for q in drain], 0.024, FROST, c=LAB, verts=12)
+for i in range(9):
+    x = VX0 + 0.1 + 0.12 * i
+    L.cyl(f"LAB_variant_drain_icicle_{i}", (x, VY1 + 0.005, VZ0), (x, VY1 + 0.005, VZ0 - 0.05 - 0.04 * ((i * 7) % 3)), 0.008, FROST, verts=8, c=LAB, r2=0.0005)
+ice_lump("LAB_variant_drain_floor", (X1 - 0.5, VY0 - 0.3, 0.1), (X1 - 0.11, VY1 + 0.2, 0.125), amp=0.006)
+
 # Product on shelves inside the box (cases of frozen food) and an interior light.
 for i in range(6):
     x = X0 + 0.25 + 0.42 * (i % 3)
@@ -380,16 +411,24 @@ L.add_light({"name": "WI_box_light", "type": "AREA", "loc": (-0.7, 1.67, ZT - T 
 
 # ------------------------------------------------------------------ the breaker panel on the left wall
 PX, PY, PZ = -3.2, -1.2, 1.25
-box("panel_tub", (PX, PY - 0.25, PZ - 0.45), (PX + 0.1, PY + 0.25, PZ + 0.45), GALV)
-box("panel_deadfront", (PX + 0.1, PY - 0.2, PZ - 0.38), (PX + 0.102, PY + 0.2, PZ + 0.38), L.mat_painted("WI_deadfront", (0.55, 0.56, 0.56), rough=0.4))
+DEADFRONT = L.mat_painted("WI_deadfront", (0.42, 0.43, 0.43), rough=0.35, scuff=0.3, dust=0.2)
+box("panel_tub", (PX, PY - 0.22, PZ - 0.5), (PX + 0.1, PY + 0.22, PZ + 0.5), GALV)
+box("panel_deadfront", (PX + 0.1, PY - 0.21, PZ - 0.49), (PX + 0.104, PY + 0.21, PZ + 0.49), DEADFRONT)
+# The door, open, swung back against the wall on its left hinge, with the circuit directory inside it.
+box("panel_door", (PX + 0.104, PY - 0.64, PZ - 0.49), (PX + 0.11, PY - 0.22, PZ + 0.49), DEADFRONT)
+box("panel_directory", (PX + 0.111, PY - 0.58, PZ - 0.25), (PX + 0.112, PY - 0.28, PZ + 0.3), L.mat_greeked_label("WI_panel_directory", header=(0.15, 0.15, 0.15), rows=22, barcode=False), bevel=0)
+# The main breaker at the top, the branch breakers in two columns below it, the bus cover strip between them.
+box("main_breaker", (PX + 0.104, PY - 0.07, PZ + 0.3), (PX + 0.13, PY + 0.07, PZ + 0.44), BLACK, bevel=0.003)
+box("main_breaker_handle", (PX + 0.13, PY - 0.03, PZ + 0.355), (PX + 0.145, PY + 0.03, PZ + 0.385), BLACK, bevel=0.002)
+box("bus_cover", (PX + 0.104, PY - 0.006, PZ - 0.2), (PX + 0.12, PY + 0.006, PZ + 0.26), DEADFRONT)
 for i in range(16):
     for side in (-1, 1):
-        y = PY + side * 0.04
+        y = PY + side * 0.047
         z = PZ + 0.24 - 0.026 * i
-        box(f"breaker_{i}_{side}", (PX + 0.1, y - 0.035, z - 0.0115), (PX + 0.125, y + 0.035, z + 0.0115), BLACK, bevel=0.002)
+        box(f"breaker_{i}_{side}", (PX + 0.104, y - 0.035, z - 0.0115), (PX + 0.125, y + 0.035, z + 0.0115), BLACK, bevel=0.002)
         box(f"breaker_handle_{i}_{side}", (PX + 0.125, y - 0.008, z - 0.006), (PX + 0.135, y + 0.008, z + 0.006), BLACK, bevel=0.001)
 # The walk-in's two-pole breaker (row 3, right), its handle tied, the lab's lugs on its line and load sides.
-wy, wz = PY + 0.04, PZ + 0.24 - 0.026 * 6.5
+wy, wz = PY + 0.047, PZ + 0.24 - 0.026 * 6.5
 box("wi_breaker_handle_tie", (PX + 0.135, wy - 0.006, wz - 0.016), (PX + 0.139, wy + 0.006, wz + 0.016), STAINLESS, bevel=0)
 lug("pl1", (PX + 0.126, wy - 0.025, wz + 0.013), (1, 0, 0), "L1 IN", 0.006, rot=RIGHT)
 lug("pl2", (PX + 0.126, wy - 0.025, wz - 0.013), (1, 0, 0), "L2 IN", 0.006, rot=RIGHT)

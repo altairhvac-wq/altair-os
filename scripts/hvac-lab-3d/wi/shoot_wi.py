@@ -50,7 +50,7 @@ fill_d.size = 0.6
 BOX_SHELL = ["box_front_left", "box_front_right", "box_front_header", "door_"]
 VIEWS = {
     "box": dict(cam=(-0.25, -3.3, 1.5), at=(-0.35, 0.0, 1.3), lens=30, hide=[], fill=None, exposure=-0.8),
-    "panel": dict(cam=(-2.45, -1.15, 1.22), at=(-3.12, -1.2, 1.16), lens=40, hide=[], fill=(-2.6, -1.1, 1.6), energy=12, exposure=-0.7),
+    "panel": dict(cam=(-2.1, -1.32, 1.3), at=(-3.12, -1.28, 1.2), lens=34, hide=[], fill=(-2.5, -1.0, 1.7), energy=12, exposure=-0.7),
     "electrical": dict(cam=(0.27, -0.12, 2.86), at=(0.27, 0.6, 2.8), lens=40, hide=[], fill=(0.3, 0.1, 3.05), energy=6, exposure=-0.8),
     "condensing": dict(cam=(0.6, -0.85, 3.2), at=(0.6, 0.95, 2.62), lens=30, hide=[], fill=(0.6, -0.2, 3.2), energy=20, exposure=-0.8),
     "evaporator": dict(cam=(0.5, 2.05, 1.72), at=(0.58, 1.2, 2.08), lens=22, hide=[], fill=(0.4, 2.1, 1.5), energy=12, exposure=-0.4),
@@ -89,6 +89,14 @@ for name, v in VIEWS.items():
     sc.render.filepath = os.path.join(outdir, f"{name}.png")
     bpy.ops.render.render(write_still=True)
     print("SHOT", name)
+    # The evaporator's variants, from the same camera.
+    if name == "evaporator":
+        for var in ("ice", "drain"):
+            shown = [o for o in bpy.data.objects if o.name.startswith(f"LAB_variant_{var}_")]
+            for o in shown: o.hide_render = False
+            sc.render.filepath = os.path.join(outdir, f"{name}-{var}.png"); bpy.ops.render.render(write_still=True)
+            for o in shown: o.hide_render = True
+            print("SHOT", f"{name}-{var}", len(shown))
 
 with open(os.path.join(outdir, "points-wi.json"), "w") as f: json.dump(points, f, indent=1)
 with open(os.path.join(outdir, "world-wi.json"), "w") as f: json.dump(world, f, indent=1)
