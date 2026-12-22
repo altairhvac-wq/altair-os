@@ -1,6 +1,6 @@
 "use client";
 
-import { ArrowRight, BatteryCharging, CircuitBoard, Fan, Flame, Fuel, Gauge, GraduationCap, Headphones, Play, Plug, Radio, ShieldCheck, Shuffle, Snowflake, Sparkles, Thermometer, ToggleRight, Wind, Wrench, Zap } from "lucide-react";
+import { ArrowRight, BatteryCharging, CircuitBoard, Fan, Flame, Fuel, Gauge, GraduationCap, Lightbulb, Play, Plug, Radio, ShieldCheck, Shuffle, Snowflake, Sparkles, Thermometer, ToggleRight, Wind, Wrench, Zap } from "lucide-react";
 import dynamic from "next/dynamic";
 import { useCallback, useEffect, useState, useSyncExternalStore } from "react";
 import { createPortal } from "react-dom";
@@ -35,12 +35,12 @@ const LabBench = dynamic(() => import("./LabBench").then((m) => m.LabBench), {
 
 type Open = { readonly mode: LabMode; readonly fault: string | null; readonly n: number; readonly unit: string };
 
-const MODES: readonly { readonly id: LabMode; readonly title: string; readonly short: string; readonly text: string; readonly icon: typeof Wrench }[] = [
-  { id: "watch", title: "Watch it solved", short: "Watch it", text: "A tech's voice walks the whole call, step by step", icon: Play },
-  { id: "help", title: "With help", short: "With help", text: "You test, with hints when you're stuck", icon: Headphones },
-  { id: "solo", title: "On your own", short: "On my own", text: "No hints. Find it and prove it", icon: Wrench },
-  { id: "live", title: "Live stream", short: "Live", text: "Big screen, with room for your camera", icon: Radio },
-];
+/**
+ * The two ways in (owner 2026-12-22: the old "how do you want to take this call" choice confused people; it should
+ * say "Watch troubleshooting", then "Start simulator", so nobody leaves before they try one).
+ */
+const WATCH_TEXT = "A whole call, start to finish";
+const SIM_TEXT = "You take the call with your meter";
 
 /**
  * The units you can work on (owner 2026-12-20: "pick a unit to work on" with pictures). Only the gas furnace has a
@@ -71,15 +71,16 @@ const SECTION_ICON: Readonly<Record<string, Readonly<Record<string, typeof Wrenc
   wi: { power: Plug, defrost: Snowflake, box: Wind, refrigerant: Gauge },
 };
 const KITS: Readonly<Record<string, AnyKit>> = { furnace: FURNACE_KIT, ac: AC_KIT, hp: HP_KIT, ms: MS_KIT, gp: GP_KIT, bo: BO_KIT, rt: RT_KIT, wi: WI_KIT };
-/** What a mode does, for this unit: Watch it solved is spoken only where the walkthrough is recorded (the furnace). */
-const modeText = (mode: string, unit: string) =>
-  mode === "watch" && unit !== "furnace" ? "The whole call, step by step, in writing" : (MODES.find((m) => m.id === mode)?.text ?? "");
+/** Watch troubleshooting is spoken only where the walkthrough is recorded (the furnace); elsewhere it plays in words. */
+const watchText = (unit: string) => (unit === "furnace" ? "A tech talks you through a whole call" : WATCH_TEXT);
 
 const ring = "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#e8d9ac] focus-visible:ring-offset-2 focus-visible:ring-offset-[#0b0e0a]";
 
 export function LabHome() {
   const progress = useSyncExternalStore(subscribe, readProgress, emptyProgress);
-  const [mode, setMode] = useState<LabMode>("watch");
+  // The simulator gives hints when you ask, unless you'd rather work it on your own.
+  const [hints, setHints] = useState(true);
+  const sim: LabMode = hints ? "help" : "solo";
   const [section, setSection] = useState<Section | null>(null);
   // Units in testing open only from their private link until approved for the Lab home.
   const [unitId, setUnitId] = useState<string>("furnace");
@@ -132,35 +133,20 @@ export function LabHome() {
   return (
     <>
       {/* PHONES (owner 2026-12-20): every kind of troubleshooting is on the first screen, and a tap starts that call. */}
-      <div className="grid gap-3 sm:hidden">
+      <div className="grid grid-cols-[minmax(0,1fr)] gap-3 sm:hidden">
         <Units unit={unitId} testing={testing} onPick={(u) => { setUnitId(u); setSection(null); }} />
-        <h2 className="mt-1 text-[17px] font-semibold text-[#fff9ea]">How do you want to learn?</h2>
-        <div role="radiogroup" aria-label="How do you want to learn?" className="grid grid-cols-3 gap-1 rounded-xl border border-[rgba(230,227,220,0.16)] p-1">
-          {MODES.filter((m) => m.id !== "live").map((m) => (
-            <button
-              key={m.id}
-              type="button"
-              role="radio"
-              aria-checked={mode === m.id}
-              onClick={() => setMode(m.id)}
-              className={`flex min-h-[3.4rem] flex-col items-center justify-center gap-1 rounded-lg text-[13.5px] font-semibold ${ring} ${mode === m.id ? "bg-gradient-to-b from-[#e2c27e] to-[#b8954a] text-[#14120e]" : "text-[#e8d9ac]"}`}
-            >
-              <m.icon aria-hidden="true" className="h-4 w-4" /> {m.short}
-            </button>
-          ))}
-        </div>
-        <p className="-mt-1 text-[13px] text-[#a89c88]">{modeText(mode, kit.id)}.</p>
-        <h2 className="mt-1 text-[17px] font-semibold text-[#fff9ea]">Pick what to troubleshoot</h2>
+        <Ways unit={kit.id} hints={hints} onHints={setHints} onWatch={() => { setSection(null); start("watch", null, null, null); }} onSim={() => { setSection(null); start(sim, null, null, null); }} />
+        <h2 className="mt-1 text-[17px] font-semibold text-[#fff9ea]">Or practice one part</h2>
         <ul className="grid grid-cols-2 gap-2">
           <li className="col-span-2">
             <button
               type="button"
               data-cta="hvac-lab-tile-any"
-              onClick={() => { setSection(null); start(mode, null, null, null); }}
+              onClick={() => { setSection(null); start(sim, null, null, null); }}
               className={`flex min-h-[3.5rem] w-full items-center justify-between gap-3 rounded-xl bg-gradient-to-b from-[#e2c27e] to-[#b8954a] px-4 text-left font-semibold text-[#14120e] ${ring}`}
             >
               <span className="flex items-center gap-2.5">
-                <Shuffle aria-hidden="true" className="h-5 w-5" /> Anything: a random call
+                <Shuffle aria-hidden="true" className="h-5 w-5" /> Simulator: a random call
               </span>
               <ArrowRight aria-hidden="true" className="h-5 w-5" />
             </button>
@@ -173,7 +159,7 @@ export function LabHome() {
                 <button
                   type="button"
                   data-cta={`hvac-lab-tile-${sec.id}`}
-                  onClick={() => { setSection(sec.id); start(mode, null, null, sec.id); }}
+                  onClick={() => { setSection(sec.id); start(sim, null, null, sec.id); }}
                   className={`flex min-h-[4.75rem] w-full flex-col justify-between gap-1.5 rounded-xl border border-[rgba(230,227,220,0.16)] bg-[rgba(255,255,255,0.03)] p-3 text-left active:border-[#c2a05a] ${ring}`}
                 >
                   <span className="flex items-center justify-between">
@@ -244,45 +230,15 @@ export function LabHome() {
           )}
         </div>
 
-        <div>
-          <div role="radiogroup" aria-label="How do you want to take this call?" className="grid grid-cols-3 gap-2 lg:grid-cols-4">
-            {MODES.map((m) => (
-              <button
-                key={m.id}
-                type="button"
-                role="radio"
-                aria-checked={mode === m.id}
-                onClick={() => setMode(m.id)}
-                className={`flex items-center gap-1.5 whitespace-nowrap rounded-xl border px-2.5 py-2.5 text-left text-[14px] font-semibold text-[#fff9ea] transition-colors ${ring} ${
-                  mode === m.id ? "border-[#c2a05a] bg-[#c2a05a]/15" : "border-[rgba(230,227,220,0.16)] hover:border-[#c2a05a]/60"
-                } ${m.id === "live" ? "max-lg:hidden" : ""}`}
-              >
-                <m.icon aria-hidden="true" className="h-[18px] w-[18px] shrink-0 text-[#c2a05a]" />
-                {m.title}
-              </button>
-            ))}
-          </div>
-          <p className="mt-2 text-[14px] text-[#c9bfae]">{modeText(mode, kit.id)}.</p>
-        </div>
-
-        <div className="flex flex-col gap-3 sm:flex-row">
-          <button
-            type="button"
-            onClick={() => start(mode)}
-            data-cta="hvac-lab-start"
-            className={`inline-flex min-h-[3.25rem] items-center justify-center gap-2 rounded-xl bg-gradient-to-b from-[#e2c27e] to-[#b8954a] px-7 text-base font-semibold text-[#14120e] hover:brightness-110 ${ring}`}
-          >
-            Take the call <ArrowRight aria-hidden="true" className="h-5 w-5" />
+        <Ways unit={kit.id} hints={hints} onHints={setHints} onWatch={() => start("watch")} onSim={() => start(sim)} wide />
+        <p className="-mt-1 flex flex-wrap items-center gap-x-5 gap-y-1 text-[14px] text-[#c9bfae]">
+          <button type="button" onClick={() => start("tour")} data-cta="hvac-lab-tour" className={`inline-flex items-center gap-1.5 underline-offset-4 hover:text-[#fff9ea] hover:underline ${ring}`}>
+            <GraduationCap aria-hidden="true" className="h-4 w-4 text-[#c2a05a]" /> New to this? See how it works first
           </button>
-          <button
-            type="button"
-            onClick={() => start("tour")}
-            data-cta="hvac-lab-tour"
-            className={`inline-flex min-h-[3.25rem] items-center justify-center gap-2 rounded-xl border border-[rgba(230,227,220,0.24)] px-6 text-base font-semibold text-[#fff9ea] hover:border-[#c2a05a] ${ring}`}
-          >
-            <GraduationCap aria-hidden="true" className="h-5 w-5 text-[#c2a05a]" /> See how it works first
+          <button type="button" onClick={() => start("live")} data-cta="hvac-lab-live" className={`inline-flex items-center gap-1.5 underline-offset-4 hover:text-[#fff9ea] hover:underline max-lg:hidden ${ring}`}>
+            <Radio aria-hidden="true" className="h-4 w-4 text-[#c2a05a]" /> Live stream view
           </button>
-        </div>
+        </p>
       </div>
 
       <section aria-labelledby="lab-progress" className="mt-10 max-sm:hidden lg:col-span-2 lg:mt-14">
@@ -345,6 +301,32 @@ export function LabHome() {
         document.body,
       ) : null}
     </>
+  );
+}
+
+/** The two ways in, side by side (owner 2026-12-20: phone buttons side by side, not stacked), and the hints switch. */
+function Ways({ unit, hints, onHints, onWatch, onSim, wide = false }: { readonly unit: string; readonly hints: boolean; readonly onHints: (on: boolean) => void; readonly onWatch: () => void; readonly onSim: () => void; readonly wide?: boolean }) {
+  const big = wide ? "min-h-[4.6rem] px-5 text-[17px]" : "min-h-[4.25rem] px-3 text-[15.5px]";
+  return (
+    <div className="grid gap-2">
+      <div className="grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)] gap-2.5">
+        <button type="button" onClick={onWatch} data-cta="hvac-lab-watch" className={`flex flex-col items-start justify-center gap-0.5 rounded-xl bg-gradient-to-b from-[#e2c27e] to-[#b8954a] text-left font-semibold text-[#14120e] hover:brightness-110 ${big} ${ring}`}>
+          <span className="flex items-center gap-2 leading-tight"><Play aria-hidden="true" className="h-5 w-5 shrink-0" /> Watch troubleshooting</span>
+          <span className={`text-[12.5px] font-medium leading-snug text-[#3b2f17] ${wide ? "" : "max-sm:hidden"}`}>{watchText(unit)}</span>
+        </button>
+        <button type="button" onClick={onSim} data-cta="hvac-lab-start" className={`flex flex-col items-start justify-center gap-0.5 rounded-xl bg-[#f8f3e8] text-left font-semibold text-[#14120e] hover:bg-white ${big} ${ring}`}>
+          <span className="flex items-center gap-2 leading-tight"><Wrench aria-hidden="true" className="h-5 w-5 shrink-0" /> Start simulator</span>
+          <span className={`text-[12.5px] font-medium leading-snug text-[#5a5141] ${wide ? "" : "max-sm:hidden"}`}>{SIM_TEXT}</span>
+        </button>
+      </div>
+      <button type="button" role="switch" aria-checked={hints} onClick={() => onHints(!hints)} className={`ml-auto inline-flex min-h-[2.25rem] items-center gap-2 rounded-lg px-1 text-[13.5px] text-[#c9bfae] ${ring}`}>
+        <Lightbulb aria-hidden="true" className="h-4 w-4 text-[#c2a05a]" /> Hints in the simulator
+        <span className={`relative h-5 w-9 rounded-full transition-colors ${hints ? "bg-[#c2a05a]" : "bg-[rgba(230,227,220,0.22)]"}`}>
+          <span className={`absolute top-0.5 h-4 w-4 rounded-full bg-[#14120e] transition-[left] ${hints ? "left-[18px]" : "left-0.5"}`} />
+        </span>
+        <span className="w-6 text-left font-semibold text-[#fff9ea]">{hints ? "On" : "Off"}</span>
+      </button>
+    </div>
   );
 }
 

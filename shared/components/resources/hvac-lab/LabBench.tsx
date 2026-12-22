@@ -447,7 +447,7 @@ function Bench({ kit, fault, mode, onClose, onAnother, onTry }: { readonly kit: 
               : "Click one of the marks to use it there.";
 
   return (
-    <div ref={root} role="dialog" aria-modal="true" aria-label="HVAC Lab bench" tabIndex={-1} className={`${styles.bench} ${mode === "live" ? styles.live : ""} ${styles[`tab_${tab}`]}`}>
+    <div ref={root} role="dialog" aria-modal="true" aria-label="HVAC Lab bench" tabIndex={-1} className={`${styles.bench} ${mode === "live" ? styles.live : ""} ${watch ? styles.cinema : ""} ${styles[`tab_${tab}`]}`}>
       <header className={styles.top} inert={sheet !== "none"}>
         <button type="button" className={styles.leave} onClick={onClose} aria-label="Leave the lab">
           <X aria-hidden="true" size={19} />
@@ -538,6 +538,31 @@ function Bench({ kit, fault, mode, onClose, onAnother, onTry }: { readonly kit: 
               view={view} s={f} parts={partsNow} fixed={screen.fixed} spec={spec} mode={screen.mode} red={screen.red} black={screen.black} showCodes={showCodes} glow={stop ? (screen.red?.view === view ? screen.red.id : null) : (focus?.points.find((p) => p.view === view)?.id ?? null)}
               marked={marked} aim={tip && !stop ? tip.points : NOWHERE} over={over} powerOn={kit.powered(screen.controls)} finding={finding} onOver={setOver} onPick={watch ? noPick : pickPoint} onView={setView} onSwitch={() => (watch ? null : actions.setPower(!screen.controls.serviceSwitch))}
             />
+            {watch ? (
+              <>
+                {/* "Watch troubleshooting" plays like a video: the meter on the picture, captions, a chapter bar. */}
+                {screen.red ? (
+                  <div className={styles.filmMeter} inert>
+                    <Meter screen={screen} actions={actions} plain />
+                  </div>
+                ) : null}
+                <WatchSolved
+                  fault={watch}
+                  actions={actions}
+                  quiet={quiet}
+                  onFocus={showFocus}
+                  onRepair={() => {
+                    actions.repair();
+                    actions.setSpeed(12);
+                    actions.pause(false);
+                    setView(spec.home);
+                  }}
+                  onTry={onTry ?? onAnother}
+                  onAnother={onAnother}
+                  onQuiet={() => setQuiet(!quiet)}
+                />
+              </>
+            ) : null}
             {tip && !screen.fixed ? (
               <p className={styles.banner} role="status">
                 {tip.text}
@@ -590,27 +615,9 @@ function Bench({ kit, fault, mode, onClose, onAnother, onTry }: { readonly kit: 
               </p>
             ) : null}
           </div>
-          <div className={`${styles.tray} ${watch ? styles.watchTray : ""}`}>
-            <div style={{ display: "contents" }} inert={Boolean(watch)}>
-              <Meter screen={screen} actions={actions} plain={mode === "help" || mode === "tour" || Boolean(watch)} />
-            </div>
-            {watch ? (
-              <WatchSolved
-                fault={watch}
-                actions={actions}
-                quiet={quiet}
-                onFocus={showFocus}
-                onRepair={() => {
-                  actions.repair();
-                  actions.setSpeed(12);
-                  actions.pause(false);
-                  setView(spec.home);
-                }}
-                onTry={onTry ?? onAnother}
-                onQuiet={() => setQuiet(!quiet)}
-              />
-            ) : null}
-            <div className={`${styles.controls} ${kit.toggles.length > 3 ? styles.manyToggles : ""}`} hidden={Boolean(watch)}>
+          <div className={styles.tray} hidden={Boolean(watch)}>
+            {watch ? null : <Meter screen={screen} actions={actions} plain={mode === "help" || mode === "tour"} />}
+            <div className={`${styles.controls} ${kit.toggles.length > 3 ? styles.manyToggles : ""}`}>
               {(kit.toggles as readonly { id: string; short: string; label: (c: unknown) => string; on: (c: unknown) => boolean }[]).map((t) => (
                 <Toggle key={t.id} small on={t.on(screen.controls)} onClick={() => actions.setToggle(t.id, !t.on(screen.controls))} label={t.label(screen.controls)} short={t.short} />
               ))}
