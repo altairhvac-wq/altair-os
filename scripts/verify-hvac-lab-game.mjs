@@ -40,7 +40,7 @@ check("20 proven on one unit, no hard ones: still Helper", G.careerOf(solve((c) 
 const service = { ...solve((c) => c.unit === "furnace" && c.level < 3, 18), ...solve((c) => c.unit === "ac" && c.level === 3, 2) };
 check("20 proven, 2 units, 2 hard: Service tech", G.careerOf(service).rank.id === "service", JSON.stringify(G.careerOf(service)));
 check("everything proven: Master tech, nothing next", G.careerOf(solve(() => true, 999)).rank.id === "master" && G.careerOf(solve(() => true, 999)).next === null);
-check("progress to the next rank goes from 0 to 1", G.careerOf({}).toNext === 0 && G.careerOf(solve(() => true, 3)).toNext > 0 && G.careerOf(solve(() => true, 3)).toNext < 1);
+check("the bar grows with each proven call and stays short of full until the rank", G.careerOf({}).toNext < G.careerOf(solve(() => true, 2)).toNext && G.careerOf(solve(() => true, 2)).toNext < G.careerOf(solve(() => true, 4)).toNext && G.careerOf(solve(() => true, 4)).toNext < 1);
 check("there are enough hard calls for Master tech", G.ALL_CALLS.filter((c) => c.level >= 3).length >= G.RANKS.at(-1).hard, G.ALL_CALLS.filter((c) => c.level >= 3).length);
 
 // 3. missed calls come back
