@@ -2703,33 +2703,100 @@
   .insets b { font-size: 12px; line-height: 1.15; }
 }
 
-/* "Watch it solved" (2026-12-20): the walkthrough card sits beside the meter (under it on a phone), never over the furnace */
-.watch { flex: 1.25 1 0; min-width: 0; padding: 11px 14px 10px; border-radius: 16px; background: #f0e3c0; color: #14120e; }
-.watch h2 { margin: 3px 0 5px; font-size: 16px; font-weight: 700; line-height: 1.25; }
-.watchTop { display: flex; justify-content: space-between; gap: 10px; font-size: 11.5px; font-weight: 700; color: #7a6534; text-transform: uppercase; letter-spacing: 0.04em; }
-.watchTop span:first-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.watchTop span:last-child { flex: none; }
-.watchWords { max-height: 6.2em; overflow-y: auto; font-size: 14.5px; line-height: 1.42; }
-.watchBar { display: flex; align-items: center; gap: 7px; margin-top: 9px; }
-.watchBar button { display: inline-flex; align-items: center; justify-content: center; gap: 7px; min-width: 42px; min-height: 40px; padding: 0 11px; border-radius: 10px; background: #14120e; color: #f0e3c0; font-weight: 700; font-size: 14.5px; }
-.watchBar button:disabled { opacity: 0.4; }
-.watchBar .watchPlay { flex: 1; background: linear-gradient(180deg, #e2c27e, #b8954a); color: #14120e; }
-.watchBar .watchGold { flex: 1; background: #14120e; color: #f0e3c0; }
-.watchDots { display: flex; gap: 4px; margin-top: 8px; }
-.watchDots li { flex: 1; height: 4px; border-radius: 2px; background: rgba(20, 18, 14, 0.18); }
-.watchDots li.on { background: #b8954a; }
-/* the walkthrough holds the leads and picks the tool, so the meter is only its screen */
-.watchTray .meter > .holsters, .watchTray .tools { display: none; }
-.watchTray .meter { flex: 1 1 0; }
+/* "Watch troubleshooting" plays like a video (owner 2026-12-22): the picture fills the bench, the meter sits on it,
+   captions run along the bottom and a chapter bar shows every step. Nothing to find below the fold. */
+.cinema .side, .cinema .phoneTabs { display: none; }
+.cinema .columns, .cinema .columns.withSide { grid-template-columns: minmax(0, 1fr) clamp(340px, 28vw, 520px); }
+.cinema .stage .zoom { cursor: default; }
+.cinema .zoomKeys, .cinema .insets { display: none; }
+@media (prefers-reduced-motion: no-preference) {
+  /* the camera glides to each test instead of cutting */
+  .cinema .canvas { transition: transform 0.95s cubic-bezier(0.45, 0, 0.2, 1); }
+}
+.film { position: absolute; inset: 0; z-index: 20; pointer-events: none; border-radius: 12px; overflow: hidden; }
+.film button { pointer-events: auto; }
+.filmTitle, .filmEnd {
+  position: absolute; inset: 0; display: grid; align-content: center; justify-items: center; gap: 12px; padding: 24px 8%;
+  text-align: center; pointer-events: auto;
+  background: radial-gradient(80% 90% at 50% 45%, rgba(14, 15, 11, 0.86), rgba(6, 7, 5, 0.96));
+}
+.filmTitle h2, .filmEnd h2 { margin: 0; max-width: 24ch; font-size: clamp(24px, 3.4vw, 46px); font-weight: 750; line-height: 1.12; color: var(--ink); letter-spacing: -0.02em; }
+.filmKicker { display: inline-flex; align-items: center; gap: 7px; padding: 5px 12px; border-radius: 999px; background: rgba(194, 160, 90, 0.16); color: var(--gold2); font-size: 13px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em; }
+.filmSub { max-width: 46ch; font-size: clamp(15px, 1.4vw, 19px); color: var(--body); }
+.filmLoad { width: 160px; height: 3px; border-radius: 2px; background: rgba(232, 217, 172, 0.18); overflow: hidden; position: relative; }
+.filmLoad::after { content: ""; position: absolute; inset: 0; background: var(--gold); transform-origin: left; transform: scaleX(0); animation: filmLoad 2.6s linear forwards; }
+@keyframes filmLoad { to { transform: scaleX(1); } }
+.filmActs { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; margin-top: 6px; }
+.filmActs button { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 50px; padding: 0 20px; border-radius: 13px; border: 1px solid rgba(230, 227, 220, 0.28); color: var(--ink); font-size: 16px; font-weight: 700; }
+.filmActs .filmGo { border: 0; padding: 0 26px; background: linear-gradient(180deg, #e2c27e, #b8954a); color: #14120e; font-size: 17px; }
+.filmChip {
+  position: absolute; left: 12px; top: 12px; max-width: min(calc(100% - min(300px, 42%) - 40px), 560px); display: grid; gap: 1px; padding: 8px 13px 9px;
+  border-radius: 12px; background: rgba(8, 9, 7, 0.82); backdrop-filter: blur(6px); border: 1px solid var(--line);
+}
+.filmChip span { font-size: 11.5px; font-weight: 750; text-transform: uppercase; letter-spacing: 0.06em; color: var(--gold); }
+.filmChip b { font-size: 16px; font-weight: 700; line-height: 1.25; color: var(--ink); }
+.filmChip.filmFound { background: linear-gradient(180deg, #e2c27e, #b8954a); border-color: transparent; }
+.filmChip.filmFound span { color: #3b2f17; }
+.filmChip.filmFound b { color: #14120e; }
+.filmCaption {
+  position: absolute; left: 50%; bottom: 66px; transform: translateX(-50%); width: max-content; max-width: min(92%, 860px);
+  padding: 9px 16px 10px; border-radius: 12px; background: rgba(6, 7, 5, 0.84); color: #fff;
+  font-size: clamp(17px, 1.55vw, 23px); font-weight: 600; line-height: 1.38; text-align: center; text-wrap: balance;
+}
+.filmBar {
+  position: absolute; left: 12px; right: 12px; bottom: 12px; display: flex; align-items: center; gap: 8px; padding: 6px;
+  border-radius: 14px; background: rgba(8, 9, 7, 0.82); backdrop-filter: blur(6px); border: 1px solid var(--line);
+}
+.filmBar > button { flex: none; display: inline-flex; align-items: center; gap: 6px; min-width: 40px; height: 40px; padding: 0 10px; justify-content: center; border-radius: 10px; color: var(--ink); }
+.filmBar > button:hover { background: rgba(255, 255, 255, 0.07); }
+.filmBar > button.filmMuted { background: var(--gold); color: #14120e; font-weight: 700; }
+.filmTrack { flex: 1; min-width: 0; display: flex; gap: 4px; }
+.filmTrack li { flex: 1; min-width: 0; }
+.filmTrack button { display: block; width: 100%; height: 26px; padding: 11px 0; }
+.filmTrack i { display: block; height: 4px; border-radius: 2px; background: var(--gold); box-shadow: inset 0 0 0 99px transparent; transition: width 0.1s linear; }
+.filmTrack button { background: linear-gradient(rgba(232, 217, 172, 0.2), rgba(232, 217, 172, 0.2)) center / 100% 4px no-repeat; }
+.filmTrack button:hover { background-size: 100% 6px; }
+/* the meter's screen, on the picture: the walkthrough holds the leads and picks the tool */
+.filmMeter { position: absolute; z-index: 19; right: 12px; top: 12px; width: min(300px, 42%); pointer-events: none; }
+.filmMeter .meter { display: block; padding: 0; background: none; }
+.filmMeter .holsters, .filmMeter .tools, .filmMeter .jacks, .filmMeter .toggle { display: none; }
+.filmMeter .case { display: block; padding: 5px; border-width: 5px; border-radius: 14px; }
+.filmMeter .lcd { min-height: 0; padding: 6px 10px 7px; }
+.filmMeter .lcd output { font-size: 34px; }
+.filmMeter .lcd output small { font-size: 14px; }
+.filmMeter .lcd .words { font-size: 14px; }
+.filmMeter .lcd .under { font-size: 12px; }
+@media (prefers-reduced-motion: no-preference) {
+  .filmCaption { animation: filmIn 0.25s ease-out; }
+  .filmChip { animation: filmIn 0.3s ease-out; }
+  .filmTitle h2, .filmEnd h2 { animation: filmRise 0.5s cubic-bezier(0.2, 0.7, 0.2, 1); }
+  .filmEnd { animation: fade 0.4s ease-out; }
+}
+@keyframes filmIn { from { opacity: 0; transform: translate(var(--fx, 0), 6px); } }
+.filmCaption { --fx: -50%; }
+@keyframes filmRise { from { opacity: 0; transform: translateY(14px) scale(0.98); } }
+@media (max-width: 1020px) {
+  /* no picture / wiring / readings tabs: the picture takes the whole bench under the header */
+  .bench.cinema { grid-template-rows: 52px minmax(0, 1fr); }
+  .cinema .columns, .cinema .columns.withSide { grid-template-columns: minmax(0, 1fr); }
+  .cinema.tab_picture .work { overflow: hidden; }
+  .cinema.tab_picture .stageWrap { flex: 1 1 0; }
+  .cinema.tab_picture .stage { flex: 1 1 0; height: auto; }
+}
 @media (max-width: 600px) {
-  .watchTray { flex-direction: column; gap: 6px; }
-  .watchTray .lcd { min-height: 0; padding-top: 6px; padding-bottom: 6px; }
-  .watch { padding: 8px 11px 8px; border-radius: 14px; }
-  .watch h2 { margin: 2px 0 3px; font-size: 14.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .watchWords { max-height: 4.3em; font-size: 13.5px; line-height: 1.4; }
-  .watchBar { margin-top: 6px; }
-  .watchBar button { min-height: 38px; }
-  .watchDots { margin-top: 6px; }
+  .filmChip { left: 8px; top: 8px; max-width: calc(58% - 22px); padding: 6px 10px 7px; }
+  .filmChip b { font-size: 13.5px; }
+  .filmChip span { font-size: 10.5px; }
+  .filmMeter { right: 8px; top: 8px; width: 42%; }
+  .filmMeter .lcd p { font-size: 10.5px; }
+  .filmMeter .lcd output { font-size: 24px; }
+  .filmMeter .lcd .under { display: none; }
+  .filmCaption { bottom: 58px; max-width: 94%; padding: 7px 11px 8px; font-size: 15px; line-height: 1.35; }
+  .filmBar { left: 8px; right: 8px; bottom: 8px; gap: 4px; padding: 4px; }
+  .filmBar > button { min-width: 38px; height: 38px; padding: 0 8px; }
+  .filmBar > button span { display: none; }
+  .filmActs button { flex: 1 1 auto; min-height: 48px; padding: 0 14px; }
+  .filmActs button:last-child { flex: 0 0 auto; width: 48px; padding: 0; }
 }
 
 /* A unit with many views (the AC has nine): on a phone the tabs keep a readable width and the row scrolls,
