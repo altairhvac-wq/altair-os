@@ -183,7 +183,8 @@ box("display_lcd", (0.02, -0.027, 1.495), (0.14, -0.025, 1.545), LCD, bevel=0)
 for i in range(4):
     cyl(f"display_key_{i}", (0.02 + 0.04 * i, -0.027, 1.468), (0.02 + 0.04 * i, -0.022, 1.468), 0.006, RUBBER)
 mark("display", (0.08, -0.03, 1.52))
-wire("display_cable", [(0.08, -0.002, 1.56), (0.08, -0.002, 2.38), (0.3, 0.3, 2.42)], "black", 0.003)
+# The display's cable runs up the box front, over the roof edge and along the roof into the unit's control box.
+wire("display_cable", [(0.08, -0.003, 1.56), (0.08, -0.003, 2.39), (0.08, 0.02, 2.406), (0.08, 0.46, 2.406), (0.08, 0.52, 2.44)], "black", 0.003)
 
 # ------------------------------------------------------------------ the top-mount unit (condensing section, on the roof)
 UX0, UX1, UY0, UY1, UZ0, UZ1 = 0.0, 1.2, 0.5, 1.5, ZT, ZT + 0.62
@@ -284,8 +285,14 @@ lug("tb2", (EX0 + 0.075, by - 0.021, EZ0 + 0.05), (0, -1, 0), "L2")
 lug("gnd", (EX0 + 0.11, by - 0.021, EZ0 + 0.05), (0, -1, 0), "GND")
 box("ground_lug_green", (EX0 + 0.103, by - 0.024, EZ0 + 0.032), (EX0 + 0.117, by - 0.021, EZ0 + 0.038), WIRE["green"], bevel=0)
 mark("ampLine", (EX0 + 0.04, by - 0.05, EZ0 + 0.015))
-wire("supply_l1", [(EX0 + 0.04, by - 0.01, EZ0 + 0.03), (EX0 + 0.04, by - 0.01, EZ0 - 0.1), (-0.3, 0.6, ZT + 0.02)], "black", 0.003)
-wire("supply_l2", [(EX0 + 0.075, by - 0.01, EZ0 + 0.03), (EX0 + 0.075, by - 0.01, EZ0 - 0.1), (-0.3, 0.62, ZT + 0.02)], "red", 0.003)
+# The supply comes up through a liquid-tight conduit: from the kitchen's panel along the box's roof into the unit's
+# left side, then to the terminal block.
+CONDUIT = L.mat_plastic("WI_liquidtight", (0.22, 0.23, 0.25), rough=0.5, dust=0.3)
+cz = UZ0 + 0.1
+L.pipe("supply_conduit", [Vector(q) for q in ((X0 + 0.05, 0.9, 0.1), (X0 + 0.05, 0.9, ZT + 0.012), (X0 + 0.12, 0.9, ZT + 0.012), (UX0 - 0.03, 0.9, ZT + 0.012), (UX0 - 0.03, 0.9, cz), (UX0 + 0.03, 0.9, cz))], 0.011, CONDUIT, c=C, verts=12)
+cyl("supply_conduit_fitting", (UX0 - 0.005, 0.9, cz), (UX0 + 0.035, 0.9, cz), 0.016, GALV)
+wire("supply_l1", [(EX0 + 0.04, by - 0.01, EZ0 + 0.03), (EX0 + 0.04, by - 0.01, EZ0 - 0.02), (EX0 + 0.04, 0.9, cz), (UX0 + 0.035, 0.9, cz)], "black", 0.003)
+wire("supply_l2", [(EX0 + 0.075, by - 0.01, EZ0 + 0.03), (EX0 + 0.075, by - 0.01, EZ0 - 0.02), (EX0 + 0.05, 0.9, cz + 0.008), (UX0 + 0.035, 0.9, cz + 0.008)], "red", 0.003)
 # The controller (a DIN-rail module), top left: outputs along the top, probe inputs along the bottom.
 box("controller_body", (EX0 + 0.02, by - 0.05, EZ1 - 0.15), (EX0 + 0.2, by, EZ1 - 0.02), BLACK)
 box("controller_label", (EX0 + 0.06, by - 0.0505, EZ1 - 0.1), (EX0 + 0.16, by - 0.05, EZ1 - 0.075), L.mat_greeked_label("WI_ctrl_label", header=(0.1, 0.35, 0.55)), bevel=0)
