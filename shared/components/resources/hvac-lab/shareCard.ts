@@ -40,6 +40,10 @@ function star(ctx: CanvasRenderingContext2D, cx: number, cy: number, r: number, 
 
 export type CardFacts = {
   readonly call: number;
+  /** The unit worked (2026-12-21: the card said "Gas furnace" for every unit). */
+  readonly unit: { readonly id: string; readonly name: string; readonly missing: string };
+  /** The Call of the Day, with the streak it made. */
+  readonly daily?: { readonly streak: number };
   readonly score: CallScore;
   readonly readings: number;
   readonly wrong: number;
@@ -49,6 +53,7 @@ export type CardFacts = {
 /** Lines under the score: what a tech would brag about, all from the call itself. */
 export function cardLines(f: CardFacts): string[] {
   return [
+    ...(f.daily && f.daily.streak > 1 ? [`${f.daily.streak} days in a row`] : []),
     `Solved in ${f.score.time}`,
     `Proved with ${f.readings} meter reading${f.readings === 1 ? "" : "s"}`,
     f.wrong === 0 ? "No parts replaced for nothing" : `${f.wrong} wrong part${f.wrong === 1 ? "" : "s"} along the way`,
@@ -78,7 +83,16 @@ export async function drawShareCard(f: CardFacts): Promise<Blob | null> {
   ctx.fillStyle = glow;
   ctx.fillRect(0, 0, W, H);
 
-  const furnace = await loadImage("/marketing/hvac-lab/furnace-open.webp");
+  const furnace = f.unit.id === "furnace" ? await loadImage("/marketing/hvac-lab/furnace-open.webp") : null;
+  const card = f.unit.id === "furnace" ? null : await loadImage(`/marketing/hvac-lab/unit-${f.unit.id}.webp`);
+  if (card) {
+    // The unit's own picture (640 x 524), large on the right, under the fade like the furnace.
+    const w = 700;
+    const h = (w * card.naturalHeight) / card.naturalWidth;
+    ctx.globalAlpha = 0.97;
+    ctx.drawImage(card, W - w + 40, 300, w, h);
+    ctx.globalAlpha = 1;
+  }
   if (furnace) {
     // Only the cabinet (x 380-806 and y 0-1265 of the 1100x1380 picture): the gas pipe that
     // sticks out to the left would run through the words. Tall, on the right, uncropped.
@@ -100,14 +114,14 @@ export async function drawShareCard(f: CardFacts): Promise<Blob | null> {
   ctx.textBaseline = "alphabetic";
   ctx.fillStyle = GOLD;
   ctx.font = `600 30px ${sans}`;
-  ctx.fillText("ALTAIR  HVAC LAB", 72, 110);
+  ctx.fillText(f.daily ? "ALTAIR  HVAC LAB  \u00b7  CALL OF THE DAY" : "ALTAIR  HVAC LAB", 72, 110);
 
   ctx.fillStyle = INK;
   ctx.font = `400 78px ${display}`;
-  ctx.fillText(`Call ${f.call}: no heat`, 72, 220);
+  ctx.fillText(`Call ${f.call}: no ${f.unit.missing}`, 72, 220);
   ctx.fillStyle = MUTE;
   ctx.font = `400 34px ${sans}`;
-  ctx.fillText("Gas furnace, 80,000 BTU", 72, 272);
+  ctx.fillText(f.unit.id === "furnace" ? "Gas furnace, 80,000 BTU" : f.unit.name, 72, 272);
 
   const pts = f.score.points;
   ctx.fillStyle = INK;

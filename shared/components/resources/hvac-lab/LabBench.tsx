@@ -180,14 +180,15 @@ function Bench({ kit, fault, mode, onClose, onAnother, onTry, daily = false }: {
   const hintsUsed = useRef(0);
   const peeked = useRef(false);
   const solved = useRef<{ readonly seconds: number; readonly proven: boolean; readonly readings: number } | null>(null);
-  const [report, setReport] = useState<{ readonly score: CallScore; readonly best: number | null; readonly readings: number; readonly wrong: number; readonly hints: number } | null>(null);
+  const [report, setReport] = useState<{ readonly score: CallScore; readonly best: number | null; readonly readings: number; readonly wrong: number; readonly hints: number; readonly daily?: { readonly streak: number } } | null>(null);
   const openReport = () => {
     if (!fault) return;
     if (!report) {
       const s = solved.current ?? { seconds: (Date.now() - opened) / 1000, proven: false, readings: 0 };
       const score = scoreCall({ wrong: wrongs.current as never, hints: hintsUsed.current, proven: s.proven, unsafe: screen.unsafe, shown: peeked.current, seconds: s.seconds });
       const best = score.points === null ? null : markBest(fault.id, score.points);
-      setReport({ score, best, readings: s.readings, wrong: wrongs.current.length, hints: hintsUsed.current });
+      const proved = daily && s.proven ? { streak: liveStreak(readProgress().streak, dayNumber()) } : undefined;
+      setReport({ score, best, readings: s.readings, wrong: wrongs.current.length, hints: hintsUsed.current, daily: proved });
     }
     setSheet("report");
   };
@@ -688,7 +689,7 @@ function Bench({ kit, fault, mode, onClose, onAnother, onTry, daily = false }: {
         <CallChat key={sheet} fault={fault as never} part={sheet} guess={guess} told={told} repaired={kit.customer.repaired(f)} onGuess={setGuess} onTold={setTold} onClose={close} onAnother={onAnother} onReport={mode === "tour" ? undefined : openReport} quiet={quiet} />
       ) : null}
       {sheet === "report" && fault && report ? (
-        <CallReport fault={fault as never} call={kit.callNumber(fault.id)} score={report.score} best={report.best} readings={report.readings} wrong={report.wrong} hints={report.hints} onAnother={onAnother} onBack={close} />
+        <CallReport fault={fault as never} call={kit.callNumber(fault.id)} score={report.score} best={report.best} readings={report.readings} wrong={report.wrong} hints={report.hints} onAnother={onAnother} onBack={close} daily={report.daily} />
       ) : null}
     </div>
   );
@@ -911,7 +912,7 @@ function ResultSheet({
     <div className={styles.sheet} role="group" aria-label="Your result" aria-live="polite">
       <div className={styles.inner}>
         <h1>{title}</h1>
-        {daily && right && grade.proven ? <DailyDone call={kit.callNumber(fault.id)} unit={kit.name} /> : null}
+        {daily && right && grade.proven ? <DailyDone /> : null}
         {reveal ? (
           <p className={styles.lede}>
             <b>{fault.name}.</b> {fault.why}
@@ -1006,30 +1007,13 @@ function ResultSheet({
 }
 
 /** The Call of the Day, proven: the streak, and a share that goes through the phone's own share sheet (text only). */
-function DailyDone({ call, unit }: { readonly call: number; readonly unit: string }) {
-  const [shared, setShared] = useState<"no" | "yes" | "copied">("no");
+function DailyDone() {
   const streak = liveStreak(readProgress().streak, dayNumber());
-  const text = `I proved today's HVAC Lab Call of the Day (${unit}, call ${call}).${streak > 1 ? ` ${streak} days in a row.` : ""} Can you?`;
-  const url = "https://www.altair-op.com/hvac-lab";
-  const share = async () => {
-    try {
-      if (navigator.share) {
-        await navigator.share({ title: "HVAC Lab: Call of the Day", text, url });
-        setShared("yes");
-        return;
-      }
-      await navigator.clipboard.writeText(`${text} ${url}`);
-      setShared("copied");
-    } catch {
-      // A closed share sheet is not an error.
-    }
-  };
   return (
     <p className={styles.daily}>
       <span>
-        Call of the Day proven.{streak > 1 ? ` ${streak} days in a row.` : " Come back tomorrow for the next one."}
+        Call of the Day proven.{streak > 1 ? ` ${streak} days in a row.` : " Come back tomorrow for the next one."} Share it from the call report.
       </span>
-      <button type="button" onClick={share}>{shared === "copied" ? "Copied" : "Share"}</button>
     </p>
   );
 }

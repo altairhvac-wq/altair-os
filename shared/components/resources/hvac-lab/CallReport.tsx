@@ -16,7 +16,7 @@ import styles from "./lab.module.css";
  * to beat it on the same call (without giving the fault away).
  */
 export function CallReport({
-  fault, call, score, best, readings, wrong, hints, onAnother, onBack,
+  fault, call, score, best, readings, wrong, hints, onAnother, onBack, daily,
 }: {
   readonly fault: BaseFault;
   readonly call: number;
@@ -28,6 +28,8 @@ export function CallReport({
   readonly hints: number;
   readonly onAnother: () => void;
   readonly onBack: () => void;
+  /** The Call of the Day, proven: the streak it made. */
+  readonly daily?: { readonly streak: number };
 }) {
   const [card, setCard] = useState<{ readonly blob: Blob; readonly url: string } | null>(null);
   const [said, setSaid] = useState("");
@@ -35,14 +37,17 @@ export function CallReport({
   const lesson = kit.lessonFor(fault.section);
   // A furnace call is just ?call=N; any other unit says which one.
   const link = `${window.location.origin}${HVAC_LAB_PATH}?${kit.id === "furnace" ? "" : `unit=${kit.id}&`}call=${call}`;
-  const facts = { call, score, readings, wrong, hints };
-  const text = score.points === null ? `I worked call ${call} in the Altair HVAC Lab. Can you find it?` : `I scored ${score.points}/100 on call ${call} in the Altair HVAC Lab (${score.time}). Can you beat it?`;
+  const unit = { id: kit.id, name: kit.name, missing: kit.missing };
+  const facts = { call, score, readings, wrong, hints, unit, daily };
+  const text = daily
+    ? `I proved today's Call of the Day in the Altair HVAC Lab (${kit.name.toLowerCase()}, call ${call})${daily.streak > 1 ? `, ${daily.streak} days in a row` : ""}. Can you?`
+    : score.points === null ? `I worked call ${call} in the Altair HVAC Lab. Can you find it?` : `I scored ${score.points}/100 on call ${call} in the Altair HVAC Lab (${score.time}). Can you beat it?`;
 
   useEffect(() => {
     trackEngagement("calculator_used", "lab-report", { repeat: true });
     let url = "";
     let live = true;
-    void drawShareCard({ call, score, readings, wrong, hints }).then((blob) => {
+    void drawShareCard({ call, score, readings, wrong, hints, unit: { id: kit.id, name: kit.name, missing: kit.missing }, daily }).then((blob) => {
       if (!blob || !live) return;
       url = URL.createObjectURL(blob);
       setCard({ blob, url });
@@ -51,7 +56,7 @@ export function CallReport({
       live = false;
       if (url) URL.revokeObjectURL(url);
     };
-  }, [call, score, readings, wrong, hints]);
+  }, [call, score, readings, wrong, hints, kit.id, kit.name, kit.missing, daily]);
 
   const share = async () => {
     const file = card ? new File([card.blob], `altair-hvac-lab-call-${call}.png`, { type: "image/png" }) : null;
