@@ -59,7 +59,7 @@ const UNITS: readonly { readonly id: string; readonly name: string; readonly det
   { id: "ch", name: "Chiller plant", detail: "500-ton centrifugal · drive, pumps, tower, oil, alarms", image: "/marketing/hvac-lab/unit-ch.webp", ready: true },
 ];
 /** Units still in testing open only from their private link (/hvac-lab?unit=hp) until they pass for the home. */
-const TESTING: readonly string[] = ["wi", "ch"];
+const TESTING: readonly string[] = [];
 
 /** One picture per kind of troubleshooting, for the phone's tiles (2026-12-20). */
 const SECTION_ICON: Readonly<Record<string, Readonly<Record<string, typeof Wrench>>>> = {
