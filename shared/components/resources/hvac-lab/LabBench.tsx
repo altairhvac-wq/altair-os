@@ -185,7 +185,7 @@ function Bench({ kit, fault, mode, onClose, onAnother, onTry }: { readonly kit: 
     if (!fault) return;
     if (!report) {
       const s = solved.current ?? { seconds: (Date.now() - opened) / 1000, proven: false, readings: 0 };
-      const score = scoreCall({ wrong: wrongs.current as never, hints: hintsUsed.current, proven: s.proven, unsafe: screen.unsafe, shown: peeked.current, seconds: s.seconds });
+      const score = scoreCall({ wrong: wrongs.current, labelOf: (d) => (kit.diagnoses as Record<string, { label: string } | undefined>)[d]?.label, hints: hintsUsed.current, proven: s.proven, unsafe: screen.unsafe, shown: peeked.current, seconds: s.seconds });
       const best = score.points === null ? null : markBest(fault.id, score.points);
       setReport({ score, best, readings: s.readings, wrong: wrongs.current.length, hints: hintsUsed.current });
     }
@@ -554,7 +554,7 @@ function Bench({ kit, fault, mode, onClose, onAnother, onTry }: { readonly kit: 
                   actions.repair();
                   actions.setSpeed(12);
                   actions.pause(false);
-                  setView("system");
+                  setView(spec.home);
                 }}
                 onTry={onTry ?? onAnother}
                 onQuiet={() => setQuiet(!quiet)}
@@ -674,7 +674,7 @@ function Bench({ kit, fault, mode, onClose, onAnother, onTry }: { readonly kit: 
             setShowLog(false);
             actions.pause(false);
             setTip(null);
-            setView("system");
+            setView(spec.home);
             close();
           }}
           onAnother={onAnother}

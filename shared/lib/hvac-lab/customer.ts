@@ -204,7 +204,7 @@ const NAMED: Readonly<Record<Diagnosis, RegExp>> = {
   gasSupply: /gas/, gasPressure: /gas|pressure/, gasValve: /valve/, gasValveSwitch: /switch|valve|turned/, gasValveWire: /wire|connection/,
   filter: /filter/, blower: /blower|fan|motor/, blowerWire: /wire|connection/,
 };
-const DID = /replac|clean|fix|repair|reconnect|reset|tighten|install|clear|correct|adjust|swapp?ed|remade|reattach|put (it|in|a)|turned? (it )?(back )?on|opened|new /;
+const DID = /replac|clean|fix|repair|reconnect|reset|tighten|install|clear|correct|adjust|swapp?ed|remade|reattach|put (it|in|a)|turned? (it )?(back )?on|opened|new |pulled|removed|recover|added|changed|took out|put (it|in|back)/;
 const NEXT = /test|ran |run |check|cycle|watch|call (me|us)|every|year|month|keep|warm|heating|working|good to go|all set|recommend|should/;
 const SHOP = /\b(pressure switch|rollout|limit switch|high limit|flame rectification|micro ?amps?|µa|ohms?|millivolts?|volts?|vac|transformer|secondary|primary|inducer|relay|r to w|r and w|polarity|manifold|w\.?c\.?|lockout|delta t|temperature rise)\b/gi;
 

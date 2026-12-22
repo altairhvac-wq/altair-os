@@ -125,7 +125,7 @@ const NAMED: Readonly<Record<GpDiagnosis, RegExp>> = {
   compressorLocked: /compressor|seized/, lowCharge: /refrigerant|leak/, txv: /valve/, overcharge: /refrigerant|too much/, dirtyOutdoorCoil: /coil|dirt/,
   blowerMotor: /fan|motor/, dirtyFilter: /filter/, ductOff: /duct/,
 };
-const DID = /replac|clean|clear|fix|repair|reconnect|reset|put it back|turned it on|charged|took out|shut the unit off|sealed|help you call/;
+const DID = /replac|clean|clear|fix|repair|reconnect|reset|put it back|turned it on|charged|took out|shut the unit off|sealed|help you call|pulled|removed|recover|added|changed|swapp|tighten|put (it|in|back)/;
 const NEXT = /test|check|watch|call (me|us)|every|month|let us know|option|gas company/;
 const SHOP = /\b(superheat|sub-?cool\w*|psig|psi|ohms?|volts?|microamps?|inducer|pressure switch|rollout|contactor|capacitor|txv|thermostatic|manifold|flue|igniter|limit switch|w\.c\.|lockout|flash code)\b/gi;
 

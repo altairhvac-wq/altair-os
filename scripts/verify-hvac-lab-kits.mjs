@@ -29,6 +29,22 @@ for (const [id, kit] of Object.entries(KITS)) {
   check(`${id}: every point is on one of its pictures`, kit.points.every((p) => kit.views.some((v) => v.id === p.view)));
   check(`${id}: every tool has at least one point it can use`, kit.tools.every((t) => kit.points.some((p) => p.spot.kind === t.spot)), kit.tools.filter((t) => !kit.points.some((p) => p.spot.kind === t.spot)).map((t) => t.mode).join(","));
 }
+// The score report names each unit's own wrong answers (2026-12-22: it looked them up in the furnace's list and
+// crashed on every other unit, so See your score did nothing after a wrong pick).
+{
+  const { scoreCall } = await import("@/shared/lib/hvac-lab/score");
+  for (const [id, kit] of Object.entries(KITS)) {
+    const wrong = Object.keys(kit.diagnoses).slice(0, 2);
+    let text = "";
+    try {
+      text = scoreCall({ wrong, labelOf: (d) => kit.diagnoses[d]?.label, hints: 0, proven: true, unsafe: 0, shown: false, seconds: 90 }).lines[0].text;
+    } catch (e) {
+      text = `threw: ${e.message}`;
+    }
+    const first = kit.diagnoses[wrong[0]].label.toLowerCase();
+    check(`${id}: the score report names its own wrong answers`, text.toLowerCase().includes(first), text.slice(0, 120));
+  }
+}
 for (const f of failures) console.log(`  FAIL  ${f}`);
 console.log(`${passed}/${passed + failures.length} checks passed`);
 process.exitCode = failures.length ? 1 : 0;
