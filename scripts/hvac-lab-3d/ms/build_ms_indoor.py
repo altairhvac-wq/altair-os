@@ -5,7 +5,7 @@ fan motor's connector, the room and coil thermistor connectors), the S1 S2 S3 te
 the operation lamp's readout. Every test point is a CP_ empty.
 Run:  blender -b <ms_indoor_head/part_views.blend> --python build_ms_indoor.py -- <out.blend>
 """
-import bpy, sys, math
+import bpy, sys, os, math
 from mathutils import Vector
 
 out = sys.argv[-1]
@@ -74,27 +74,70 @@ H = "ms_indoor_head."
 
 box("LAB_wall", (3.0, 0.02, 2.0), (0.2, 0.012, 0.1), WALL)
 
-# ------------------------------------------------------------ the control box's test-point board (its cover off)
+# ------------------------------------------------------------ the control box's main board (its cover off)
+# A real indoor main board at its real size (about 89 x 150 mm), built by lib/pcb.py: mains input, fuse, surge varistor,
+# X2 capacitor and line filter up top behind a high-voltage line; the switching supply in the middle (bulk capacitor,
+# transformer, switcher chip, regulator on its heatsink, relay); the microcontroller and its plugs along the bottom edge
+# (room and coil thermistors, display, swing motor, DC fan motor), each with its harness. The lab's points sit on the
+# fuse's end caps and on the back of the fan, room and coil plugs, where a meter lead back-probes.
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "lib"))
+import pcb
 r = bounds(H + "indoor_control_box")
 if r:
     c, mn, mx = r
-    face = mn.y - 0.003
-    box("LAB_head_pcb", (mx.x - mn.x - 0.01, 0.003, 0.15), (c.x, face + 0.002, c.z + 0.012), PCB)
-    def pins(name, nodes, letters, x, z):
-        box(f"LAB_conn_{name}", (0.009 * len(nodes) + 0.004, 0.006, 0.011), (x + 0.0045 * (len(nodes) - 1), face - 0.002, z), CONN)
-        for k, node in enumerate(nodes):
-            p = Vector((x + 0.009 * k, face - 0.005, z))
-            cyl(f"LAB_pin_{name}_{k}", 0.0016, 0.004, p, (0, -1, 0), SCREW)
-            mark(node, p + Vector((0, -0.002, 0)))
-        text(f"LAB_lbl_{name}", name, Vector((x + 0.0045 * (len(nodes) - 1), face - 0.0012, z + 0.012)), 0.0055, INK)
-    x0 = mn.x + 0.015
-    # the fuse (glass tube) up top
-    cyl("LAB_head_fuse", 0.0028, 0.022, Vector((x0 + 0.02, face - 0.004, mx.z - 0.025)), (1, 0, 0), FUSE)
-    mark("IFU1", Vector((x0 + 0.009, face - 0.006, mx.z - 0.025))); mark("IFU2", Vector((x0 + 0.031, face - 0.006, mx.z - 0.025)))
-    text("LAB_lbl_fuse", "FUSE", Vector((x0 + 0.02, face - 0.0012, mx.z - 0.012)), 0.0055, INK)
-    pins("FAN", ["IFV", "IFS", "IFG"], ["V", "S", "G"], x0, c.z + 0.02)
-    pins("ROOM", ["TR1", "TR2"], ["R", "R"], x0, c.z - 0.025)
-    pins("COIL", ["TI1", "TI2"], ["C", "C"], x0 + 0.04, c.z - 0.025)
+    b = pcb.Board("LAB_board", origin=(mn.x + 0.005, mn.y - 0.002, c.z + 0.012 - 0.075), normal=(0, -1, 0), width=0.089, height=0.15, collection=col, seed=7)
+    W, Hh = b.w, b.h
+    b.traces(42)
+    b.bus(0.026, 0.0435, 0.03, n=5); b.bus(0.0435, 0.031, 0.006, n=4, along="v"); b.bus(0.012, 0.055, 0.018, n=3)
+    b.screws(corners=("bl", "tl", "tr"))
+    # high-voltage input
+    b.connector(0.008, 0.131, 3, ref="CN1", name="AC", wires=["black", "white", "red"], wire_dir=(0, 1), wire_len=0.03, label_at="below")
+    f1, f2 = b.fuse(0.022, 0.141, ref="F1 FUSE", rating="T3.15A 250V")
+    b.varistor(0.05, 0.124, ref="ZNR1")
+    b.x2cap(0.058, 0.137, ref="CX1")
+    b.choke(0.062, 0.117, ref="LF1")
+    b.block(0.006, 0.112, 0.014, 0.005, 0.0055, ref="BD1", marking="KBP206")
+    b.dashed(0.003, W - 0.003, 0.106)
+    b.label("DANGER  HIGH VOLTAGE", 0.044, 0.1085, 0.0017)
+    # switching supply
+    b.elcap(0.012, 0.09, 0.0065, 0.02, ref="C1", rating="47uF 450V")
+    b.transformer(0.024, 0.082, ref="T1")
+    b.ic(0.048, 0.099, pins=8, ref="U3", part="VIPER22A")
+    b.regulator_on_heatsink(0.066, 0.088, ref="IC3", part="7805")
+    b.elcap(0.053, 0.088, 0.004, 0.011, ref="C2", rating="470uF 25V")
+    b.elcap(0.0545, 0.072, 0.0032, 0.008, ref="C3", rating="220uF 16V")
+    b.relay(0.066, 0.062, ref="RY1", body="relay_black", rating="12VDC 10A")
+    b.smd_field(0.02, 0.063, 0.025, 0.012, count=18)
+    b.axial(0.03, 0.102, ref="R1", bands=("brown", "black", "yellow", "gold"))
+    b.axial(0.004, 0.063, ref="R2", bands=("red", "red", "orange", "gold"))
+    b.disc(0.0175, 0.062, ref="C5")
+    b.disc(0.064, 0.05, ref="C6")
+    b.jumper(0.006, 0.072, 0.012, ref="J1"); b.jumper(0.046, 0.06, 0.012, along="v", ref="J2")
+    # control
+    b.qfp(0.03, 0.029, size=0.012, ref="U1", part="R5F100")
+    b.crystal(0.045, 0.046, ref="X1")
+    b.ic(0.012, 0.049, pins=8, ref="U2", part="24C04")
+    b.ic(0.05, 0.029, pins=16, ref="U4", part="ULN2003")
+    b.buzzer(0.077, 0.04, ref="BZ1")
+    b.led(0.084, 0.054, "led_green", ref="LED1")
+    b.block(0.007, 0.034, 0.007, 0.0045, 0.003, ref="PC1", marking="PC817")
+    b.block(0.016, 0.034, 0.007, 0.0045, 0.003, ref="PC2", marking="PC817")
+    b.smd_field(0.004, 0.0195, 0.08, 0.006, count=30)
+    b.smd_field(0.005, 0.040, 0.022, 0.005, count=10)
+    b.label("IDU MAIN  REV C", 0.045, 0.056, 0.0019)
+    b.label("94V-0  2608", 0.038, 0.0525, 0.0012)
+    # the plugs along the bottom edge, harnesses running down off the board
+    room = b.connector(0.0075, 0.004, 2, ref="CN5", name="ROOM", pitch=0.00396, wires=["white"], wire_len=0.024, wire_drop=True)
+    coil = b.connector(0.0194, 0.004, 2, ref="CN6", name="COIL", pitch=0.00396, wires=["black"], wire_len=0.024, wire_drop=True)
+    b.connector(0.0313, 0.004, 6, ref="CN7", name="DISP", wires=["gray", "brown", "red", "orange", "yellow", "green"], wire_len=0.024, wire_drop=True)
+    # the DC fan motor's plug: 3.96 mm, its 300 V pin kept clear of the others by empty positions
+    fan = b.connector(0.0503, 0.004, 5, ref="CN9", name="FAN", pitch=0.00396, positions=(0, 2, 4), wires=["red", "yellow", "black"], wire_len=0.024, wire_drop=True)
+    b.connector(0.0741, 0.004, 5, ref="CN8", name="SWING", wires=["red", "orange", "yellow", "white", "blue"], wire_len=0.024, wire_drop=True)
+    push = Vector((0, -0.0012, 0))   # a hair in front of the surface, where the lead touches
+    mark("IFU1", f1 + push); mark("IFU2", f2 + push)
+    for node, p in zip(("IFV", "IFS", "IFG"), fan): mark(node, p + push)
+    for node, p in zip(("TR1", "TR2"), room): mark(node, p + push)
+    for node, p in zip(("TI1", "TI2"), coil): mark(node, p + push)
 
 # ------------------------------------------------------------ the S1 S2 S3 terminal block under the head
 r = bounds(H + "terminal_cover")

@@ -165,7 +165,7 @@ export function msStage(Schematic: ComponentType<Any>, schematicSize: StageSpec[
     crowded: {
       board: { x: 0.33, y: 0.6, k: 1.6, glowK: 2.4, aimK: 2 },
       compressor: { x: 0.47, y: 0.4, k: 1.8, glowK: 2.6, aimK: 2.2 },
-      box: { x: 0.3, y: 0.42, k: 1.3, glowK: 2.2, aimK: 1.8 },
+      box: { x: 0.38, y: 0.47, k: 1.15, glowK: 2.4, aimK: 1.9 },
     },
     glowK: 1.8,
     // The head's operation lamp and the inverter board's LED, blinking their codes.
