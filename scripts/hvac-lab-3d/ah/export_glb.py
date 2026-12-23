@@ -1,7 +1,7 @@
 """
 Exports the air handler's lab scene (ah_lab.blend, built by build_ah.py) as one real-time model for the Lab's 3D view:
 every visible mesh, curve and text, converted to meshes in world space, its procedural material reduced to one
-real-time colour (the colour its node tree averages to), joined by material so a phone draws a few hundred batches
+real-time colour (the colour its node tree averages to; a part bake_region.py baked keeps its baked light), joined by material so a phone draws a few hundred batches
 instead of thousands of objects, written as a Draco-compressed glTF (+Y up, so a Blender point (x, y, z) is (x, z, -y)).
 
   blender -b ah_lab.blend --python export_glb.py -- <out.glb>
@@ -108,7 +108,14 @@ def simple_mat(mat):
 dg = bpy.context.evaluated_depsgraph_get()
 scene = bpy.context.scene
 by_mat = defaultdict(list)
+import math
+from mathutils import Matrix
+doors = []
 for o in list(bpy.data.objects):
+    # Doors go out on their own, closed, with their hinge (the player opens them); a door the pictures hide still goes.
+    if o.get("door") and o.type == "MESH":
+        doors.append(o)
+        continue
     if o.type not in ("MESH", "CURVE", "FONT") or o.hide_render or o.name.startswith("CP_"):
         continue
     if not o.visible_get():
@@ -123,7 +130,8 @@ for o in list(bpy.data.objects):
         continue
     me.transform(o.matrix_world)
     # one mesh per material slot
-    mats = [simple_mat(s.material) for s in o.material_slots] or [simple_mat(None)]
+    # A baked part keeps its baked texture; everything else gets its one real-time colour.
+    mats = [(s.material if o.get("baked") else simple_mat(s.material)) for s in o.material_slots] or [simple_mat(None)]
     me.materials.clear()
     for m in mats:
         me.materials.append(m)
@@ -135,6 +143,22 @@ for o in list(bpy.data.objects):
 
 out_coll = bpy.data.collections.new("RT_EXPORT")
 scene.collection.children.link(out_coll)
+for o in doors:
+    hx, hy = o["hinge"]
+    closed = o.matrix_world.copy()
+    if o.get("is_open"):
+        closed = Matrix.Translation((hx, hy, 0)) @ Matrix.Rotation(math.radians(-o["open_deg"]), 4, "Z") @ Matrix.Translation((-hx, -hy, 0)) @ closed
+    me = bpy.data.meshes.new_from_object(o.evaluated_get(dg), preserve_all_data_layers=False, depsgraph=dg)
+    me.transform(closed)
+    mats = [simple_mat(sl.material) for sl in o.material_slots] or [simple_mat(None)]
+    me.materials.clear()
+    for m in mats:
+        me.materials.append(m)
+    ob = bpy.data.objects.new("DOOR_" + str(o["door"]), me)
+    # The hinge in the 3D view's own coordinates (y up): Blender (x, y) -> three (x, -y).
+    ob["door"] = str(o["door"]); ob["hinge"] = [float(hx), float(-hy)]; ob["open_deg"] = float(o["open_deg"])
+    out_coll.objects.link(ob)
+print("DOORS", len(doors))
 import bmesh
 count = 0
 for mname, items in by_mat.items():
@@ -166,6 +190,7 @@ for o in scene.objects:
 bpy.ops.export_scene.gltf(
     filepath=out, export_format="GLB", use_selection=True, export_yup=True, export_apply=False,
     export_draco_mesh_compression_enable=True, export_draco_mesh_compression_level=6,
-    export_lights=False, export_cameras=False, export_extras=False, export_materials="EXPORT",
+    export_lights=False, export_cameras=False, export_extras=True, export_materials="EXPORT",
+    export_image_format="JPEG", export_jpeg_quality=88,
 )
 print("EXPORTED", out)

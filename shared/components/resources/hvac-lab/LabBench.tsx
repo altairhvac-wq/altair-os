@@ -555,7 +555,7 @@ function Bench({ kit, fault, mode, onClose, onAnother, onTry }: { readonly kit: 
             {in3d && spec.model3d ? (
               <Stage3D
                 model={spec.model3d} view={view} mode={screen.mode} red={screen.red} black={screen.black} glow={focus?.points.find((p) => p.view === view)?.id ?? null}
-                marked={marked} over={over} onOver={setOver} onPick={watch ? noPick : pickPoint}
+                marked={marked} over={over} onOver={setOver} onPick={watch ? noPick : pickPoint} onView={setView}
               />
             ) : (
             <Stage

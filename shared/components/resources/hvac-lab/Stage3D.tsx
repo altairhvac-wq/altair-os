@@ -7,7 +7,9 @@
  * the meter, the hints and the schematic's two-way link work here unchanged: one bench, one engine.
  *
  * Only the points near where you're looking show, so the overview isn't a cloud of dots: the section tabs fly the
- * camera to each part of the unit (the same cameras the pictures were rendered from).
+ * camera to each part of the unit (the same cameras the pictures were rendered from). Tapping a part flies you to its
+ * section; tapping again inside the section you're in moves in close to that spot (owner 2026-12-22: "It doesn't let
+ * you go into the control panels").
  */
 import { type CSSProperties, useEffect, useMemo, useRef, useState } from "react";
 import type { Hand, Point } from "@/shared/lib/hvac-lab/kit";
@@ -35,13 +37,15 @@ type Props = {
   readonly over: Over | null;
   readonly onOver: (over: Over | null) => void;
   readonly onPick: (id: string, hand: Hand) => void;
+  /** A tapped part's section: the bench's tabs follow, and the camera flies there. */
+  readonly onView: (view: string) => void;
 };
 
 /** Blender's z-up metres to three's y-up. */
 const toThree = (p: readonly number[]) => [p[0], p[2], -p[1]] as const;
 const full = (p: Point) => (p.group === "Look" || p.group === "Amps" ? p.label : p.group === p.label ? p.label : `${p.group}, ${p.label}`);
 
-export function Stage3D({ model, view, mode, red, black, glow, marked, over, onOver, onPick }: Props) {
+export function Stage3D({ model, view, mode, red, black, glow, marked, over, onOver, onPick, onView }: Props) {
   const kit = useKit();
   const points = useMemo(() => (kit.points as readonly Point[]).filter((p) => p.world), [kit.points]);
   const box = useRef<HTMLDivElement>(null);
@@ -50,6 +54,13 @@ export function Stage3D({ model, view, mode, red, black, glow, marked, over, onO
   const flyTo = useRef<((view: string) => void) | null>(null);
   const [loaded, setLoaded] = useState(0);
   const [failed, setFailed] = useState(false);
+  const [tip, setTip] = useState(true);
+  const viewNow = useRef(view);
+  const onViewNow = useRef(onView);
+  useEffect(() => {
+    viewNow.current = view;
+    onViewNow.current = onView;
+  }, [view, onView]);
 
   useEffect(() => {
     let stop = false;
@@ -60,6 +71,9 @@ export function Stage3D({ model, view, mode, red, black, glow, marked, over, onO
       const { DRACOLoader } = await import("three/examples/jsm/loaders/DRACOLoader.js");
       const { OrbitControls } = await import("three/examples/jsm/controls/OrbitControls.js");
       const { RoomEnvironment } = await import("three/examples/jsm/environments/RoomEnvironment.js");
+      // Line-of-sight checks many times a second (is a point behind a door or the casing?) need a fast ray test.
+      const BVH = await import("three-mesh-bvh");
+      THREE.Mesh.prototype.raycast = BVH.acceleratedRaycast;
       if (stop || !canvas.current || !box.current) return;
       const el = box.current;
       const renderer = new THREE.WebGLRenderer({ canvas: canvas.current, antialias: true, powerPreference: "high-performance" });
@@ -84,7 +98,7 @@ export function Stage3D({ model, view, mode, red, black, glow, marked, over, onO
       const controls = new OrbitControls(camera, renderer.domElement);
       controls.enableDamping = true;
       controls.dampingFactor = 0.12;
-      controls.minDistance = 0.25;
+      controls.minDistance = 0.06;
       controls.maxDistance = 9;
       controls.maxPolarAngle = Math.PI * 0.92;
 
@@ -105,10 +119,60 @@ export function Stage3D({ model, view, mode, red, black, glow, marked, over, onO
       }
       type Spot = { readonly pos: InstanceType<typeof THREE.Vector3>; readonly tar: InstanceType<typeof THREE.Vector3>; readonly fov: number };
       let flight: { from: { p: InstanceType<typeof THREE.Vector3>; t: InstanceType<typeof THREE.Vector3>; fov: number }; to: Spot; start: number } | null = null;
+      const fly = (to: Spot) => {
+        flight = { from: { p: camera.position.clone(), t: controls.target.clone(), fov: camera.fov }, to, start: performance.now() };
+      };
       flyTo.current = (v: string) => {
         const to = place(v);
-        if (to) flight = { from: { p: camera.position.clone(), t: controls.target.clone(), fov: camera.fov }, to, start: performance.now() };
+        if (to) fly(to);
       };
+
+      // A tap (not a drag) on a part: to its section, or, in the section you're in, in close to the spot.
+      const ray = new THREE.Raycaster();
+      ray.firstHitOnly = true;
+      // The doors: closed until you open them (owner 2026-12-22: you open the panel to find what's behind it).
+      type Door = { readonly pivot: InstanceType<typeof THREE.Group>; readonly open: number; target: number; at: number };
+      const doors: Door[] = [];
+      const doorOf = (o: InstanceType<typeof THREE.Object3D> | null): Door | null => {
+        for (let x = o; x; x = x.parent) {
+          const d = doors.find((q) => q.pivot === x);
+          if (d) return d;
+        }
+        return null;
+      };
+      const sections = Object.entries(model.views).map(([id, at]) => ({ id, target: new THREE.Vector3(...toThree(at.target)) }));
+      let down: { x: number; y: number; t: number } | null = null;
+      const dom = renderer.domElement;
+      const onDown = (e: PointerEvent) => { down = { x: e.clientX, y: e.clientY, t: performance.now() }; };
+      const onUp = (e: PointerEvent) => {
+        const d = down;
+        down = null;
+        if (!d || Math.hypot(e.clientX - d.x, e.clientY - d.y) > 8 || performance.now() - d.t > 450) return;
+        const r = dom.getBoundingClientRect();
+        ray.setFromCamera(new THREE.Vector2(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1), camera);
+        ray.far = Infinity;
+        const hit = ray.intersectObjects(scene.children, true)[0];
+        if (!hit) return;
+        const door = doorOf(hit.object);
+        if (door) {
+          door.target = door.target ? 0 : door.open;
+          setTip(false);
+          return;
+        }
+        setTip(false);
+        const nearest = sections.filter((x) => x.id !== model.home).sort((a, b) => a.target.distanceTo(hit.point) - b.target.distanceTo(hit.point))[0];
+        if (nearest && nearest.id !== viewNow.current && nearest.target.distanceTo(hit.point) < 1.6) {
+          onViewNow.current(nearest.id);
+          return;
+        }
+        // Already here: step in toward the tapped spot, a hand's length or two away, looking at it.
+        const away = Math.max(0.18, Math.min(0.55, camera.position.distanceTo(hit.point) * 0.45));
+        const pos = hit.point.clone().add(camera.position.clone().sub(hit.point).normalize().multiplyScalar(away));
+        fly({ pos, tar: hit.point.clone(), fov: Math.min(camera.fov, 50) });
+      };
+      dom.addEventListener("pointerdown", onDown);
+      dom.addEventListener("pointerup", onUp);
+      controls.addEventListener("start", () => setTip(false));
 
       const draco = new DRACOLoader();
       draco.setDecoderPath("/hvac-lab-draco/");
@@ -124,6 +188,22 @@ export function Stage3D({ model, view, mode, red, black, glow, marked, over, onO
             const m = (o as { material?: { transparent?: boolean; opacity?: number; depthWrite?: boolean } }).material;
             if (m && m.opacity !== undefined && m.opacity < 1) { m.transparent = true; m.depthWrite = false; }
           });
+          gltf.scene.updateMatrixWorld(true);
+          const hinged: InstanceType<typeof THREE.Object3D>[] = [];
+          gltf.scene.traverse((o) => {
+            if (o.userData?.door) hinged.push(o);
+            const g = (o as { geometry?: { computeBoundsTree?: () => void } }).geometry;
+            if (g) (g as unknown as { boundsTree?: unknown }).boundsTree = BVH.MeshBVH ? new BVH.MeshBVH(g as never) : undefined;
+          });
+          for (const o of hinged) {
+            const [hx, hz] = o.userData.hinge as [number, number];
+            const pivot = new THREE.Group();
+            pivot.position.set(hx, 0, hz);
+            (o.parent ?? gltf.scene).add(pivot);
+            pivot.updateMatrixWorld(true);
+            pivot.attach(o);
+            doors.push({ pivot, open: ((o.userData.open_deg as number) * Math.PI) / 180, target: 0, at: 0 });
+          }
           scene.add(gltf.scene);
           setLoaded(1);
         },
@@ -145,6 +225,8 @@ export function Stage3D({ model, view, mode, red, black, glow, marked, over, onO
       const v = new THREE.Vector3();
       const world = new Map(points.map((p) => [p.id, new THREE.Vector3(...toThree(p.world as readonly number[]))] as const));
       let raf = 0;
+      let tick = 0;
+      const hidden = new Map<string, boolean>();
       const frame = (now: number) => {
         raf = requestAnimationFrame(frame);
         if (flight) {
@@ -157,18 +239,32 @@ export function Stage3D({ model, view, mode, red, black, glow, marked, over, onO
           if (k >= 1) flight = null;
         }
         controls.update();
+        for (const d of doors) {
+          if (Math.abs(d.at - d.target) > 0.001) {
+            d.at += (d.target - d.at) * 0.16;
+            d.pivot.rotation.y = d.at;
+          }
+        }
         renderer.render(scene, camera);
         // Each point's button follows its 3D spot; only points near where you're looking show.
         const w = el.clientWidth;
         const h = el.clientHeight;
         const reach = 0.45 + 0.42 * camera.position.distanceTo(controls.target);
+        // A few times a second: is anything (a closed door, the casing) between the eye and each point?
+        const look = (tick += 1) % 6 === 0;
         for (const [id, b] of buttons.current) {
           const p = world.get(id);
           if (!p) continue;
           v.copy(p).project(camera);
           const near = p.distanceTo(controls.target) < reach;
           const onScreen = v.z < 1 && Math.abs(v.x) < 1.02 && Math.abs(v.y) < 1.02;
-          const show = near && onScreen;
+          if (look && near && onScreen) {
+            const dist = camera.position.distanceTo(p);
+            ray.set(camera.position, p.clone().sub(camera.position).normalize());
+            ray.far = Math.max(0, dist - 0.02);
+            hidden.set(id, ray.intersectObjects(scene.children, true).length > 0);
+          }
+          const show = near && onScreen && !hidden.get(id);
           b.style.transform = `translate(${((v.x + 1) / 2) * w}px, ${((1 - v.y) / 2) * h}px) translate(-50%, -50%)`;
           if (b.dataset.shown !== String(show)) {
             b.dataset.shown = String(show);
@@ -180,6 +276,8 @@ export function Stage3D({ model, view, mode, red, black, glow, marked, over, onO
       raf = requestAnimationFrame(frame);
       cleanup = () => {
         cancelAnimationFrame(raf);
+        dom.removeEventListener("pointerdown", onDown);
+        dom.removeEventListener("pointerup", onUp);
         ro.disconnect();
         controls.dispose();
         draco.dispose();
@@ -210,6 +308,9 @@ export function Stage3D({ model, view, mode, red, black, glow, marked, over, onO
   return (
     <div ref={box} className={`${styles.stage} ${styles.stage3d}`} data-stage onContextMenu={(e) => e.preventDefault()}>
       <canvas ref={canvas} className={styles.canvas3d} aria-label="The air handler in 3D: drag to turn it, pinch or scroll to come closer." />
+      {loaded >= 1 && tip ? (
+        <p className={styles.tip3d}>Drag to turn it &middot; pinch or scroll to come closer &middot; tap a part to go to it &middot; tap a door to open it</p>
+      ) : null}
       {loaded < 1 ? (
         <p className={styles.loading3d} role="status">{failed ? "The 3D model didn\u2019t load. The pictures still work." : `Loading the 3D unit\u2026 ${Math.round(loaded * 100)}%`}</p>
       ) : null}

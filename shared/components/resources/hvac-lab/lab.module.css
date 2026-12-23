@@ -2963,3 +2963,17 @@
   background: var(--gold2);
   color: #14120e;
 }
+.tip3d {
+  position: absolute;
+  left: 50%;
+  top: 12px;
+  transform: translateX(-50%);
+  max-width: calc(100% - 24px);
+  padding: 7px 14px;
+  border-radius: 999px;
+  background: rgba(11, 13, 10, 0.82);
+  color: var(--ink);
+  font-size: 13px;
+  text-align: center;
+  pointer-events: none;
+}
