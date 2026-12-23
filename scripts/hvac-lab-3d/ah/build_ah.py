@@ -115,18 +115,21 @@ def A(xa, ya, za):
 box("ahu_pad", (1.25, -4.62, 0.0), (3.55, 1.42, 0.1), M["pad"], bevel=0.01)
 XF = 1.384   # the service-side skin (asset y +1.016)
 
-# three access doors open on their left hinges (filter, coil, fan sections), 100 degrees
-fd = bpy.data.objects.get("AHU__AH_access_door_filter_section")   # the filter door is lifted off for the change
-if fd:
-    fd.hide_render = True; fd.hide_viewport = True
-for sec in ("cooling_coil_section", "fan_section"):
+# Every door remembers its hinge and how far it opens, for the 3D view (export_glb.py exports it closed, and the
+# player opens it). The pictures show the coil and fan doors open and the filter door lifted off.
+for sec in ("mixing_box", "filter_section", "cooling_coil_section", "fan_section"):
     d = bpy.data.objects.get(f"AHU__AH_access_door_{sec}")
     if not d:
         print("MISSING door", sec); continue
     w = [d.matrix_world @ Vector(c) for c in d.bound_box]
     hinge = Vector((min(p.x for p in w), max(p.y for p in w), 0))
-    R = Matrix.Translation(hinge) @ Matrix.Rotation(math.radians(-100), 4, "Z") @ Matrix.Translation(-hinge)
-    d.matrix_world = R @ d.matrix_world
+    d["door"] = sec; d["hinge"] = [hinge.x, hinge.y]; d["open_deg"] = -100.0; d["is_open"] = 0
+    if sec in ("cooling_coil_section", "fan_section"):
+        R = Matrix.Translation(hinge) @ Matrix.Rotation(math.radians(-100), 4, "Z") @ Matrix.Translation(-hinge)
+        d.matrix_world = R @ d.matrix_world
+        d["is_open"] = 1
+    if sec == "filter_section":   # lifted off for the filter change, in the pictures
+        d.hide_render = True; d.hide_viewport = True
 
 # ------------------------------------------------------------------ 3. ducts
 def duct(name, p0, p1, axis, joint=1.0):
@@ -200,6 +203,7 @@ def enclosure(prefix, x0, x1, y0, y1, z0, z1, wall=0.012):
     d = box(f"{prefix}_door", (x0 - 0.014, y0, z0), (x0, y1, z1), ENCL, bevel=0.004)
     h = Vector((x0, y1, 0))
     d.matrix_world = Matrix.Translation(h) @ Matrix.Rotation(math.radians(-105), 4, "Z") @ Matrix.Translation(-h) @ d.matrix_world
+    d["door"] = prefix; d["hinge"] = [h.x, h.y]; d["open_deg"] = -105.0; d["is_open"] = 1
     return x1 - wall - 0.002
 
 
