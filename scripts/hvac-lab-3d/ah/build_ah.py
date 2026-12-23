@@ -268,7 +268,7 @@ VDW = 0.03                                     # the library part's rail plane s
 vfr = PL.Frame((VX + VDW, VY1 - 0.025, 0.68), right=(0, -1, 0), up=(0, 0, 1))
 VWW = (VY1 - VY0 - 0.05) * 1000.0                # the compartment, mm
 vd = VFDP.build(vfr, pid="VFD1", collection=L.coll("LAB_AH_DRIVE"), wired=True, volts=460, housing=False, big=(VWW, 400.0),
-                keypad_at=(VWW / 2.0 + 5.0, 530.0, VDW * 1000.0 + 4.0))
+                keypad_at=(VWW / 2.0 + 5.0, 492.0, VDW * 1000.0 + 4.0), keypad_scale=1.22)
 for pid, term in (("dlv1", "L1"), ("dlv2", "L2"), ("dlv3", "L3"), ("t1", "T1"), ("t2", "T2"), ("t3", "T3"),
                   ("ai1", "2"), ("agnd", "3"), ("d24", "10"), ("dcom", "12"), ("di1", "13"), ("di4", "16"), ("r25", "25"), ("r26", "26")):
     t = vd.terms[term]

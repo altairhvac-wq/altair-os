@@ -32,7 +32,7 @@ GROUPS = (("X1", ("1", "2", "3", "4", "5", "6", "7", "8", "9"), ("SCR", "AI1", "
 PITCH = 3.5
 
 
-def build(frame, pid="VFD1", wired=False, collection=None, volts=460, housing=True, keypad_at=None, big=None):
+def build(frame, pid="VFD1", wired=False, collection=None, volts=460, housing=True, keypad_at=None, big=None, keypad_scale=1.0):
     """housing=False: only what sits in the terminal compartment (the control unit and its terminals, the power block),
     for fitting into a drive body that is already in a scene; keypad_at=(u, v, w) then places the keypad there.
     big=(width, height) mm: a large frame's compartment: the same control unit, up in its top left corner, and the power
@@ -44,7 +44,7 @@ def build(frame, pid="VFD1", wired=False, collection=None, volts=460, housing=Tr
         _housing(p, shell, dark)
         _keypad(p, Vector((W / 2, 245.0, D)))
     elif keypad_at is not None:
-        _keypad(p, Vector(keypad_at))
+        _keypad(p, Vector(keypad_at), keypad_scale)
     return _terminals(p, wired, volts, housing, big)
 
 
@@ -63,23 +63,23 @@ def _housing(p, shell, dark):
     p.text("model", "ACH580", (W / 2, 196.0, D + 0.05), 3.0, mat("ink_black"), extrude=0.02, font=kit.font("bold"))
 
 
-def _keypad(p, kc):
+def _keypad(p, kc, k_=1.0):
     """The Hand-Off-Auto keypad (ACH-AP-H), its face at kc.z."""
     D_ = kc.z
-    p.box("keypad", kc.x - 32.0, kc.y - 42.0, D_ - 1.0, 64.0, 84.0, 9.0, mat("abs_black"), round=4.0, segments=3)
-    p.box("display", kc.x - 25.0, kc.y + 6.0, D_ + 7.9, 50.0, 30.0, 0.3, mat("glass_lcd"), round=1.0)
-    p.text("disp_l1", "Hand  30.0 Hz", (kc.x - 22.0, kc.y + 28.0, D_ + 8.25), 2.2, mat("ink_lcd"), align="LEFT", extrude=0.01, font=kit.font("bold"))
-    p.text("disp_l2", "Output frequency", (kc.x - 22.0, kc.y + 20.0, D_ + 8.25), 1.8, mat("ink_lcd"), align="LEFT", extrude=0.01, font=kit.font("regular"))
-    p.text("disp_l3", "45.0 Hz", (kc.x - 22.0, kc.y + 12.5, D_ + 8.25), 4.2, mat("ink_lcd"), align="LEFT", extrude=0.01, font=kit.font("bold"))
+    p.box("keypad", kc.x - 32.0 * k_, kc.y - 42.0 * k_, D_ - 1.0, 64.0 * k_, 84.0 * k_, 9.0, mat("abs_black"), round=4.0, segments=3)
+    p.box("display", kc.x - 25.0 * k_, kc.y + 6.0 * k_, D_ + 7.9, 50.0 * k_, 30.0 * k_, 0.3, mat("glass_lcd"), round=1.0)
+    p.text("disp_l1", "Hand  30.0 Hz", (kc.x - 22.0 * k_, kc.y + 28.0 * k_, D_ + 8.25), 2.2 * k_, mat("ink_lcd"), align="LEFT", extrude=0.01, font=kit.font("bold"))
+    p.text("disp_l2", "Output frequency", (kc.x - 22.0 * k_, kc.y + 20.0 * k_, D_ + 8.25), 1.8 * k_, mat("ink_lcd"), align="LEFT", extrude=0.01, font=kit.font("regular"))
+    p.text("disp_l3", "45.0 Hz", (kc.x - 22.0 * k_, kc.y + 12.5 * k_, D_ + 8.25), 4.2 * k_, mat("ink_lcd"), align="LEFT", extrude=0.01, font=kit.font("bold"))
     keys = (("Hand", -18.0, -26.0), ("Off", 0.0, -26.0), ("Auto", 18.0, -26.0), ("<", -18.0, -12.0), ("^", 0.0, -8.0), ("v", 0.0, -16.0),
             (">", 18.0, -12.0), ("OK", 18.0, 0.0), ("Back", -18.0, 0.0), ("?", 0.0, -1.0))
     for k, (lab, du, dv) in enumerate(keys):
-        p.box(f"key_{k}", kc.x + du - 6.5, kc.y + dv - 3.0, D_ + 7.9, 13.0, 6.0, 1.2, mat("abs_grey"), round=1.0)
-        p.text(f"key_lbl_{k}", lab, (kc.x + du, kc.y + dv - 0.3, D_ + 9.15), 1.6, mat("ink_white"), extrude=0.01, font=kit.font("bold"))
-    p.cyl("status_led", (kc.x - 27.0, kc.y + 39.0, D_ + 8.0), "w", 1.3, 0.8, mat("glass_led_green"), segments=14)
-    p.term("LED", (kc.x - 27.0, kc.y + 39.0, D_ + 9.0), kind="light")
-    p.term("DISPLAY", (kc.x, kc.y + 21.0, D_ + 8.6), kind="readout")
-    p.term("KEYS", (kc.x, kc.y - 26.0, D_ + 9.6), kind="look")
+        p.box(f"key_{k}", kc.x + (du - 6.5) * k_, kc.y + (dv - 3.0) * k_, D_ + 7.9, 13.0 * k_, 6.0 * k_, 1.2, mat("abs_grey"), round=1.0)
+        p.text(f"key_lbl_{k}", lab, (kc.x + du * k_, kc.y + (dv - 0.3) * k_, D_ + 9.15), 1.6 * k_, mat("ink_white"), extrude=0.01, font=kit.font("bold"))
+    p.cyl("status_led", (kc.x - 27.0 * k_, kc.y + 39.0 * k_, D_ + 8.0), "w", 1.3 * k_, 0.8, mat("glass_led_green"), segments=14)
+    p.term("LED", (kc.x - 27.0 * k_, kc.y + 39.0 * k_, D_ + 9.0), kind="light")
+    p.term("DISPLAY", (kc.x, kc.y + 21.0 * k_, D_ + 8.6), kind="readout")
+    p.term("KEYS", (kc.x, kc.y - 26.0 * k_, D_ + 9.6), kind="look")
 
 
 def _terminals(p, wired, volts, housing, big=None):
