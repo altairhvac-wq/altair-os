@@ -330,6 +330,22 @@ box("cp_wireway", (cx - 0.04, PY0 + 0.03, PZ0 + 0.03), (cx, tx1 - 0.02, PZ0 + 0.
 act = Vector((1.238, -3.495, 0.95))
 
 
+def terms(prefix, xface, yc, zc, items, pitch=0.026, size=0.0068, cable_to=None):
+    """A field device's own terminals on its face at x = xface (facing -x), left to right as seen from -x: each item
+    (point id, label, wire colour) gets a block, a screw, a label, a CP_ mark, and its own coloured lead down to where
+    the cable leaves (owner 2026-12-22: one wire out of a sensor isn't how it's wired, and you can't test it)."""
+    n = len(items)
+    y0 = yc + pitch * (n - 1) / 2
+    box(f"{prefix}_tb", (xface - 0.006, y0 - pitch * (n - 0.45), zc - 0.016), (xface, y0 + pitch * 0.55, zc + 0.016), BLOCK, bevel=0.0006)
+    out = cable_to or (xface - 0.004, yc, zc - 0.06)
+    for k, (pid, lbl, colour) in enumerate(items):
+        y = y0 - k * pitch
+        screwx(f"{prefix}_s_{pid}", (xface - 0.006, y, zc + 0.004), r=0.0042)
+        text(f"{prefix}_l_{pid}", lbl, (xface - 0.0062, y, zc - 0.009), size, INK)
+        wire(f"{prefix}_w_{pid}", [(xface - 0.003, y, zc - 0.012), (xface - 0.004, y, zc - 0.03), (out[0], out[1] + (k - (n - 1) / 2) * 0.004, out[2])], 0.0016, colour)
+        mark(pid, (xface - 0.012, y, zc + 0.004))
+
+
 def jbox4(prefix, xface, yc, zc, pts, title):
     box(f"{prefix}_jb", (xface, yc - 0.085, zc - 0.06), (xface + 0.05, yc + 0.085, zc + 0.06), M["plastic_white"], bevel=0.004)
     for k, (pid, lbl) in enumerate(pts):
@@ -338,7 +354,11 @@ def jbox4(prefix, xface, yc, zc, pts, title):
         screwx(f"{prefix}_s_{pid}", (xface - 0.01, y, zc + 0.002), r=0.0055)
         text(f"{prefix}_l_{pid}", lbl, (xface - 0.0102, y, zc - 0.018), 0.009, INK)
         mark(pid, (xface - 0.016, y, zc + 0.002))
+        # The actuator's cable comes in at the bottom; its conductors (Belimo: 1 black, 2 red, 3 white, 5 orange) land here.
+        colour = {"1": "black", "2": "red", "3": "white", "5": "orange"}.get(lbl, "grey")
+        wire(f"{prefix}_c_{pid}", [(xface - 0.006, y, zc - 0.03), (xface - 0.008, y, zc - 0.05), (xface + 0.01, yc, zc - 0.075)], 0.0018, colour)
     text(f"{prefix}_title", title, (xface - 0.0005, yc, zc + 0.045), 0.0085, DARK)
+    cyl(f"{prefix}_gland", (xface + 0.012, yc, zc - 0.06), (xface + 0.012, yc, zc - 0.075), 0.007, BLOCK)
 
 
 jbox4("da", 1.334, -3.495, 0.84, [("da1", "1"), ("da2", "2"), ("da3", "3"), ("da5", "5")], "OA DAMPER")
@@ -383,9 +403,10 @@ text("ps_title", "AIR SWITCH", (ps.x - 0.0405, ps.y, ps.z + 0.02), 0.0065, DARK)
 mark("gaugeFan", (ps.x - 0.03, ps.y + 0.03, ps.z + 0.13))
 mark("lkProofTube", (ps.x - 0.03, ps.y - 0.03, ps.z + 0.12))
 # the mixed air sensor's box on the mixing box (its averaging element inside), and a test port by the door
-box("mat_box", (1.334, -2.69, 0.52), (1.384, -2.61, 0.6), M["plastic_white"], bevel=0.004)
-text("mat_lbl", "MAT", (1.3335, -2.65, 0.585), 0.0075, DARK)
-mark("lkMatSensor", (1.325, -2.65, 0.55))
+box("mat_box", (1.334, -2.70, 0.50), (1.384, -2.60, 0.62), M["plastic_white"], bevel=0.004)
+text("mat_lbl", "MAT", (1.3335, -2.65, 0.605), 0.0075, DARK)
+terms("mat", 1.334, -2.65, 0.56, [("matT1", "T1", "white"), ("matT2", "T2", "black")], cable_to=(1.36, -2.65, 0.24))
+mark("lkMatSensor", (1.325, -2.68, 0.6))
 for pid, p in (("probeMat", (1.384, -2.78, 1.2)), ("probePht", (1.384, -1.66, 0.92))):
     cyl(f"port_{pid}", p, (p[0] - 0.02, p[1], p[2]), 0.01, M["plastic_black"])
     mark(pid, (p[0] - 0.025, p[1], p[2]))
@@ -407,23 +428,26 @@ for k, (pid, lbl) in enumerate((("sd1", "AUX C"), ("sd2", "AUX NC"))):
     mark(pid, (SX - 0.101, y, 2.055))
 text("sd_title", "DUCT SMOKE", (SX - 0.0905, 0.68, 2.25), 0.012, DARK)
 mark("lkSmoke", (SX - 0.11, 0.68, 2.14))
-cyl("sat_probe_box", (SX, 0.45, 1.9), (SX - 0.045, 0.45, 1.9), 0.028, M["plastic_white"])
-text("sat_lbl", "SAT", (SX - 0.0455, 0.45, 1.94), 0.008, DARK)
-mark("lkSatSensor", (SX - 0.05, 0.45, 1.9))
+box("sat_probe_box", (SX - 0.045, 0.40, 1.85), (SX, 0.50, 1.96), M["plastic_white"], bevel=0.004)
+text("sat_lbl", "SAT", (SX - 0.0455, 0.45, 1.945), 0.008, DARK)
+terms("sat", SX - 0.045, 0.45, 1.9, [("satT1", "T1", "white"), ("satT2", "T2", "black")], cable_to=(SX - 0.02, 0.45, 1.75))
+mark("lkSatSensor", (SX - 0.05, 0.42, 1.95))
 cyl("port_sat", (SX, 0.95, 1.86), (SX - 0.02, 0.95, 1.86), 0.01, M["plastic_black"])
 mark("probeSat", (SX - 0.025, 0.95, 1.86))
 box("sp_box", (SX - 0.06, 0.48, 2.5), (SX, 0.62, 2.66), M["plastic_white"], bevel=0.006)
 box("sp_lcd", (SX - 0.0605, 0.51, 2.6), (SX - 0.06, 0.59, 2.64), LCD_GREEN, bevel=0)
-text("sp_title", "STATIC", (SX - 0.0605, 0.55, 2.53), 0.009, DARK)
+text("sp_title", "STATIC", (SX - 0.0605, 0.55, 2.585), 0.009, DARK)
+terms("sp", SX - 0.06, 0.55, 2.535, [("spV", "24V", "red"), ("spC", "COM", "black"), ("spO", "OUT", "white")], pitch=0.03, cable_to=(SX - 0.03, 0.55, 2.44))
 L.pipe("LAB_sp_tube", [Vector(p) for p in ((SX - 0.03, 0.55, 2.66), (SX - 0.03, 0.55, 2.75), (SX - 0.01, 0.55, 2.8), (SX - 0.01, 0.55, 3.9))], 0.0035, TUBE, c=LAB, verts=8)
 cyl("sp_tap_tee", (SX - 0.02, 0.55, 2.86), (SX - 0.035, 0.55, 2.86), 0.006, M["brass"])
 mark("gaugeStatic", (SX - 0.04, 0.55, 2.86))
 mark("lkStaticTube", (SX - 0.035, 0.55, 2.72))
 mark("lkTransducer", (SX - 0.066, 0.55, 2.62))
 # the outdoor air sensor on the outdoor air riser (face x 1.6), a test port beside it; the return air port on the return riser
-box("oat_box", (1.55, -3.1, 2.28), (1.6, -3.0, 2.38), M["plastic_white"], bevel=0.004)
-text("oat_lbl", "OAT", (1.5495, -3.05, 2.36), 0.0075, DARK)
-mark("lkOatSensor", (1.54, -3.05, 2.3))
+box("oat_box", (1.55, -3.1, 2.26), (1.6, -3.0, 2.38), M["plastic_white"], bevel=0.004)
+text("oat_lbl", "OAT", (1.5495, -3.05, 2.365), 0.0075, DARK)
+terms("oat", 1.55, -3.05, 2.32, [("oatT1", "T1", "white"), ("oatT2", "T2", "black")], cable_to=(1.575, -3.05, 2.2))
+mark("lkOatSensor", (1.54, -3.07, 2.36))
 for pid, p in (("probeOat", (1.6, -2.85, 2.3)), ("probeRat", (1.675, -3.95, 2.2))):
     cyl(f"port_{pid}", p, (p[0] - 0.02, p[1], p[2]), 0.01, M["plastic_black"])
     mark(pid, (p[0] - 0.025, p[1], p[2]))
