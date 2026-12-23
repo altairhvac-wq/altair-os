@@ -63,7 +63,7 @@ const UNITS: readonly { readonly id: string; readonly name: string; readonly det
   { id: "ip", name: "Trane IntelliPak controls", detail: "Rooftop controls \u00b7 4-20 mA humidity sensors, TD7, LLIDs", image: "/marketing/hvac-lab/unit-ip.webp", ready: false },
 ];
 /** Units still in testing open only from their private link (/hvac-lab?unit=hp) until they pass for the home. */
-const TESTING: readonly string[] = ["ip", "ah"];
+const TESTING: readonly string[] = ["ip"];
 
 /** One picture per kind of troubleshooting, for the phone's tiles (2026-12-20). */
 const SECTION_ICON: Readonly<Record<string, Readonly<Record<string, typeof Wrench>>>> = {
