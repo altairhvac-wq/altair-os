@@ -59,6 +59,8 @@ def mat(key):
     spec = {
         # molded plastics
         "abs_black": ((0.018, 0.018, 0.019), 0.0, 0.42, 0.06),
+        "phenolic_black": ((0.014, 0.014, 0.015), 0.0, 0.32, 0.07),
+        "ink_teal": ((0.0, 0.32, 0.36), 0.0, 0.5, 0.0),
         "abs_grey": ((0.32, 0.33, 0.34), 0.0, 0.45, 0.06),
         "abs_beige": ((0.62, 0.58, 0.48), 0.0, 0.5, 0.06),
         "abs_white": ((0.78, 0.78, 0.75), 0.0, 0.48, 0.05),
@@ -76,11 +78,12 @@ def mat(key):
         "hole": ((0.008, 0.008, 0.008), 0.0, 0.9, 0.0),
         "abs_charcoal": ((0.075, 0.077, 0.08), 0.0, 0.45, 0.06),
         "steel_painted_grey": ((0.42, 0.43, 0.45), 0.2, 0.45, 0.06),
+        "steel_painted_black": ((0.025, 0.025, 0.027), 0.25, 0.42, 0.08),
         "copper": ((0.78, 0.42, 0.25), 1.0, 0.28, 0.06),
         "brass": ((0.78, 0.6, 0.3), 1.0, 0.3, 0.06),
         "can_aluminium": ((0.72, 0.73, 0.75), 1.0, 0.33, 0.08),
         "aluminium": ((0.8, 0.81, 0.82), 1.0, 0.35, 0.06),
-        "silicon_steel": ((0.13, 0.135, 0.14), 0.65, 0.55, 0.1),
+        "silicon_steel": ((0.055, 0.058, 0.062), 0.6, 0.55, 0.1),
         # electronics
         "fr4_green": ((0.03, 0.22, 0.09), 0.0, 0.32, 0.05),
         "fr4_blue": ((0.03, 0.08, 0.28), 0.0, 0.32, 0.05),
@@ -88,9 +91,15 @@ def mat(key):
         "ink_white": ((0.88, 0.88, 0.86), 0.0, 0.55, 0.0),
         "ink_black": ((0.025, 0.025, 0.025), 0.0, 0.55, 0.0),
         "ink_red": ((0.6, 0.05, 0.04), 0.0, 0.5, 0.0),
+        "ink_grey": ((0.22, 0.23, 0.24), 0.0, 0.55, 0.0),
+        "glass_lcd": ((0.55, 0.62, 0.52), 0.0, 0.15, 0.0),
+        "ink_lcd": ((0.04, 0.06, 0.04), 0.0, 0.5, 0.0),
         "label_paper": ((0.86, 0.85, 0.8), 0.0, 0.6, 0.04),
+        "label_beige": ((0.62, 0.52, 0.36), 0.0, 0.45, 0.03),
         "label_silver": ((0.7, 0.71, 0.72), 0.8, 0.35, 0.04),
         "label_yellow": ((0.85, 0.66, 0.05), 0.0, 0.5, 0.04),
+        "wirenut_yellow": ((0.8, 0.6, 0.02), 0.0, 0.45, 0.04),
+        "wirenut_orange": ((0.75, 0.22, 0.02), 0.0, 0.45, 0.04),
         "paper_kraft": ((0.55, 0.38, 0.18), 0.0, 0.7, 0.05),
         "enamel_copper": ((0.62, 0.28, 0.1), 0.7, 0.25, 0.04),
         "glass_led_green": ((0.1, 0.8, 0.2), 0.0, 0.15, 0.0),
@@ -103,12 +112,15 @@ def mat(key):
         "wire_blue": ((0.015, 0.06, 0.32), 0.0, 0.4, 0.04),
         "wire_green": ((0.05, 0.35, 0.08), 0.0, 0.42, 0.04),
         "wire_yellow": ((0.62, 0.45, 0.012), 0.0, 0.52, 0.04),
-        "wire_orange": ((0.8, 0.35, 0.05), 0.0, 0.42, 0.04),
-        "wire_brown": ((0.25, 0.12, 0.05), 0.0, 0.42, 0.04),
+        "wire_orange": ((0.62, 0.16, 0.01), 0.0, 0.5, 0.04),
+        "wire_brown": ((0.1, 0.04, 0.015), 0.0, 0.5, 0.04),
         "wire_purple": ((0.3, 0.08, 0.4), 0.0, 0.42, 0.04),
         "wire_grey": ((0.35, 0.36, 0.37), 0.0, 0.42, 0.04),
+        "wire_copper": ((0.78, 0.42, 0.25), 1.0, 0.3, 0.06),
         "label_white": ((0.84, 0.84, 0.82), 0.0, 0.45, 0.03),
+        "rib_grey": ((0.36, 0.37, 0.38), 0.0, 0.5, 0.05),
         "band_black": ((0.03, 0.03, 0.035), 0.0, 0.45, 0.03),
+        "print_blue": ((0.02, 0.17, 0.55), 0.0, 0.45, 0.02),
     }[key]
     rgb, metal, rough, vary = spec
     m, p, nt = _principled("LIB_" + key)
@@ -309,6 +321,30 @@ class Part:
         self.objects.append(o)
         return o
 
+    def wrapped_panel(self, name, v0, v1, radius, angle_deg, span_deg, material, thick=0.08, segments=48):
+        """A printed panel on a cylinder standing along v: from height v0 to v1, centred at angle_deg (0 = +w), span_deg
+        round, standing thick proud of the radius."""
+        bm = bmesh.new()
+        a0 = math.radians(angle_deg - span_deg / 2)
+        da = math.radians(span_deg) / segments
+        rows = []
+        for r_ in (radius, radius + thick):
+            ring = []
+            for k in range(segments + 1):
+                a = a0 + k * da
+                ring.append((bm.verts.new((r_ * math.sin(a), v0, r_ * math.cos(a))), bm.verts.new((r_ * math.sin(a), v1, r_ * math.cos(a)))))
+            rows.append(ring)
+        inner, outer = rows
+        for k in range(segments):
+            bm.faces.new((outer[k][0], outer[k + 1][0], outer[k + 1][1], outer[k][1]))
+            bm.faces.new((inner[k][1], inner[k + 1][1], inner[k + 1][0], inner[k][0]))
+            bm.faces.new((inner[k][0], inner[k + 1][0], outer[k + 1][0], outer[k][0]))
+            bm.faces.new((outer[k][1], outer[k + 1][1], inner[k + 1][1], inner[k][1]))
+        for k in (0, segments):
+            bm.faces.new((inner[k][0], outer[k][0], outer[k][1], inner[k][1]))
+        bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+        return self._obj(name, bm, material)
+
     def text(self, name, body, at, size, material, align="CENTER", rot_deg=0.0, extrude=0.03, font=None, face="w"):
         """Printed or moulded text on the face, in part mm: baseline centre at (u, v, w), cap height ~ size. face "v":
         on a top surface, read from the front."""
@@ -405,6 +441,13 @@ class Part:
         self.objects.append(o)
         return o
 
+    def wire_striped(self, name, pts_mm, gauge_mm, base, stripe, normal=(0, 0, 1)):
+        """A wire with a tracer stripe (white/black, white/blue ...): the base insulation and a thin stripe along its
+        side facing `normal`."""
+        self.wire(name, pts_mm, gauge_mm, base)
+        n = Vector(normal).normalized() * gauge_mm * 0.36
+        self.wire(f"{name}_stripe", [Vector(q) + n for q in pts_mm], gauge_mm * 0.42, stripe)
+
     def ferrule(self, name, c, axis, gauge_mm, colour="grey"):
         """An insulated wire ferrule: the coloured collar and the tinned barrel."""
         a = {"u": Vector((1, 0, 0)), "-u": Vector((-1, 0, 0)), "v": Vector((0, 1, 0)), "-v": Vector((0, -1, 0)), "w": Vector((0, 0, 1)), "-w": Vector((0, 0, -1))}[axis]
@@ -433,6 +476,20 @@ class Part:
 
 
 _FONTS = {}
+
+
+def clear(key="clear_pc"):
+    """Clear moulded polycarbonate (a relay's cover): glass-like, slightly tinted."""
+    if key in _MATS and _MATS[key].name in bpy.data.materials:
+        return _MATS[key]
+    m, p, nt = _principled("LIB_" + key)
+    p.inputs["Base Color"].default_value = (0.92, 0.95, 0.97, 1)
+    p.inputs["Roughness"].default_value = 0.08
+    p.inputs["IOR"].default_value = 1.58
+    tw = p.inputs.get("Transmission Weight") or p.inputs.get("Transmission")
+    tw.default_value = 1.0
+    _MATS[key] = m
+    return m
 
 
 def font(kind="regular"):

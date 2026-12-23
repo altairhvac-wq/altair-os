@@ -1,120 +1,157 @@
 """
-Definite-purpose contactor, 2 pole, 30 A, 24 V coil: the contactor in every condensing unit, heat pump, package unit
-and rooftop. Built to the Siemens Class 45 drawing (45EG20AJ: 3.19 x 1.97 x 2.46 in, A x B x C) [REFERENCES S10 p.9]:
+Definite-purpose contactor, 1, 2 or 3 pole, 24 V coil: the contactor in every condensing unit, heat pump, package unit,
+rooftop and walk-in. Built to the Siemens Class 45 / Class 42 drawings and catalog photos [REFERENCES S10 p.3, p.7, p.9]:
 
-- a zinc-plated steel mounting plate with its slotted ears;
-- the black moulded coil housing, ribbed, with the coil's two 1/4 in quick-connect tabs on each side (A1 left, A2
-  right; coil tabs are unlabeled on the part, "COIL" is moulded beside them);
-- the contact block on top: a stepped deck at each end for the line (L1 L2, top) and load (T1 T2, bottom) terminals,
-  a barrier between the poles, each terminal a tinned saddle clamp under a #10 combination binding-head screw with two
-  1/4 in quick-connect tabs ("quad quick connects", 30 A screws) [S10 p.5];
-- the contact cover with the carrier showing through its window (pressed in by hand to test: "push to test"), and the
-  rating label.
+  poles  model      A x B x C (in)          looks
+  1      45EG10AJA  3.19 x 1.97 x 2.46      one pole and the shunt bar beside it
+  2      45EG20AJ   3.19 x 1.97 x 2.46      two indicator windows, the side bracket with two oval holes
+  3      42BF35AJ   3.69 x 2.38 x 2.87      one indicator window, the back plate with four slots
 
-Terminals (meter spots): L1 L2 T1 T2 (the screw heads), A1 A2 (the coil tabs' tips).
+What the photos show and this builds: the all-black moulded body; the white rating label across the front (brand,
+model, coil, UL mark, the VAC / FLA / LRA / RES table, screw torque) with the black contact-position windows let into
+it and the cover screw; tall barriers between the poles; each terminal a brass saddle clamp under a yellow-zinc
+combination screw with two brass 1/4 in quick-connect tabs standing on edge at its outer end ("quad quick connects";
+30 A: screws) [S10 p.5]; the zinc mounting plate; the coil's quick-connect tabs (on the side of the Class 45, at the
+lower right of the Class 42).
 
-  build(frame, pid, wired=False) -> kit.Part
-  wired=True lands demo conductors: line L1 black / L2 red 10 AWG under the screws, load T1 black / T2 yellow, and
-  red insulated female disconnects on the coil tabs with 18 AWG yellow (Y) and blue (C) thermostat conductors.
+Terminals (meter spots): L1 .. Ln (line screws), T1 .. Tn (load screws), A1 A2 (coil tabs).
+
+  build(frame, pid, wired=False, poles=2, volts=230) -> kit.Part     frame origin: bottom centre of the back
+  wired: phase conductors on line and load, in their colours (208-240 V: black, red, blue; 480 V: brown, orange,
+  yellow; single phase: black, red), each stripped under its saddle; the coil on red insulated disconnects.
 """
-import math
 from mathutils import Vector
 
 from . import kit
 from .kit import mat
 
 IN = 25.4
-H, W, D = 3.19 * IN, 1.97 * IN, 2.46 * IN   # 81.0 x 50.0 x 62.5 mm
+SIZES = {1: (3.19, 1.97, 2.46, "45EG10AJA"), 2: (3.19, 1.97, 2.46, "45EG20AJ"), 3: (3.69, 2.38, 2.87, "42BF35AJ")}
 
 
-def build(frame, pid="K1", wired=False, collection=None, coil="24V"):
-    p = kit.Part(pid, "contactor_dp2p30", frame, collection)
-    black = mat("abs_black")
-    deck = mat("abs_black")
-    zinc = mat("zinc_yellow")
-    tin = mat("tin")
-    hw = W / 2                       # 25.0
-    # ---------------------------------------------------------------- mounting plate, its ears and slots
-    p.box("plate", -hw + 2.5, 0, 0, W - 5, H, 1.6, zinc, round=0.5)
-    for v0 in (0.0, H - 7.0):
-        for sx in (-1, 1):
-            p.box(f"plate_slot_{v0:.0f}_{sx}", sx * 15.5 - 2.6, v0 + 2.0, 1.55, 5.2, 3.6, 0.2, mat("hole"), round=1.6)
-    # ---------------------------------------------------------------- coil housing (lower body)
-    p.box("coil_housing", -hw + 3, 7.5, 1.6, W - 6, H - 15, 31.0, black, round=1.6, segments=3)
-    # the moulding's parting line around the housing, and a shallow recessed panel on each side
-    p.box("parting_line", -hw + 2.9, 7.4, 16.0, W - 5.8, H - 14.8, 0.5, mat("hole"), round=0.2)
-    for sx in (-1, 1):
-        p.box(f"side_panel_{sx}", sx * (hw - 3) - (0.15 if sx > 0 else -0.15) - 0.15, 12, 5, 0.3, H - 24, 7, mat("abs_charcoal"), round=0.1)
-    # ---------------------------------------------------------------- contact block on top
-    W2 = W - 8                        # 42
-    # centre: taller, carries the cover
-    p.box("block_mid", -W2 / 2, 22, 32.0, W2, 37, 19.0, deck, round=1.4, segments=3)
-    # end decks, lower, for the terminals
-    for nm, v0 in (("line", H - 21.5), ("load", 8.5)):
-        p.box(f"deck_{nm}", -W2 / 2, v0, 32.0, W2, 13.0, 12.0, deck, round=1.0, segments=2)
-        # barriers: the outside walls and the one between the poles, standing above the saddles
-        for bu in (-W2 / 2, -0.9, W2 / 2 - 1.8):
-            p.box(f"barrier_{nm}_{bu:.0f}", bu, v0, 32.0, 1.8, 13.0, 17.5, deck, round=0.5)
+def phase_colours(poles, volts):
+    if poles < 3:
+        return ("black", "red")[:max(poles, 1)] if poles > 1 else ("black",)
+    return ("brown", "orange", "yellow") if volts >= 400 else ("black", "red", "blue")
+
+
+def build(frame, pid="K1", wired=False, collection=None, poles=2, volts=230, coil="24V"):
+    a, b, c, model = SIZES[poles]
+    H, W, D = a * IN, b * IN, c * IN
+    p = kit.Part(pid, f"contactor_dp{poles}p", frame, collection)
+    black = mat("phenolic_black")
+    brass = mat("brass")
+    screwm = "zinc_yellow"
+    hw = W / 2
+    pitch = {1: 0.0, 2: 23.0, 3: 19.5}[poles]
+    us = [(k - (poles - 1) / 2) * pitch for k in range(poles)]
+    zone = 21.0 if poles < 3 else 24.0           # the terminal zones at the top and bottom
+    FACE = D - 4.0                                 # the label's face
+    DECK = FACE - 7.0                              # the saddles' top: just under the barriers' edges
+    # ---------------------------------------------------------------- mounting plate
+    zinc = mat("zinc")
+    if poles < 3:
+        # Class 45: a bracket behind the right half, out past the side, two oval holes
+        p.box("plate", -hw + 6.0, 9.0, 0, W - 6.0 + 15.0, H - 18.0, 1.6, zinc, round=0.6)
+        for v in (H * 0.3, H * 0.7):
+            p.box(f"plate_hole_{v:.0f}", hw + 3.5, v - 5.5, 1.55, 6.0, 11.0, 0.2, mat("hole"), round=2.9)
+    else:
+        p.box("plate", -hw - 2.0, 4.0, 0, W + 20.0, H - 8.0, 1.6, zinc, round=0.6)
+        for (u, v) in ((-hw + 6.0, H - 10.0), (hw + 10.0, H - 10.0), (hw + 10.0, 10.0), (-hw + 6.0, 10.0)):
+            p.box(f"plate_slot_{u:.0f}_{v:.0f}", u - 5.5, v - 2.5, 1.55, 11.0, 5.0, 0.2, mat("hole"), round=2.4)
+    # ---------------------------------------------------------------- the moulded body
+    p.box("body", -hw, zone - 3.0, 1.6, W, H - 2 * zone + 6.0, FACE - 1.6, black, round=1.4, segments=3)
+    p.box("base", -hw, 2.0, 1.6, W, H - 4.0, DECK - 1.6 - 4.0, black, round=1.2, segments=2)
+    # barriers: outside walls and between poles, standing past the saddles in both terminal zones
+    walls = [-hw, hw - 2.2] + [(us[k] + us[k + 1]) / 2 - 1.1 for k in range(poles - 1)]
+    for zn, v0 in (("line", H - zone - 2.0), ("load", 0.0)):
+        for k, bu in enumerate(walls):
+            p.box(f"barrier_{zn}_{k}", bu, v0, 1.6, 2.2, zone + 2.0, FACE + 1.5 - 1.6, black, round=0.5)
+        # the deck under the saddles
+        p.box(f"deck_{zn}", -hw + 1.0, v0 + (0 if zn == "load" else 2.0), 1.6, W - 2.0, zone, DECK - 4.0 - 1.6, black, round=0.6)
     # ---------------------------------------------------------------- terminals
     terms = {}
-    for nm, v0, labels, outward in (("line", H - 21.5, ("L1", "L2"), 1), ("load", 8.5, ("T1", "T2"), -1)):
-        for k, lab in enumerate(labels):
-            u = -10.4 if k == 0 else 10.4
-            vc = v0 + 6.5
-            # the saddle: a tinned plate with turned-up ears that hold the wire under the screw
-            p.box(f"saddle_{lab}", u - 5.2, vc - 4.8, 44.0, 10.4, 9.6, 1.1, tin, round=0.3)
-            for su in (-1, 1):
-                p.box(f"saddle_ear_{lab}_{su}", u + su * 4.6 - 0.5, vc - 4.8, 44.0, 1.0, 9.6, 3.0, tin, round=0.25)
-            # the #10 combination binding-head screw
-            p.cyl(f"screw_shank_{lab}", (u, vc, 44.5), "w", 2.4, 2.6, mat("zinc"), segments=20)
-            p.screw(f"screw_{lab}", (u, vc, 47.0), r=4.3, head="binding", drive="combo", material="zinc")
-            p.term(lab, (u, vc, 50.0))
-            terms[lab] = Vector((u, vc, 50.0))
-            # the two quick-connect tabs out of the terminal's outer end, side by side, flat face toward the viewer
-            for j, du in enumerate((-3.3, 3.3)):
-                root = Vector((u + du, vc + outward * 4.8, 44.6))
-                p.qc_tab(f"qc_{lab}_{j}", root, (0, outward, 0), (0, 0, 1), length=8.5)
-            # moulded legend on the cover, beside the terminal's end
-            p.text(f"lbl_{lab}", lab, (-15.0 if k == 0 else 15.0, 54.0 if outward > 0 else 27.4, 52.62), 2.0, mat("ink_white"), extrude=0.03, font=kit.font("bold"))
-    # ---------------------------------------------------------------- contact cover, carrier, push to test
-    p.box("cover", -W2 / 2 + 3, 24.5, 50.6, W2 - 6, 32, 2.0, mat("abs_charcoal"), round=1.0, segments=3)
-    # the slot in the cover and the carrier (the moving armature's top) in it, pressed in by hand to test
-    p.box("carrier_slot", -4.6, 41.5, 52.55, 9.2, 9.6, 0.12, mat("hole"), round=0.6)
-    p.box("carrier", -3.6, 42.5, 51.6, 7.2, 7.6, 1.4, mat("abs_grey"), round=0.6)
-    p.box("carrier_ridge", -0.5, 43.4, 52.9, 1.0, 5.8, 0.35, mat("abs_grey"), round=0.25)
-    p.text("lbl_test", "PUSH TO TEST", (0, 38.3, 52.62), 1.2, mat("ink_white"), extrude=0.02, font=kit.font("narrow_bold"))
-    # the rating label on the cover
-    p.box("label", -11.5, 25.4, 52.6, 23, 11.2, 0.15, mat("label_silver"), round=0.4)
-    lines = (("DEFINITE PURPOSE CONTACTOR", 1.25, "narrow_bold"), (f"COIL {coil} 50/60 Hz", 1.75, "narrow_bold"),
-             ("2 POLE  30 FLA  40 RES", 1.45, "narrow"))
-    for k, (body, sz, f) in enumerate(lines):
-        p.text(f"lbl_rating_{k}", body, (0, 34.0 - k * 3.2, 52.77), sz, mat("ink_black"), extrude=0.02, font=kit.font(f))
-    # ---------------------------------------------------------------- the coil terminals on both sides
-    for name, sx in (("A1", -1), ("A2", 1)):
-        boss_u = sx * (hw - 3)
-        p.box(f"coil_boss_{name}", boss_u - (0 if sx > 0 else 5.0) - (0 if sx < 0 else 0), 33.0, 13.5, 5.0, 14.0, 14.0, black, round=1.0)
+    for zn, sign, prefix in (("line", 1, "L"), ("load", -1, "T")):
+        vc = H - zone / 2 - 1.0 if sign > 0 else zone / 2 + 1.0
+        for k, u in enumerate(us):
+            lab = f"{prefix}{k + 1}"
+            # the saddle: a brass clamp box, the wire passing through it under the screw
+            p.box(f"saddle_{lab}", u - 5.0, vc - 4.5, DECK - 4.0, 10.0, 9.0, 4.0, brass, round=0.5)
+            p.box(f"saddle_slot_{lab}", u - 4.0, vc - 4.6, DECK - 3.2, 8.0, 9.2, 1.6, mat("hole"))
+            p.screw(f"screw_{lab}", (u, vc, DECK), r=4.4, head="binding", drive="combo", material=screwm)
+            p.cyl(f"washer_{lab}", (u, vc, DECK - 0.05), "w", 5.0, 0.5, mat(screwm), segments=28)
+            terms[lab] = Vector((u, vc, DECK + 2.4))
+            p.term(lab, tuple(terms[lab]))
+            # the two quick-connect tabs, on edge, at the terminal's outer end, out past the body
+            for j, du in enumerate((-6.0, 6.0)):
+                root = Vector((u + du, vc + sign * 4.5, DECK - 3.5))
+                p.qc_tab(f"qc_{lab}_{j}", root, (0, sign, 0), (1, 0, 0), length=9.0, material="brass")
+    # ---------------------------------------------------------------- the rating label and the indicator windows
+    lv0, lv1 = zone + 1.0, H - zone - 1.0
+    lw = W - 6.0
+    p.box("label", -lw / 2, lv0, FACE, lw, lv1 - lv0, 0.15, mat("label_white"), round=0.6)
+    ink, f_b, f_n = mat("ink_black"), kit.font("bold"), kit.font("narrow")
+    top = lv1 - 4.2
+    p.text("lbl_brand", "SIEMENS", (-lw / 2 + 2.0, top, FACE + 0.16), 3.2, mat("ink_teal"), align="LEFT", extrude=0.02, font=f_b)
+    p.text("lbl_kind", "Definite Purpose", (lw / 2 - 2.0, top + 1.2, FACE + 0.16), 1.25, ink, align="RIGHT", extrude=0.02, font=f_n)
+    p.text("lbl_kind2", "Contactor", (lw / 2 - 2.0, top - 1.2, FACE + 0.16), 1.25, ink, align="RIGHT", extrude=0.02, font=f_n)
+    p.text("lbl_model", model, (-lw / 2 + 2.0, top - 5.0, FACE + 0.16), 2.4, ink, align="LEFT", extrude=0.02, font=f_b)
+    p.text("lbl_coil", f"Coil {coil}AC 50/60Hz", (-lw / 2 + 2.0, top - 8.6, FACE + 0.16), 1.25, ink, align="LEFT", extrude=0.02, font=f_n)
+    p.text("lbl_ul", "c UL us  LISTED", (lw / 2 - 2.0, top - 6.4, FACE + 0.16), 1.2, ink, align="RIGHT", extrude=0.02, font=f_b)
+    # the windows: one per pole on the Class 45, one in the middle of the Class 42
+    wins = us if poles < 3 else [0.0]
+    wv = (lv0 + lv1) / 2 - 1.5
+    for k, u in enumerate(wins):
+        ww = 12.0 if poles < 3 else 14.0
+        p.box(f"window_{k}", u - ww / 2, wv - 4.0, FACE - 1.6, ww, 8.0, 1.3, mat("abs_charcoal"), round=0.6)
+        p.box(f"window_frame_{k}", u - ww / 2 - 0.8, wv - 4.8, FACE - 0.2, ww + 1.6, 9.6, 0.45, black, round=0.5)
+    rows = (("VAC", "FLA", "LRA", "RES"), ("240", "30", "180", "40"), ("480", "30", "150", "40"), ("600", "30", "120", "40"))
+    tv = wv - 7.0
+    for r, row in enumerate(rows):
+        for ci, cell in enumerate(row):
+            cu = -lw / 2 + 3.0 + ci * (lw - 18.0) / 4
+            p.text(f"lbl_t_{r}_{ci}", cell, (cu, tv - r * 2.1, FACE + 0.16), 1.05, ink, align="LEFT", extrude=0.02, font=f_b if r == 0 else f_n)
+    p.text("lbl_note", "Above 30A", (lw / 2 - 2.0, tv, FACE + 0.16), 1.0, ink, align="RIGHT", extrude=0.02, font=f_n)
+    p.text("lbl_note2", "Break All Lines", (lw / 2 - 2.0, tv - 2.1, FACE + 0.16), 1.0, ink, align="RIGHT", extrude=0.02, font=f_n)
+    p.text("lbl_note3", "Cu 75\u00b0C wire", (lw / 2 - 2.0, tv - 4.2, FACE + 0.16), 1.0, ink, align="RIGHT", extrude=0.02, font=f_n)
+    p.text("lbl_torque", "Torque for screws 20 LB-IN (2.3 N-m)", (0, lv0 + 1.6, FACE + 0.16), 0.95, ink, extrude=0.02, font=f_n)
+    # the cover screw at the top of the label
+    p.screw("cover_screw", (0.0 if poles < 3 else hw - 6.0, lv1 - 1.5 if poles < 3 else lv1 + 1.0, FACE + 0.1), r=2.6, head="pan", drive="phillips", material="zinc")
+    if poles == 1:
+        # the shunt bar beside the single pole
+        p.box("shunt", hw - 12.0, zone, FACE - 10.0, 6.0, H - 2 * zone, 2.0, brass, round=0.6)
+    # ---------------------------------------------------------------- coil tabs
+    if poles < 3:
+        boss_u = hw
+        p.box("coil_boss", boss_u - 0.5, H / 2 - 9.0, 14.0, 4.5, 18.0, 16.0, black, round=0.8)
         tips = []
-        for j, dv in enumerate((-3.6, 3.6)):
-            root = Vector((boss_u + sx * 5.0 if sx > 0 else boss_u - 5.0, 40.0 + dv, 20.5))
-            tips.append(p.qc_tab(f"qc_{name}_{j}", root, (sx, 0, 0), (0, 1, 0), length=8.0))
-        p.term(name, tuple(tips[1]), kind="tab")
-        terms[name] = Vector(tips[1])
-        p.text(f"lbl_coil_{name}", "COIL", (boss_u + sx * 2.5, 40.0, 27.52), 1.5, mat("ink_white"), rot_deg=90, extrude=0.03, font=kit.font("bold"))
-    # ---------------------------------------------------------------- demo conductors
+        for j, dv in enumerate((-4.2, 4.2)):
+            tips.append(p.qc_tab(f"qc_coil_{j}", Vector((boss_u + 4.0, H / 2 + dv, 22.0)), (1, 0, 0), (0, 1, 0), length=8.0, material="brass"))
+        coil_dir = Vector((1, 0, 0)); coil_flat = Vector((0, 1, 0))
+    else:
+        boss_v = 3.0
+        tips = []
+        for j, dw in enumerate((14.0, 24.0)):
+            tips.append(p.qc_tab(f"qc_coil_{j}", Vector((hw - 8.0, boss_v, dw)), (0, -1, 0), (0, 0, 1), length=8.0, material="brass"))
+        coil_dir = Vector((0, -1, 0)); coil_flat = Vector((0, 0, 1))
+    p.term("A1", tuple(tips[0]), kind="tab")
+    p.term("A2", tuple(tips[1]), kind="tab")
+    # ---------------------------------------------------------------- wiring
     if wired:
-        for lab, colour, up in (("L1", "black", 1), ("L2", "red", 1), ("T1", "black", -1), ("T2", "yellow", -1)):
-            t = Vector(terms[lab])
-            u, vc = t.x, t.y
-            g = 5.0   # 10 AWG THHN outside diameter, about
-            # the bare copper under the saddle, then the insulation out past the deck and away
-            p.cyl(f"bare_{lab}", (u, vc - up * 3.0, 45.7), (0, up, 0), 1.3, 9.0, mat("copper"), segments=16)
-            start = Vector((u, vc + up * 6.0, 47.9))
-            p.wire(f"w_{lab}", [start, start + Vector((0, up * 10, 3)), start + Vector((up * 0 + (-4 if u < 0 else 4), up * 34, 10)), start + Vector(((-8 if u < 0 else 8), up * 70, 4))], g, colour)
-        for name, sx, colour in (("A1", -1, "yellow"), ("A2", 1, "blue")):
-            boss_u = sx * (hw - 3)
-            root = Vector((boss_u + sx * 5.0 if sx > 0 else boss_u - 5.0, 43.6, 20.5))
-            tip = root + Vector((sx * 7.4, 0, 0))
-            end = tip + Vector((sx * 10.2, 0, 0))
-            p.female_disconnect(f"fd_{name}", tip, (sx, 0, 0), (0, 1, 0), colour="red", wire_colour=colour, gauge=1.9,
-                                lead=[end + Vector((sx * 14, -8, 2)), end + Vector((sx * 18, -40, 6)), end + Vector((sx * 14, -70, 4))])
+        cols = phase_colours(poles, volts)
+        for zn, sign, prefix in (("line", 1, "L"), ("load", -1, "T")):
+            for k, u in enumerate(us):
+                lab = f"{prefix}{k + 1}"
+                t = terms[lab]
+                g = 5.0 if poles < 3 else 5.6
+                # stripped copper through the saddle, the insulation from its outer end on out of the panel
+                p.cyl(f"bare_{lab}", (u, t.y - sign * 3.5, DECK - 2.4), (0, sign, 0), 1.6, 10.0, mat("copper"), segments=14)
+                s0 = Vector((u, t.y + sign * 6.5, DECK - 2.4))
+                spread = (k - (poles - 1) / 2) * 6.0
+                p.wire(f"w_{lab}", [s0, s0 + Vector((0, sign * 10, 1)), s0 + Vector((spread, sign * 34, 4)), s0 + Vector((spread * 1.6, sign * 75, 2))], g, cols[k])
+        for j, colour in enumerate(("red", "blue")):
+            tip = Vector(tips[j])
+            end = tip + coil_dir * 10.2
+            p.female_disconnect(f"fd_coil_{j}", tip, coil_dir, coil_flat, colour="red", wire_colour=colour, gauge=1.9,
+                                lead=[end + coil_dir * 10 + Vector((0, 0, 3)), end + coil_dir * 16 + Vector((0, -30, 6)), end + coil_dir * 12 + Vector((0, -70, 4))])
     return p

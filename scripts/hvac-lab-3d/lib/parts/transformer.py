@@ -1,110 +1,124 @@
 """
-Class 2 control transformer, 40 VA, 120/208/240 V primary to 24 VAC, foot and hub mount: the transformer in every
-condensing unit, furnace, gas pack and boiler. Built to the Functional Devices TR40VA040 (2.728 x 2.171 x 2.890 in with
-its 1/2 in NPT hub; screw-terminal secondary; primary leads Org 240, Red 208, Wht 120, Blk common, 8 in long with a
-1/2 in strip) [REFERENCES S17 p.1]:
+Class 2 control transformer, foot and hub mount, built to the Functional Devices drawings and photo [REFERENCES S17,
+S19, S20]:
 
-- the laminated E-I core, every lamination's edge showing on its sides;
-- the coil's end turns standing out of the core front and back, wrapped in yellow insulating tape, with the rating label;
-- the stamped steel frame and its slotted mounting feet;
-- the 1/2 in threaded hub under the core, the four primary leads coming out of it;
-- the secondary's terminal block on top, two binding-head screws, each with a quick-connect tab: COM and 24V.
+  va  model       dimensions (in, with the 1/2 in hub)   primary leads                           secondary
+  40  TR40VA040   2.728 x 2.171 x 2.890                  Org 240, Red 208, Wht 120, Blk common   two screw terminals
+  75  TR75VA005   3.880 x 2.515 x 3.030                  + Gry 480                               two screw terminals and
+                                                                                                 the push-to-reset breaker
 
-Terminals (meter spots): "24V" and "COM" (the screws), and the primary leads' bare ends BLK, WHT, RED, ORG.
+The way the real one is put together: the laminated core as a band across the middle (its sheets' edges showing on
+the top and the sides), drawn steel end bells over the coil's ends left and right, held by four through bolts; the
+1/2 in NPT hub on the left end bell with the primary leads out of it (8 in, 1/2 in strip); the secondary's two screws
+on a black plate on the right end bell; the steel foot under it with four mounting slots (0.320 x 0.175 in on a
+1.995 x 1.792 in pattern for the 40 VA); the label on top.
 
-  build(frame, pid, wired=False, used=("BLK", "WHT")) -> kit.Part      frame origin: bottom centre of the mounting feet
-  wired=True: R (red) on 24V and C (blue) on COM in 18 AWG; the primary leads not used get a wire nut each.
+Mounted the way it sits in a unit: the foot against the panel (w = 0), the label facing out. Length (hub to terminals)
+along u, width along v.
+
+Terminals (meter spots): "24V" and "COM" (secondary screws), the primary leads' bare ends BLK WHT RED ORG (GRY), "CB"
+(the breaker's button, 75 VA).
+
+  build(frame, pid, wired=False, va=40, used=("BLK", "WHT")) -> kit.Part     frame origin: the foot's centre, panel side
 """
 from mathutils import Vector
 
 from . import kit
 from .kit import mat
 
-LEADS = (("BLK", "black", "COMMON"), ("WHT", "white", "120 V"), ("RED", "red", "208 V"), ("ORG", "orange", "240 V"))
+IN = 25.4
+SPEC = {40: dict(L=2.55, Wd=2.171, Ht=2.890, band=1.215, slots=(1.995, 1.792), model="TR40VA040", pri="240/208/120 V"),
+        75: dict(L=3.40, Wd=2.515, Ht=3.030, band=1.62, slots=(2.70, 2.05), model="TR75VA005", pri="480/240/208/120 V")}
+LEADS40 = (("ORG", "orange"), ("RED", "red"), ("WHT", "white"), ("BLK", "black"))
+LEADS75 = (("GRY", "grey"),) + LEADS40
 
 
-def build(frame, pid="T1", wired=False, collection=None, used=("BLK", "WHT")):
-    p = kit.Part(pid, "transformer_40va", frame, collection)
-    steel = mat("steel_painted_grey")
-    lam = mat("silicon_steel")
-    tape = mat("label_yellow")
-    # ---------------------------------------------------------------- mounting feet and frame
-    U0, U1, V0, V1, W0, W1 = -28.5, 28.5, 14.0, 62.0, 9.0, 35.0
-    for sx in (-1, 1):
-        # the foot: a flange flat on the panel with its slot, and the strap up the core's side
-        p.box(f"foot_{sx}", sx * 36.5 - 7.0, 0.0, 0.0, 14.0, 76.0, 1.4, mat("zinc"), round=0.4)
-        p.box(f"foot_slot_{sx}_lo", sx * 36.5 - 2.4, 4.0, 1.3, 4.8, 8.0, 0.2, mat("hole"), round=2.3)
-        p.box(f"foot_slot_{sx}_hi", sx * 36.5 - 2.4, 64.0, 1.3, 4.8, 8.0, 0.2, mat("hole"), round=2.3)
-        p.box(f"strap_{sx}", (U1 if sx > 0 else U0 - 1.4), V0 - 2.0, 0.0, 1.4, V1 - V0 + 4.0, W1 + 1.0, steel, round=0.4)
-        p.box(f"strap_flange_{sx}", (U1 + 1.4 if sx > 0 else U0 - 1.4 - 2.0), V0 - 2.0, 0.0, 2.0 if sx > 0 else 2.0, V1 - V0 + 4.0, 1.4, steel, round=0.3)
-    # the clamp bands across the core's front, top and bottom edges
-    for nm, vb in (("top", V1 - 6.0), ("bot", V0)):
-        p.box(f"clamp_{nm}", U0 - 1.4, vb, W1, U1 - U0 + 2.8, 6.0, 1.2, steel, round=0.4)
-        p.screw(f"clamp_screw_{nm}_l", (U0 + 4.0, vb + 3.0, W1 + 1.2), r=2.0, head="pan", drive="phillips", material="zinc")
-        p.screw(f"clamp_screw_{nm}_r", (U1 - 4.0, vb + 3.0, W1 + 1.2), r=2.0, head="pan", drive="phillips", material="zinc")
-    # ---------------------------------------------------------------- the laminated core
-    p.box("core", U0, V0, W0, U1 - U0, V1 - V0, W1 - W0, lam, round=0.3)
-    # every lamination's edge on the sides, top and bottom (0.5 mm sheets)
-    n = int((W1 - W0) / 0.9)
+def build(frame, pid="T1", wired=False, collection=None, va=40, used=("BLK", "WHT")):
+    sp = SPEC[va]
+    L, Wd, Ht, band = sp["L"] * IN, sp["Wd"] * IN, sp["Ht"] * IN, sp["band"] * IN
+    p = kit.Part(pid, f"transformer_{va}va", frame, collection)
+    zinc, steel, lam = mat("zinc"), mat("can_aluminium"), mat("silicon_steel")
+    hl, hv = L / 2, Wd / 2
+    # ---------------------------------------------------------------- the foot, its slots, its turned-up ends
+    p.box("foot", -hl, -hv, 0, L, Wd, 1.5, zinc, round=0.5)
+    sx, sy = sp["slots"][0] * IN / 2, sp["slots"][1] * IN / 2
+    for (u, v) in ((-sx, -sy), (sx, -sy), (-sx, sy), (sx, sy)):
+        p.box(f"foot_slot_{u:.0f}_{v:.0f}", u - 4.1, v - 2.2, 1.45, 8.1, 4.4, 0.2, mat("hole"), round=2.1)
+    for su in (-1, 1):
+        p.box(f"foot_lug_{su}", su * band / 2 - (2.0 if su > 0 else 0.0), -hv, 1.5, 2.0, Wd, 8.0, zinc, round=0.4)
+    # ---------------------------------------------------------------- the laminated core, across the middle
+    W0, W1 = 2.0, Ht - 1.0
+    p.box("core", -band / 2, -hv, W0, band, Wd, W1 - W0, lam, round=0.4)
+    n = int(band / 0.9)
     edge = mat("steel_dark")
     for k in range(1, n):
-        w = W0 + k * (W1 - W0) / n
-        p.box(f"lam_l_{k}", U0 - 0.06, V0 + 0.6, w - 0.07, 0.1, V1 - V0 - 1.2, 0.14, edge)
-        p.box(f"lam_r_{k}", U1 - 0.04, V0 + 0.6, w - 0.07, 0.1, V1 - V0 - 1.2, 0.14, edge)
-        p.box(f"lam_t_{k}", U0 + 0.6, V1 - 0.04, w - 0.07, U1 - U0 - 1.2, 0.1, 0.14, edge)
-    # ---------------------------------------------------------------- the coil's end turns, front and back
-    for nm, w0, dw in (("front", W1 - 0.5, 8.5), ("back", W0 - 6.0, 6.5)):
-        p.box(f"coil_{nm}", -19.0, V0 + 5.0, w0, 38.0, V1 - V0 - 10.0, dw, tape, round=3.4, segments=4)
-    # the rating label on the front coil
-    p.box("label", -15.0, 23.0, W1 + 7.95, 30.0, 30.0, 0.12, mat("label_white"), round=0.6)
-    rows = (("CLASS 2 TRANSFORMER", 1.6, "bold"), ("40 VA", 3.0, "bold"), ("PRI 120 / 208 / 240 V  50/60 Hz", 1.25, "narrow"),
-            ("SEC 24 VAC", 1.9, "bold"), ("BLK COM  WHT 120  RED 208  ORG 240", 1.05, "narrow"), ("THERMALLY PROTECTED", 1.1, "narrow"))
-    vv = 49.6
-    for k, (body, sz, f) in enumerate(rows):
-        vv -= sz * 1.0 + 2.2
-        p.text(f"lbl_row_{k}", body, (0, vv, W1 + 8.1), sz, mat("ink_black"), extrude=0.02, font=kit.font(f))
-    # ---------------------------------------------------------------- the 1/2 in hub and its locknut, the leads out of it
-    HU, HW = 0.0, (W0 + W1) / 2
-    p.cyl("hub_boss", (HU, V0 - 0.1, HW), (0, -1, 0), 12.5, 2.5, steel, segments=6)
-    p.cyl("hub_thread", (HU, V0 - 2.5, HW), (0, -1, 0), 10.6, 9.0, mat("zinc"), segments=40)
-    for k in range(8):
-        p.cyl(f"hub_thread_ring_{k}", (HU, V0 - 3.2 - k * 1.05, HW), (0, -1, 0), 10.75, 0.35, mat("steel_dark"), segments=40)
-    p.cyl("hub_locknut", (HU, V0 - 5.0, HW), (0, -1, 0), 15.0, 2.6, mat("zinc"), segments=8)
-    p.cyl("hub_bushing", (HU, V0 - 11.4, HW), (0, -1, 0), 8.2, 1.4, mat("abs_black"), segments=32)
-    lead_ends = {}
-    for k, (name, colour, _) in enumerate(LEADS):
-        du = (-4.5, -1.5, 1.5, 4.5)[k]
-        start = Vector((HU + du, V0 - 11.0, HW))
-        end = Vector((HU + du * 7.0 + (6 if k > 1 else -6), V0 - 48.0 - (k % 2) * 6.0, HW + 6.0 + k * 1.5))
-        mid = Vector((HU + du * 2.2, V0 - 26.0, HW + 2.0))
-        p.wire(f"lead_{name}", [start, mid, end], 2.2, colour)
-        # the 1/2 in strip: bare tinned copper
-        d = (end - mid).normalized()
-        p.cyl(f"lead_bare_{name}", end, d, 0.62, 12.7, mat("copper"), segments=12)
-        tip = end + d * 12.7
-        p.term(name, tuple(tip), kind="lead")
-        lead_ends[name] = (end, d)
+        u = -band / 2 + k * band / n
+        p.box(f"lam_top_{k}", u - 0.06, -hv + 0.8, W1 - 0.05, 0.12, Wd - 1.6, 0.1, edge)
+        p.box(f"lam_side_{k}", u - 0.06, -hv - 0.05, W0 + 1.0, 0.12, 0.1, W1 - W0 - 2.0, edge)
+        p.box(f"lam_side2_{k}", u - 0.06, hv - 0.05, W0 + 1.0, 0.12, 0.1, W1 - W0 - 2.0, edge)
+    # ---------------------------------------------------------------- the end bells over the coil's ends, through bolts
+    bw, bh = Wd - 8.0, (W1 - W0) - 12.0
+    bc = W0 + (W1 - W0) / 2
+    for su, nm in ((-1, "hub"), (1, "term")):
+        p.obox(f"bell_{nm}", (su * (band / 2 + (hl - band / 2) / 2), 0, bc), (1, 0, 0), (0, 1, 0), (hl - band / 2, bw, bh), steel, round=5.0, segments=4)
+        for (v, w) in ((-hv + 4.5, W0 + 4.5), (hv - 4.5, W0 + 4.5), (-hv + 4.5, W1 - 4.5), (hv - 4.5, W1 - 4.5)):
+            p.cyl(f"bolt_{nm}_{v:.0f}_{w:.0f}", (su * band / 2, v, w), (su, 0, 0), 2.6, 2.4, zinc, segments=6)
+    # ---------------------------------------------------------------- the hub and the primary leads (left)
+    hub_u = -hl
+    p.cyl("hub_boss", (hub_u + 1.0, 0, bc), (-1, 0, 0), 11.5, 2.0, zinc, segments=32)
+    p.cyl("hub_thread", (hub_u - 0.5, 0, bc), (-1, 0, 0), 10.6, 12.7, zinc, segments=40)
+    for k in range(9):
+        p.cyl(f"hub_ring_{k}", (hub_u - 2.0 - k * 1.25, 0, bc), (-1, 0, 0), 10.78, 0.4, mat("steel_dark"), segments=40)
+    p.cyl("hub_locknut", (hub_u - 3.0, 0, bc), (-1, 0, 0), 15.5, 2.8, zinc, segments=8)
+    leads = LEADS75 if va == 75 else LEADS40
+    n = len(leads)
+    for k, (name, colour) in enumerate(leads):
+        dv = (k - (n - 1) / 2) * 2.5
+        start = Vector((hub_u - 12.0, dv, bc + (k % 2) * 1.5 - 0.75))
+        bend = Vector((hub_u - 40.0, dv * 3.0, bc - 6.0))
+        end = Vector((hub_u - 85.0 - k * 6.0, dv * 6.0 - 10.0, bc - 26.0 - k * 2.0))
+        p.wire(f"lead_{name}", [start, bend, end], 2.0, colour)
+        d = (end - bend).normalized()
+        p.cyl(f"lead_bare_{name}", end, d, 0.55, 12.7, mat("copper"), segments=12)
+        p.term(name, tuple(end + d * 12.7), kind="lead")
         if wired and name not in used:
-            # a wire nut over the unused tap's bare end
-            p.cyl(f"wirenut_{name}", end - d * 1.0, d, 5.6, 16.0, mat("label_yellow"), segments=12, r2=3.2)
-            p.cyl(f"wirenut_cap_{name}", end + d * 15.0, d, 3.2, 2.0, mat("label_yellow"), segments=12, r2=2.2)
-    # ---------------------------------------------------------------- the secondary terminal block on top
-    tb = mat("abs_black")
-    p.box("tb_base", -22.0, V1 + 0.2, 15.0, 44.0, 12.0, 18.5, tb, round=1.0)
-    p.box("tb_barrier", -1.0, V1 + 0.2, 15.0, 2.0, 15.0, 20.5, tb, round=0.5)
-    for k, (name, u) in enumerate((("COM", -10.5), ("24V", 10.5))):
-        vc = V1 + 7.4
-        p.box(f"tb_saddle_{name}", u - 5.0, vc - 4.3, 33.4, 10.0, 8.6, 0.9, mat("tin"), round=0.3)
-        p.cyl(f"tb_shank_{name}", (u, vc, 33.0), "w", 1.9, 1.6, mat("zinc"), segments=16)
-        p.screw(f"tb_screw_{name}", (u, vc, 34.3), r=3.4, head="binding", drive="combo", material="zinc")
-        p.term(name, (u, vc, 36.6))
-        # a quick-connect tab beside each screw, pointing up
-        p.qc_tab(f"tb_qc_{name}", Vector((u + (-6.8 if u < 0 else 6.8), V1 + 12.2, 26.0)), (0, 1, 0), (0, 0, 1), length=7.9)
-        p.text(f"tb_lbl_{name}", name, (u, V1 + 1.55, 33.55), 1.9, mat("ink_white"), extrude=0.03, font=kit.font("bold"))
+            p.cyl(f"wirenut_{name}", end - d * 1.0, d, 5.6, 16.0, mat("wirenut_orange" if name == "GRY" else "wirenut_yellow"), segments=12, r2=3.2)
+            p.cyl(f"wirenut_cap_{name}", end + d * 15.0, d, 3.2, 2.0, mat("wirenut_orange" if name == "GRY" else "wirenut_yellow"), segments=12, r2=2.2)
+    # ---------------------------------------------------------------- the secondary terminals (right end bell)
+    tu = hl
+    p.box("term_plate", tu, -11.0, bc - 13.0, 2.4, 22.0, 26.0, mat("phenolic_black"), round=0.8)
+    terms = {}
+    for k, (name, dw) in enumerate((("24V", 6.0), ("COM", -6.0))):
+        c = Vector((tu + 2.4, 0.0, bc + dw))
+        p.obox(f"term_saddle_{name}", c + Vector((0.4, 0, 0)), (0, 1, 0), (0, 0, 1), (8.0, 6.5, 0.8), mat("tin"), round=0.3)
+        p.screw(f"term_screw_{name}", tuple(c + Vector((0.8, 0, 0))), r=3.0, head="binding", drive="combo", material="zinc", normal="u")
+        terms[name] = c + Vector((3.2, 0, 0))
+        p.term(name, tuple(terms[name]))
+    # ---------------------------------------------------------------- the breaker (75 VA)
+    if va == 75:
+        # the breaker on the terminal end, beside the secondary's plate: its red push-to-reset button
+        cbv, cbw = 14.5, bc + 8.0
+        p.cyl("cb_body", (hl - 0.5, cbv, cbw), "u", 5.8, 3.5, mat("phenolic_black"), segments=24)
+        p.cyl("cb_button", (hl + 3.0, cbv, cbw), "u", 3.3, 3.2, mat("ink_red"), segments=20, chamfer=0.6)
+        p.text("cb_lbl", "RESET", (hl + 0.02, cbv, cbw - 8.0), 1.3, mat("ink_black"), extrude=0.02, font=kit.font("bold"))
+        p.term("CB", (hl + 6.4, cbv, cbw), kind="button")
+    # ---------------------------------------------------------------- the label on top
+    lu0 = band / 2 + 1.0
+    lw = hl - band / 2 - 4.0
+    top = bc + bh / 2
+    luc = (lu0 + hl) / 2 - 1.5
+    p.box("label", luc - lw / 2, -bw / 2 + 4.0, top - 0.3, lw, bw - 8.0, 0.5, mat("label_white"), round=0.6)
+    lc = Vector(((lu0 + hl) / 2 - 1.5, 0, top + 0.25))
+    rows = (("Functional Devices", 1.6, "bold"), (sp["model"], 2.6, "bold"), (f"{va} VA  CLASS 2", 1.6, "bold"), (f"PRI {sp['pri']}", 1.15, "narrow"),
+            ("SEC 24 VAC", 1.6, "bold"), ("50/60 Hz", 1.15, "narrow"))
+    vv = bw / 2 - 7.5
+    for k, (body, sz, f) in enumerate(rows):
+        p.text(f"lbl_{k}", body, (lc.x, vv, lc.z), sz, mat("ink_black"), rot_deg=0, extrude=0.02, font=kit.font(f), face="w")
+        vv -= sz * 1.0 + 2.2
     if wired:
-        for name, u, colour in (("COM", -10.5, "blue"), ("24V", 10.5, "red")):
-            vc = V1 + 7.4
-            p.cyl(f"sec_bare_{name}", (u, vc - 1.0, 33.9), (0, 1, 0), 0.55, 8.0, mat("copper"), segments=12)
-            s0 = Vector((u, vc + 6.5, 34.3))
-            p.wire(f"sec_w_{name}", [s0, s0 + Vector((0, 8, 3)), s0 + Vector((-6 if u < 0 else 6, 26, 10)), s0 + Vector((-14 if u < 0 else 14, 55, 6))], 1.25, colour)
+        for name, colour in (("24V", "red"), ("COM", "blue")):
+            t = terms[name]
+            p.cyl(f"sec_bare_{name}", t + Vector((-1.6, 0, 0)), (0, 1, 0), 0.55, 6.0, mat("copper"), segments=10)
+            s0 = t + Vector((-1.6, 5.5, 0))
+            p.wire(f"sec_w_{name}", [s0, s0 + Vector((6, 6, 0)), s0 + Vector((30, 10, -8)), s0 + Vector((70, 12, -20))], 1.25, colour)
     return p
