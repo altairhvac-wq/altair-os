@@ -1,7 +1,7 @@
 """
 Exports the air handler's lab scene (ah_lab.blend, built by build_ah.py) as one real-time model for the Lab's 3D view:
 every visible mesh, curve and text, converted to meshes in world space, its procedural material reduced to one
-real-time colour (the colour its node tree averages to; a part bake_region.py baked keeps its baked light), joined by material so a phone draws a few hundred batches
+real-time colour (the colour its node tree averages to; a part bake_region.py lightmapped is grouped apart and carries its lightmap's name), joined by material so a phone draws a few hundred batches
 instead of thousands of objects, written as a Draco-compressed glTF (+Y up, so a Blender point (x, y, z) is (x, z, -y)).
 
   blender -b ah_lab.blend --python export_glb.py -- <out.glb>
@@ -143,8 +143,10 @@ for o in list(bpy.data.objects):
     by_mat_index = defaultdict(list)
     for poly in me.polygons:
         by_mat_index[min(poly.material_index, len(mats) - 1)].append(poly.index)
+    # A lightmapped part (bake_region.py) joins only other lightmapped parts of its colour, keeping its lightmap layout.
+    lm = o.get("lightmap")
     for idx in by_mat_index:
-        by_mat[mats[idx].name].append((me, idx))
+        by_mat[(mats[idx].name, lm, float(o.get("lm_scale", 0)) if lm else 0.0)].append((me, idx))
 
 out_coll = bpy.data.collections.new("RT_EXPORT")
 scene.collection.children.link(out_coll)
@@ -190,7 +192,7 @@ for group, parts in covers.items():
 print("COVERS", len(covers))
 import bmesh
 count = 0
-for mname, items in by_mat.items():
+for (mname, lm, lm_scale), items in by_mat.items():
     bm = bmesh.new()
     for me, idx in items:
         tmp = bmesh.new()
@@ -204,11 +206,18 @@ for mname, items in by_mat.items():
         tmp.free()
         bm.from_mesh(m2)
         bpy.data.meshes.remove(m2)
-    joined = bpy.data.meshes.new("RT_" + mname)
+    tag = ("LM_" if lm else "RT_") + mname
+    joined = bpy.data.meshes.new(tag)
     bm.to_mesh(joined)
     bm.free()
+    if not lm:
+        for u in list(joined.uv_layers):
+            joined.uv_layers.remove(u)
     joined.materials.append(bpy.data.materials[mname])
-    ob = bpy.data.objects.new("RT_" + mname, joined)
+    ob = bpy.data.objects.new(tag, joined)
+    if lm:
+        ob["lightmap"] = lm
+        ob["lm_scale"] = lm_scale
     out_coll.objects.link(ob)
     count += 1
 print("JOINED", count, "meshes")

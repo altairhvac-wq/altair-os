@@ -43,6 +43,8 @@ type Props = {
 
 /** Blender's z-up metres to three's y-up. */
 const toThree = (p: readonly number[]) => [p[0], p[2], -p[1]] as const;
+// How bright a lightmapped part shows against the parts the real-time lights draw (set by eye against the pictures).
+const LM_GAIN = 0.9;
 const full = (p: Point) => (p.group === "Look" || p.group === "Amps" ? p.label : p.group === p.label ? p.label : `${p.group}, ${p.label}`);
 
 export function Stage3D({ model, view, mode, red, black, glow, marked, over, onOver, onPick, onView }: Props) {
@@ -272,14 +274,41 @@ export function Stage3D({ model, view, mode, red, black, glow, marked, over, onO
       // The site's security policy doesn't allow WebAssembly, so the decoder runs as plain JavaScript.
       draco.setDecoderConfig({ type: "js" });
       const loader = new GLTFLoader();
+      const lightmaps = new Map<string, InstanceType<typeof THREE.Texture>>();
       loader.setDRACOLoader(draco);
       loader.load(
         model.url,
         (gltf) => {
           if (stop) return;
           gltf.scene.traverse((o) => {
-            const m = (o as { material?: { transparent?: boolean; opacity?: number; depthWrite?: boolean } }).material;
-            if (m && m.opacity !== undefined && m.opacity < 1) { m.transparent = true; m.depthWrite = false; }
+            const mesh = o as InstanceType<typeof THREE.Mesh>;
+            const m = mesh.material as InstanceType<typeof THREE.MeshStandardMaterial> | undefined;
+            if (!m) return;
+            if (m.opacity !== undefined && m.opacity < 1) { m.transparent = true; m.depthWrite = false; }
+            // A lightmapped part (bake_region.py) carries the film render's light, shadows and bounce in a lightmap
+            // beside the model: its own colour times that light, not lit a second time by the real-time lights.
+            const lm = mesh.userData?.lightmap as string | undefined;
+            if (lm) {
+              const base = model.url.slice(0, model.url.lastIndexOf("/") + 1);
+              let tex = lightmaps.get(lm);
+              if (!tex) {
+                tex = new THREE.TextureLoader().load(base + lm);
+                tex.colorSpace = THREE.SRGBColorSpace;
+                tex.flipY = true; // UNVERIFIED: see bake_region.py status
+                tex.channel = 0;
+                lightmaps.set(lm, tex);
+              }
+              const lit = new THREE.MeshBasicMaterial({
+                color: m.color,
+                lightMap: tex,
+                lightMapIntensity: Number(mesh.userData.lm_scale ?? 1) * Math.PI * LM_GAIN,
+                transparent: m.transparent,
+                opacity: m.opacity,
+              });
+              lit.name = m.name;
+              mesh.material = lit;
+              m.dispose();
+            }
           });
           gltf.scene.updateMatrixWorld(true);
           const hinged: InstanceType<typeof THREE.Object3D>[] = [];
