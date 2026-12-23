@@ -250,6 +250,21 @@ mark("keypad", (VX - 0.014, vc, 1.245))
 mark("lkDriveMode", (VX - 0.016, vc + 0.03, 1.2))
 # the opening where the lower cover came off
 box("vfd_well", (VX - 0.004, VY0 + 0.02, 0.68), (VX, VY1 - 0.02, 1.08), BLOCK, bevel=0)
+# Its front cover, over the terminals. The pictures show it off; in the 3D view it starts on and lifts off with a tap
+# (export_glb.py exports it as a cover: it slides out and is set down on the floor beside the drive).
+cover = box("vfd_cover", (VX - 0.062, VY0 + 0.006, 0.665), (VX - 0.002, VY1 - 0.006, 1.095), M["plastic_black"], bevel=0.006)
+for k, y in enumerate((VY0 + 0.03, VY1 - 0.03)):
+    for j, z in enumerate((0.69, 1.07)):
+        screwx(f"vfd_cover_screw_{k}{j}", (VX - 0.062, y, z), r=0.004)
+box("vfd_cover_vent", (VX - 0.0625, VY0 + 0.06, 0.7), (VX - 0.062, VY1 - 0.06, 0.74), M["steel_dark"], bevel=0)
+text("vfd_cover_lbl", "DANGER  480 V  REMOVE COVER ONLY WITH POWER OFF", (VX - 0.0625, vc, 1.05), 0.0075, INK)
+lift = [cover] + [o for o in LAB.objects if o.name.startswith(("LAB_vfd_cover_screw_", "LAB_vfd_cover_vent", "LAB_vfd_cover_lbl"))]
+for o in lift:
+    o["door"] = "vfd_cover" if o is cover else f"vfd_cover_part_{o.name}"
+    o["kind"] = "cover"; o["group"] = "vfd_cover"; o["hinge"] = [0.0, 0.0]; o["open_deg"] = 0.0; o["is_open"] = 0
+    # Where it is set down: on the floor in front of the fan section, leaning back against the casing.
+    o["drop"] = [1.29, 0.42, 0.23]
+    o.hide_render = True
 # the power terminals: L1 L2 L3 (from the disconnect) and T1 T2 T3 (to the motor)
 for k, lbl in enumerate(("L1", "L2", "L3", "T1", "T2", "T3")):
     y = VY1 - 0.06 - k * 0.058

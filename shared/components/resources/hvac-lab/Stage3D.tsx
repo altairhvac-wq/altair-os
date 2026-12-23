@@ -131,7 +131,8 @@ export function Stage3D({ model, view, mode, red, black, glow, marked, over, onO
       const ray = new THREE.Raycaster();
       ray.firstHitOnly = true;
       // The doors: closed until you open them (owner 2026-12-22: you open the panel to find what's behind it).
-      type Door = { readonly pivot: InstanceType<typeof THREE.Group>; readonly open: number; target: number; at: number };
+      // A door swings on its hinge; a cover (the drive's) lifts off and is set down on the floor beside the unit.
+      type Door = { readonly pivot: InstanceType<typeof THREE.Group>; readonly open: number; readonly cover: boolean; target: number; at: number };
       const doors: Door[] = [];
       const doorOf = (o: InstanceType<typeof THREE.Object3D> | null): Door | null => {
         for (let x = o; x; x = x.parent) {
@@ -196,13 +197,23 @@ export function Stage3D({ model, view, mode, red, black, glow, marked, over, onO
             if (g) (g as unknown as { boundsTree?: unknown }).boundsTree = BVH.MeshBVH ? new BVH.MeshBVH(g as never) : undefined;
           });
           for (const o of hinged) {
-            const [hx, hz] = o.userData.hinge as [number, number];
+            const cover = o.userData.kind === "cover";
             const pivot = new THREE.Group();
-            pivot.position.set(hx, 0, hz);
+            if (cover) {
+              // Its pivot at its middle, so it can be carried and set down.
+              const mid = new THREE.Box3().setFromObject(o).getCenter(new THREE.Vector3());
+              pivot.position.copy(mid);
+            } else {
+              const [hx, hz] = o.userData.hinge as [number, number];
+              pivot.position.set(hx, 0, hz);
+            }
             (o.parent ?? gltf.scene).add(pivot);
             pivot.updateMatrixWorld(true);
             pivot.attach(o);
-            doors.push({ pivot, open: ((o.userData.open_deg as number) * Math.PI) / 180, target: 0, at: 0 });
+            pivot.userData.home = pivot.position.clone();
+            const drop = o.userData.drop as [number, number, number] | undefined;
+            pivot.userData.drop = drop ? new THREE.Vector3(...drop) : pivot.position.clone().add(new THREE.Vector3(-0.3, -0.5, 0));
+            doors.push({ pivot, open: cover ? 1 : ((o.userData.open_deg as number) * Math.PI) / 180, cover, target: 0, at: 0 });
           }
           scene.add(gltf.scene);
           setLoaded(1);
@@ -242,7 +253,18 @@ export function Stage3D({ model, view, mode, red, black, glow, marked, over, onO
         for (const d of doors) {
           if (Math.abs(d.at - d.target) > 0.001) {
             d.at += (d.target - d.at) * 0.16;
-            d.pivot.rotation.y = d.at;
+            if (Math.abs(d.at - d.target) <= 0.001) d.at = d.target;
+            if (d.cover) {
+              // Out toward you first, then down to the floor, leaning back against the unit's base.
+              const home = d.pivot.userData.home as InstanceType<typeof THREE.Vector3>;
+              const drop = d.pivot.userData.drop as InstanceType<typeof THREE.Vector3>;
+              const out = Math.min(1, d.at / 0.3);
+              const down = Math.max(0, (d.at - 0.3) / 0.7);
+              d.pivot.position.set(home.x - 0.16 * out + (drop.x - home.x + 0.16) * down, home.y + (drop.y - home.y) * down, home.z + (drop.z - home.z) * down);
+              d.pivot.rotation.z = -0.2 * down;
+            } else {
+              d.pivot.rotation.y = d.at;
+            }
           }
         }
         renderer.render(scene, camera);
@@ -251,7 +273,8 @@ export function Stage3D({ model, view, mode, red, black, glow, marked, over, onO
         const h = el.clientHeight;
         const reach = 0.45 + 0.42 * camera.position.distanceTo(controls.target);
         // A few times a second: is anything (a closed door, the casing) between the eye and each point?
-        const look = (tick += 1) % 6 === 0;
+        // Every frame while a door or a cover is moving, so what it uncovers shows as it opens.
+        const look = (tick += 1) % 6 === 0 || doors.some((d) => d.at !== d.target);
         for (const [id, b] of buttons.current) {
           const p = world.get(id);
           if (!p) continue;
@@ -309,7 +332,7 @@ export function Stage3D({ model, view, mode, red, black, glow, marked, over, onO
     <div ref={box} className={`${styles.stage} ${styles.stage3d}`} data-stage onContextMenu={(e) => e.preventDefault()}>
       <canvas ref={canvas} className={styles.canvas3d} aria-label="The air handler in 3D: drag to turn it, pinch or scroll to come closer." />
       {loaded >= 1 && tip ? (
-        <p className={styles.tip3d}>Drag to turn it &middot; pinch or scroll to come closer &middot; tap a part to go to it &middot; tap a door to open it</p>
+        <p className={styles.tip3d}>Drag to turn it &middot; pinch or scroll to come closer &middot; tap a part to go to it &middot; tap a door or a cover to open it</p>
       ) : null}
       {loaded < 1 ? (
         <p className={styles.loading3d} role="status">{failed ? "The 3D model didn\u2019t load. The pictures still work." : `Loading the 3D unit\u2026 ${Math.round(loaded * 100)}%`}</p>

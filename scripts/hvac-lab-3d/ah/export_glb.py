@@ -6,7 +6,7 @@ instead of thousands of objects, written as a Draco-compressed glTF (+Y up, so a
 
   blender -b ah_lab.blend --python export_glb.py -- <out.glb>
 """
-import bpy, sys
+import bpy, bmesh, sys
 from collections import defaultdict
 
 out = sys.argv[-1]
@@ -111,7 +111,12 @@ by_mat = defaultdict(list)
 import math
 from mathutils import Matrix
 doors = []
+covers = defaultdict(list)
 for o in list(bpy.data.objects):
+    # A cover's parts (the cover, its screws, its label) go out as one piece that lifts off.
+    if o.get("group") and o.type in ("MESH", "CURVE", "FONT"):
+        covers[o["group"]].append(o)
+        continue
     # Doors go out on their own, closed, with their hinge (the player opens them); a door the pictures hide still goes.
     if o.get("door") and o.type == "MESH":
         doors.append(o)
@@ -159,6 +164,30 @@ for o in doors:
     ob["door"] = str(o["door"]); ob["hinge"] = [float(hx), float(-hy)]; ob["open_deg"] = float(o["open_deg"])
     out_coll.objects.link(ob)
 print("DOORS", len(doors))
+for group, parts in covers.items():
+    bm = bmesh.new()
+    mats = []
+    for o in parts:
+        me = bpy.data.meshes.new_from_object(o.evaluated_get(dg), preserve_all_data_layers=False, depsgraph=dg)
+        me.transform(o.matrix_world)
+        base = len(mats)
+        mats += [simple_mat(sl.material) for sl in o.material_slots] or [simple_mat(None)]
+        for poly in me.polygons:
+            poly.material_index += base
+        bm.from_mesh(me)
+        bpy.data.meshes.remove(me)
+    me = bpy.data.meshes.new("COVER_" + group)
+    bm.to_mesh(me)
+    bm.free()
+    for m in mats:
+        me.materials.append(m)
+    ob = bpy.data.objects.new("DOOR_" + group, me)
+    ob["door"] = group; ob["kind"] = "cover"
+    drop = parts[0].get("drop")
+    if drop:   # Blender (x, y, z) -> the 3D view's (x, z, -y)
+        ob["drop"] = [float(drop[0]), float(drop[2]), -float(drop[1])]
+    out_coll.objects.link(ob)
+print("COVERS", len(covers))
 import bmesh
 count = 0
 for mname, items in by_mat.items():
