@@ -32,6 +32,7 @@ import { acStage, ahStage, boStage, chStage, furnaceStage, gpStage, hpStage, ipS
 import { IP_DIAGRAM_SIZE, IpWiringDiagram } from "./IpWiringDiagram";
 import { WI_DIAGRAM_SIZE, WiWiringDiagram } from "./WiWiringDiagram";
 import { CH_DIAGRAM_SIZE, ChWiringDiagram } from "./ChWiringDiagram";
+import { Stage3D } from "./Stage3D";
 import { AH_DIAGRAM_SIZE, AhWiringDiagram } from "./AhWiringDiagram";
 
 type ViewId = string;
@@ -120,6 +121,10 @@ function Bench({ kit, fault, mode, onClose, onAnother, onTry }: { readonly kit: 
   );
   const { screen, actions, grade, hint } = useBench(kit, fault, mode === "tour" ? 1 : 4);
   const [view, setView] = useState<ViewId>(mode === "tour" ? TOUR[0].view : spec.home);
+  // The 3D view, for units with a model: a tab beside the sections, or straight in from a link with &3d=1.
+  // Until the owner approves it, the 3D tab shows only from that private link.
+  const [can3d] = useState(() => Boolean(spec.model3d) && new URLSearchParams(window.location.search).get("3d") === "1");
+  const [in3d, setIn3d] = useState(can3d);
   // The customer's phone call first (each kit has its own; a unit in testing has no recorded voices yet).
   const [sheet, setSheet] = useState<Sheet>(fault && mode !== "watch" ? "arrive" : "none");
   const [guess, setGuess] = useState("");
@@ -527,6 +532,12 @@ function Bench({ kit, fault, mode, onClose, onAnother, onTry }: { readonly kit: 
         <section className={styles.work} aria-label={`The ${kit.noun}`}>
           <div className={styles.bar1}>
             <div className={`${styles.views} ${kit.views.length > 6 ? styles.manyViews : ""}`} role="group" aria-label="Choose a section">
+              {can3d ? (
+                <button type="button" data-view="3d" aria-pressed={in3d} className={styles.view3d} onClick={() => setIn3d((x) => !x)}>
+                  <span className={styles.long}>3D</span>
+                  <span className={styles.short}>3D</span>
+                </button>
+              ) : null}
               {(kit.views as readonly { id: string; label: string; short: string }[]).map((v) => (
                 <button key={v.id} type="button" data-view={v.id} aria-pressed={view === v.id} className={`${toolViews.has(v.id) ? styles.useful : ""} ${view !== v.id && tip?.points.some((p) => p.view === v.id && marked.has(p.id)) ? styles.marked : ""}`} onClick={() => setView(v.id)}>
                   <span className={styles.long}>{v.label}</span>
@@ -541,10 +552,17 @@ function Bench({ kit, fault, mode, onClose, onAnother, onTry }: { readonly kit: 
             </ol>
           </div>
           <div className={styles.stageWrap}>
+            {in3d && spec.model3d ? (
+              <Stage3D
+                model={spec.model3d} view={view} mode={screen.mode} red={screen.red} black={screen.black} glow={focus?.points.find((p) => p.view === view)?.id ?? null}
+                marked={marked} over={over} onOver={setOver} onPick={watch ? noPick : pickPoint}
+              />
+            ) : (
             <Stage
               view={view} s={f} parts={partsNow} fixed={screen.fixed} spec={spec} mode={screen.mode} red={screen.red} black={screen.black} showCodes={showCodes} glow={stop ? (screen.red?.view === view ? screen.red.id : null) : (focus?.points.find((p) => p.view === view)?.id ?? null)}
               marked={marked} aim={tip && !stop ? tip.points : NOWHERE} over={over} powerOn={kit.powered(screen.controls)} finding={finding} onOver={setOver} onPick={watch ? noPick : pickPoint} onView={setView} onSwitch={() => (watch ? null : actions.setPower(!screen.controls.serviceSwitch))}
             />
+            )}
             {watch ? (
               <>
                 {/* "Watch troubleshooting" plays like a video: the meter on the picture, captions, a chapter bar. */}

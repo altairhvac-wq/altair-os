@@ -64,6 +64,8 @@ const eslintConfig = defineConfig([
     // Local tooling / deploy artifacts (not app source)
     ".vercel/**",
     ".tmp/**",
+    // Vendored: three.js's Draco decoder for the Lab's 3D view, copied from node_modules/three as is.
+    "public/hvac-lab-draco/**",
     ".playwright/**",
     // Local scratch captures and transfer archives. These are already ignored
     // by .gitignore; listing them here keeps a stray local file from failing

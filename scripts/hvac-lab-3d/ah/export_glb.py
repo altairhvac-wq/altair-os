@@ -1,0 +1,171 @@
+"""
+Exports the air handler's lab scene (ah_lab.blend, built by build_ah.py) as one real-time model for the Lab's 3D view:
+every visible mesh, curve and text, converted to meshes in world space, its procedural material reduced to one
+real-time colour (the colour its node tree averages to), joined by material so a phone draws a few hundred batches
+instead of thousands of objects, written as a Draco-compressed glTF (+Y up, so a Blender point (x, y, z) is (x, z, -y)).
+
+  blender -b ah_lab.blend --python export_glb.py -- <out.glb>
+"""
+import bpy, sys
+from collections import defaultdict
+
+out = sys.argv[-1]
+
+
+# ------------------------------------------------------------------ one colour per material
+def evaluate(sock, depth=0):
+    """The colour a socket averages to (r, g, b), following the nodes behind it."""
+    if depth > 12:
+        return (0.5, 0.5, 0.5)
+    if not sock.is_linked:
+        v = sock.default_value
+        try:
+            return (v[0], v[1], v[2])
+        except TypeError:
+            return (float(v), float(v), float(v))
+    link = sock.links[0]
+    n, out_sock = link.from_node, link.from_socket
+    t = n.type
+    if t == "RGB":
+        v = n.outputs[0].default_value
+        return (v[0], v[1], v[2])
+    if t == "VALTORGB":
+        els = n.color_ramp.elements
+        return tuple(sum(e.color[i] for e in els) / len(els) for i in range(3))
+    if t in ("MIX_RGB", "MIX"):
+        ins = [s for s in n.inputs if s.type == "RGBA" and s.enabled]
+        fac = next((s for s in n.inputs if s.name in ("Fac", "Factor") and s.enabled), None)
+        f = 0.5 if fac is None or fac.is_linked else float(fac.default_value if not hasattr(fac.default_value, "__len__") else fac.default_value[0])
+        f = min(0.6, max(0.0, f))   # dust, chips and grime are overlays: the base colour wins
+        if len(ins) >= 2:
+            a, b = evaluate(ins[0], depth + 1), evaluate(ins[1], depth + 1)
+            return tuple(a[i] * (1 - f) + b[i] * f for i in range(3))
+    if t in ("HUE_SAT", "BRIGHTCONTRAST", "GAMMA", "INVERT", "CURVE_RGB", "AMBIENT_OCCLUSION", "BUMP"):
+        c = next((s for s in n.inputs if s.type == "RGBA"), None)
+        if c is not None:
+            return evaluate(c, depth + 1)
+    if t == "GROUP":
+        c = next((s for s in n.inputs if s.type == "RGBA"), None)
+        if c is not None:
+            return evaluate(c, depth + 1)
+    return (0.5, 0.5, 0.5)
+
+
+def describe(mat):
+    """(base colour, roughness, metallic, emission colour or None, alpha)"""
+    if mat is None or not mat.use_nodes:
+        c = mat.diffuse_color if mat else (0.6, 0.6, 0.6, 1)
+        return (c[0], c[1], c[2]), 0.5, 0.0, None, 1.0
+    nodes = mat.node_tree.nodes
+    pr = next((n for n in nodes if n.type == "BSDF_PRINCIPLED"), None)
+    em = next((n for n in nodes if n.type == "EMISSION"), None)
+    if pr is None:
+        if em is not None:
+            c = evaluate(em.inputs["Color"])
+            return c, 0.5, 0.0, c, 1.0
+        return (0.6, 0.6, 0.6), 0.5, 0.0, None, 1.0
+    base = evaluate(pr.inputs["Base Color"])
+    rough = pr.inputs["Roughness"].default_value if not pr.inputs["Roughness"].is_linked else 0.5
+    metal = pr.inputs["Metallic"].default_value if not pr.inputs["Metallic"].is_linked else 0.0
+    emission = None
+    es = pr.inputs.get("Emission Strength")
+    if es is not None and (es.is_linked or es.default_value > 0.01):
+        emission = evaluate(pr.inputs["Emission Color"])
+        if max(emission) < 0.02:
+            emission = None
+    trans = pr.inputs.get("Transmission Weight") or pr.inputs.get("Transmission")
+    alpha = 0.35 if trans is not None and not trans.is_linked and trans.default_value > 0.5 else 1.0
+    if pr.inputs["Alpha"].default_value < 0.99 and not pr.inputs["Alpha"].is_linked:
+        alpha = min(alpha, pr.inputs["Alpha"].default_value)
+    return base, float(rough), float(metal), emission, alpha
+
+
+simple = {}
+
+
+def simple_mat(mat):
+    key = mat.name if mat else "_none"
+    if key in simple:
+        return simple[key]
+    base, rough, metal, emission, alpha = describe(mat)
+    m = bpy.data.materials.new("RT_" + key)
+    m.use_nodes = True
+    p = m.node_tree.nodes.get("Principled BSDF")
+    p.inputs["Base Color"].default_value = (*base, 1)
+    p.inputs["Roughness"].default_value = max(0.05, min(1.0, rough))
+    p.inputs["Metallic"].default_value = max(0.0, min(1.0, metal))
+    if emission is not None:
+        p.inputs["Emission Color"].default_value = (*emission, 1)
+        p.inputs["Emission Strength"].default_value = 1.0
+    if alpha < 1:
+        p.inputs["Alpha"].default_value = alpha
+        m.blend_method = "BLEND" if hasattr(m, "blend_method") else None
+    simple[key] = m
+    return m
+
+
+# ------------------------------------------------------------------ meshes in world space, joined by material
+dg = bpy.context.evaluated_depsgraph_get()
+scene = bpy.context.scene
+by_mat = defaultdict(list)
+for o in list(bpy.data.objects):
+    if o.type not in ("MESH", "CURVE", "FONT") or o.hide_render or o.name.startswith("CP_"):
+        continue
+    if not o.visible_get():
+        pass
+    e = o.evaluated_get(dg)
+    try:
+        me = bpy.data.meshes.new_from_object(e, preserve_all_data_layers=False, depsgraph=dg)
+    except Exception:
+        continue
+    if not me.polygons:
+        bpy.data.meshes.remove(me)
+        continue
+    me.transform(o.matrix_world)
+    # one mesh per material slot
+    mats = [simple_mat(s.material) for s in o.material_slots] or [simple_mat(None)]
+    me.materials.clear()
+    for m in mats:
+        me.materials.append(m)
+    by_mat_index = defaultdict(list)
+    for poly in me.polygons:
+        by_mat_index[min(poly.material_index, len(mats) - 1)].append(poly.index)
+    for idx in by_mat_index:
+        by_mat[mats[idx].name].append((me, idx))
+
+out_coll = bpy.data.collections.new("RT_EXPORT")
+scene.collection.children.link(out_coll)
+import bmesh
+count = 0
+for mname, items in by_mat.items():
+    bm = bmesh.new()
+    for me, idx in items:
+        tmp = bmesh.new()
+        tmp.from_mesh(me)
+        for f in [f for f in tmp.faces if f.material_index != idx]:
+            tmp.faces.remove(f)
+        for f in tmp.faces:
+            f.material_index = 0
+        m2 = bpy.data.meshes.new("tmp")
+        tmp.to_mesh(m2)
+        tmp.free()
+        bm.from_mesh(m2)
+        bpy.data.meshes.remove(m2)
+    joined = bpy.data.meshes.new("RT_" + mname)
+    bm.to_mesh(joined)
+    bm.free()
+    joined.materials.append(bpy.data.materials[mname])
+    ob = bpy.data.objects.new("RT_" + mname, joined)
+    out_coll.objects.link(ob)
+    count += 1
+print("JOINED", count, "meshes")
+
+# only the joined meshes go out
+for o in scene.objects:
+    o.select_set(o.users_collection and o.users_collection[0] == out_coll)
+bpy.ops.export_scene.gltf(
+    filepath=out, export_format="GLB", use_selection=True, export_yup=True, export_apply=False,
+    export_draco_mesh_compression_enable=True, export_draco_mesh_compression_level=6,
+    export_lights=False, export_cameras=False, export_extras=False, export_materials="EXPORT",
+)
+print("EXPORTED", out)

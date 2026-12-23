@@ -29,6 +29,8 @@ import { SETPOINT as CH_SETPOINT, type ChState } from "@/shared/lib/hvac-lab/ch/
 import { SETPOINT, type WiParts, type WiState } from "@/shared/lib/hvac-lab/wi/unit";
 import type { LampCode, LedCode, MsState } from "@/shared/lib/hvac-lab/ms/unit";
 import styles from "./lab.module.css";
+import type { Model3D } from "./Stage3D";
+import AH_WORLD from "@/shared/lib/hvac-lab/ah/data/world-ah.json";
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any -- each unit's own state and parts
 type Any = any;
@@ -51,6 +53,8 @@ export type StageSpec = {
   readonly overlay?: (view: string, s: Any) => ReactNode;
   /** Drawn inside the picture (the furnace board's display, the wall switch). */
   readonly inPicture?: (view: string, s: Any, o: { readonly showCodes: boolean; readonly powerOn: boolean; readonly onSwitch: () => void }) => ReactNode;
+  /** The unit as a real-time 3D model, for the bench's 3D view (units that have one). */
+  readonly model3d?: Model3D;
   /** The schematic: a component and the size it draws at. */
   readonly Schematic: ComponentType<Any>;
   readonly schematicSize: { readonly width: number; readonly height: number };
@@ -546,6 +550,7 @@ export function ahStage(Schematic: ComponentType<Any>, schematicSize: StageSpec[
     doors: [],
     insets: [],
     file: (_view, base) => base,
+    model3d: { url: "/marketing/hvac-lab/ah/3d/ah.glb", views: AH_WORLD.views, home: "unit" },
     crowded: {
       panel: { x: 0.45, y: 0.42, k: 1.25, glowK: 2.2, aimK: 1.8 },
       drive: { x: 0.62, y: 0.5, k: 1.3, glowK: 2.4, aimK: 2 },
