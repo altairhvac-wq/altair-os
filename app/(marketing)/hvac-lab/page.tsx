@@ -27,7 +27,7 @@ import { buildPublicSocialMetadata, PUBLIC_SITE_NAME, PUBLIC_SITE_ORIGIN } from 
 const TITLE = "Free HVAC Troubleshooting Simulator: Furnace, AC, Heat Pump, Boiler, Rooftop Unit and More";
 const H1 = "Free HVAC troubleshooting simulator";
 const DESCRIPTION =
-  "Troubleshoot a gas furnace, an air conditioner, a heat pump, a mini split, a gas pack, a boiler, a 40-ton commercial rooftop unit, a restaurant walk-in and a 500-ton chiller plant in your browser. Put a meter on the test points, read volts, ohms, amps, pressures, temperatures and error codes, and prove what's wrong. 260 problems, free, no account.";
+  "Troubleshoot a gas furnace, an air conditioner, a heat pump, a mini split, a gas pack, a boiler, a 40-ton commercial rooftop unit, a restaurant walk-in, a 500-ton chiller plant and a school's air handler in your browser. Put a meter on the test points, read volts, ohms, amps, pressures, temperatures and error codes, and prove what's wrong. 282 problems, free, no account.";
 const PUBLISHED = "2026-12-13T00:00:00.000Z";
 
 export const metadata: Metadata = {
@@ -101,6 +101,10 @@ const FAQ: readonly FaqItem[] = [
     answer: "Yes. 22 calls on a 500-ton water-cooled centrifugal chiller plant on R-134a, with a variable speed drive, its chilled and condenser water pumps and a cooling tower. The controller starts the pumps, proves flow and oil pressure and closes the guide vanes before the compressor starts, and names its alarms; the calls run from a lost phase and a failed flow switch to fouled tubes, a low charge and a stuck tower bypass.",
   },
   {
+    question: "Is there an air handler?",
+    answer: "Yes. 22 calls on a school's VAV air handler: a variable speed drive on the supply fan with its 24 V start and safety string, a freezestat and a duct smoke detector, 2-10 V actuators on the chilled water valve, the hot water valve and the outdoor air damper, an economizer, and duct static control. Summer, spring and winter calls, from a drive fault and a broken belt to a leaking valve, a slipped damper linkage and a sensor that reads wrong, and one where the problem is the chiller plant upstream.",
+  },
+  {
     question: "Which furnace is it?",
     answer: "A training furnace: a single-stage 80% gas furnace with a hot surface igniter and a multi-speed blower. Its wiring and sequence follow a published manufacturer service manual. Wire colors and some values are the lab's own, so on a real furnace always use that furnace's manual and diagram.",
   },
@@ -114,6 +118,10 @@ const SOURCES: readonly Source[] = [
   { label: "Heatcraft, PRO3 packaged top-mount refrigeration systems and their controller (H-IM-81E)", detail: "The walk-in's controller: its outputs, probes, defrost sequence and alarm codes.", href: "https://www.heatcraftrpd.com/service/publibrary.asp" },
   { label: "Carrier, AquaEdge 19XR centrifugal chillers with PIC6 controls: controls operation and troubleshooting (19XR-CLT-7T)", detail: "The chiller's start sequence, its timers, capacity overrides, alarms and alerts.", href: "https://www.shareddocs.com/hvac/docs/1005/Public/08/19XR-CLT-7T.pdf" },
   { label: "Carrier, AquaEdge 19XR with PIC6 controls: start-up, operation and maintenance (19XR-CLT-24SS)", detail: "The chiller's running values, its start and stop timing, and the R-134a pressure-temperature table its gauges read.", href: "https://www.shareddocs.com/hvac/docs/1005/Public/00/19XR-CLT-24SS.pdf" },
+  { label: "ASHRAE, Guideline 36 (High-Performance Sequences of Operation), Addendum g", detail: "The air handler's alarm rules: the fan failure alarm and the filter alarm.", href: "https://www.ashrae.org/file%20library/technical%20resources/standards%20and%20guidelines/standards%20addenda/g36_2018_g_20200128.pdf" },
+  { label: "Lawrence Berkeley National Laboratory, the Guideline 36 sequences for multiple-zone VAV air handlers (Modelica Buildings Library)", detail: "The air handler's freeze protection, economizer, supply air and duct static sequences.", href: "https://simulationresearch.lbl.gov/modelica/releases/v12.1.0/help/Buildings_Controls_OBC_ASHRAE_G36_AHUs_MultiZone_VAV_SetPoints.html" },
+  { label: "ABB, ACH580 HVAC control program firmware manual (3AXD50000027537)", detail: "The air handler's drive: its start, interlock and speed terminals, its fault relay and its fault codes.", href: "https://search.abb.com/library/Download.aspx?DocumentID=3AXD50000027537&LanguageCode=en&DocumentPartId=1&Action=Launch" },
+  { label: "Lawrence Berkeley National Laboratory, Empirical Analysis of the Prevalence of HVAC Faults in Commercial Buildings (2023)", detail: "Which air handler faults are most common, from about 3,660 units, so the calls are the ones techs really see.", href: "https://eta-publications.lbl.gov/sites/default/files/empirical_analysis_of_the_prevalence_.pdf" },
   { label: "Chemours, Thermodynamic Properties of Opteon XL41 (R-454B)", detail: "The R-454B pressures the rooftop unit's gauges read.", href: "https://opteon.com/es/-/media/files/opteon/opteon-xl41-thermo-properties-eng-031522.pdf?rev=-1" },
 ];
 
@@ -161,7 +169,7 @@ export default function HvacLabPage() {
               <p className="font-semibold text-[#c2a05a]">Altair HVAC Lab</p>
               <h1 className="mt-1.5 text-[1.85rem] font-semibold sm:mt-2 leading-[1.06] tracking-tight text-[#fff9ea] sm:text-5xl">{H1}</h1>
               <p className="mt-3 max-w-2xl text-[15.5px] leading-normal sm:mt-4 sm:text-lg sm:leading-relaxed">
-                Open up a gas furnace, an air conditioner, a heat pump, a mini split, a gas pack, a boiler, a commercial rooftop unit, a walk-in cooler or a chiller plant, put your meter anywhere, and find out why it isn{"’"}t working. Then prove it.
+                Open up a gas furnace, an air conditioner, a heat pump, a mini split, a gas pack, a boiler, a commercial rooftop unit, a walk-in cooler, a chiller plant or an air handler, put your meter anywhere, and find out why it isn{"’"}t working. Then prove it.
               </p>
             </div>
             <Image
