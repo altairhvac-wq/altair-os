@@ -183,12 +183,12 @@ function Diagram({ red, black, volts, circuit: s, glow = [], over, onOver, notes
   dot("FZ1", 140, 480);
   blade(150, 480, s.bulb < 38, 34);
   dot("FZ2", 196, 480);
-  text(168, 466, "freezestat", "pin");
+  text(168, 466, "freezestat L2-M2", "pin");
   path("FZ2", "M196 480H300");
   dot("SD1", 300, 480);
   blade(310, 480, false, 34);
   dot("SD2", 356, 480);
-  text(328, 466, "smoke detector", "pin");
+  text(328, 466, "smoke det. 6-16", "pin");
   path("SD2", "M356 480H560");
   dot("DI4", 560, 480);
   text(574, 484, "DI4 interlock", "pin", "start");

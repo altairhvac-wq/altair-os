@@ -489,15 +489,13 @@ mark("lkStrainer", (1.06, -0.98, 0.45))
 mark("lkChwSupply", (0.45, -0.38, 1.9))
 # the freezestat's head (gold low limit): its terminal cover off, FZ1 FZ2, the manual reset button
 fz = Vector((1.384, -1.5, 0.75))
-box("fz_head", (fz.x - 0.035, fz.y - 0.045, fz.z - 0.06), (fz.x, fz.y + 0.045, fz.z + 0.06), M["panel"], bevel=0.003)
-for k, (pid, lbl) in enumerate((("fz1", "C"), ("fz2", "NC"))):
-    y = fz.y + 0.018 - k * 0.036
-    screwx(f"fz_s_{pid}", (fz.x - 0.035, y, fz.z - 0.02), r=0.0042)
-    text(f"fz_l_{pid}", lbl, (fz.x - 0.0352, y, fz.z - 0.042), 0.0068, INK)
-    mark(pid, (fz.x - 0.041, y, fz.z - 0.02))
-cyl("fz_reset", (fz.x - 0.035, fz.y, fz.z + 0.03), (fz.x - 0.047, fz.y, fz.z + 0.03), 0.008, M["valve_red"])
-text("fz_title", "LOW LIMIT 38F", (fz.x - 0.0352, fz.y, fz.z + 0.052), 0.0058, INK)
-mark("lkFreezestat", (fz.x - 0.05, fz.y, fz.z + 0.03))
+# the freezestat: a Honeywell L482A from the parts library, its cover off (LINE 2 - M2 the fan's safety, opening when cold)
+from parts import freezestat as FZL  # noqa: E402
+fzp = FZL.build(PL.Frame((fz.x, fz.y, fz.z - 0.06), right=(0, -1, 0), up=(0, 0, 1)), pid="FZ1", collection=L.coll("LAB_AH_FIELD"), wired=True, setpoint=38)
+for pid, term in (("fz1", "LINE2"), ("fz2", "M2")):
+    t = fzp.terms[term]
+    mark(pid, (t.x - 0.006, t.y, t.z))
+mark("lkFreezestat", tuple(fzp.terms["RESET"] - Vector((0.008, 0, 0))))
 # the fan-proving switch on the fan section, beside the door: two tubes into the casing, its cover off
 ps = Vector((1.36, -0.24, 1.22))
 cyl("ps_body", (ps.x, ps.y, ps.z), (ps.x - 0.04, ps.y, ps.z), 0.055, M["plastic_white"], verts=32)
@@ -531,7 +529,7 @@ box("sd_housing", (SX - 0.09, 0.5, 2.0), (SX, 0.86, 2.28), SMOKE, bevel=0.01)
 box("sd_head", (SX - 0.105, 0.6, 2.08), (SX - 0.09, 0.76, 2.2), SMOKE, bevel=0.006)
 cyl("sd_led", (SX - 0.105, 0.64, 2.185), (SX - 0.108, 0.64, 2.185), 0.004, RED_LED)
 box("sd_tb", (SX - 0.096, 0.78, 2.03), (SX - 0.09, 0.85, 2.07), BLOCK, bevel=0.0005)
-for k, (pid, lbl) in enumerate((("sd1", "AUX C"), ("sd2", "AUX NC"))):
+for k, (pid, lbl) in enumerate((("sd1", "6"), ("sd2", "16"))):
     y = 0.833 - k * 0.036
     screwx(f"sd_s_{pid}", (SX - 0.096, y, 2.055), r=0.0038)
     text(f"sd_l_{pid}", lbl, (SX - 0.0962, y, 2.04), 0.0045, INK)
