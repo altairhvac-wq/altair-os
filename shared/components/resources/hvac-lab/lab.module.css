@@ -2977,3 +2977,41 @@
   text-align: center;
   pointer-events: none;
 }
+.walk3d {
+  position: absolute;
+  right: 12px;
+  top: 12px;
+  z-index: 8;
+  padding: 8px 14px;
+  border-radius: 999px;
+  background: var(--gold2);
+  color: #14120e;
+  font-size: 14px;
+  font-weight: 600;
+}
+.walk3d[aria-pressed="true"] {
+  background: #14120e;
+  color: var(--ink);
+  border: 2px solid var(--gold2);
+}
+.stick3d {
+  position: absolute;
+  left: 18px;
+  bottom: 18px;
+  z-index: 8;
+  width: 112px;
+  height: 112px;
+  border-radius: 50%;
+  background: rgba(11, 13, 10, 0.45);
+  border: 2px solid rgba(255, 249, 234, 0.35);
+  touch-action: none;
+  display: grid;
+  place-items: center;
+}
+.stick3d > span {
+  width: 46px;
+  height: 46px;
+  border-radius: 50%;
+  background: rgba(232, 217, 172, 0.9);
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.4);
+}

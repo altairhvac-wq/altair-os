@@ -11,7 +11,7 @@
  * section; tapping again inside the section you're in moves in close to that spot (owner 2026-12-22: "It doesn't let
  * you go into the control panels").
  */
-import { type CSSProperties, useEffect, useMemo, useRef, useState } from "react";
+import { type CSSProperties, type PointerEvent as ReactPointerEvent, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { Hand, Point } from "@/shared/lib/hvac-lab/kit";
 import { useKit } from "./kitContext";
 import styles from "./lab.module.css";
@@ -55,6 +55,13 @@ export function Stage3D({ model, view, mode, red, black, glow, marked, over, onO
   const [loaded, setLoaded] = useState(0);
   const [failed, setFailed] = useState(false);
   const [tip, setTip] = useState(true);
+  // Walk mode (owner 2026-12-22: "move around, like a person dropped in ... arrow keys and WASD"): you stand in the
+  // room at eye height; W A S D or the arrows walk, a drag looks around, a thumb stick walks on a phone.
+  const [walking, setWalking] = useState(false);
+  const walkSet = useRef<((on: boolean) => void) | null>(null);
+  const joy = useRef({ x: 0, y: 0 });
+  const steer = useCallback((x: number, y: number) => { joy.current = { x, y }; }, []);
+  const [coarse] = useState(() => typeof window !== "undefined" && window.matchMedia("(pointer: coarse)").matches);
   const viewNow = useRef(view);
   const onViewNow = useRef(onView);
   useEffect(() => {
@@ -122,9 +129,88 @@ export function Stage3D({ model, view, mode, red, black, glow, marked, over, onO
       const fly = (to: Spot) => {
         flight = { from: { p: camera.position.clone(), t: controls.target.clone(), fov: camera.fov }, to, start: performance.now() };
       };
+      // Walking: where you stand, which way you face (yaw, pitch), what keys are down.
+      const EYE = 1.65;
+      let walk = false;
+      let yaw = 0;
+      let pitch = 0;
+      const keys = new Set<string>();
+      const face = (from: InstanceType<typeof THREE.Vector3>, to: InstanceType<typeof THREE.Vector3>) => {
+        const d = to.clone().sub(from);
+        yaw = Math.atan2(-d.x, -d.z);
+        pitch = Math.max(-1.2, Math.min(1.2, Math.atan2(d.y, Math.hypot(d.x, d.z))));
+      };
+      // The room's floor, inside its walls (Blender x -6..6, y -5..3; the 3D view's z is -y).
+      const ROOM = { x0: -5.75, x1: 5.75, z0: -2.75, z1: 4.75 };
+      const clampRoom = (q: InstanceType<typeof THREE.Vector3>) => {
+        q.x = Math.max(ROOM.x0, Math.min(ROOM.x1, q.x));
+        q.z = Math.max(ROOM.z0, Math.min(ROOM.z1, q.z));
+        return q;
+      };
+      /** Stand where a section's picture was taken, at eye height, facing what it shows. */
+      const stand = (v: string) => {
+        const at = model.views[v] ?? model.views[model.home];
+        if (!at) return;
+        const c = toThree(at.camera);
+        const t = new THREE.Vector3(...toThree(at.target));
+        const pos = clampRoom(new THREE.Vector3(c[0], EYE, c[2]));
+        // Not inside the unit: step back from the target until there is room to stand.
+        const back = pos.clone().sub(t).setY(0).normalize();
+        for (let i = 0; i < 12 && blocked(pos, back.clone().negate(), 0.05); i += 1) pos.addScaledVector(back, 0.15);
+        camera.position.copy(clampRoom(pos));
+        face(camera.position, t);
+        camera.fov = 70;
+        camera.updateProjectionMatrix();
+      };
+      const blocked = (from: InstanceType<typeof THREE.Vector3>, dir: InstanceType<typeof THREE.Vector3>, far: number) => {
+        for (const hgt of [0.35, 1.0, 1.55]) {
+          ray.set(new THREE.Vector3(from.x, hgt, from.z), dir);
+          ray.far = far;
+          if (ray.intersectObjects(scene.children, true).length) return true;
+        }
+        return false;
+      };
+      walkSet.current = (on: boolean) => {
+        walk = on;
+        flight = null;
+        controls.enabled = !on;
+        if (on) {
+          stand(viewNow.current);
+        } else {
+          // Back to turning the unit: look at what's in front of you.
+          const ahead = new THREE.Vector3(-Math.sin(yaw), 0, -Math.cos(yaw));
+          controls.target.copy(camera.position).addScaledVector(ahead, 1.6).setY(Math.max(0.6, camera.position.y - 0.4));
+          camera.fov = 45;
+          camera.updateProjectionMatrix();
+        }
+      };
       flyTo.current = (v: string) => {
+        if (walk) return stand(v);
         const to = place(v);
         if (to) fly(to);
+      };
+      const typing = () => {
+        const t = document.activeElement;
+        return t instanceof HTMLInputElement || t instanceof HTMLTextAreaElement || (t as HTMLElement | null)?.isContentEditable;
+      };
+      const WALK_KEYS = new Set(["KeyW", "KeyA", "KeyS", "KeyD", "ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight", "ShiftLeft", "ShiftRight"]);
+      const onKey = (e: KeyboardEvent) => {
+        if (!walk || typing() || !WALK_KEYS.has(e.code)) return;
+        e.preventDefault();
+        if (e.type === "keydown") keys.add(e.code);
+        else keys.delete(e.code);
+      };
+      const onBlur = () => keys.clear();
+      window.addEventListener("keydown", onKey);
+      window.addEventListener("keyup", onKey);
+      window.addEventListener("blur", onBlur);
+      // Looking around: a drag turns your head while walking.
+      let drag: { x: number; y: number } | null = null;
+      const onLook = (e: PointerEvent) => {
+        if (!walk || !drag) return;
+        yaw -= (e.clientX - drag.x) * 0.0045;
+        pitch = Math.max(-1.2, Math.min(1.2, pitch - (e.clientY - drag.y) * 0.0045));
+        drag = { x: e.clientX, y: e.clientY };
       };
 
       // A tap (not a drag) on a part: to its section, or, in the section you're in, in close to the spot.
@@ -144,10 +230,14 @@ export function Stage3D({ model, view, mode, red, black, glow, marked, over, onO
       const sections = Object.entries(model.views).map(([id, at]) => ({ id, target: new THREE.Vector3(...toThree(at.target)) }));
       let down: { x: number; y: number; t: number } | null = null;
       const dom = renderer.domElement;
-      const onDown = (e: PointerEvent) => { down = { x: e.clientX, y: e.clientY, t: performance.now() }; };
+      const onDown = (e: PointerEvent) => {
+        down = { x: e.clientX, y: e.clientY, t: performance.now() };
+        if (walk) { drag = { x: e.clientX, y: e.clientY }; dom.setPointerCapture(e.pointerId); }
+      };
       const onUp = (e: PointerEvent) => {
         const d = down;
         down = null;
+        drag = null;
         if (!d || Math.hypot(e.clientX - d.x, e.clientY - d.y) > 8 || performance.now() - d.t > 450) return;
         const r = dom.getBoundingClientRect();
         ray.setFromCamera(new THREE.Vector2(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1), camera);
@@ -161,6 +251,7 @@ export function Stage3D({ model, view, mode, red, black, glow, marked, over, onO
           return;
         }
         setTip(false);
+        if (walk) return;
         const nearest = sections.filter((x) => x.id !== model.home).sort((a, b) => a.target.distanceTo(hit.point) - b.target.distanceTo(hit.point))[0];
         if (nearest && nearest.id !== viewNow.current && nearest.target.distanceTo(hit.point) < 1.6) {
           onViewNow.current(nearest.id);
@@ -173,6 +264,7 @@ export function Stage3D({ model, view, mode, red, black, glow, marked, over, onO
       };
       dom.addEventListener("pointerdown", onDown);
       dom.addEventListener("pointerup", onUp);
+      dom.addEventListener("pointermove", onLook);
       controls.addEventListener("start", () => setTip(false));
 
       const draco = new DRACOLoader();
@@ -236,6 +328,7 @@ export function Stage3D({ model, view, mode, red, black, glow, marked, over, onO
       const v = new THREE.Vector3();
       const world = new Map(points.map((p) => [p.id, new THREE.Vector3(...toThree(p.world as readonly number[]))] as const));
       let raf = 0;
+      let last = 0;
       let tick = 0;
       const hidden = new Map<string, boolean>();
       const frame = (now: number) => {
@@ -249,7 +342,28 @@ export function Stage3D({ model, view, mode, red, black, glow, marked, over, onO
           camera.updateProjectionMatrix();
           if (k >= 1) flight = null;
         }
-        controls.update();
+        const dt = Math.min(0.05, (now - (last || now)) / 1000);
+        last = now;
+        if (walk) {
+          const run = keys.has("ShiftLeft") || keys.has("ShiftRight") ? 2.6 : 1.4;
+          const fwd = (keys.has("KeyW") || keys.has("ArrowUp") ? 1 : 0) - (keys.has("KeyS") || keys.has("ArrowDown") ? 1 : 0) - joy.current.y;
+          const side = (keys.has("KeyD") || keys.has("ArrowRight") ? 1 : 0) - (keys.has("KeyA") || keys.has("ArrowLeft") ? 1 : 0) + joy.current.x;
+          const ahead = new THREE.Vector3(-Math.sin(yaw), 0, -Math.cos(yaw));
+          const right = new THREE.Vector3(Math.cos(yaw), 0, -Math.sin(yaw));
+          const move = ahead.multiplyScalar(fwd).add(right.multiplyScalar(side));
+          if (move.lengthSq() > 1) move.normalize();
+          move.multiplyScalar(run * dt);
+          // Each direction on its own, so you slide along a wall instead of sticking to it.
+          for (const axis of [new THREE.Vector3(move.x, 0, 0), new THREE.Vector3(0, 0, move.z)]) {
+            const len = axis.length();
+            if (len < 1e-5) continue;
+            if (!blocked(camera.position, axis.clone().normalize(), len + 0.28)) camera.position.add(axis);
+          }
+          clampRoom(camera.position).setY(EYE);
+          camera.rotation.set(pitch, yaw, 0, "YXZ");
+        } else {
+          controls.update();
+        }
         for (const d of doors) {
           if (Math.abs(d.at - d.target) > 0.001) {
             d.at += (d.target - d.at) * 0.16;
@@ -272,6 +386,7 @@ export function Stage3D({ model, view, mode, red, black, glow, marked, over, onO
         const w = el.clientWidth;
         const h = el.clientHeight;
         const reach = 0.45 + 0.42 * camera.position.distanceTo(controls.target);
+        // Walking, the points within arm's reach and a few steps show.
         // A few times a second: is anything (a closed door, the casing) between the eye and each point?
         // Every frame while a door or a cover is moving, so what it uncovers shows as it opens.
         const look = (tick += 1) % 6 === 0 || doors.some((d) => d.at !== d.target);
@@ -279,7 +394,7 @@ export function Stage3D({ model, view, mode, red, black, glow, marked, over, onO
           const p = world.get(id);
           if (!p) continue;
           v.copy(p).project(camera);
-          const near = p.distanceTo(controls.target) < reach;
+          const near = walk ? p.distanceTo(camera.position) < 3.2 : p.distanceTo(controls.target) < reach;
           const onScreen = v.z < 1 && Math.abs(v.x) < 1.02 && Math.abs(v.y) < 1.02;
           if (look && near && onScreen) {
             const dist = camera.position.distanceTo(p);
@@ -299,6 +414,10 @@ export function Stage3D({ model, view, mode, red, black, glow, marked, over, onO
       raf = requestAnimationFrame(frame);
       cleanup = () => {
         cancelAnimationFrame(raf);
+        window.removeEventListener("keydown", onKey);
+        window.removeEventListener("keyup", onKey);
+        window.removeEventListener("blur", onBlur);
+        dom.removeEventListener("pointermove", onLook);
         dom.removeEventListener("pointerdown", onDown);
         dom.removeEventListener("pointerup", onUp);
         ro.disconnect();
@@ -331,7 +450,21 @@ export function Stage3D({ model, view, mode, red, black, glow, marked, over, onO
   return (
     <div ref={box} className={`${styles.stage} ${styles.stage3d}`} data-stage onContextMenu={(e) => e.preventDefault()}>
       <canvas ref={canvas} className={styles.canvas3d} aria-label="The air handler in 3D: drag to turn it, pinch or scroll to come closer." />
-      {loaded >= 1 && tip ? (
+      {loaded >= 1 ? (
+        <button
+          type="button"
+          className={styles.walk3d}
+          aria-pressed={walking}
+          onClick={() => { const next = !walking; setWalking(next); setTip(false); walkSet.current?.(next); }}
+        >
+          {walking ? "Turn the unit" : "Walk around"}
+        </button>
+      ) : null}
+      {walking ? (
+        <p className={styles.tip3d}>{coarse ? "Left stick to walk \u00b7 drag to look around" : "W A S D or the arrow keys to walk \u00b7 drag to look around \u00b7 Shift to hurry"}</p>
+      ) : null}
+      {walking && coarse ? <Stick onMove={steer} /> : null}
+      {loaded >= 1 && tip && !walking ? (
         <p className={styles.tip3d}>Drag to turn it &middot; pinch or scroll to come closer &middot; tap a part to go to it &middot; tap a door or a cover to open it</p>
       ) : null}
       {loaded < 1 ? (
@@ -366,6 +499,37 @@ export function Stage3D({ model, view, mode, red, black, glow, marked, over, onO
           );
         })}
       </div>
+    </div>
+  );
+}
+
+/** The phone's thumb stick: push it to walk (up is forward). */
+function Stick({ onMove }: { readonly onMove: (x: number, y: number) => void }) {
+  const [at, setAt] = useState({ x: 0, y: 0 });
+  const base = useRef<HTMLDivElement>(null);
+  const move = (e: ReactPointerEvent) => {
+    const r = base.current?.getBoundingClientRect();
+    if (!r) return;
+    const dx = (e.clientX - (r.left + r.width / 2)) / (r.width / 2);
+    const dy = (e.clientY - (r.top + r.height / 2)) / (r.height / 2);
+    const k = Math.min(1, 1 / Math.max(1e-6, Math.hypot(dx, dy)));
+    const x = dx * Math.min(1, k);
+    const y = dy * Math.min(1, k);
+    onMove(x, y);
+    setAt({ x, y });
+  };
+  const stop = () => { onMove(0, 0); setAt({ x: 0, y: 0 }); };
+  return (
+    <div
+      ref={base}
+      className={styles.stick3d}
+      role="presentation"
+      onPointerDown={(e) => { e.currentTarget.setPointerCapture(e.pointerId); move(e); }}
+      onPointerMove={(e) => { if (e.buttons || e.pointerType === "touch") move(e); }}
+      onPointerUp={stop}
+      onPointerCancel={stop}
+    >
+      <span style={{ transform: `translate(${at.x * 34}px, ${at.y * 34}px)` }} />
     </div>
   );
 }

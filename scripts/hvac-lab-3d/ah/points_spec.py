@@ -22,6 +22,8 @@ POINTS = [
     ("probeOat", "intake", "Air", "Outdoor air (in the intake duct)", ("probe", "oat")),
     ("probeRat", "intake", "Air", "Return air", ("probe", "rat")),
     ("lkOatSensor", "intake", "Look", "Outdoor air sensor", ("look", "oatSensor")),
+    ("oatT1", "intake", "Outdoor air sensor", "T1", ("terminal", "OA")),
+    ("oatT2", "intake", "Outdoor air sensor", "T2 (common)", ("terminal", "AC")),
     # the control panel
     ("display", "panel", "Controller", "Screen", ("readout", "display")),
     ("h1", "panel", "24 V transformer", "H1 (480 V)", ("terminal", "H1")),
@@ -55,6 +57,8 @@ POINTS = [
     ("lkDamperActuator", "mixing", "Look", "Outdoor air damper actuator", ("look", "damperActuator")),
     ("lkLinkage", "mixing", "Look", "Outdoor air damper linkage", ("look", "linkage")),
     ("lkMatSensor", "mixing", "Look", "Mixed air sensor", ("look", "matSensor")),
+    ("matT1", "mixing", "Mixed air sensor", "T1", ("terminal", "MA")),
+    ("matT2", "mixing", "Mixed air sensor", "T2 (common)", ("terminal", "AC")),
     ("probeMat", "mixing", "Air", "Mixed air (test port)", ("probe", "mat")),
     ("gaugeFilter", "mixing", "Filters", "Across the filters", ("port", "filter")),
     ("lkFilters", "mixing", "Look", "Filters", ("look", "filters")),
@@ -121,6 +125,11 @@ POINTS = [
     ("lkStaticTube", "duct", "Look", "Static tube", ("look", "staticTube")),
     ("lkTransducer", "duct", "Look", "Static transducer", ("look", "transducer")),
     ("probeSat", "duct", "Air", "Supply air (test port)", ("probe", "sat")),
+    ("satT1", "duct", "Supply air sensor", "T1", ("terminal", "SA")),
+    ("satT2", "duct", "Supply air sensor", "T2 (common)", ("terminal", "AC")),
+    ("spV", "duct", "Static transducer", "24V", ("terminal", "X1")),
+    ("spC", "duct", "Static transducer", "COM", ("terminal", "AC")),
+    ("spO", "duct", "Static transducer", "OUT (0-10 V)", ("terminal", "SP")),
     ("gaugeStatic", "duct", "Duct", "Duct static (the transducer's tap)", ("port", "static")),
 ]
 
