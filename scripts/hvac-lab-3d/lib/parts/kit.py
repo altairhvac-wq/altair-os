@@ -112,6 +112,7 @@ def mat(key):
         "wire_purple": ((0.3, 0.08, 0.4), 0.0, 0.42, 0.04),
         "wire_grey": ((0.35, 0.36, 0.37), 0.0, 0.42, 0.04),
         "label_white": ((0.84, 0.84, 0.82), 0.0, 0.45, 0.03),
+        "rib_grey": ((0.36, 0.37, 0.38), 0.0, 0.5, 0.05),
         "band_black": ((0.03, 0.03, 0.035), 0.0, 0.45, 0.03),
         "print_blue": ((0.02, 0.17, 0.55), 0.0, 0.45, 0.02),
     }[key]
@@ -434,6 +435,13 @@ class Part:
         self.objects.append(o)
         return o
 
+    def wire_striped(self, name, pts_mm, gauge_mm, base, stripe, normal=(0, 0, 1)):
+        """A wire with a tracer stripe (white/black, white/blue ...): the base insulation and a thin stripe along its
+        side facing `normal`."""
+        self.wire(name, pts_mm, gauge_mm, base)
+        n = Vector(normal).normalized() * gauge_mm * 0.36
+        self.wire(f"{name}_stripe", [Vector(q) + n for q in pts_mm], gauge_mm * 0.42, stripe)
+
     def ferrule(self, name, c, axis, gauge_mm, colour="grey"):
         """An insulated wire ferrule: the coloured collar and the tinned barrel."""
         a = {"u": Vector((1, 0, 0)), "-u": Vector((-1, 0, 0)), "v": Vector((0, 1, 0)), "-v": Vector((0, -1, 0)), "w": Vector((0, 0, 1)), "-w": Vector((0, 0, -1))}[axis]
@@ -462,6 +470,20 @@ class Part:
 
 
 _FONTS = {}
+
+
+def clear(key="clear_pc"):
+    """Clear moulded polycarbonate (a relay's cover): glass-like, slightly tinted."""
+    if key in _MATS and _MATS[key].name in bpy.data.materials:
+        return _MATS[key]
+    m, p, nt = _principled("LIB_" + key)
+    p.inputs["Base Color"].default_value = (0.92, 0.95, 0.97, 1)
+    p.inputs["Roughness"].default_value = 0.08
+    p.inputs["IOR"].default_value = 1.58
+    tw = p.inputs.get("Transmission Weight") or p.inputs.get("Transmission")
+    tw.default_value = 1.0
+    _MATS[key] = m
+    return m
 
 
 def font(kind="regular"):
