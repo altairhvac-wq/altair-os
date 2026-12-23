@@ -56,23 +56,26 @@ def build(frame, pid="CAP1", wired=False, collection=None, uf=(40, 5), volts="44
         if name == "C":
             lab_at = (u + 9.0, top_v + 2.56, w)
         p.text(f"lbl_{name}", name, lab_at, 3.0 if name == "C" else 2.6, mat("ink_white"), extrude=0.05, font=kit.font("bold"), face="v")
-    # ---------------------------------------------------------------- the label round the can
-    p.cyl("label_band", (0, 9.0, 0), "v", R + 0.12, 64.0, mat("label_white"), segments=96)
-    p.cyl("label_head", (0, 61.0, 0), "v", R + 0.2, 10.5, mat("band_black"), segments=96)
-    rr = R + 0.22
-    p.text_wrapped("lbl_head", "DUAL RUN CAPACITOR", 66.2, rr, 2.6, mat("ink_white"), angle_deg=-30, font=kit.font("bold"))
+    # ---------------------------------------------------------------- the label: printed on the bare can, a blue-bordered panel
+    A, SPAN = -30.0, 118.0
+    p.wrapped_panel("label_border", 16.0, 74.0, R, A, SPAN, mat("print_blue"), thick=0.06)
+    p.wrapped_panel("label_field", 18.0, 72.0, R + 0.06, A, SPAN - 7.0, mat("label_white"), thick=0.04)
+    rr = R + 0.12
     rows = (
-        (f"{uf[0]} + {uf[1]} MFD   \u00b16%", 4.3, "bold", 54.0),
-        (f"{volts} VAC   50/60 Hz", 2.7, "bold", 47.0),
-        ("HERM  " + str(uf[0]) + " \u00b5F        FAN  " + str(uf[1]) + " \u00b5F", 2.1, "regular", 41.5),
-        ("PROTECTED  P2   -40\u00b0C / +70\u00b0C", 1.7, "regular", 36.5),
-        ("CAUTION: DISCHARGE BEFORE SERVICING", 1.55, "bold", 30.5),
-        ("TERMINALS: C = COMMON", 1.5, "regular", 26.5),
-        ("REPLACE WITH SAME RATING ONLY", 1.45, "regular", 22.5),
+        ("Bluefin", 4.6, "bold", 64.5, "print_blue"),
+        ("CPDRR1-405", 3.0, "bold", 57.5, "ink_black"),
+        ("MOTOR RUN CAPACITOR", 1.5, "bold", 53.2, "ink_black"),
+        (f"{uf[0]}+{uf[1]} MFD   {volts} VAC", 2.6, "bold", 48.6, "ink_black"),
+        ("±6% Tolerance  50/60Hz", 1.5, "regular", 44.2, "ink_black"),
+        ("10,000 AFC Protected", 1.5, "regular", 40.6, "ink_black"),
+        ("NON-PCB'S", 1.7, "bold", 36.8, "ink_black"),
+        ("Operating temp. -40°C to 85°C", 1.35, "regular", 33.0, "ink_black"),
+        ("Tested Per EIA-456-A Standards", 1.35, "regular", 29.6, "ink_black"),
+        ("C = COMMON   HERM   FAN", 1.6, "bold", 25.2, "ink_black"),
+        ("CE    c UL us    Made in China", 1.4, "regular", 20.8, "ink_black"),
     )
-    for k, (body, sz, f, vv) in enumerate(rows):
-        p.text_wrapped(f"lbl_row_{k}", body, vv, rr, sz, mat("ink_black"), angle_deg=-30, font=kit.font(f))
-    p.text_wrapped("lbl_code", "TYPE SF  CASE D  E219356", 13.5, rr, 1.3, mat("ink_black"), angle_deg=-30, font=kit.font("regular"))
+    for k, (body, sz, f, vv, ink) in enumerate(rows):
+        p.text_wrapped(f"lbl_row_{k}", body, vv, rr, sz, mat(ink), angle_deg=A, font=kit.font(f))
     # ---------------------------------------------------------------- demo conductors on insulated disconnects
     if wired:
         for name, colour, sleeve, g, out in (("C", "black", "blue", 2.4, (0.1, 0.3, -1.0)), ("HERM", "red", "blue", 2.4, (-1.0, 0.25, 0.2)),
