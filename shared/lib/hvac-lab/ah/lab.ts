@@ -226,7 +226,7 @@ const D = (a: NodeId, b: NodeId): AhTest => ({ tool: "vdc", a, b });
 export const AH_HINT_TESTS: readonly AhTest[] = [
   { tool: "code", item: "display" }, { tool: "code", item: "keypad" },
   V("ML1", "ML2"), V("ML1", "ML3"), V("ML2", "ML3"), V("DL1", "DL2"), V("DL1", "DL3"), V("DL2", "DL3"), V("T1", "T2"), V("H1", "H2"), V("X1", "X2"),
-  V("FP1", "FP2"), V("BI1", "X2"), V("R25", "R26"), V("BI4", "X2"), V("BI3", "X2"),
+  V("BO1", "X2"), V("FP1", "FP2"), V("BI1", "X2"), V("R25", "R26"), V("BI4", "X2"), V("BI3", "X2"),
   D("D24", "DCOM"), D("BOC", "BON"), D("DI1", "DCOM"), D("FZ1", "FZ2"), D("SD1", "SD2"), D("DI4", "DCOM"),
   D("AO1", "AC"), D("AI1", "AGND"), D("AO2", "AC"), D("FB2", "AC"), D("AO3", "AC"), D("FB3", "AC"), D("AO4", "AC"), D("FB4", "AC"), D("SP", "AC"),
   { tool: "amps", wire: "fanMotor" },

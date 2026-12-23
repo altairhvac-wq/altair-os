@@ -40,7 +40,7 @@ const PARTS: readonly { readonly name: string; readonly x: number; readonly y: n
   { name: "Drive and fan motor", x: 30, y: 165, w: 200, h: 175, nodes: ["T1", "T2", "T3"] },
   { name: "Control transformer", x: 300, y: 100, w: 300, h: 175, nodes: ["H1", "H2", "X1", "X2"] },
   { name: "Drive's 24 V terminals", x: 18, y: 360, w: 604, h: 230, nodes: ["D24", "DCOM", "BOC", "BON", "DI1", "FZ1", "FZ2", "SD1", "SD2", "DI4", "AO1", "AI1", "AGND"] },
-  { name: "Controller's 24 V inputs", x: 18, y: 600, w: 604, h: 160, nodes: ["FP1", "FP2", "BI1", "BI3", "R25", "R26", "BI4"] },
+  { name: "Controller's 24 V AC", x: 18, y: 600, w: 604, h: 160, nodes: ["BO1", "FP1", "FP2", "BI1", "BI3", "R25", "R26", "BI4"] },
   { name: "Actuators", x: 18, y: 770, w: 604, h: 160, nodes: ["AO2", "FB2", "AO3", "FB3", "AO4", "FB4"] },
   { name: "Sensors", x: 18, y: 940, w: 604, h: 130, nodes: ["SA", "MA", "OA", "SP", "AC"] },
 ];
@@ -146,8 +146,8 @@ function Diagram({ red, black, volts, circuit: s, glow = [], over, onOver, notes
   path("DL2", `M${PH[1]} 140V150H450V160`);
   dot("H1", 330, 160);
   dot("H2", 450, 160);
-  text(330, 146, "H1", "pin");
-  text(450, 146, "H2", "pin");
+  text(330, 146, "GRY 480", "pin");
+  text(450, 146, "BLK com", "pin");
   path("H1", "M330 160V176H342");
   coil(342, 176, 6, 16);
   path("H2", "M438 176H450V160");
@@ -161,8 +161,8 @@ function Diagram({ red, black, volts, circuit: s, glow = [], over, onOver, notes
   text(316, 242, "breaker", "pin", "end");
   dot("X1", 330, 260);
   dot("X2", 450, 260);
-  text(316, 264, "X1 24 V", "pin", "end");
-  text(464, 264, "X2 common", "pin", "start");
+  text(316, 264, "24V", "pin", "end");
+  text(464, 264, "COM", "pin", "start");
 
   // =============================================================== the drive's 24 V DC terminals
   heading(18, 372, "The drive's 24 V DC: start, safeties, speed");
@@ -172,11 +172,11 @@ function Diagram({ red, black, volts, circuit: s, glow = [], over, onOver, notes
   // the controller's fan relay onto DI1
   path("D24", "M60 430H140");
   dot("BOC", 140, 430);
-  blade(150, 430, !s.fanCmd, 34);
+  blade(150, 430, !(s.fanCmd && s.control), 34);
   dot("BON", 196, 430);
   path("BON", "M196 430H560");
   dot("DI1", 560, 430);
-  text(168, 416, "controller relay BO1", "pin");
+  text(168, 416, "fan start relay (RIB) contact", "pin");
   text(574, 434, "DI1 start", "pin", "start");
   // the safety string onto DI4
   path("D24", "M60 480H140");
@@ -193,7 +193,7 @@ function Diagram({ red, black, volts, circuit: s, glow = [], over, onOver, notes
   dot("DI4", 560, 480);
   text(574, 484, "DI4 interlock", "pin", "start");
   dot("DCOM", 60, 520);
-  text(76, 524, "DCOM (11)", "pin", "start");
+  text(76, 524, "DCOM (12)", "pin", "start");
   // the speed signal
   dot("AO1", 140, 560);
   text(140, 546, "controller AO1", "pin");
@@ -205,8 +205,16 @@ function Diagram({ red, black, volts, circuit: s, glow = [], over, onOver, notes
   text(486, 584, "AGND", "pin", "end");
 
   // =============================================================== the controller's 24 V AC inputs
-  heading(18, 612, "24 V AC inputs at the controller");
+  heading(18, 612, "24 V AC at the controller (UC600)");
   path("X1", "M330 260V272H40V720");
+  // BO1: the controller's powered output to the fan start relay's coil
+  dot("BO1", 460, 632);
+  path("BO1", "M460 632H306");
+  coil(250, 632, 4, 14);
+  path("X2", "M250 632H200");
+  text(278, 620, "RIB coil", "pin");
+  text(196, 636, "common", "pin", "end");
+  text(474, 636, "BO1 fan start", "pin", "start");
   const input = (y: number, a: NodeId, b: NodeId, inp: NodeId, closed: boolean, label: string, inLabel: string) => {
     path("X1", `M40 ${y}H140`);
     dot(a, 140, y);
@@ -217,13 +225,13 @@ function Diagram({ red, black, volts, circuit: s, glow = [], over, onOver, notes
     text(168, y - 14, label, "pin");
     text(474, y + 4, inLabel, "pin", "start");
   };
-  input(650, "FP1", "FP2", "BI1", s.q > 0.05, "fan-proving switch", "BI1 status");
-  input(700, "R25", "R26", "BI4", s.driveFault !== "", "drive fault relay (RO3)", "BI4 drive fault");
+  input(666, "FP1", "FP2", "BI1", s.q > 0.05, "fan-proving switch", "UI8 fan status");
+  input(706, "R25", "R26", "BI4", s.driveFault !== "", "drive fault relay (RO3)", "UI14 drive fault");
   path("X1", "M40 740H140");
   dot("BI3", 460, 740);
   path("BI3", "M140 740H460");
   text(300, 728, "freezestat alarm pole", "pin");
-  text(474, 744, "BI3 low limit", "pin", "start");
+  text(474, 744, "UI13 low limit", "pin", "start");
 
   // =============================================================== the actuators
   heading(18, 782, "Actuators: 24 V on 1 and 2, command on 3, feedback on 5");
