@@ -183,5 +183,104 @@ for k, (node, lbl) in enumerate((("XR", "24V"), ("XC", "COM"))):
 for k, colour in enumerate(("black", "white")):
     wire(f"LAB_xfmr_pri_{colour}", [Vector((tx + 0.018 - 0.005 * k, ty - 0.004, tz + 0.017)), Vector((tx + 0.026 - 0.005 * k, ty + 0.002, tz + 0.024)), Vector((tx + 0.03 - 0.005 * k, ty + 0.02, tz + 0.03))], 0.0012, WM[colour])
 
+# ------------------------------------------------------------ the burners: gas valve, pilot, rollout
+r = bounds(P + "GV_terminal_block")
+if r:
+    c, mn, mx = r
+    for k, (node, lbl) in enumerate((("PV", "PV"), ("MV", "MV"), ("GVC", "C"))):
+        tab(node, Vector((mn.x - 0.004 + k * 0.012, mn.y - 0.002, mx.z + 0.004)), FRONT, lbl, 0.0035)
+for tap, part in (("inlet", "GV_inlet_pressure_tap_boss"), ("manifold", "GV_outlet_pressure_tap_boss")):
+    r = bounds(P + part)
+    if r: mark(f"tap_{tap}", Vector((r[0].x, r[1].y - 0.006, r[2].z + 0.004)))
+r = bounds(P + "HB_pilot_electrode_rod")
+if r: mark("rod", Vector((r[0].x, r[1].y - 0.004, r[0].z)))
+r = bounds(P + "HB_pilot_electrode_insulator")
+if r: mark("lookPilot", Vector((r[0].x - 0.01, r[1].y - 0.004, r[1].z)))
+r = bounds(P + "HB_flame_rollout_switch")
+if r:
+    c, mn, mx = r
+    tab("RO1", Vector((c.x - 0.008, mn.y - 0.002, c.z - 0.012)), FRONT, None, 0.0035)
+    tab("RO2", Vector((c.x + 0.008, mn.y - 0.002, c.z - 0.012)), FRONT, None, 0.0035)
+    mark("lookRollout", Vector((c.x, mn.y - 0.006, c.z + 0.004)))
+g = bpy.data.objects.get("gas_cock")
+if g:
+    gw = [g.matrix_world @ Vector(cc) for cc in g.bound_box]
+    mark("lookGasCock", Vector([sum(p[i] for p in gw) / 8 for i in range(3)]) + Vector((0, -0.03, 0)))
+# ------------------------------------------------------------ the top: damper harness plug, spill switch
+r = bounds(P + "HB_damper_harness_plug")
+if r:
+    c, mn, mx = r
+    for k, (node, lbl) in enumerate((("DM5", "5"), ("DM2", "2"), ("DC", None))):
+        if node == "DC": continue
+        tab(node, Vector((c.x - 0.006 + k * 0.014, mn.y - 0.002, c.z)), FRONT, None, 0.003)
+r = bounds(P + "HB_damper_blade")
+if r: mark("lookDamper", Vector((r[0].x, r[0].y, r[2].z + 0.03)))
+r = bounds(P + "HB_blocked_vent_switch")
+if r:
+    c, mn, mx = r
+    tab("SP1", Vector((c.x - 0.007, mn.y - 0.002, c.z - 0.01)), FRONT, None, 0.0035)
+    tab("SP2", Vector((c.x + 0.007, mn.y - 0.002, c.z - 0.01)), FRONT, None, 0.0035)
+mark("lookChimney", Vector((-4.3, 7.6, -1.2)))
+# ------------------------------------------------------------ the left side: gauge, low-water cutoff, sensor, relief
+r = bounds(P + "HB_gauge_dial")
+if r: mark("gauge", Vector((r[1].x - 0.004, r[0].y, r[0].z)))
+r = bounds(P + "HB_lwco_head")
+if r:
+    c, mn, mx = r
+    tab("LWI", Vector((mn.x - 0.002, c.y - 0.01, c.z - 0.012)), LEFT, None, 0.003)
+    tab("LWO", Vector((mn.x - 0.002, c.y + 0.01, c.z - 0.012)), LEFT, None, 0.003)
+    mark("lwco_led", Vector((mn.x - 0.005, c.y, c.z + 0.008)))
+r = bounds(P + "HB_limit_sensor_lead")
+if r:
+    c, mn, mx = r
+    tab("SEN1", Vector((mn.x - 0.002, c.y - 0.006, mn.z - 0.004)), LEFT, None, 0.003)
+    tab("SEN2", Vector((mn.x - 0.002, c.y + 0.006, mn.z - 0.004)), LEFT, None, 0.003)
+r = bounds(P + "HB_relief_tapping_nipple")
+if r: mark("lookRelief", Vector((r[1].x - 0.03, r[0].y, r[0].z - 0.01)))
+# ------------------------------------------------------------ the near-boiler piping: circulator, tank, fill, supply valve, aux limit
+pl = port("circ", "power_leads")
+for k, node in enumerate(("CIRCM1", "CIRCM2")):
+    pass
+mark("circLeads", pl + Vector((0.012, -0.01, 0)))
+mark("lookTank", port("exptank", "water_port") + Vector((0, -0.12, -0.2)))
+mark("lookFill", port("fill", "makeup_outlet") + Vector((0, -0.03, 0.02)))
+so = port("boiler", "supply_outlet")
+# a ball valve on the supply above the boiler, and a strap-on aux limit beside it
+# (on the supply main, between the vent connector and the air separator, where they can be seen)
+va = Vector((-3.37, 7.98, -1.05))
+cyl("LAB_supply_valve", 0.022, 0.06, va, (1, 0, 0), mat("LAB_brass_valve", (0.75, 0.6, 0.3), 1, 0.3))
+box("LAB_supply_valve_handle", (0.08, 0.012, 0.01), va + Vector((0.0, -0.03, 0.022)), mat("LAB_valve_red", (0.7, 0.06, 0.04), 0, 0.4))
+mark("lookValve", va + Vector((0, -0.04, 0)))
+al = Vector((-3.04, 7.95, -1.05))
+box("LAB_auxlimit", (0.045, 0.02, 0.03), al, mat("LAB_aux_grey", (0.45, 0.46, 0.48), 0, 0.5))
+text("LAB_lbl_aux", "AUX LIMIT", al + Vector((0, -0.011, 0.022)), 0.006, INK, (math.radians(90), 0, 0))
+tab("AL1", al + Vector((-0.012, -0.011, -0.006)), FRONT, None, 0.0035)
+tab("AL2", al + Vector((0.012, -0.011, -0.006)), FRONT, None, 0.0035)
+mark("supplyPipe", so + Vector((0.0, -0.03, 0.08)))
+mark("returnPipe", Vector((-3.0, 7.95, -1.72)))
+# ------------------------------------------------------------ the service switch on the wall by the stairs
+SW = Vector((-4.6, 8.22, -1.0))
+box("LAB_switch_box", (0.07, 0.05, 0.12), SW, mat("LAB_box_grey", (0.55, 0.56, 0.57), 0.6, 0.4))
+box("LAB_switch_plate", (0.08, 0.004, 0.13), SW + Vector((0, -0.027, 0)), mat("LAB_red_plate", (0.75, 0.06, 0.04), 0, 0.4))
+text("LAB_switch_lbl", "BOILER", SW + Vector((0, -0.03, 0.05)), 0.011, INK, (math.radians(90), 0, 0))
+box("LAB_switch_toggle", (0.012, 0.02, 0.026), SW + Vector((0, -0.038, 0.004)), mat("LAB_toggle", (0.9, 0.9, 0.88), 0, 0.4))
+for k, node in enumerate(("SWI", "SWO", "JN")):
+    tab(node, SW + Vector((-0.022 + k * 0.022, -0.03, -0.042)), FRONT, ("IN", "OUT", "N")[k], 0.0035)
+mark("lookSwitch", SW + Vector((0, -0.045, 0.004)))
+# ------------------------------------------------------------ the thermostat, cover off, on a hallway wall far off to the side
+TX, TY, TZ = 9.0, 0.0, 1.5
+WALLIN = mat("LAB_wall_paint", (0.86, 0.84, 0.8), 0, 0.85)
+STATW = mat("LAB_tstat_white", (0.93, 0.93, 0.91), 0, 0.4)
+box("LAB_hall_wall", (1.6, 0.04, 1.4), (TX, TY + 0.03, TZ), WALLIN)
+box("LAB_tstat_base", (0.09, 0.012, 0.08), (TX, TY, TZ), STATW)
+for k, (node, colour) in enumerate((("ST1", (0.6, 0.03, 0.02)), ("ST2", (0.9, 0.9, 0.88)))):
+    p = Vector((TX - 0.018 + k * 0.036, TY - 0.008, TZ - 0.008))
+    cyl(f"LAB_st_screw_{node}", 0.004, 0.004, p, (0, 1, 0), SCREW)
+    text(f"LAB_st_lbl_{node}", "T", p + Vector((0, -0.002, 0.014)), 0.009, mat("LAB_ink_dark2", (0.05, 0.05, 0.05), 0, 0.5), (math.radians(90), 0, 0))
+    wire(f"LAB_st_wire_{node}", [p + Vector((0, -0.002, -0.004)), p + Vector((0, -0.004, -0.02)), Vector((TX, TY - 0.006, TZ - 0.035))], 0.0016, mat(f"LAB_w_{node}", colour, 0, 0.45))
+    mark(node, p + Vector((0, -0.006, 0)))
+text("LAB_tstat_note", "HEAT ONLY  2-WIRE", Vector((TX, TY - 0.008, TZ + 0.026)), 0.007, mat("LAB_ink_dark3", (0.25, 0.25, 0.25), 0, 0.5), (math.radians(90), 0, 0))
+
+
 bpy.ops.wm.save_as_mainfile(filepath=out)
 print("SAVED", out)
