@@ -26,7 +26,7 @@ f = kit.Frame((0, 0, 0.09), right=(1, 0, 0), up=(0, 0, 1))
 part = mod.build(f, pid=name.upper()[:6], wired=wired)
 objs = [o for o in part.objects]
 # Framed on the part itself; the demo conductors run on out of the frame.
-body = [o for o in objs if "_w_" not in o.name and "_wire" not in o.name] or objs
+body = [o for o in objs if not any(k in o.name for k in ("_w_", "_wire", "_tw_", "sec_w_", "lead_"))] or objs
 studio.stage(objs, view=view, frame_objs=body)
 studio.render(out)
 print("TERMINALS", {k: tuple(round(c, 4) for c in v) for k, v in part.terms.items()})

@@ -95,6 +95,7 @@ def mat(key):
         "enamel_copper": ((0.62, 0.28, 0.1), 0.7, 0.25, 0.04),
         "glass_led_green": ((0.1, 0.8, 0.2), 0.0, 0.15, 0.0),
         "glass_led_red": ((0.9, 0.08, 0.05), 0.0, 0.15, 0.0),
+        "glass_led_amber": ((1.0, 0.55, 0.05), 0.0, 0.15, 0.0),
         # wire insulation (NFPA 79 / UL 508A practice and thermostat cable colours)
         "wire_black": ((0.02, 0.02, 0.02), 0.0, 0.42, 0.04),
         "wire_white": ((0.82, 0.82, 0.78), 0.0, 0.42, 0.04),
