@@ -22,7 +22,7 @@ import os
 import sys
 from mathutils import Vector
 
-from . import kit
+from . import kit, boardkit as bk
 from .kit import mat
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
@@ -60,14 +60,11 @@ def build(frame, pid="IFC", wired=False, collection=None):
     board.qfp(40 * m, 52 * m, size=11 * m, pins_side=12, ref="U1", part="MCU")
     board.ic(28 * m, 36 * m, pins=8, ref="U2", part="EEPROM")
     board.ic(58 * m, 32 * m, pins=8, ref="U3", part="LM2903")
-    board.smd_field(26 * m, 44 * m, 30 * m, 26 * m, count=34)
-    board.smd_field(56 * m, 26 * m, 14 * m, 14 * m, count=12)
-    board.smd_field(78 * m, 24 * m, 10 * m, 12 * m, count=8)
     board.elcap(32 * m, 24 * m, 4.2 * m, 9 * m, ref="C12", rating="470uF 35V")
     board.elcap(43 * m, 24 * m, 3.2 * m, 7 * m, ref="C14", rating="100uF 25V")
     board.elcap(62 * m, 46 * m, 2.6 * m, 6 * m, ref="C9", rating="47uF")
     board.varistor(118 * m, 21 * m, ref="MOV1")
-    board.x2cap(122 * m, 28 * m, w=17 * m, d=7 * m, h=13 * m, ref="CX1")
+    board.x2cap(100 * m, 24 * m, w=17 * m, d=7 * m, h=13 * m, ref="CX1")
     board.block(24 * m, 30 * m, 8 * m, 6 * m, 4 * m, m="black", ref="BR1", marking="DB107")
     board.crystal(54 * m, 66 * m, ref="Y1")
     board.label("INTEGRATED FURNACE CONTROL", 58 * m, 99 * m, 2.6 * m)
@@ -81,9 +78,34 @@ def build(frame, pid="IFC", wired=False, collection=None):
     for ref, fn, u, v, rw, rd, rh, rating in relays:
         p.box(f"relay_{ref}", *B(u, v, 0.0), rw, rd, rh, mat("abs_black"), round=0.7)
         p.box(f"relay_{ref}_seam", *B(u - 0.05, v - 0.05, 1.2), rw + 0.1, rd + 0.1, 0.25, mat("hole"))
-        p.text(f"relay_{ref}_mark", "UL  CSA  " + rating.split(" ")[0], B(u + rw / 2, v + rd * 0.68, rh + 0.02), 1.15, silk, extrude=0.01, font=kit.font("narrow"))
+        pn = {"K1": "G5LE-1A", "K2": "G5LE-1A", "K3": "G5Q-1A4", "K4": "G8P-1A4P", "K5": "G5LE-1A"}[ref]
+        p.text(f"relay_{ref}_brand", "OMRON", B(u + rw / 2, v + rd * 0.8, rh + 0.02), 1.4, silk, extrude=0.01, font=kit.font("bold"))
+        p.text(f"relay_{ref}_mark", f"{pn}  " + rating.split(" ")[0], B(u + rw / 2, v + rd * 0.58, rh + 0.02), 1.0, silk, extrude=0.01, font=kit.font("narrow"))
+        bk.outline(p, B, f"relay_{ref}_silk", u - 0.8, v - 0.8, rw + 1.6, rd + 1.6)
         p.text(f"relay_{ref}_rate", " ".join(rating.split(" ")[1:]), B(u + rw / 2, v + rd * 0.38, rh + 0.02), 1.15, silk, extrude=0.01, font=kit.font("narrow"))
         p.text(f"relay_{ref}_ref", f"{ref} {fn}", B(u + rw / 2, v - 2.3, 0.02), 1.5, silk, extrude=0.01, font=kit.font("bold"))
+
+    # ---------------------------------------------------------------- the through-hole and chip parts a real board carries
+    for k, (u, v, code) in enumerate(((24.0, 68.0, (1, 0, 4)), (24.0, 73.5, (4, 7, 2)), (24.0, 79.0, (2, 2, 3)), (24.0, 84.5, (1, 0, 5)),
+                                      (60.0, 78.0, (4, 7, 1)), (60.0, 83.5, (1, 0, 3)), (60.0, 89.0, (3, 3, 2)))):
+        bk.resistor(p, B, f"R{k + 1}", u, v, 0.0, code, ref=f"R{k + 1}")
+    for k, (u, v) in enumerate(((105.0, 82.5), (105.0, 40.5), (131.0, 50.5), (34.0, 30.0))):
+        bk.diode(p, B, f"D{k + 1}", u, v, 0.0, ref=f"D{k + 1}")
+    for k, (u, v) in enumerate(((91.0, 70.0), (91.0, 51.0), (66.0, 69.0), (120.5, 52.0), (113.0, 85.0))):
+        bk.to92(p, B, f"Q{k + 1}", u, v, ref=f"Q{k + 1}")
+    bk.film_cap(p, B, "C3", 42.0, 74.0, ref="C3")
+    bk.film_cap(p, B, "C4", 42.0, 84.0, ref="C4", marking="224J 100V")
+    bk.scatter_smd(p, B, "smd_a", 24.0, 50.0, 14.0, 12.0, count=12, seed=3)
+    bk.scatter_smd(p, B, "smd_b", 53.0, 52.0, 10.0, 10.0, count=8, seed=5)
+    bk.scatter_smd(p, B, "smd_c", 30.0, 40.0, 26.0, 6.0, count=10, seed=9)
+    bk.test_point(p, B, "TP1", 36.0, 66.0, "FLM")
+    bk.test_point(p, B, "TP2", 79.0, 31.0, "24V")
+    bk.test_point(p, B, "TP3", 79.0, 25.0, "GND")
+    p.term("TP_FLM", B(36.0, 66.0, 0.2))
+    bk.outline(p, B, "u1_silk", 38.6, 50.6, 13.8, 13.8)
+    bk.outline(p, B, "p1_silk", 46.8, 5.9, 23.1, 15.0)
+    bk.outline(p, B, "p2_silk", 124.1, 88.6, 23.1, 7.9)
+    bk.outline(p, B, "tstat_silk", 5.0, 49.8, 14.0, 49.2)
 
     # ---------------------------------------------------------------- the thermostat strip (left edge)
     tb = mat("abs_black")
@@ -137,6 +159,7 @@ def build(frame, pid="IFC", wired=False, collection=None):
         p.box(f"spade_foot_{name}", *B(u - 3.6, v - 1.4, 0), 7.2, 2.8, 0.6, mat("tin"), round=0.2) if width_along == "u" else \
             p.box(f"spade_foot_{name}", *B(u - 1.4, v - 3.6, 0), 2.8, 7.2, 0.6, mat("tin"), round=0.2)
         tip = p.qc_tab(f"spade_{name}", Vector(B(u, v, 0.4)), (0, 0, 1), flat, length=8.0)
+        bk.fillet(p, B, f"spade_fillet_{name}", u, v, 2.6)
         spades[name] = (tip, flat)
         p.term(name, tuple(tip))
         if printed:
@@ -180,25 +203,36 @@ def build(frame, pid="IFC", wired=False, collection=None):
     p.box("lockout_shunt", *B(74.4, 66.0, 2.4), 2.6, 5.2, 4.0, mat("abs_black"), round=0.4)
     p.text("lockout_lbl", "LOCKOUT", B(72.0, 68.6, 0.02), 1.2, silk, rot_deg=90, extrude=0.01, font=kit.font("bold"))
 
+    bk.soften_traces(p)
     # ---------------------------------------------------------------- landed wiring
     if wired:
-        # thermostat cable (18/5) from the left: R red, W white, Y yellow, G green, C blue on the screws
+        # thermostat cable (18/5, white jacket) from the left; the jacket stripped back 40 mm, the five conductors fanned
+        # out to their screws, each stripped under its saddle
+        J = Vector((-22.0, 74.0, 11.0))
+        p.wire("tcable_jacket", [Vector((-120.0, 40.0, 14.0)), Vector((-70.0, 62.0, 13.0)), J], 5.7, "white")
         for nm, colour in (("Y", "yellow"), ("G", "green"), ("W", "white"), ("R", "red"), ("C", "blue")):
-            s = screws[nm]
-            bare = s + Vector((-1.5, 0, -1.6))
+            s_ = screws[nm]
+            bare = s_ + Vector((-1.5, 0, -1.6))
             p.cyl(f"tw_bare_{nm}", bare, (-1, 0, 0), 0.5, 7.0, mat("copper"), segments=10)
             start = bare + Vector((-7.0, 0, 0))
-            p.wire(f"tw_{nm}", [start, start + Vector((-8, 0, 2)), start + Vector((-22, -4 - "YGWRC".index(nm) * 2.0, 6)), Vector((-40, 60 - "YGWRC".index(nm) * 1.6, 12))], 1.0, colour)
+            k = "YGWRC".index(nm)
+            j = J + Vector((0, (k - 2) * 1.1, 0))
+            p.wire(f"tw_{nm}", [j, j + Vector((8, (k - 2) * 1.5, 0)), start + Vector((-10, 0, 1.5)), start], 1.0, colour)
         # the main harness's plug in its header, its wires leaving downward
         hc = Vector(B(hu0 + 10.85, hv0 + 6.8, 9.6))
         p.obox("p1_plug", hc + Vector((0, 0, 3.0)), (1, 0, 0), (0, 1, 0), (21.0, 12.8, 6.0), mat("nylon_natural"), round=0.6)
         p.obox("p1_latch", hc + Vector((0, -7.2, 3.5)), (1, 0, 0), (0, 1, 0), (5.0, 1.8, 4.0), mat("nylon_natural"), round=0.3)
         colours = {1: "orange", 2: "blue", 3: "red", 4: "purple", 5: "grey", 6: "orange", 7: "green", 8: "grey", 9: "orange", 10: "purple", 11: "red", 12: "white"}
-        for n, pos in pins12.items():
-            if n in (4, 12):
-                continue
+        # the harness: out of the plug, gathered into a bundle under the board, a cable tie round it, on down to the burner
+        bundle = Vector((hc.x, hc.y - 26.0, 16.0))
+        used = [n for n in pins12 if n not in (4, 12)]
+        for i, n in enumerate(used):
+            pos = pins12[n]
             top = pos + Vector((0, 0, 6.0))
-            p.wire(f"p1_w_{n}", [top, top + Vector((0, 0, 4)), top + Vector((0, -10, 9)), top + Vector(((pos.x - hc.x) * 1.4, -40, 12))], 1.25, colours[n])
+            ring = bundle + Vector(((i % 4 - 1.5) * 1.3, 0, (i // 4 - 1) * 1.3))
+            p.wire(f"p1_w_{n}", [top, top + Vector((0, 0, 4)), top + Vector((0, -6, 7)), ring, ring + Vector((0, -30, 0)), ring + Vector((4, -70, -4))], 1.25, colours[n])
+        p.cyl("p1_tie", bundle + Vector((0, -12.0, 0)), (0, 1, 0), 3.9, 2.4, mat("abs_black"), segments=20)
+        p.obox("p1_tie_head", bundle + Vector((3.8, -11.0, 0)), (0, 1, 0), (0, 0, 1), (4.0, 3.0, 3.0), mat("abs_black"), round=0.4)
         # 4-pin plug
         pc = Vector(B(135.65, 92.5, 8.4))
         p.obox("p2_plug", pc + Vector((0, 0, 3.0)), (1, 0, 0), (0, 1, 0), (21.0, 6.2, 6.0), mat("nylon_natural"), round=0.6)
