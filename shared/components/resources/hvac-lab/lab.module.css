@@ -2917,3 +2917,49 @@
 .boDisplay .td7SmallLight { font: 500 17px/1 Arial, Helvetica, sans-serif; fill: #f4f5f5; }
 .boDisplay .td7Head { font: 600 26px/1 Arial, Helvetica, sans-serif; fill: #1d1f20; }
 .boDisplay .td7Big { font: 800 64px/1 Arial, Helvetica, sans-serif; fill: #1d1f20; letter-spacing: 0.08em; }
+
+/* The bench's 3D view (Stage3D): the canvas fills the stage; the points are buttons placed over it each frame. */
+.stage3d {
+  position: relative;
+  touch-action: none;
+  user-select: none;
+}
+.canvas3d {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+  cursor: grab;
+}
+.canvas3d:active {
+  cursor: grabbing;
+}
+.spots3d {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+.spot.spot3d {
+  left: 0;
+  top: 0;
+  margin: 0;
+  pointer-events: auto;
+  will-change: transform;
+  --k: 1;
+}
+.loading3d {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  padding: 10px 16px;
+  border-radius: 10px;
+  background: rgba(11, 13, 10, 0.85);
+  color: var(--ink);
+  font-size: 14px;
+}
+.view3d[aria-pressed="true"] {
+  background: var(--gold2);
+  color: #14120e;
+}
