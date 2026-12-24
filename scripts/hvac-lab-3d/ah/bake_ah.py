@@ -164,6 +164,76 @@ for o in picked:
     bm_.to_mesh(o.data)
     bm_.free()
 
+# ...but "outward" means nothing to a flat sheet: a floor stain, a scuff, a plate, a single-skin panel. The recalculation
+# turned many of those to face into the floor or the unit, they baked black, and the gap fill painted them in coarse
+# blocks (bake5, 2026-12-24: the floor in front of the unit and the unit's end panels). So each face is also tested
+# with rays: if the side it faces is shut in (a floor 1 mm below a stain, the unit's insides behind a panel) and its
+# back side is open room, it is turned around. The rays see everything that renders, the unit's insides too.
+from mathutils.bvhtree import BVHTree
+
+
+def world_bvh():
+    verts, polys = [], []
+    dg = bpy.context.evaluated_depsgraph_get()
+    for ob in sc.objects:
+        if ob.type not in ("MESH", "CURVE") or ob.hide_render or ob.name.startswith("CP_"):
+            continue
+        ev = ob.evaluated_get(dg)
+        try:
+            me_ = ev.to_mesh()
+        except Exception:
+            continue
+        if me_ is None:
+            continue
+        M_ = ob.matrix_world
+        base_ = len(verts)
+        verts.extend(M_ @ v.co for v in me_.vertices)
+        polys.extend([base_ + i for i in p.vertices] for p in me_.polygons)
+        ev.to_mesh_clear()
+    return BVHTree.FromPolygons(verts, polys, all_triangles=False, epsilon=0.0)
+
+
+RAYS = []
+for i in range(12):
+    a_, r_ = 2 * math.pi * (i + 0.5) / 12, math.sqrt(((i * 5) % 12 + 0.5) / 12) * 0.9
+    RAYS.append((math.sqrt(1 - r_ * r_), r_ * math.cos(a_), r_ * math.sin(a_)))
+
+
+def open_room(bvh, p, n, cap=4.0):
+    """Mean free distance over a cone of rays around n: a few millimetres against a floor, metres into the room."""
+    t = n.orthogonal().normalized()
+    b = n.cross(t)
+    s = 0.0
+    for z_, x_, y_ in RAYS:
+        d = (n * z_ + t * x_ + b * y_).normalized()
+        hit = bvh.ray_cast(p + d * 0.0002, d, cap)
+        s += hit[3] if hit[0] is not None else cap
+    return s / len(RAYS)
+
+
+bvh = world_bvh()
+turned = 0
+for o in picked:
+    M = o.matrix_world
+    N3 = M.to_3x3().inverted().transposed()
+    bm_ = bmesh.new()
+    bm_.from_mesh(o.data)
+    flip = []
+    for f in bm_.faces:
+        if f.calc_area() * abs(M.determinant()) ** (2 / 3) < 2e-6:
+            continue
+        c = M @ f.calc_center_median()
+        n = (N3 @ f.normal).normalized()
+        ahead = open_room(bvh, c, n)
+        if ahead < 0.5 and ahead * 2.5 < open_room(bvh, c, -n):
+            flip.append(f)
+    if flip:
+        bmesh.ops.reverse_faces(bm_, faces=flip)
+        bm_.to_mesh(o.data)
+        turned += len(flip)
+    bm_.free()
+print("TURNED", turned, "faces toward the open room", flush=True)
+
 # ------------------------------------------------------------------ the layouts: each part unwrapped on its own
 # (Blender only edits a part shown in the viewport: the ones hidden there are shown, which changes no render.)
 for o in picked:
@@ -267,9 +337,40 @@ PLAIN = bpy.data.materials.new("BAKE_plain")
 PLAIN.use_nodes = True
 
 
+PLAIN_METAL = bpy.data.materials.new("BAKE_plain_metal")
+PLAIN_METAL.use_nodes = True
+_pm = PLAIN_METAL.node_tree.nodes.get("Principled BSDF")
+_pm.inputs["Base Color"].default_value = (0.45, 0.46, 0.47, 1)
+
+
+def stand_in(m):
+    """The solid material a part bakes with, or None to bake with its own. A see-through decal gathers almost no light,
+    and a metal none at all (it only reflects; a diffuse bake reads zero): both baked black and the gap fill blocked
+    them in (bake5: the floor's stains, the galvanized duct and boxes above the unit). The 3D view draws them solid
+    and mostly matte, so they bake as plain surfaces, a metal as mid grey so its bounce stays modest."""
+    if not (m and m.use_nodes):
+        return None
+    if any(n.type == "BSDF_TRANSPARENT" for n in m.node_tree.nodes):
+        return PLAIN
+    for n in m.node_tree.nodes:
+        if n.type == "BSDF_PRINCIPLED":
+            mt = n.inputs["Metallic"]
+            if mt.is_linked or mt.default_value > 0.3:
+                return PLAIN_METAL
+    return None
+
+
 def bake(name, objs, size):
     best = pack(objs, size)
     img = bpy.data.images.new(f"BAKE_{name}", size, size, alpha=False, float_buffer=True)
+    # See-through and metal parts bake with a plain stand-in (stand_in); their own materials come back for the export.
+    swapped = []
+    for o in objs:
+        for slot in o.material_slots:
+            sub = stand_in(slot.material)
+            if sub is not None:
+                swapped.append((slot, slot.material))
+                slot.material = sub
     for o in objs:
         if not o.material_slots:
             o.data.materials.append(PLAIN)
@@ -330,6 +431,9 @@ def bake(name, objs, size):
             n = slot.material.node_tree.nodes.get("BAKE_TARGET") if slot.material and slot.material.use_nodes else None
             if n is not None:
                 slot.material.node_tree.nodes.remove(n)
+    for slot, m in swapped:
+        slot.material = m
+    print("STAND-INS FOR THE BAKE", len(swapped), "see-through or metal slots", flush=True)
 
 
 bake("unit", unit, UNIT_PX)
