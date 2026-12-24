@@ -59,7 +59,11 @@ it, ship it, and walk the list again.
    - Click the laptop on the unit.
    - Override an output, watch the unit answer, release it, reset an alarm.
 9. **Finish the call**
-   - Name the fault, read the report, make the repair, and watch it run.
+   - Name the fault, then "Make it safe, then fix it": prove the meter, turn it off, lock and tag, try to start it, get
+     rid of the stored charge, test every leg, prove the meter again. The switch in the picture must really move, and
+     the lock must hang on it.
+   - Do it wrong once on purpose: test it live, lock it while it is on, turn it back on with the lock hanging.
+   - Make the repair, watch it run, and read the report's Lockout line.
 10. **Phone width**
     - Repeat steps 1, 5 and 7 at phone size.
 

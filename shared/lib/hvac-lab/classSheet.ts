@@ -10,7 +10,7 @@
  */
 
 export type SheetCall = { readonly unit: string; readonly call: number };
-export type Sheet = { readonly title: string; readonly calls: readonly SheetCall[]; readonly hints: boolean; readonly pass: number };
+export type Sheet = { readonly title: string; readonly calls: readonly SheetCall[]; readonly hints: boolean; readonly pass: number; /** A repair that needs a lockout only passes with one. */ readonly lockout?: boolean };
 
 export const MAX_CALLS = 12;
 export const MAX_TITLE = 60;
@@ -19,6 +19,8 @@ export const PASS_MARKS = [70, 80, 90] as const;
 /** The link's query: /hvac-lab?class=1&t=Week+4&c=furnace-3.ac-12&h=0&p=80. It names call numbers, never the problem. */
 export function sheetQuery(s: Sheet): string {
   const q = new URLSearchParams({ class: "1", t: s.title.trim().slice(0, MAX_TITLE), c: s.calls.map((c) => `${c.unit}-${c.call}`).join("."), h: s.hints ? "1" : "0", p: String(s.pass) });
+  // Only when it is on, so links made before it keep their work.
+  if (s.lockout) q.set("l", "1");
   return q.toString();
 }
 
@@ -37,7 +39,7 @@ export function readSheet(query: URLSearchParams, exists: (unit: string, call: n
   }
   if (!calls.length) return null;
   const pass = Number(query.get("p"));
-  return { title: (query.get("t") ?? "").trim().slice(0, MAX_TITLE) || "Troubleshooting practice", calls, hints: query.get("h") !== "0", pass: Number.isInteger(pass) && pass >= 0 && pass <= 100 ? pass : 80 };
+  return { title: (query.get("t") ?? "").trim().slice(0, MAX_TITLE) || "Troubleshooting practice", calls, hints: query.get("h") !== "0", pass: Number.isInteger(pass) && pass >= 0 && pass <= 100 ? pass : 80, ...(query.get("l") === "1" ? { lockout: true } : {}) };
 }
 
 /** One reading as the proof prints it. */
@@ -54,6 +56,8 @@ export type Try = {
   readonly wrong: readonly string[];
   readonly found: string;
   readonly path: readonly PathStep[];
+  /** The lockout before the repair. `null`: this repair didn't need one. Not there: the repair hasn't been made. */
+  readonly lockout?: { readonly done: boolean; readonly words: string } | null;
 };
 export type Work = { readonly name: string; readonly tries: Readonly<Record<string, readonly Try[]>> };
 export const NO_WORK: Work = { name: "", tries: {} };
@@ -64,7 +68,7 @@ export function bestTry(tries: readonly Try[] | undefined): Try | null {
   return (tries ?? []).reduce<Try | null>((best, t) => (t.points === null ? best : best === null || t.points > (best.points ?? -1) ? t : best), null);
 }
 /** Passed: the best try reached the mark and its readings proved the answer. A right guess never passes. */
-export const passed = (s: Sheet, w: Work, c: SheetCall): boolean => (w.tries[callId(c)] ?? []).some((t) => t.points !== null && t.points >= s.pass && t.proven);
+export const passed = (s: Sheet, w: Work, c: SheetCall): boolean => (w.tries[callId(c)] ?? []).some((t) => t.points !== null && t.points >= s.pass && t.proven && (!s.lockout || t.lockout === null || t.lockout?.done === true));
 
 export function sheetResult(s: Sheet, w: Work): { readonly done: number; readonly passed: number; readonly average: number | null } {
   const best = s.calls.map((c) => bestTry(w.tries[callId(c)]));
@@ -120,7 +124,7 @@ function keep(next: Store) {
 const step = (x: unknown): x is PathStep => Boolean(x) && typeof x === "object" && typeof (x as PathStep).label === "string" && typeof (x as PathStep).value === "string" && Array.isArray((x as PathStep).out);
 const tried = (x: unknown): x is Try => {
   const t = x as Try;
-  return Boolean(t) && typeof t === "object" && (t.points === null || (typeof t.points === "number" && t.points >= 0 && t.points <= 100)) && typeof t.at === "number" && typeof t.seconds === "number" && typeof t.hints === "number" && Array.isArray(t.wrong) && Array.isArray(t.path) && t.path.every(step);
+  return Boolean(t) && typeof t === "object" && (t.points === null || (typeof t.points === "number" && t.points >= 0 && t.points <= 100)) && typeof t.at === "number" && typeof t.seconds === "number" && typeof t.hints === "number" && Array.isArray(t.wrong) && Array.isArray(t.path) && t.path.every(step) && (t.lockout === undefined || t.lockout === null || (typeof t.lockout === "object" && typeof t.lockout.done === "boolean" && typeof t.lockout.words === "string"));
 };
 /** What this browser has for a sheet. Anything damaged is left out rather than breaking the page. */
 export function readWork(s: Sheet): Work {
@@ -134,10 +138,11 @@ export function saveName(s: Sheet, name: string): Work {
   keep({ ...load(), [sheetQuery(s)]: next });
   return next;
 }
+/** Keeps a try. The same try again (its `at`) replaces the first copy: the lockout is added when the repair is made. */
 export function saveTry(s: Sheet, c: SheetCall, t: Try): Work {
   const was = readWork(s);
   const id = callId(c);
-  const next = { ...was, tries: { ...was.tries, [id]: [...(was.tries[id] ?? []), t].slice(-20) } };
+  const next = { ...was, tries: { ...was.tries, [id]: [...(was.tries[id] ?? []).filter((x) => x.at !== t.at), t].slice(-20) } };
   keep({ ...load(), [sheetQuery(s)]: next });
   return next;
 }
