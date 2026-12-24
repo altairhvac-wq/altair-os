@@ -111,6 +111,18 @@ def describe(mat):
 simple = {}
 
 
+def set_materials(me, mats):
+    """Gives a mesh its materials, keeping each face's slot. Blender 5.2's materials.clear() sets every face back to
+    slot 0, so a part with several materials (a chunk bake_ah.py joined) came out all one colour: the disconnect's light
+    backplate went out in the base rail's near-black (2026-12-24)."""
+    idx = [0] * len(me.polygons)
+    me.polygons.foreach_get("material_index", idx)
+    me.materials.clear()
+    for m in mats:
+        me.materials.append(m)
+    me.polygons.foreach_set("material_index", idx)
+
+
 def simple_mat(mat):
     key = mat.name if mat else "_none"
     if key in simple:
@@ -181,9 +193,7 @@ for o in list(bpy.data.objects):
     # one mesh per material slot
     # A baked part keeps its baked texture; everything else gets its one real-time colour.
     mats = [(s.material if o.get("baked") else simple_mat(s.material)) for s in o.material_slots] or [simple_mat(None)]
-    me.materials.clear()
-    for m in mats:
-        me.materials.append(m)
+    set_materials(me, mats)
     by_mat_index = defaultdict(list)
     for poly in me.polygons:
         by_mat_index[min(poly.material_index, len(mats) - 1)].append(poly.index)
@@ -202,9 +212,7 @@ for o in doors:
     me = bpy.data.meshes.new_from_object(o.evaluated_get(dg), preserve_all_data_layers=False, depsgraph=dg)
     me.transform(closed)
     mats = [simple_mat(sl.material) for sl in o.material_slots] or [simple_mat(None)]
-    me.materials.clear()
-    for m in mats:
-        me.materials.append(m)
+    set_materials(me, mats)
     ob = bpy.data.objects.new("DOOR_" + str(o["door"]), me)
     # The hinge in the 3D view's own coordinates (y up): Blender (x, y) -> three (x, -y).
     ob["door"] = str(o["door"]); ob["hinge"] = [float(hx), float(-hy)]; ob["open_deg"] = float(o["open_deg"])
