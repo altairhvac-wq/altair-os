@@ -247,6 +247,17 @@ check("a clamp spot on the fan motor", AH_POINTS.some((p) => p.spot.kind === "cl
   const fz2 = AH_POINTS.find((p) => p.spot.kind === "terminal" && p.spot.node === "FZ2");
   check("the meaning of 24 V DC across the freezestat's contact: it is open", /open/.test(AH_KIT.meaning("vdc", readAhDcVolts(fz, "FZ1", "FZ2"), { red: fz1, black: fz2 })));
   check("AC volts on DC terminals says to turn the dial to V=", /V=/.test(AH_KIT.meaning("volts", 0, { red: fz1, black: fz2 })));
+  // The fuses' own end caps (QA 2026-12-24): read straight across a fuse, live or locked out.
+  const blown = at("ah-phase", 30);
+  const ft3 = AH_POINTS.find((p) => p.id === "ft3");
+  const fl3 = AH_POINTS.find((p) => p.id === "fl3");
+  check("every fuse has a point on each end cap, in the Power view", ["ft1", "ft2", "ft3", "fl1", "fl2", "fl3"].every((id) => AH_POINTS.some((p) => p.id === id && p.view === "disc")));
+  check("the controller's 24 VAC hot terminal is a point, beside its common", AH_POINTS.some((p) => p.id === "x1c" && p.view === "panel" && p.spot.node === "X1"));
+  check("a blown fuse read across its own caps: about 416 V; a good one 0; the switch's pole 0", near(readAhVolts(blown, "FT3", "DL3"), 416, 4) && readAhVolts(blown, "FT1", "DL1") < 0.5 && readAhVolts(blown, "ML3", "FT3") < 0.5);
+  check("the meaning of volts across a fuse's caps names that fuse as open", /L3 fuse/.test(AH_KIT.meaning("volts", readAhVolts(blown, "FT3", "DL3"), { red: ft3, black: fl3 })) && /open/.test(AH_KIT.meaning("volts", readAhVolts(blown, "FT3", "DL3"), { red: ft3, black: fl3 })));
+  const blownDead = { ...blown, ctl: { ...blown.ctl, disconnect: false } };
+  check("locked out: a good fuse ohms near zero, the blown one reads open", readAhOhms(blownDead, "FT1", "DL1") < 0.5 && readAhOhms(blownDead, "FT3", "DL3") === Infinity, `${readAhOhms(blownDead, "FT1", "DL1")} ${readAhOhms(blownDead, "FT3", "DL3")}`);
+  check("locked out: the fuse's line end is dead", readAhVolts(blownDead, "FT3", "G") === 0 && near(readAhVolts(blownDead, "ML3", "G"), 277, 3));
   const panelAo2 = AH_POINTS.find((p) => p.spot.kind === "terminal" && p.spot.node === "AO2" && p.view === "panel");
   const actAo2 = AH_POINTS.find((p) => p.spot.kind === "terminal" && p.spot.node === "AO2" && p.view !== "panel");
   const moved = pressSpot({ red: panelAo2, black: null }, actAo2, "red");
