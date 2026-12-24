@@ -4155,3 +4155,42 @@
     display: block;
   }
 }
+.door.doorUnder span {
+  left: 50%;
+  top: 100%;
+  margin: 8px 0 0;
+  transform: translateX(-50%) scale(calc(1 / var(--k)));
+  transform-origin: 50% 0;
+}
+@media (max-width: 600px) {
+  /* A box near the right edge: its name beside it ran off the picture ("Discon"), so on a phone it goes under. */
+  .door.doorEdge span {
+    left: auto;
+    right: 0;
+    top: 100%;
+    margin: 6px 0 0;
+    transform: scale(calc(1 / var(--k)));
+    transform-origin: 100% 0;
+  }
+  /* The clamp meter's tile lost its picture on phones and its name was already hidden: a blank button. */
+  .fpSide {
+    min-width: 132px;
+  }
+  .fpSide .toolTile span {
+    display: block;
+    font-size: 12.5px;
+    line-height: 1.15;
+  }
+}
+@media (max-width: 600px) {
+  .door.doorOver span {
+    top: auto;
+    bottom: 100%;
+    margin: 0 0 6px;
+    transform-origin: 100% 100%;
+  }
+  .door span {
+    padding: 3px 6px;
+    margin-left: 3px;
+  }
+}
