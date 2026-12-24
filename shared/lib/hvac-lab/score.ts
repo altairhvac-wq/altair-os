@@ -27,6 +27,8 @@ export type CallRecord = {
   readonly shown: boolean;
   /** From the call opening to the right answer. */
   readonly seconds: number;
+  /** The lockout before the repair (lockout.ts), and what was left out of it. Not there: this repair didn't need one. */
+  readonly lockout?: { readonly done: boolean; readonly missed: readonly string[] };
 };
 
 export type ScoreLine = { readonly ok: boolean; readonly name: string; readonly text: string; readonly points: number };
@@ -45,6 +47,8 @@ const HINT = 5;
 const HINT_CAP = 25;
 const UNPROVEN = 20;
 const UNSAFE = 20;
+/** Skipping the lockout, or part of it. Small enough that an otherwise clean call keeps its three stars. */
+const NO_LOCKOUT = 10;
 
 export const clock = (seconds: number): string => `${Math.floor(seconds / 60)}:${String(Math.round(seconds) % 60).padStart(2, "0")}`;
 
@@ -61,6 +65,13 @@ export function scoreCall(r: CallRecord): CallScore {
     r.unsafe === 0
       ? { ok: true, name: "Safety", text: "You never put an ohmmeter on a live circuit.", points: 0 }
       : { ok: false, name: "Safety", text: "You put an ohmmeter where there was voltage.", points: -UNSAFE },
+    ...(!r.lockout
+      ? []
+      : [
+          r.lockout.done
+            ? { ok: true, name: "Lockout", text: "Locked, tagged and tested dead before your hands went in.", points: 0 }
+            : { ok: false, name: "Lockout", text: `Next time, before your hands go in: ${r.lockout.missed.slice(0, 3).join(", ")}${r.lockout.missed.length > 3 ? ", and the rest" : ""}.`, points: -NO_LOCKOUT },
+        ]),
     r.hints === 0
       ? { ok: true, name: "On your own", text: "No hints.", points: 0 }
       : { ok: false, name: "Hints", text: `${r.hints} ${r.hints === 1 ? "hint" : "hints"} used.`, points: -Math.min(HINT_CAP, HINT * r.hints) },

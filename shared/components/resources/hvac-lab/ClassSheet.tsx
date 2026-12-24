@@ -29,6 +29,7 @@ export function ClassBuilder({ kits, units, onClose }: { readonly kits: Kits; re
   const [unit, setUnit] = useState(units[0].id);
   const [calls, setCalls] = useState<readonly SheetCall[]>([]);
   const [hints, setHints] = useState(false);
+  const [lockout, setLockout] = useState(true);
   const [pass, setPass] = useState<number>(80);
   const [said, setSaid] = useState("");
   const kit = kits[unit];
@@ -38,7 +39,7 @@ export function ClassBuilder({ kits, units, onClose }: { readonly kits: Kits; re
   );
   const has = (c: SheetCall) => calls.some((x) => callId(x) === callId(c));
   const toggle = (c: SheetCall) => { setSaid(""); setCalls(has(c) ? calls.filter((x) => callId(x) !== callId(c)) : calls.length < MAX_CALLS ? [...calls, c] : calls); };
-  const sheet: Sheet = { title: title.trim() || "Troubleshooting practice", calls, hints, pass };
+  const sheet: Sheet = { title: title.trim() || "Troubleshooting practice", calls, hints, pass, ...(lockout ? { lockout: true } : {}) };
   const link = `${window.location.origin}${HVAC_LAB_PATH}?${sheetQuery(sheet)}`;
   const copy = async () => {
     try {
@@ -104,6 +105,9 @@ export function ClassBuilder({ kits, units, onClose }: { readonly kits: Kits; re
           <button type="button" role="switch" aria-checked={hints} onClick={() => { setHints(!hints); setSaid(""); }} className={`flex min-h-[2.75rem] items-center justify-between rounded-xl border border-[rgba(230,227,220,0.2)] px-3 text-left text-[15px] text-[#fff9ea] ${ring}`}>
             Instructor hints <b className={hints ? "text-[#8fd3b0]" : "text-[#c9bfae]"}>{hints ? "On" : "Off"}</b>
           </button>
+          <button type="button" role="switch" aria-checked={lockout} onClick={() => { setLockout(!lockout); setSaid(""); }} className={`flex min-h-[2.75rem] items-center justify-between gap-3 rounded-xl border border-[rgba(230,227,220,0.2)] px-3 py-1.5 text-left text-[15px] leading-tight text-[#fff9ea] ${ring}`}>
+            Must lock out before the repair <b className={lockout ? "text-[#8fd3b0]" : "text-[#c9bfae]"}>{lockout ? "Yes" : "No"}</b>
+          </button>
           <p className="text-[14px] text-[#c9bfae]">{calls.length ? `${calls.length} of ${MAX_CALLS} calls picked. A call takes about 5 to 10 minutes.` : "Pick at least one call."}</p>
           <button type="button" className={gold} disabled={!calls.length} onClick={() => void copy()} data-cta="hvac-lab-class-copy"><Copy aria-hidden="true" size={17} /> Copy the class link</button>
           <a className={`${plain} ${calls.length ? "" : "pointer-events-none opacity-50"}`} aria-disabled={!calls.length} href={calls.length ? link : undefined}>See it as a student <ArrowRight aria-hidden="true" size={17} /></a>
@@ -124,7 +128,7 @@ export function ClassView({ sheet, work, kits, units, onName, onStart, onLeave }
         <p className="flex items-center gap-2 text-[13.5px] font-semibold text-[#e2c27e]"><GraduationCap aria-hidden="true" size={17} /> Class sheet</p>
         <h2 className="mt-1 text-2xl font-semibold text-[#fff9ea]">{sheet.title}</h2>
         <p className="mt-1 text-[15px] leading-snug text-[#c9bfae]">
-          {sheet.calls.length} call{sheet.calls.length === 1 ? "" : "s"}. Pass each one with {sheet.pass} or better, and prove it with your meter: a lucky guess doesn{"\u2019"}t pass. {sheet.hints ? "Hints are on and cost points." : "No hints on this one."} Try a call as many times as you need.
+          {sheet.calls.length} call{sheet.calls.length === 1 ? "" : "s"}. Pass each one with {sheet.pass} or better, and prove it with your meter: a lucky guess doesn{"\u2019"}t pass. {sheet.hints ? "Hints are on and cost points." : "No hints on this one."} {sheet.lockout ? "Lock out, tag and test dead before the repair, when it needs one. " : ""}Try a call as many times as you need.
         </p>
         <label className="mt-3 grid gap-1 text-[14px] text-[#c9bfae] sm:max-w-sm">Your name, for the page you hand in
           <input className={field} defaultValue={work.name} maxLength={80} autoComplete="name" placeholder="First and last name" onChange={(e) => onName(e.target.value)} />
@@ -145,7 +149,7 @@ export function ClassView({ sheet, work, kits, units, onName, onStart, onLeave }
               <span className="min-w-0 flex-1">
                 <span className="block text-[15px] font-semibold leading-tight text-[#fff9ea]">{nameOf(c.unit)}, call {c.call}</span>
                 <span className="block text-[13.5px] leading-snug text-[#c9bfae]">{f ? kit.complaint(f as never) : ""}</span>
-                {n ? <span className="block text-[13px] text-[#a89c88]">{best ? `Best ${best.points}${best.proven ? ", proven" : ", not proven"}` : "Answer looked up"} {"\u00b7"} {n} {n === 1 ? "try" : "tries"}</span> : null}
+                {n ? <span className="block text-[13px] text-[#a89c88]">{best ? `Best ${best.points}${best.proven ? ", proven" : ", not proven"}${sheet.lockout && best.lockout !== null && !best.lockout?.done ? ", no lockout" : ""}` : "Answer looked up"} {"\u00b7"} {n} {n === 1 ? "try" : "tries"}</span> : null}
               </span>
               <button type="button" onClick={() => onStart(c)} className={now ? gold : plain} aria-label={`${n ? "Try again" : "Start"}: ${nameOf(c.unit)}, call ${c.call}`}>{n ? <><RotateCcw aria-hidden="true" size={16} /> Again</> : <>Start <ArrowRight aria-hidden="true" size={16} /></>}</button>
             </li>
@@ -178,15 +182,15 @@ function Proof({ sheet, work, kits, nameOf }: { readonly sheet: Sheet; readonly 
       <h1>{sheet.title}</h1>
       <div className="who">
         <p><b>Name:</b> {work.name || "____________________________"}</p>
-        <p><b>{r.passed} of {sheet.calls.length} passed</b>{r.average === null ? "" : `, average ${r.average}`} (pass is {sheet.pass}, proven by readings; hints {sheet.hints ? "on" : "off"})</p>
+        <p><b>{r.passed} of {sheet.calls.length} passed</b>{r.average === null ? "" : `, average ${r.average}`} (pass is {sheet.pass}, proven by readings; hints {sheet.hints ? "on" : "off"}{sheet.lockout ? "; lockout required" : ""})</p>
       </div>
       {sheet.calls.map((c, i) => {
         const tries = work.tries[callId(c)] ?? [];
-        const t = tries.find((x) => x.points !== null && x.points >= sheet.pass && x.proven) ?? bestTry(tries) ?? tries.at(-1);
+        const t = tries.find((x) => passed(sheet, { ...work, tries: { [callId(c)]: [x] } }, c)) ?? bestTry(tries) ?? tries.at(-1);
         const f = kits[c.unit].faultForCall(c.call);
         return (
           <section key={callId(c)}>
-            <h2>{i + 1}. {nameOf(c.unit)}, call {c.call}: {!t ? "not done" : t.points === null ? "answer looked up" : `${t.points}/100, ${passed(sheet, work, c) ? "passed" : t.proven ? "below the pass mark" : "right part, not proven"}`}</h2>
+            <h2>{i + 1}. {nameOf(c.unit)}, call {c.call}: {!t ? "not done" : t.points === null ? "answer looked up" : `${t.points}/100, ${passed(sheet, work, c) ? "passed" : !t.proven ? "right part, not proven" : t.points < sheet.pass ? "below the pass mark" : "no lockout before the repair"}`}</h2>
             <p>Complaint: {f ? kits[c.unit].complaint(f as never) : ""}</p>
             {t ? (
               <>
@@ -194,6 +198,7 @@ function Proof({ sheet, work, kits, nameOf }: { readonly sheet: Sheet; readonly 
                 {t.path.length ? (
                   <ol>{t.path.map((s, k) => <li key={k}><b>{s.label}:</b> {s.value}{s.out.length ? ` (ruled out ${s.out.length} other problem${s.out.length === 1 ? "" : "s"})` : s.showed ? " (abnormal: shows the problem)" : ""}</li>)}</ol>
                 ) : <p>No readings taken.</p>}
+                {t.lockout === undefined ? null : <p><b>Lockout:</b> {t.lockout === null ? "not needed for this repair" : t.lockout.words}.</p>}
               </>
             ) : null}
           </section>

@@ -1,6 +1,6 @@
 "use client";
 
-import { ArrowLeft, ArrowRight, Check, ChevronRight, Fan, Flame, List, MessageCircle, RotateCcw, Undo2, Volume2, VolumeX, X } from "lucide-react";
+import { ArrowLeft, ArrowRight, Check, ChevronRight, Fan, Flame, List, Lock, MessageCircle, RotateCcw, Undo2, Volume2, VolumeX, X } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { trackEngagement } from "@/shared/lib/analytics/client";
 import { LAB_RETURN_LABEL, type LabStage, labLabels, labLeftLabel } from "@/shared/lib/hvac-lab/analytics";
@@ -17,6 +17,8 @@ import { type Focus, WatchSolved } from "./WatchSolved";
 import { FieldpieceMeter, isMeterMode } from "./FieldpieceMeter";
 import { formatValue } from "./formatValue";
 import { Instructor } from "./Instructor";
+import { type Held, LockAndTag, LockPanel, SwitchNow, fetchLockPictures, heldScreen, lockClose } from "./LockPanel";
+import { type LockRecord, type LockState, type Zone, LOCK_START, lockMissed, lockPlan, lockRecord, metalPoint } from "@/shared/lib/hvac-lab/lockout";
 import { pointsOfTest } from "@/shared/lib/hvac-lab/engine/bench";
 import styles from "./lab.module.css";
 import { LeadLayer } from "./LeadLayer";
@@ -203,18 +205,27 @@ function Bench({ kit, fault, mode, onClose, onAnother, onTry, daily = false, onF
   // The rank when the call came in: the report celebrates a step up made on this call.
   const [rankBefore] = useState(() => careerOf(readProgress().solved).rank.id);
   const path = useRef<readonly PathStep[]>([]);
+  // Lockout before the repair (2026-12-24). Watch, the tour and the live mode go straight on.
+  const plan = useMemo(() => (fault && (mode === "help" || mode === "solo") ? lockPlan(kit.id, fault) : null), [fault, kit.id, mode]);
+  const [safe, setSafe] = useState<Zone | null>(null);
+  const [held, setHeld] = useState<Held | null>(null);
+  const [lockOn, setLockOn] = useState(false);
+  const [backOn, setBackOn] = useState(false);
+  const lockout = useRef<{ readonly done: boolean; readonly missed: readonly string[]; readonly record: LockRecord } | null>(null);
+  const flipSwitch = useRef<(() => void) | null>(null);
   const scoreNow = () => {
     const s = solved.current ?? { seconds: (Date.now() - opened) / 1000, proven: false, readings: 0 };
-    return { s, score: scoreCall({ wrong: wrongs.current, labelOf, hints: hintsUsed.current, proven: s.proven, unsafe: screen.unsafe, shown: peeked.current, seconds: s.seconds }) };
+    return { s, score: scoreCall({ wrong: wrongs.current, labelOf, hints: hintsUsed.current, proven: s.proven, unsafe: screen.unsafe, shown: peeked.current, seconds: s.seconds, ...(lockout.current ? { lockout: lockout.current } : {}) }) };
   };
   // A class sheet keeps the try the moment it's settled (right, or looked up), once per call: it used to wait for
   // "Make the repair", so a proven call was lost when the student went straight to the next one.
-  const handedIn = useRef(false);
-  const handIn = () => {
-    if (!onFinished || handedIn.current || !fault) return;
-    handedIn.current = true;
+  // The repair sends it once more, with the lockout: the same try (its time) is replaced.
+  const handedIn = useRef<number | null>(null);
+  const handIn = (repairing = false) => {
+    if (!onFinished || (handedIn.current !== null && !repairing) || !fault) return;
+    handedIn.current ??= Date.now();
     const { s, score } = scoreNow();
-    onFinished({ at: Date.now(), points: score.points, proven: s.proven, seconds: Math.round(s.seconds), hints: hintsUsed.current, unsafe: screen.unsafe, wrong: wrongs.current.map((d) => labelOf(d) ?? d), found: fault.name, path: path.current });
+    onFinished({ ...(plan?.kind !== "lock" ? { lockout: null } : lockout.current ? { lockout: lockout.current.record } : {}), at: handedIn.current, points: score.points, proven: s.proven, seconds: Math.round(s.seconds), hints: hintsUsed.current, unsafe: screen.unsafe, wrong: wrongs.current.map((d) => labelOf(d) ?? d), found: fault.name, path: path.current });
   };
   const openReport = () => {
     if (!fault) return;
@@ -313,6 +324,11 @@ function Bench({ kit, fault, mode, onClose, onAnother, onTry, daily = false, onF
     heard.current = visible.length;
   }, [visible.length]);
 
+  useEffect(() => {
+    if (sheet === "result" && plan?.kind === "lock") fetchLockPictures(kit, plan.zone);
+  }, [kit, plan, sheet]);
+  const lockSound = useCallback((cue: "touch" | "beep" | "correct") => (cue === "touch" ? sound.current?.touch() : sound.current?.play(cue)), []);
+
   // Nothing runs while the technician is reading or writing, except at the very end.
   // In "Watch it solved" the walkthrough moves the furnace itself, until the repair.
   useEffect(() => actions.pause((Boolean(watch) && !screen.fixed) || (sheet !== "none" && sheet !== "tell")), [actions, sheet, watch, screen.fixed]);
@@ -320,6 +336,7 @@ function Bench({ kit, fault, mode, onClose, onAnother, onTry, daily = false, onF
   // ------------------------------------------------------------- hands on the unit
   const pickPoint = useCallback(
     (id: string, hand: Hand) => {
+      setHeld(null);
       actions.pick(id, hand);
       sound.current?.touch();
     },
@@ -358,6 +375,7 @@ function Bench({ kit, fault, mode, onClose, onAnother, onTry, daily = false, onF
   const dropLead = useCallback(
     (lead: "red" | "black", id: string | null) => {
       const p = id ? ((kit.points as readonly Point[]).find((q) => q.id === id) ?? null) : null;
+      setHeld(null);
       if (p) {
         setView(p.view);
         sound.current?.touch();
@@ -447,8 +465,45 @@ function Bench({ kit, fault, mode, onClose, onAnother, onTry, daily = false, onF
     setSheet("result");
   };
 
-  const redNode = nodeOf(screen.red);
-  const blackNode = nodeOf(screen.black);
+  /** Hands go in: the lockout is kept, the part is changed, and the unit runs. */
+  const repair = (zone: Zone | null, s: LockState) => {
+    if (zone) {
+      const missed = lockMissed(zone, s);
+      lockout.current = { done: missed.length === 0, missed, record: lockRecord(zone, s) };
+      if (missed.length === 0) trackEngagement("calculator_used", "lab-lockout-done", { repeat: true });
+      handIn(true);
+    }
+    setBackOn(lockOn);
+    setSafe(null);
+    setHeld(null);
+    setLockOn(false);
+    actions.repair();
+    // Straight to the heat: the customer is waiting.
+    actions.setSpeed(12);
+    setTab("picture");
+    setShowLog(false);
+    actions.pause(false);
+    setTip(null);
+    setView(spec.home);
+    close();
+  };
+  const makeSafe = (zone: Zone) => {
+    actions.clearLeads();
+    actions.setLift(false);
+    actions.setHold(false);
+    actions.setMode("volts");
+    actions.pause(false);
+    setTip(null);
+    setTab("picture");
+    setShowLog(false);
+    setView(zone.lock?.view ?? zone.pairs.map((p) => pointOf(kit, p.a, view)?.view).find(Boolean) ?? view);
+    setSafe(zone);
+    close();
+  };
+  // While it is being made safe, the meter and the leads show what the panel put them on.
+  const bench = safe ? heldScreen(kit, screen, partsNow, held) : screen;
+  const redNode = nodeOf(bench.red);
+  const blackNode = nodeOf(bench.black);
   const done = screen.fixed && kit.working(f);
   // Owner 2026-12-20: "people may get stuck without knowing how to reset the unit". A locked-out board waits
   // for the power or the call to be cycled; say so on the picture, with one button that does it.
@@ -516,7 +571,7 @@ function Bench({ kit, fault, mode, onClose, onAnother, onTry, daily = false, onF
 
   /** One line, only until the first reading: what your hands do next. */
   const nudge =
-    stop || watch || screen.fixed || screen.log.length || tip
+    stop || watch || safe || screen.fixed || screen.log.length || tip
       ? null
       : !toolViews.has(view)
         ? `Open a section of the ${kit.noun} to put your meter on it.`
@@ -529,7 +584,7 @@ function Bench({ kit, fault, mode, onClose, onAnother, onTry, daily = false, onF
               : "Click one of the marks to use it there.";
 
   return (
-    <div ref={root} role="dialog" aria-modal="true" aria-label="HVAC Lab bench" tabIndex={-1} className={`${styles.bench} ${mode === "live" ? styles.live : ""} ${watch ? styles.cinema : ""} ${styles[`tab_${tab}`]}`}>
+    <div ref={root} role="dialog" aria-modal="true" aria-label="HVAC Lab bench" tabIndex={-1} className={`${styles.bench} ${mode === "live" ? styles.live : ""} ${watch ? styles.cinema : ""} ${styles[`tab_${tab}`]} ${safe ? styles.making : ""}`}>
       <header className={styles.top} inert={sheet !== "none"}>
         <button type="button" className={styles.leave} onClick={onClose} aria-label="Leave the lab">
           <X aria-hidden="true" size={19} />
@@ -566,7 +621,7 @@ function Bench({ kit, fault, mode, onClose, onAnother, onTry, daily = false, onF
             </button>
           </div>
         ) : null}
-        {mode !== "tour" && !watch && !screen.fixed ? (
+        {mode !== "tour" && !watch && !safe && !screen.fixed ? (
           <div className={styles.acts}>
             {showSuspects && suspects ? (
               <p className={styles.chip} aria-live="polite">
@@ -629,7 +684,7 @@ function Bench({ kit, fault, mode, onClose, onAnother, onTry, daily = false, onF
             </ol>
           </div>
           <div className={styles.stageWrap}>
-            {in3d && spec.model3d ? (
+            {in3d && spec.model3d && !safe ? (
               <Stage3D
                 model={spec.model3d} view={view} mode={screen.mode} red={screen.red} black={screen.black} glow={focus?.points.find((p) => p.view === view)?.id ?? null}
                 marked={marked} over={over} onOver={setOver} onPick={watch ? noPick : pickPoint} onView={setView}
@@ -638,8 +693,18 @@ function Bench({ kit, fault, mode, onClose, onAnother, onTry, daily = false, onF
               />
             ) : (
             <Stage
-              view={view} s={f} parts={partsNow} fixed={screen.fixed} spec={spec} mode={screen.mode} red={screen.red} black={screen.black} showCodes={showCodes} glow={stop ? (screen.red?.view === view ? screen.red.id : null) : (focus?.points.find((p) => p.view === view)?.id ?? null)}
-              marked={marked} aim={tip && !stop ? tip.points : NOWHERE} over={over} powerOn={kit.powered(screen.controls)} finding={finding} onOver={setOver} onPick={watch ? noPick : pickPoint} onView={setView} onSwitch={() => (watch ? null : actions.setPower(!screen.controls.serviceSwitch))}
+              view={view} s={f} parts={partsNow} fixed={screen.fixed} spec={spec} mode={bench.mode} red={bench.red} black={bench.black} showCodes={showCodes} glow={stop ? (screen.red?.view === view ? screen.red.id : null) : (focus?.points.find((p) => p.view === view)?.id ?? null)}
+              marked={marked} aim={tip && !stop ? tip.points : NOWHERE} over={over} powerOn={kit.powered(screen.controls)} finding={finding} onOver={setOver} onPick={watch ? noPick : pickPoint} onView={setView} onSwitch={() => (watch ? null : safe ? flipSwitch.current?.() : actions.setPower(!screen.controls.serviceSwitch))}
+              close={safe ? lockClose(safe, held, view) : null}
+              under={<SwitchNow kit={kit} view={view} controls={screen.controls} />}
+              extra={
+                safe ? (
+                  <>
+                    {lockOn && safe.lock?.view === view ? <LockAndTag at={safe.lock} faint={(bench.red ?? bench.black)?.view === view} /> : null}
+                    {metalPoint(safe)?.view === view ? <i className={styles.metalSpot} data-spot="lock-metal" style={{ left: `${(safe.metal?.x ?? 0) * 100}%`, top: `${(safe.metal?.y ?? 0) * 100}%` }} /> : null}
+                  </>
+                ) : null
+              }
             />
             )}
             {watch ? (
@@ -675,7 +740,7 @@ function Bench({ kit, fault, mode, onClose, onAnother, onTry, daily = false, onF
                 </button>
               </p>
             ) : null}
-            {(locked || resetting) && mode !== "tour" && !watch ? (
+            {(locked || resetting) && mode !== "tour" && !watch && !safe ? (
               <div className={styles.resetBar} role="status">
                 <span>
                   {resetting
@@ -695,6 +760,9 @@ function Bench({ kit, fault, mode, onClose, onAnother, onTry, daily = false, onF
                   <RotateCcw aria-hidden="true" size={16} /> {resetting ? "Resetting" : furnace ? "Reset the furnace" : "Reset the power"}
                 </button>
               </div>
+            ) : null}
+            {backOn && screen.fixed && !done ? (
+              <p className={styles.nudge} role="status">Tools out, panels on, everyone clear. Your lock comes off and the power goes back on.</p>
             ) : null}
             {nudge ? (
               <p className={styles.nudge}>
@@ -719,9 +787,15 @@ function Bench({ kit, fault, mode, onClose, onAnother, onTry, daily = false, onF
               </p>
             ) : null}
           </div>
-          <div className={styles.tray} hidden={Boolean(watch)}>
-            {watch ? null : <Meter screen={screen} actions={actions} plain={mode === "help" || mode === "tour"} fieldpiece={Boolean(spec.fieldpiece)} />}
-            <div className={`${styles.controls} ${kit.toggles.length > 3 ? styles.manyToggles : ""}`}>
+          <div className={`${styles.tray} ${safe ? styles.lockTray : ""}`} hidden={Boolean(watch)}>
+            {watch ? null : <Meter screen={bench} actions={actions} plain={mode === "help" || mode === "tour"} fieldpiece={Boolean(spec.fieldpiece) && !(safe && window.matchMedia("(max-width: 1020px)").matches)} />}
+            {safe ? (
+              <LockPanel
+                kit={kit} zone={safe} screen={screen} parts={partsNow} guided={mode === "help"} held={held} onHeld={setHeld} onSwitch={actions.setToggle} onSpeed={actions.setSpeed} onView={setView}
+                onLocked={() => setLockOn(true)} onSound={lockSound} onRepair={(s) => repair(safe, s)} flipRef={flipSwitch}
+              />
+            ) : null}
+            <div hidden={Boolean(safe)} className={`${styles.controls} ${kit.toggles.length > 3 ? styles.manyToggles : ""}`}>
               {(kit.toggles as readonly { id: string; short: string; label: (c: unknown) => string; on: (c: unknown) => boolean }[]).map((t) => (
                 <Toggle key={t.id} small on={t.on(screen.controls)} onClick={() => actions.setToggle(t.id, !t.on(screen.controls))} label={t.label(screen.controls)} short={t.short} />
               ))}
@@ -810,7 +884,7 @@ function Bench({ kit, fault, mode, onClose, onAnother, onTry, daily = false, onF
         </aside>
       </div>
 
-      {sheet === "none" && !watch ? <LeadLayer bench={root} mode={screen.mode} red={screen.red} black={screen.black} view={view} onOver={setOver} onDrop={dropLead} onView={setView} onTap={tapThrough} /> : null}
+      {sheet === "none" && !watch ? <LeadLayer bench={root} mode={bench.mode} red={bench.red} black={bench.black} view={view} onOver={setOver} onDrop={dropLead} onView={setView} onTap={tapThrough} /> : null}
 
       {sheet === "answer" ? (
         <AnswerSheet pick={pick} onPick={setPick} onSubmit={submit} onBack={backToWork} readings={visible.length} />
@@ -829,17 +903,9 @@ function Bench({ kit, fault, mode, onClose, onAnother, onTry, daily = false, onF
             setShown(true);
           }}
           onBack={backToWork}
-          onRepair={() => {
-            actions.repair();
-            // Straight to the heat: the customer is waiting.
-            actions.setSpeed(12);
-            setTab("picture");
-            setShowLog(false);
-            actions.pause(false);
-            setTip(null);
-            setView(spec.home);
-            close();
-          }}
+          plan={plan}
+          onSafe={() => (plan?.kind === "lock" ? makeSafe(plan.zone) : null)}
+          onRepair={() => repair(plan?.kind === "lock" ? plan.zone : null, LOCK_START)}
           onAnother={onAnother}
           guess={guess}
           daily={daily}
@@ -1126,7 +1192,7 @@ function AnswerSheet({ pick, onPick, onSubmit, onBack, readings }: { readonly pi
 }
 
 function ResultSheet({
-  fault, pick, grade, shown, unsafe, guess, onShow, onBack, onRepair, onAnother, daily,
+  fault, pick, grade, shown, unsafe, guess, onShow, onBack, onRepair, onAnother, daily, plan, onSafe,
 }: {
   readonly daily: boolean;
   readonly guess: string;
@@ -1139,6 +1205,8 @@ function ResultSheet({
   readonly onBack: () => void;
   readonly onRepair: () => void;
   readonly onAnother: () => void;
+  readonly plan: ReturnType<typeof lockPlan>;
+  readonly onSafe: () => void;
 }) {
   const kit = useKit();
   const DIAGNOSES = kit.diagnoses as Readonly<Record<string, { readonly label: string; readonly group: string }>>;
@@ -1228,11 +1296,25 @@ function ResultSheet({
                   <b>The repair:</b> {fault.fix}
                 </li>
               ) : null}
+              {reveal && plan ? (
+                <li>
+                  <b>Before you touch it:</b> {plan.kind === "lock" ? "lock it out, tag it, and test that it\u2019s dead." : plan.why}
+                </li>
+              ) : null}
             </ul>
           </section>
         </div>
         <div className={styles.foot}>
-          {reveal ? (
+          {reveal && plan?.kind === "lock" ? (
+            <>
+              <button type="button" className={styles.gold} onClick={onSafe} data-cta="hvac-lab-lockout">
+                <Lock aria-hidden="true" size={17} /> Make it safe, then fix it
+              </button>
+              <button type="button" className={styles.plain} onClick={onRepair}>
+                Skip the lockout
+              </button>
+            </>
+          ) : reveal ? (
             <button type="button" className={styles.gold} onClick={onRepair}>
               <Check aria-hidden="true" size={17} /> Make the repair and run it
             </button>

@@ -4194,3 +4194,199 @@
     margin-left: 3px;
   }
 }
+
+/* ------------------------------------------------------------ make it safe: lockout, tagout, prove your meter */
+.lockTray .tools,
+.lockTray .meter .toggle {
+  display: none;
+}
+/* Its dial and buttons are put away, so the display takes the whole case. */
+.lockTray .case {
+  grid-template-columns: minmax(0, 1fr);
+}
+.lockPanel {
+  flex: 0 1 470px;
+  min-width: 0;
+  display: grid;
+  gap: 8px;
+  align-content: center;
+  padding: 10px 12px;
+  border: 1px solid rgba(214, 74, 62, 0.55);
+  border-radius: 14px;
+  background: #1a1310;
+}
+.lockHead {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  font-size: 15px;
+}
+.lockBar {
+  flex: 1;
+  height: 6px;
+  border-radius: 99px;
+  overflow: hidden;
+  background: rgba(230, 227, 220, 0.14);
+}
+.lockBar i {
+  display: block;
+  height: 100%;
+  border-radius: 99px;
+  background: #8fd3b0;
+  transition: width 0.25s;
+}
+.lockSaid {
+  min-height: 2.6em;
+  text-wrap: pretty;
+  font-size: 14px;
+  line-height: 1.3;
+  color: #d9d0bf;
+}
+.lockSaid strong {
+  color: #fff9ea;
+}
+.lockNo {
+  color: #ffb4a8;
+}
+.lockTiles {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px;
+}
+.lockTiles button {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  min-height: 48px;
+  padding: 5px 9px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  text-align: left;
+  background: rgba(255, 255, 255, 0.04);
+}
+.lockTiles button:hover {
+  border-color: var(--gold);
+}
+.lockTiles svg {
+  flex: none;
+  color: var(--gold);
+}
+.lockTiles span {
+  min-width: 0;
+}
+.lockTiles b,
+.lockTiles small {
+  display: block;
+  line-height: 1.15;
+}
+.lockTiles b {
+  font-size: 13.5px;
+  font-weight: 650;
+}
+.lockTiles small {
+  margin-top: 1px;
+  font-size: 12px;
+  color: #b9ae9b;
+}
+.lockTiles .lockOk {
+  border-color: rgba(143, 211, 176, 0.55);
+  background: rgba(143, 211, 176, 0.1);
+}
+.lockTiles .lockOk svg,
+.lockTiles .lockOk small {
+  color: #8fd3b0;
+}
+.lockTiles .lockNext {
+  border-color: var(--gold);
+  background: rgba(194, 160, 90, 0.22);
+  box-shadow: 0 0 0 2px rgba(194, 160, 90, 0.35);
+}
+.lockTag {
+  position: absolute;
+  z-index: 6;
+  height: auto;
+  max-width: none;
+  /* the hole in the picture sits at the anchor */
+  transform: translate(-50%, -11.54%);
+  transform-origin: 50% 11.54%;
+  filter: drop-shadow(0 5px 5px rgba(0, 0, 0, 0.42));
+  pointer-events: none;
+}
+.lockFaint {
+  opacity: 0.22;
+}
+/* Close up on the disconnect, the ways into the other sections are only in the way. */
+.making [data-region] {
+  display: none;
+}
+.switchNow {
+  position: absolute;
+  max-width: none;
+  pointer-events: none;
+}
+.lockTiles .lockWide {
+  grid-column: 1 / -1;
+  min-height: 42px;
+  justify-content: center;
+}
+.lockTiles .lockGo {
+  border-color: transparent;
+  color: #14120e;
+  background: linear-gradient(#e2c27e, #b8954a);
+}
+.lockTiles .lockGo svg {
+  color: #14120e;
+}
+.metalSpot {
+  position: absolute;
+  z-index: 5;
+  width: 14px;
+  height: 14px;
+  margin: -7px 0 0 -7px;
+  border: 2px solid #4cc38a;
+  border-radius: 50%;
+  pointer-events: none;
+}
+@media (max-width: 1020px) {
+  .lockPanel {
+    flex: none;
+    gap: 6px;
+    padding: 8px;
+  }
+  .lockTiles button {
+    gap: 6px;
+    padding: 4px 6px;
+  }
+  .lockTiles b {
+    font-size: 12.5px;
+  }
+  .lockTiles small {
+    font-size: 11.5px;
+  }
+  .lockSaid {
+    font-size: 13.5px;
+  }
+  /* The picture takes the room: the panel moves it to each step itself. */
+  .making .bar1 {
+    display: none;
+  }
+  .tab_wiring .lockPanel {
+    display: none;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .lockTag {
+    animation: lockDrop 0.45s cubic-bezier(0.3, 1.4, 0.5, 1) backwards;
+  }
+}
+@keyframes lockDrop {
+  from {
+    transform: translate(-50%, -22%) rotate(-8deg);
+    opacity: 0;
+  }
+  to {
+    transform: translate(-50%, -11.54%) rotate(0);
+    opacity: 1;
+  }
+}

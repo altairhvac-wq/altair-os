@@ -62,10 +62,26 @@ export function ZoomBox({
   useEffect(() => {
     const el = box.current;
     if (!el) return;
-    const watch = new ResizeObserver(() => setSize({ w: el.clientWidth, h: el.clientHeight }));
+    let was = { w: 1, h: 1 };
+    const watch = new ResizeObserver(() => {
+      const now = { w: el.clientWidth, h: el.clientHeight };
+      // The same spot stays in the middle when the box changes size (the tray opening or closing under it).
+      const before = Math.min(was.w / width, was.h / height);
+      const after = Math.min(now.w / width, now.h / height);
+      if (was.w > 1 && after !== before) {
+        const edge = (extent: number, room: number) => Math.max(0, (extent - room) / 2);
+        setView((v) => {
+          const mx = edge(width * after * v.k, now.w);
+          const my = edge(height * after * v.k, now.h);
+          return { k: v.k, x: Math.max(-mx, Math.min(mx, (v.x * after) / before)), y: Math.max(-my, Math.min(my, (v.y * after) / before)) };
+        });
+      }
+      was = now;
+      setSize(now);
+    });
     watch.observe(el);
     return () => watch.disconnect();
-  }, []);
+  }, [height, width]);
 
   const zoomAt = useCallback(
     (factor: number, px = 0, py = 0) =>

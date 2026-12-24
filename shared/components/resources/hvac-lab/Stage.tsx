@@ -1,7 +1,7 @@
 "use client";
 
 import Image from "next/image";
-import { type CSSProperties, useCallback, useMemo, useRef, useState } from "react";
+import { type CSSProperties, type ReactNode, useCallback, useMemo, useRef, useState } from "react";
 import { type Hand, type Point, sameSpot } from "@/shared/lib/hvac-lab/kit";
 import { useKit } from "./kitContext";
 import styles from "./lab.module.css";
@@ -37,11 +37,16 @@ type Props = {
   readonly onPick: (id: string, hand: Hand) => void;
   readonly onView: (view: ViewId) => void;
   readonly onSwitch: () => void;
+  /** Laid over the picture, under its marks (a switch in its off position), and over them (a lock and tag). */
+  readonly under?: ReactNode;
+  readonly extra?: ReactNode;
+  /** Where the bench wants the picture, ahead of its own idea. */
+  readonly close?: { readonly x: number; readonly y: number; readonly k: number; readonly key: string } | null;
 };
 
 const full = (p: Point) => (p.group === "Look" || p.group === "Amps" ? p.label : p.group === p.label ? p.label : `${p.group}, ${p.label}`);
 
-export function Stage({ view, s, parts, fixed, spec, mode, red, black, showCodes, glow, marked, aim, over, powerOn, finding, onOver, onPick, onView, onSwitch }: Props) {
+export function Stage({ view, s, parts, fixed, spec, mode, red, black, showCodes, glow, marked, aim, over, powerOn, finding, onOver, onPick, onView, onSwitch, under, extra, close: want }: Props) {
   const kit = useKit();
   const POINTS = kit.points as readonly Point[];
   const pointById = useMemo(() => new Map(POINTS.map((p) => [p.id, p] as const)), [POINTS]);
@@ -164,7 +169,8 @@ export function Stage({ view, s, parts, fixed, spec, mode, red, black, showCodes
         onPoint={point}
         onTap={tap}
         onLeave={() => onOver(null)}
-        focus={focus}
+        focus={want ?? focus}
+        {...(want && want.k > 6 ? { max: 9 } : {})}
         overlay={
           spec.overlay?.(view, s) ?? (view === spec.home ? (
             <div className={styles.insets}>
@@ -183,6 +189,7 @@ export function Stage({ view, s, parts, fixed, spec, mode, red, black, showCodes
       >
         <Image key={file} src={`${file}.webp`} alt={info?.alt ?? ""} fill unoptimized priority draggable={false} sizes="60vw" className={styles.picture} />
         {zoom.k > 1.4 ? <Image key={`${file}-sharp`} src={`${file}-3520.webp`} alt="" fill unoptimized draggable={false} sizes="100vw" className={styles.picture} /> : null}
+        {under}
         {spec.inPicture?.(view, s, { showCodes, powerOn, onSwitch })}
         {view === spec.home
           ? spec.doors.map((d) => (
@@ -225,6 +232,7 @@ export function Stage({ view, s, parts, fixed, spec, mode, red, black, showCodes
             </button>
           );
         })}
+        {extra}
         {finding && finding.point.view === view ? (
           <p key={finding.point.id} className={styles.finding} role="status" style={{ left: `${finding.point.x * 100}%`, top: `${finding.point.y * 100}%` }}>
             {finding.words}
