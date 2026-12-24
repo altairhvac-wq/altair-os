@@ -3022,7 +3022,7 @@
 }
 .toolBackdrop {
   position: fixed;
-  inset: 0;
+  inset: var(--safe-area-top) 0 0;
   z-index: 60;
   display: grid;
   place-items: center;
