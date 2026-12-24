@@ -12,6 +12,7 @@ import { markBest, markSolved, markToured } from "@/shared/lib/hvac-lab/progress
 import { type CallScore, scoreCall } from "@/shared/lib/hvac-lab/score";
 import { TOUR } from "@/shared/lib/hvac-lab/tour";
 import { type Focus, WatchSolved } from "./WatchSolved";
+import { FieldpieceMeter, isMeterMode } from "./FieldpieceMeter";
 import styles from "./lab.module.css";
 import { LeadLayer } from "./LeadLayer";
 import { fits, nearest, nodeOf, type Over, pointOf, wireWords } from "./link";
@@ -565,6 +566,7 @@ function Bench({ kit, fault, mode, onClose, onAnother, onTry }: { readonly kit: 
               <Stage3D
                 model={spec.model3d} view={view} mode={screen.mode} red={screen.red} black={screen.black} glow={focus?.points.find((p) => p.view === view)?.id ?? null}
                 marked={marked} over={over} onOver={setOver} onPick={watch ? noPick : pickPoint} onView={setView}
+                dirt={Math.max(0, Math.min(1, (1 - ((partsNow as { filters?: number }).filters ?? 1)) / 0.75))}
               />
             ) : (
             <Stage
@@ -650,7 +652,7 @@ function Bench({ kit, fault, mode, onClose, onAnother, onTry }: { readonly kit: 
             ) : null}
           </div>
           <div className={styles.tray} hidden={Boolean(watch)}>
-            {watch ? null : <Meter screen={screen} actions={actions} plain={mode === "help" || mode === "tour"} />}
+            {watch ? null : <Meter screen={screen} actions={actions} plain={mode === "help" || mode === "tour"} fieldpiece={Boolean(spec.fieldpiece)} />}
             <div className={`${styles.controls} ${kit.toggles.length > 3 ? styles.manyToggles : ""}`}>
               {(kit.toggles as readonly { id: string; short: string; label: (c: unknown) => string; on: (c: unknown) => boolean }[]).map((t) => (
                 <Toggle key={t.id} small on={t.on(screen.controls)} onClick={() => actions.setToggle(t.id, !t.on(screen.controls))} label={t.label(screen.controls)} short={t.short} />
@@ -830,7 +832,7 @@ function Toggle({ on, onClick, label, short, small = false }: { readonly on: boo
   );
 }
 
-function Meter({ screen, actions, plain }: { readonly plain: boolean; readonly screen: Screen; readonly actions: ReturnType<typeof useBench>["actions"] }) {
+function Meter({ screen, actions, plain, fieldpiece = false }: { readonly plain: boolean; readonly fieldpiece?: boolean; readonly screen: Screen; readonly actions: ReturnType<typeof useBench>["actions"] }) {
   const kit = useKit();
   const tools = kit.tools as readonly { readonly mode: string; readonly mark: string; readonly name: string; readonly title: string; readonly twoLead: boolean; readonly deadOnly: boolean }[];
   const tool = tools.find((t) => t.mode === screen.mode);
@@ -853,6 +855,9 @@ function Meter({ screen, actions, plain }: { readonly plain: boolean; readonly s
           <em className={styles.withMouse}>Right</em>
         </span>
       </div>
+      {fieldpiece ? (
+        <FieldpieceBench screen={screen} actions={actions} tools={tools} tool={tool} under={under} twoLead={twoLead} words={words} name={name} />
+      ) : (
       <div className={styles.case}>
         <div className={`${styles.lcd} ${screen.danger ? styles.danger : ""}`}>
           <p>
@@ -894,7 +899,77 @@ function Meter({ screen, actions, plain }: { readonly plain: boolean; readonly s
           <Toggle small on={screen.liftWires} onClick={() => actions.setLift(!screen.liftWires)} label={lifted.length ? `Lifted: ${lifted.map((w: string) => kit.wires[w]?.colour ?? w).join(", ")}` : "Lift the wires off this part"} />
         ) : null}
       </div>
+      )}
     </section>
+  );
+}
+
+type BenchTool = { readonly mode: string; readonly mark: string; readonly name: string; readonly title: string; readonly twoLead: boolean; readonly deadOnly: boolean };
+/**
+ * The bench with real tools: the Fieldpiece clamp meter in hand for everything its dial measures, and the other tools
+ * (the manometer, the screens, a closer look) on tiles beside it until each has its own real tool.
+ */
+function FieldpieceBench({ screen, actions, tools, tool, under, twoLead, words, name }: {
+  readonly screen: Screen; readonly actions: ReturnType<typeof useBench>["actions"]; readonly tools: readonly BenchTool[]; readonly tool: BenchTool | undefined;
+  readonly under: string; readonly twoLead: boolean; readonly words: boolean; readonly name: string;
+}) {
+  const kit = useKit();
+  const meterOn = isMeterMode(screen.mode);
+  const [lastMeter, setLastMeter] = useState(meterOn ? screen.mode : "volts");
+  if (meterOn && screen.mode !== lastMeter) setLastMeter(screen.mode);
+  const others = tools.filter((t) => !isMeterMode(t.mode));
+  const lifted = screen.controls.lifted;
+  return (
+    <div className={styles.fpBench}>
+      {meterOn ? (
+        <FieldpieceMeter mode={screen.mode} value={screen.value} danger={screen.danger} tools={tools} setMode={actions.setMode} />
+      ) : (
+        <div className={styles.case} style={{ flex: "0 1 300px" }}>
+          <div className={`${styles.lcd} ${screen.danger ? styles.danger : ""}`} style={{ gridColumn: "1 / -1" }}>
+            <p>
+              <span>{tool?.title ?? ""}</span>
+            </p>
+            <output aria-live={words ? "polite" : "off"} className={words ? styles.words : undefined}>
+              {screen.danger ? "STOP" : formatValue(screen.mode, screen.value)}
+              {screen.value !== null && screen.value !== Infinity && !words ? <small>{screen.unit}</small> : null}
+            </output>
+          </div>
+          <div className={styles.jacks} aria-hidden="true">
+            <i data-jack="red" className={styles.jackRed} />
+          </div>
+        </div>
+      )}
+      <div className={styles.fpSide} aria-label={`Tools, ${name}`}>
+        <div className={styles.tools}>
+          <button type="button" className={styles.toolTile} aria-label="Clamp meter" aria-pressed={meterOn} onClick={() => actions.setMode(lastMeter)}>
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src="/marketing/hvac-lab/tools/sc680/face.webp" alt="" />
+            <span>Clamp meter</span>
+          </button>
+          {others.map((t) => (
+            <button key={t.mode} type="button" aria-label={t.name} aria-pressed={screen.mode === t.mode} onClick={() => actions.setMode(t.mode)}>
+              <b>{t.mark}</b>
+              <span>{t.name}</span>
+            </button>
+          ))}
+          <button type="button" aria-label="Clear the leads" onClick={() => actions.clearLeads()}>
+            <b>
+              <Undo2 aria-hidden="true" size={15} />
+            </b>
+            <span>Clear</span>
+          </button>
+        </div>
+        <p className={styles.fpRead} aria-live="polite">
+          {screen.red ? <b className={styles.onRed}>{screen.red.label}</b> : null}
+          {twoLead && screen.black ? <> {"\u00b7"} <b className={styles.onBlack}>{screen.black.label}</b></> : null}
+          {screen.red && under ? <br /> : null}
+          {under || (screen.red ? "" : "Leads not placed")}
+        </p>
+        {tool?.deadOnly ? (
+          <Toggle small on={screen.liftWires} onClick={() => actions.setLift(!screen.liftWires)} label={lifted.length ? `Lifted: ${lifted.map((w: string) => kit.wires[w]?.colour ?? w).join(", ")}` : "Lift the wires off this part"} />
+        ) : null}
+      </div>
+    </div>
   );
 }
 
