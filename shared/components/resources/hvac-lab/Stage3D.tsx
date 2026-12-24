@@ -44,13 +44,19 @@ type Props = {
   readonly onPick: (id: string, hand: Hand) => void;
   /** A tapped part's section: the bench's tabs follow, and the camera flies there. */
   readonly onView: (view: string) => void;
+  /** How loaded the filters are, 0 clean to 1 plugged: their media darkens with it. */
+  readonly dirt?: number;
 };
 
 /** Blender's z-up metres to three's y-up. */
 const toThree = (p: readonly number[]) => [p[0], p[2], -p[1]] as const;
 const full = (p: Point) => (p.group === "Look" || p.group === "Amps" ? p.label : p.group === p.label ? p.label : `${p.group}, ${p.label}`);
 
-export function Stage3D({ model, view, mode, red, black, glow, marked, over, onOver, onPick, onView }: Props) {
+export function Stage3D({ model, view, mode, red, black, glow, marked, over, onOver, onPick, onView, dirt = 0 }: Props) {
+  const dirtNow = useRef(dirt);
+  useEffect(() => {
+    dirtNow.current = dirt;
+  }, [dirt]);
   const kit = useKit();
   const points = useMemo(() => (kit.points as readonly Point[]).filter((p) => p.world), [kit.points]);
   const box = useRef<HTMLDivElement>(null);
@@ -244,8 +250,14 @@ export function Stage3D({ model, view, mode, red, black, glow, marked, over, onO
       ray.firstHitOnly = true;
       // The doors: closed until you open them (owner 2026-12-22: you open the panel to find what's behind it).
       // A door swings on its hinge; a cover (the drive's) lifts off and is set down on the floor beside the unit.
-      type Door = { readonly pivot: InstanceType<typeof THREE.Group>; readonly open: number; readonly cover: boolean; target: number; at: number };
+      // A filter slides out of its track through the access door and is stood on the floor (owner 2026-12-23).
+      type Door = {
+        readonly pivot: InstanceType<typeof THREE.Group>; readonly open: number; readonly cover: boolean; target: number; at: number;
+        readonly slide: InstanceType<typeof THREE.Vector3>; readonly lean: number; readonly track?: string; readonly order?: number;
+      };
       const doors: Door[] = [];
+      const media: { material: InstanceType<typeof THREE.MeshStandardMaterial>; clean: InstanceType<typeof THREE.Color> }[] = [];
+      const LOADED = new THREE.Color(0.2, 0.17, 0.13);
       const doorOf = (o: InstanceType<typeof THREE.Object3D> | null): Door | null => {
         for (let x = o; x; x = x.parent) {
           const d = doors.find((q) => q.pivot === x);
@@ -270,7 +282,14 @@ export function Stage3D({ model, view, mode, red, black, glow, marked, over, onO
         ray.far = Infinity;
         const hit = ray.intersectObjects(scene.children, true)[0];
         if (!hit) return;
-        const door = doorOf(hit.object);
+        let door = doorOf(hit.object);
+        if (door?.track) {
+          // A track gives up the filter at its door first, and takes back the deepest one first.
+          const mates = doors.filter((d) => d.track === door?.track);
+          door = door.target
+            ? mates.filter((d) => d.target).sort((a, b) => (b.order ?? 0) - (a.order ?? 0))[0]
+            : mates.filter((d) => !d.target).sort((a, b) => (a.order ?? 0) - (b.order ?? 0))[0];
+        }
         if (door) {
           door.target = door.target ? 0 : door.open;
           setTip(false);
@@ -314,6 +333,19 @@ export function Stage3D({ model, view, mode, red, black, glow, marked, over, onO
             }
           });
           gltf.scene.updateMatrixWorld(true);
+          // The filters' media, its own material per filter so a loaded filter shows grey-brown with dust.
+          gltf.scene.traverse((o) => {
+            const mesh = o as InstanceType<typeof THREE.Mesh>;
+            if (!mesh.isMesh) return;
+            const list = Array.isArray(mesh.material) ? mesh.material : [mesh.material];
+            const next = list.map((m) => {
+              if (!/FILTER_MEDIA/i.test(m.name)) return m;
+              const own = (m as InstanceType<typeof THREE.MeshStandardMaterial>).clone();
+              media.push({ material: own, clean: own.color.clone() });
+              return own;
+            });
+            mesh.material = Array.isArray(mesh.material) ? next : next[0];
+          });
           const hinged: InstanceType<typeof THREE.Object3D>[] = [];
           gltf.scene.traverse((o) => {
             if (o.userData?.door) hinged.push(o);
@@ -321,7 +353,7 @@ export function Stage3D({ model, view, mode, red, black, glow, marked, over, onO
             if (g) (g as unknown as { boundsTree?: unknown }).boundsTree = BVH.MeshBVH ? new BVH.MeshBVH(g as never) : undefined;
           });
           for (const o of hinged) {
-            const cover = o.userData.kind === "cover";
+            const cover = o.userData.kind === "cover" || o.userData.kind === "filter";
             const pivot = new THREE.Group();
             if (cover) {
               // Its pivot at its middle, so it can be carried and set down.
@@ -337,7 +369,13 @@ export function Stage3D({ model, view, mode, red, black, glow, marked, over, onO
             pivot.userData.home = pivot.position.clone();
             const drop = o.userData.drop as [number, number, number] | undefined;
             pivot.userData.drop = drop ? new THREE.Vector3(...drop) : pivot.position.clone().add(new THREE.Vector3(-0.3, -0.5, 0));
-            doors.push({ pivot, open: cover ? 1 : ((o.userData.open_deg as number) * Math.PI) / 180, cover, target: 0, at: 0 });
+            const filter = o.userData.kind === "filter";
+            const slide = o.userData.slide as [number, number, number] | undefined;
+            doors.push({
+              pivot, open: cover ? 1 : ((o.userData.open_deg as number) * Math.PI) / 180, cover, target: 0, at: 0,
+              slide: slide ? new THREE.Vector3(...slide) : new THREE.Vector3(-0.16, 0, 0), lean: filter ? 0 : -0.2,
+              track: filter ? String(o.userData.track) : undefined, order: filter ? Number(o.userData.order) : undefined,
+            });
           }
           scene.add(gltf.scene);
           setLoaded(1);
@@ -361,6 +399,7 @@ export function Stage3D({ model, view, mode, red, black, glow, marked, over, onO
       const world = new Map(points.map((p) => [p.id, new THREE.Vector3(...toThree(p.world as readonly number[]))] as const));
       let raf = 0;
       let last = 0;
+      let dirtShown = -1;
       let tick = 0;
       const hidden = new Map<string, boolean>();
       const frame = (now: number) => {
@@ -396,6 +435,11 @@ export function Stage3D({ model, view, mode, red, black, glow, marked, over, onO
         } else {
           controls.update();
         }
+        if (dirtShown !== dirtNow.current && media.length) {
+          dirtShown = dirtNow.current;
+          const k = Math.max(0, Math.min(1, dirtShown));
+          for (const m of media) m.material.color.copy(m.clean).lerp(LOADED, k);
+        }
         for (const d of doors) {
           if (Math.abs(d.at - d.target) > 0.001) {
             d.at += (d.target - d.at) * 0.16;
@@ -404,10 +448,14 @@ export function Stage3D({ model, view, mode, red, black, glow, marked, over, onO
               // Out toward you first, then down to the floor, leaning back against the unit's base.
               const home = d.pivot.userData.home as InstanceType<typeof THREE.Vector3>;
               const drop = d.pivot.userData.drop as InstanceType<typeof THREE.Vector3>;
-              const out = Math.min(1, d.at / 0.3);
-              const down = Math.max(0, (d.at - 0.3) / 0.7);
-              d.pivot.position.set(home.x - 0.16 * out + (drop.x - home.x + 0.16) * down, home.y + (drop.y - home.y) * down, home.z + (drop.z - home.z) * down);
-              d.pivot.rotation.z = -0.2 * down;
+              const split = d.track ? 0.55 : 0.3;
+              const out = Math.min(1, d.at / split);
+              const down = Math.max(0, (d.at - split) / (1 - split));
+              const ox = home.x + d.slide.x * out;
+              const oy = home.y + d.slide.y * out;
+              const oz = home.z + d.slide.z * out;
+              d.pivot.position.set(ox + (drop.x - (home.x + d.slide.x)) * down, oy + (drop.y - (home.y + d.slide.y)) * down, oz + (drop.z - (home.z + d.slide.z)) * down);
+              d.pivot.rotation.z = d.lean * down;
             } else {
               d.pivot.rotation.y = d.at;
             }
@@ -497,7 +545,7 @@ export function Stage3D({ model, view, mode, red, black, glow, marked, over, onO
       ) : null}
       {walking && coarse ? <Stick onMove={steer} /> : null}
       {loaded >= 1 && tip && !walking ? (
-        <p className={styles.tip3d}>Drag to turn it &middot; pinch or scroll to come closer &middot; tap a part to go to it &middot; tap a door or a cover to open it</p>
+        <p className={styles.tip3d}>Drag to turn it &middot; pinch or scroll to come closer &middot; tap a part to go to it &middot; tap a door, a cover or a filter to open or pull it</p>
       ) : null}
       {loaded < 1 ? (
         <p className={styles.loading3d} role="status">{failed ? "The 3D model didn\u2019t load. The pictures still work." : `Loading the 3D unit\u2026 ${Math.round(loaded * 100)}%`}</p>

@@ -57,6 +57,8 @@ export type StageSpec = {
   /** The unit as a real-time 3D model, for the bench's 3D view (units that have one). */
   readonly model3d?: Model3D;
   /** A laptop on the unit's controller (its service tool): opened from the bench, on a private link for now. */
+  /** The bench's meter is the Fieldpiece clamp meter (FieldpieceMeter.tsx), its dial choosing what is measured. */
+  readonly fieldpiece?: boolean;
   readonly serviceTool?: ComponentType<{ readonly s: Any; readonly controls: Any; readonly setControls: (c: Any) => void; readonly onClose: () => void }>;
   /** The schematic: a component and the size it draws at. */
   readonly Schematic: ComponentType<Any>;
@@ -555,6 +557,7 @@ export function ahStage(Schematic: ComponentType<Any>, schematicSize: StageSpec[
     file: (_view, base) => base,
     model3d: { url: "/marketing/hvac-lab/ah/3d/ah.glb", probe: "/marketing/hvac-lab/ah/3d/room.hdr", sun: [-4, -2.5, 11], views: AH_WORLD.views, home: "unit" },
     serviceTool: AhServiceTool,
+    fieldpiece: true,
     crowded: {
       panel: { x: 0.45, y: 0.42, k: 1.25, glowK: 2.2, aimK: 1.8 },
       drive: { x: 0.62, y: 0.5, k: 1.3, glowK: 2.4, aimK: 2 },

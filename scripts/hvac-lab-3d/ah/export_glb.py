@@ -137,7 +137,12 @@ import math
 from mathutils import Matrix
 doors = []
 covers = defaultdict(list)
+# The filters (owner 2026-12-23: "we need to be able to take air filters out"): each bank's frames and media are one
+# object apiece in the scene; they go out as one piece per filter, so each slides out of its track on its own.
+FILTER_OBJS = {"AHU__AH_prefilter_frames": "pre", "AHU__AH_prefilter_media": "pre", "AHU__AH_final_filter_frames": "final", "AHU__AH_final_filter_media": "final"}
 for o in list(bpy.data.objects):
+    if o.name in FILTER_OBJS:
+        continue
     # A cover's parts (the cover, its screws, its label) go out as one piece that lifts off.
     if o.get("group") and o.type in ("MESH", "CURVE", "FONT"):
         covers[o["group"]].append(o)
@@ -213,6 +218,88 @@ for group, parts in covers.items():
         ob["drop"] = [float(drop[0]), float(drop[2]), -float(drop[1])]
     out_coll.objects.link(ob)
 print("COVERS", len(covers))
+
+# ------------------------------------------------------------------ the filters, one piece each
+# Side-access tracks: 3 filters across the unit (x), 2 high (z), slid in from the access door at x = 1.38. A filter
+# slides out along its track (-x) through the door and is stood on the floor beside the unit; the one nearest the
+# door comes out first (order 0).
+FILTER_DOOR_X = 1.38
+cells = defaultdict(lambda: bmesh.new())
+cell_mats = defaultdict(list)
+for name, bank in FILTER_OBJS.items():
+    o = bpy.data.objects.get(name)
+    if not o:
+        continue
+    me = bpy.data.meshes.new_from_object(o.evaluated_get(dg), preserve_all_data_layers=False, depsgraph=dg)
+    me.transform(o.matrix_world)
+    src = bmesh.new()
+    src.from_mesh(me)
+    bpy.data.meshes.remove(me)
+    src.verts.ensure_lookup_table()
+    mat = simple_mat(o.material_slots[0].material if o.material_slots else None)
+    # loose parts, each to the cell its centre falls in
+    seen = set()
+    for v0 in src.verts:
+        if v0.index in seen:
+            continue
+        comp, stack = [], [v0]
+        seen.add(v0.index)
+        while stack:
+            x = stack.pop()
+            comp.append(x)
+            for e in x.link_edges:
+                y = e.other_vert(x)
+                if y.index not in seen:
+                    seen.add(y.index)
+                    stack.append(y)
+        cx = sum(v.co.x for v in comp) / len(comp)
+        cz = sum(v.co.z for v in comp) / len(comp)
+        col = 0 if cx < 2.1 else 1 if cx < 2.7 else 2
+        row = 0 if cz < 0.827 else 1
+        key = (bank, row, col)
+        if mat not in cell_mats[key]:
+            cell_mats[key].append(mat)
+        mi = cell_mats[key].index(mat)
+        ids = {v.index for v in comp}
+        faces = [f for f in src.faces if all(v.index in ids for v in f.verts)]
+        dst = cells[key]
+        vmap = {}
+        for v in comp:
+            vmap[v.index] = dst.verts.new(v.co)
+        for f in faces:
+            try:
+                nf = dst.faces.new([vmap[v.index] for v in f.verts])
+                nf.material_index = mi
+            except ValueError:
+                pass
+    src.free()
+for (bank, row, col), bm in sorted(cells.items()):
+    me = bpy.data.meshes.new(f"FILTER_{bank}_{row}_{col}")
+    bm.to_mesh(me)
+    bm.free()
+    for m in cell_mats[(bank, row, col)]:
+        me.materials.append(m)
+    xs = [v.co.x for v in me.vertices]
+    zs = [v.co.z for v in me.vertices]
+    ys = [v.co.y for v in me.vertices]
+    cx, cy, cz = (min(xs) + max(xs)) / 2, (min(ys) + max(ys)) / 2, (min(zs) + max(zs)) / 2
+    ob = bpy.data.objects.new(f"DOOR_filter_{bank}_{row}_{col}", me)
+    ob["door"] = f"filter_{bank}_{row}_{col}"
+    ob["kind"] = "filter"
+    ob["track"] = f"{bank}_{row}"
+    ob["order"] = col
+    # Along the track and out through the door (three's x is Blender's x).
+    ob["slide"] = [-(max(xs) - FILTER_DOOR_X + 0.12), 0.0, 0.0]
+    # Stood on the floor outside the door, side by side: the 2 in. pre-filters in one stack, the deep finals beside it.
+    k = row * 3 + col
+    if bank == "pre":
+        bx, by = 0.62, -2.02 + 0.065 * k
+    else:
+        bx, by = -0.05, -2.75 + 0.34 * k
+    bz = (max(zs) - min(zs)) / 2 + 0.002
+    ob["drop"] = [bx, bz, -by]
+    out_coll.objects.link(ob)
+print("FILTERS", len(cells))
 import bmesh
 count = 0
 for mname, items in by_mat.items():
