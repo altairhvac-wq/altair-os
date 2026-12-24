@@ -13,6 +13,27 @@ out = sys.argv[-1]
 
 
 # ------------------------------------------------------------------ one colour per material
+def factor_of(sock):
+    """How much of a mix's second colour shows, on average: its own value, or (driven by a texture through a map range,
+    the way dust, chips and grime are laid on) the middle of the map range's output; a mask we can't read counts as a
+    light overlay (0.2), so the base colour wins, as it does to the eye."""
+    if sock is None:
+        return 0.5
+    if not sock.is_linked:
+        v = sock.default_value
+        return float(v if not hasattr(v, "__len__") else v[0])
+    n = sock.links[0].from_node
+    if n.type == "MAP_RANGE":
+        lo = n.inputs["To Min"].default_value if not n.inputs["To Min"].is_linked else 0.0
+        hi = n.inputs["To Max"].default_value if not n.inputs["To Max"].is_linked else 1.0
+        lo = float(lo if not hasattr(lo, "__len__") else lo[0])
+        hi = float(hi if not hasattr(hi, "__len__") else hi[0])
+        return max(0.0, min(1.0, (lo + hi) / 2 * 0.6))
+    if n.type == "VALTORGB":
+        return 0.25
+    return 0.2
+
+
 def evaluate(sock, depth=0):
     """The colour a socket averages to (r, g, b), following the nodes behind it."""
     if depth > 12:
@@ -33,12 +54,16 @@ def evaluate(sock, depth=0):
         els = n.color_ramp.elements
         return tuple(sum(e.color[i] for e in els) / len(els) for i in range(3))
     if t in ("MIX_RGB", "MIX"):
-        ins = [s for s in n.inputs if s.type == "RGBA" and s.enabled]
-        fac = next((s for s in n.inputs if s.name in ("Fac", "Factor") and s.enabled), None)
-        f = 0.5 if fac is None or fac.is_linked else float(fac.default_value if not hasattr(fac.default_value, "__len__") else fac.default_value[0])
-        f = min(0.6, max(0.0, f))   # dust, chips and grime are overlays: the base colour wins
+        ins = [s_ for s_ in n.inputs if s_.type == "RGBA" and s_.enabled]
+        fac = next((s_ for s_ in n.inputs if s_.name in ("Fac", "Factor") and s_.enabled), None)
+        f = factor_of(fac)
         if len(ins) >= 2:
             a, b = evaluate(ins[0], depth + 1), evaluate(ins[1], depth + 1)
+            blend = getattr(n, "blend_type", "MIX")
+            if blend == "MULTIPLY":      # an ambient-occlusion or grime multiply: darkens by b, never lightens
+                return tuple(a[i] * (1 - f + f * b[i]) for i in range(3))
+            if blend in ("SCREEN", "ADD", "LIGHTEN"):
+                return tuple(min(1.0, a[i] + f * b[i] * (1 - a[i])) for i in range(3))
             return tuple(a[i] * (1 - f) + b[i] * f for i in range(3))
     if t in ("HUE_SAT", "BRIGHTCONTRAST", "GAMMA", "INVERT", "CURVE_RGB", "AMBIENT_OCCLUSION", "BUMP"):
         c = next((s for s in n.inputs if s.type == "RGBA"), None)
