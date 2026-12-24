@@ -6,6 +6,7 @@ import {
   type StoreOverrides,
   type ToolProduct,
 } from "./types";
+import { AMAZON_PAGES } from "./amazon-pages";
 import { makerBuying } from "./makers";
 
 /**
@@ -78,13 +79,14 @@ export function buyLinks(product: ToolProduct, overrides: StoreOverrides): reado
   const maker = makerBuying(product.maker);
   const amazon = saved.find((l) => l.retailer === "amazon");
   if (maker.amazon !== "no" && amazon?.enabled !== false) {
+    const page = amazon?.url ?? (AMAZON_PAGES[product.slug] ? `https://www.amazon.com/dp/${AMAZON_PAGES[product.slug]}` : null);
     // A short link from Amazon carries a tracking ID of its own, so it earns whether or not one is saved here.
     const earns = tag !== null || (amazon ? new URL(amazon.url).hostname === "amzn.to" : false);
     out.push({
       retailer: "amazon",
       label: RETAILERS.amazon.button,
-      url: amazon ? withTag(amazon.url, tag) : amazonSearchUrl(product.search, tag),
-      exact: Boolean(amazon),
+      url: page ? withTag(page, tag) : amazonSearchUrl(product.search, tag),
+      exact: page !== null,
       fulfillment: "retailer",
       program: earns ? "active" : "none",
       relationship: amazon?.relationship === "sponsored" ? "sponsored" : earns ? "affiliate" : "independent",

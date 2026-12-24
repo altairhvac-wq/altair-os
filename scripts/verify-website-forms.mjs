@@ -161,7 +161,7 @@ console.log("\n3. The wiring and the fences");
   {
     const mail = read("lib/email/website-form-lead.ts");
     check("email: sent from its own leads@ mailbox, not the billing sender", /fromLocalPart: "leads"/.test(mail), null);
-    check("email: replies go to the visitor when they left an email", /replyTo: input\.visitorEmail/.test(mail) && /visitorEmail,\n/.test(read("lib/website-forms/receive.ts")), null);
+    check("email: replies go to the visitor when they left an email", /replyTo: input\.visitorEmail/.test(mail) && /visitorEmail,\r?\n/.test(read("lib/website-forms/receive.ts")), null);
     check("email: the sender name has line breaks removed", /companyName\.replace\(\/\[\\r\\n\\t\]\+\/g/.test(mail), null);
   }
 }
