@@ -3958,3 +3958,10 @@
     display: none;
   }
 }
+.door.doorUnder span {
+  left: 50%;
+  top: 100%;
+  margin: 8px 0 0;
+  transform: translateX(-50%) scale(calc(1 / var(--k)));
+  transform-origin: 50% 0;
+}

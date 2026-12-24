@@ -190,7 +190,7 @@ export function Stage({ view, s, parts, fixed, spec, mode, red, black, showCodes
                 key={d.view}
                 type="button"
                 data-region={d.view}
-                className={styles.door}
+                className={`${styles.door} ${d.under ? styles.doorUnder : ""}`}
                 style={{ left: `${d.x * 100}%`, top: `${d.y * 100}%`, width: `${d.w * 100}%`, height: `${d.h * 100}%` }}
                 onClick={(e) => { e.stopPropagation(); onView(d.view); }}
               >

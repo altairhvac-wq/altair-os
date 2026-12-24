@@ -36,7 +36,7 @@ import AH_WORLD from "@/shared/lib/hvac-lab/ah/data/world-ah.json";
 // eslint-disable-next-line @typescript-eslint/no-explicit-any -- each unit's own state and parts
 type Any = any;
 
-export type Region = { readonly view: string; readonly label: string; readonly x: number; readonly y: number; readonly w: number; readonly h: number };
+export type Region = { readonly view: string; readonly label: string; readonly x: number; readonly y: number; readonly w: number; readonly h: number; /** The name goes under the box, where one beside it would cover its neighbour's. */ readonly under?: boolean };
 export type Inset = { readonly view: string; readonly label: string; readonly note: string };
 export type Focus = { readonly x: number; readonly y: number; readonly k: number };
 
@@ -481,7 +481,7 @@ export function ipStage(Schematic: ComponentType<Any>, schematicSize: StageSpec[
       door("intake", "Outdoor air intake", "doorIntake", 0.1, 0.12),
       door("return", "Return sensor", "doorReturn", 0.1, 0.08),
       door("controls", "Control panel", "doorPanel", 0.1, 0.12),
-      door("td7", "TD7", "doorMain", 0.08, 0.1),
+      { ...door("td7", "TD7", "doorMain", 0.08, 0.1), under: true },
     ],
     insets: [],
     // The opened RHPX shows its wires the way they're landed, and its switch 3, until it's repaired.
