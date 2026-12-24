@@ -97,6 +97,10 @@ for (const id of ids.filter((x) => x !== "ip")) for (const p of SWITCH_PICTURES[
   check(`${id}: its switch has an off picture that exists`, p && fs.existsSync(`public${p.src}`) && KITS[id].views.some((v) => v.id === p.view) && KITS[id].toggles.some((t) => t.id === p.toggle));
   check(`${id}: the off picture is where the lock hangs`, L.lockPlan(id, KITS[id].faults.find((f) => L.lockPlan(id, f).kind === "lock" && !["hp-element"].includes(f.id))).zone.lock?.view === p?.view);
 }
+// every lockout shows its own switch and the lock on it, at the unit or away from it
+for (const id of ids.filter((x) => x !== "ip")) for (const z of new Set(KITS[id].faults.map((f) => L.lockPlan(id, f)).filter((p) => p.kind === "lock").map((p) => p.zone))) {
+  check(`${id}: the lock on ${z.device} can be seen`, z.lock ? KITS[id].views.some((v) => v.id === z.lock.view) : z.away && [`${z.away.picture}-3520.webp`, z.away.off.src].every((s) => fs.existsSync(`public${s}`)));
+}
 check("the lock and tag pictures exist", ["lock", "lock-clip"].every((n) => fs.existsSync(`public/marketing/hvac-lab/off/${n}.webp`)));
 
 // 4. the wrong switch doesn't make a heat pump's air handler safe

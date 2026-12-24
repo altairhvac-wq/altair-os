@@ -23,6 +23,12 @@ export type Mark = { readonly view: string; readonly x: number; readonly y: numb
 export type Pair = { readonly a: string; readonly b?: string; readonly words: string };
 /** Where the lock hangs: the hole its shackle goes through, and how wide the lock and tag are drawn (a fraction of the picture). */
 export type Hang = Mark & { readonly w: number; /** On a clamp-on lockout, for a toggle or a breaker with no hole of its own. */ readonly clip?: boolean; /** What to show around it, when the lock alone isn't the point. */ readonly look?: { readonly x: number; readonly y: number; readonly k: number } };
+/** A disconnect away from the unit. `off` is the switch in its off position, a box laid on the picture (fractions of it). */
+export type Away = {
+  readonly name: string; readonly alt: string; readonly back: string; readonly picture: string; readonly aspect: number;
+  readonly off: { readonly src: string; readonly x: number; readonly y: number; readonly w: number; readonly h: number };
+  readonly lock: Omit<Hang, "view">; readonly look: { readonly x: number; readonly y: number; readonly k: number };
+};
 export type Bleed =
   /** A motor capacitor: a discharge tool across it. */
   | { readonly kind: "capacitor" }
@@ -38,6 +44,8 @@ export type Zone = {
   readonly short: string;
   /** Where the lock hangs, when a picture shows the disconnect. */
   readonly lock: Hang | null;
+  /** The disconnect is somewhere the unit's own pictures don't go: the picture of it, laid over the unit's while it is worked. */
+  readonly away?: Away;
   readonly metal?: Mark & { readonly label: string };
   readonly pairs: readonly Pair[];
   readonly bleed?: Bleed;
@@ -82,6 +90,12 @@ const ZONES: Readonly<Record<string, Zone>> = {
   },
   hpIn: {
     off: ["ahBreaker"], device: "the air handler\u2019s breaker in the house panel", short: "AH breaker", lock: null,
+    // A plain two-pole breaker in a plain panel: the walk-in's picture, close enough that nothing says whose it is.
+    away: {
+      name: "House panel", alt: "The house panel, with the air handler\u2019s two-pole breaker", back: "See the air handler", picture: "/marketing/hvac-lab/wi/panel", aspect: 3520 / 3200,
+      off: { src: "/marketing/hvac-lab/off/wi-panel.webp", x: 0.6119, y: 0.3488, w: 0.0403, h: 0.0525 },
+      lock: { x: 0.622, y: 0.385, w: 0.11, clip: true }, look: { x: 0.622, y: 0.475, k: 2.7 },
+    },
     pairs: legs("AL1", "AL2", "ACHASSIS", ["L1", "L2"]), still: "The heat pump outside has its own breaker, still on.",
   },
   ms: {
