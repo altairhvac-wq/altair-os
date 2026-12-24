@@ -1,0 +1,56 @@
+# HVAC Lab QA walkthrough: test it the way the owner uses it
+
+Owner, 2026-12-23: "going through the site the way I would seemed to help with finding issues. make sure we document
+that." That held up. The checks and the builder's own browser tests passed, and in one evening of using the live site
+the owner still found:
+- pulled filters sliding out behind the camera;
+- sections opening nose-to-door, with no working angle;
+- the 3D view and the service laptop hidden behind URL flags;
+- grey pumps;
+- the camera turning through the walls;
+- drive wiring that stopped in mid-air.
+
+The builder's tests had all followed the builder's own path: a local build, known click coordinates and special flags.
+
+So after every round of Lab fixes goes **live**, walk this list on the live site in a real browser with a real
+graphics card (the desktop app's built-in browser, not only headless Playwright). Write down every problem found, fix
+it, ship it, and walk the list again.
+
+## The air handler (`https://www.altair-op.com/hvac-lab?unit=ah&start=help&3d=1`)
+
+1. **Arrive like a tech**
+   - Take the call, skip or answer the first guess.
+   - Does the first screen make sense?
+   - Is anything covered: banners, popups, the instructor?
+2. **Every section tab in 3D** (Unit, Intake, Panel, Mixing, Coils, Fan, Drive, Duct)
+   - Does it open the right door or cover and give a working angle on the whole panel?
+   - Can every test point there be reached?
+3. **Pull things**
+   - Click and drag the filters in every track, the three fuses and the drive cover.
+   - Can you see where each one went? Put each back.
+   - Does a dirty-filter call (call 8) look dirty and a clean one clean?
+4. **Walk**
+   - W/S, A/D turn, Q/E, Space, Shift.
+   - Walk to every corner of the room. Any wall you can pass through, floating parts, or missing colour (the pumps, the tanks)?
+5. **Leads**
+   - Put both leads on crowded terminals (controller rows, drive terminals, TB1). Is it obvious which terminal each lead is on?
+   - Do the wires and leads look like real wires (no wires merged into one port, nothing ending in mid-air)?
+   - Move a lead along a wire to another part.
+6. **The meter**
+   - Turn the dial through every position.
+   - Use SELECT, HOLD and the backlight.
+   - Does every reading make sense for where the leads are?
+7. **Instructor (Ray)**
+   - Get a hint, then do a full walkthrough of one call with "Put my leads there".
+   - Are his words right, and does he point where he says?
+8. **Service laptop**
+   - Click the laptop on the unit.
+   - Override an output, watch the unit answer, release it, reset an alarm.
+9. **Finish the call**
+   - Name the fault, read the report, make the repair, and watch it run.
+10. **Phone width**
+    - Repeat steps 1, 5 and 7 at phone size.
+
+## Other units
+
+Before a unit's own work is called finished, walk the same steps on it: its own link, its own sections and parts.

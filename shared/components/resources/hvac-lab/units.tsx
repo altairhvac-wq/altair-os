@@ -557,9 +557,9 @@ export function ahStage(Schematic: ComponentType<Any>, schematicSize: StageSpec[
     file: (_view, base) => base,
     model3d: {
       url: "/marketing/hvac-lab/ah/3d/ah.glb", probe: "/marketing/hvac-lab/ah/3d/room.hdr", sun: [-4, -2.5, 11], views: AH_WORLD.views, home: "unit",
-      // Each section opens as you walk up to it: the control panel's door, the disconnect and the drive's cover, the
+      // Each section opens as you walk up to it: the control panel's door, the disconnect's door, the drive's cover, the
       // filter and mixing box doors, the coil and fan section doors.
-      opens: { panel: ["cp"], drive: ["disc", "vfd_cover"], mixing: ["filter_section", "mixing_box"], coils: ["cooling_coil_section"], fan: ["fan_section"] },
+      opens: { panel: ["cp"], disc: ["disc"], drive: ["vfd_cover"], mixing: ["filter_section", "mixing_box"], coils: ["cooling_coil_section"], fan: ["fan_section"] },
       // The service laptop on its magnetic tray, on the casing just above the control panel.
       laptop: [1.384, -4.04, 1.1],
     },
@@ -567,7 +567,7 @@ export function ahStage(Schematic: ComponentType<Any>, schematicSize: StageSpec[
     fieldpiece: true,
     crowded: {
       panel: { x: 0.45, y: 0.42, k: 1.45, glowK: 2.4, aimK: 2 },
-      drive: { x: 0.62, y: 0.5, k: 1.6, glowK: 2.6, aimK: 2.2 },
+      drive: { x: 0.5, y: 0.4, k: 1.25, glowK: 2.2, aimK: 1.8 },
       coils: { x: 0.5, y: 0.45, k: 1.3, glowK: 2.4, aimK: 2 },
       mixing: { x: 0.6, y: 0.55, k: 1.15, glowK: 2.2, aimK: 1.8 },
     },

@@ -3770,3 +3770,8 @@
     width: auto;
   }
 }
+/* QA 2026-12-23: the safety-trip pill sat on the 3D view's tip (and below it the tip covered terminals): the tip
+   stands aside while the pill shows. */
+.stageWrap:has(.resetBar) .tip3d {
+  display: none;
+}
