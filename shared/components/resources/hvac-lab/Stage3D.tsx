@@ -154,6 +154,9 @@ export function Stage3D({ model, view, mode, red, black, glow, marked, over, onO
       controls.minDistance = 0.06;
       controls.maxDistance = 9;
       controls.maxPolarAngle = Math.PI * 0.92;
+      // The wheel comes closer to what's under the mouse, not the middle of the section (owner 2026-12-24: the fuse
+      // block slid off the bottom of the view as he scrolled in on it).
+      controls.zoomToCursor = true;
 
       const place = (v: string) => {
         const at = model.views[v] ?? model.views[model.home];
@@ -185,6 +188,12 @@ export function Stage3D({ model, view, mode, red, black, glow, marked, over, onO
       let rise = 0;
       let eye = EYE;
       let walk = false;
+      /** Walking, a tapped spot: you walk up to it on your own and face it (a key or a drag takes over again). */
+      let auto: { pos: InstanceType<typeof THREE.Vector3>; look: InstanceType<typeof THREE.Vector3> } | null = null;
+      /** Walking, the lens: 70 degrees, narrowed to look closer at a tapped spot once you've walked up to it, the way you
+       *  lean in; a key or a drag widens it again. */
+      const WIDE = 70;
+      let lens = WIDE;
       let yaw = 0;
       let pitch = 0;
       const keys = new Set<string>();
@@ -212,7 +221,8 @@ export function Stage3D({ model, view, mode, red, black, glow, marked, over, onO
         for (let i = 0; i < 12 && blocked(pos, back.clone().negate(), 0.05); i += 1) pos.addScaledVector(back, 0.15);
         camera.position.copy(clampRoom(pos));
         face(camera.position, t);
-        camera.fov = 70;
+        lens = WIDE;
+        camera.fov = WIDE;
         camera.updateProjectionMatrix();
       };
       /** Hits on real surfaces: a fuse's invisible grab box (below) neither hides a terminal nor stops you walking. */
@@ -227,6 +237,8 @@ export function Stage3D({ model, view, mode, red, black, glow, marked, over, onO
       };
       walkSet.current = (on: boolean) => {
         walk = on;
+        auto = null;
+        lens = WIDE;
         flight = null;
         controls.enabled = !on;
         if (on) {
@@ -257,6 +269,8 @@ export function Stage3D({ model, view, mode, red, black, glow, marked, over, onO
       const onKey = (e: KeyboardEvent) => {
         if (!walk || typing() || !WALK_KEYS.has(e.code)) return;
         e.preventDefault();
+        auto = null;
+        lens = WIDE;
         if (e.type === "keydown") {
           if (e.code === "Space" && !e.repeat && lift <= 0.001) rise = 3.1;
           keys.add(e.code);
@@ -272,6 +286,7 @@ export function Stage3D({ model, view, mode, red, black, glow, marked, over, onO
         if (grab) return pull(e);
         if (!down && !walk) hover(e);
         if (!walk || !drag) return;
+        if (Math.hypot(e.clientX - drag.x, e.clientY - drag.y) > 2) { auto = null; lens = WIDE; }
         yaw -= (e.clientX - drag.x) * 0.0045;
         pitch = Math.max(-1.2, Math.min(1.2, pitch - (e.clientY - drag.y) * 0.0045));
         drag = { x: e.clientX, y: e.clientY };
@@ -348,9 +363,36 @@ export function Stage3D({ model, view, mode, red, black, glow, marked, over, onO
         for (let x: InstanceType<typeof THREE.Object3D> | null = h?.object ?? null; x; x = x.parent) if (x.userData?.laptop) lap = true;
         dom.style.cursor = d?.cover ? "grab" : lap && onToolNow.current ? "pointer" : "";
       };
+      /** The 3D spot of a crowded mark (a small dot that takes no lead) under the pointer, if there is one. */
+      const crowdAt = (x: number, y: number) => {
+        let best: InstanceType<typeof THREE.Vector3> | null = null;
+        let bestD = 14;
+        for (const [id, b] of buttons.current) {
+          if (b.dataset.tight !== "1" || b.dataset.shown !== "true") continue;
+          const q = b.getBoundingClientRect();
+          const dd = Math.hypot(q.left + q.width / 2 - x, q.top + q.height / 2 - y);
+          const p = world.get(id);
+          if (p && dd < bestD) { bestD = dd; best = p; }
+        }
+        return best;
+      };
+      /** Come closer to a spot: walking, you walk up to it and face it; turning the unit, the camera moves in on it. */
+      const closer = (p: InstanceType<typeof THREE.Vector3>) => {
+        if (walk) {
+          // About 55 cm back from it, facing it, so its terminals spread apart to pick from (owner 2026-12-24: walking up
+          // to the disconnect, its fuse ends sat on top of each other).
+          const flat = p.clone().sub(camera.position).setY(0);
+          const d = flat.length();
+          const pos = d > 0.55 ? camera.position.clone().addScaledVector(flat.normalize(), d - 0.55) : camera.position.clone();
+          auto = { pos: clampRoom(pos), look: p.clone() };
+          return;
+        }
+        const away = Math.max(0.22, Math.min(0.45, camera.position.distanceTo(p) * 0.5));
+        fly({ pos: p.clone().add(camera.position.clone().sub(p).normalize().multiplyScalar(away)), tar: p.clone(), fov: Math.min(camera.fov, 50) });
+      };
       const onDown = (e: PointerEvent) => {
         down = { x: e.clientX, y: e.clientY, t: performance.now() };
-        if (e.button === 0) {
+        if (e.button === 0 && !crowdAt(e.clientX, e.clientY)) {
           const h = hitAt(e.clientX, e.clientY);
           const d = resolve(h ? doorOf(h.object) : null);
           if (d?.cover && !d.target) {
@@ -383,6 +425,14 @@ export function Stage3D({ model, view, mode, red, black, glow, marked, over, onO
         down = null;
         drag = null;
         if (!d || Math.hypot(e.clientX - d.x, e.clientY - d.y) > 8 || performance.now() - d.t > 450) return;
+        // A tap on marks too crowded to pick from comes closer to them, never opens or pulls the part behind them (a
+        // fuse would come out of its clips).
+        const crowd = crowdAt(e.clientX, e.clientY);
+        if (crowd) {
+          setTip(false);
+          closer(crowd);
+          return;
+        }
         const r = dom.getBoundingClientRect();
         ray.setFromCamera(new THREE.Vector2(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1), camera);
         ray.far = Infinity;
@@ -398,7 +448,10 @@ export function Stage3D({ model, view, mode, red, black, glow, marked, over, onO
           return;
         }
         setTip(false);
-        if (walk) return;
+        if (walk) {
+          if (hit.distance < 6) closer(hit.point);
+          return;
+        }
         const nearest = sections.filter((x) => x.id !== model.home).sort((a, b) => a.target.distanceTo(hit.point) - b.target.distanceTo(hit.point))[0];
         if (nearest && nearest.id !== viewNow.current && nearest.target.distanceTo(hit.point) < 1.6) {
           onViewNow.current(nearest.id);
@@ -630,14 +683,40 @@ float dNoise(vec3 p) {
           const move = ahead.multiplyScalar(fwd).add(right.multiplyScalar(side));
           if (move.lengthSq() > 1) move.normalize();
           move.multiplyScalar(run * dt);
+          if (auto) {
+            const to = auto.pos.clone().sub(camera.position).setY(0);
+            const left = to.length();
+            move.copy(left > 1e-3 ? to.multiplyScalar(Math.min(1, (1.6 * dt) / left)) : to);
+            // Turn to face the spot as you go.
+            const y0 = yaw;
+            const p0 = pitch;
+            face(new THREE.Vector3(camera.position.x, eye + lift, camera.position.z), auto.look);
+            let dy = yaw - y0;
+            dy = Math.atan2(Math.sin(dy), Math.cos(dy));
+            const k = Math.min(1, dt * 6);
+            yaw = y0 + dy * k;
+            pitch = p0 + (pitch - p0) * k;
+            if (left < 0.02 && Math.abs(dy) < 0.01) {
+              // There, or as near as the room lets you: look closer, as if from a hand's length (25 cm), so terminals a
+              // couple of centimetres apart (a fuse block's) spread out enough to pick from in the walking lens.
+              const far = camera.position.distanceTo(auto.look);
+              lens = Math.min(WIDE, Math.max(15, (2 * Math.atan(Math.tan(((WIDE / 2) * Math.PI) / 180) * (0.25 / far)) * 180) / Math.PI));
+              auto = null;
+            }
+          }
           // Each direction on its own, so you slide along a wall instead of sticking to it.
           for (const axis of [new THREE.Vector3(move.x, 0, 0), new THREE.Vector3(0, 0, move.z)]) {
             const len = axis.length();
             if (len < 1e-5) continue;
             if (!blocked(camera.position, axis.clone().normalize(), len + 0.28)) camera.position.add(axis);
+            else if (auto) auto.pos.copy(camera.position);
           }
           clampRoom(camera.position).setY(eye + lift);
           camera.rotation.set(pitch, yaw, 0, "YXZ");
+          if (!flight && Math.abs(camera.fov - lens) > 0.05) {
+            camera.fov += (lens - camera.fov) * Math.min(1, dt * 5);
+            camera.updateProjectionMatrix();
+          }
         } else {
           controls.update();
           // Turning the unit never takes the camera through the room's walls, floor or ceiling.
@@ -707,11 +786,20 @@ float dNoise(vec3 p) {
             if (show) b.setAttribute("data-near", ""); else b.removeAttribute("data-near");
           }
         }
-        // Marks that would touch (a drive's terminals seen from across the room) shrink to small dots, so each stays its
-        // own target; coming closer spreads them out again (QA 2026-12-24).
+        // Each mark's clickable circle is never wider than the gap to its nearest neighbour, so a click can only land on
+        // the mark under it (owner 2026-12-24: on the disconnect's fuses, 21 px apart, the 30 px circles overlapped and a
+        // lead went on the fuse next door). Too close to tell apart (a drive's terminals from across the room), a mark is
+        // a small dot that takes no lead: a click there steps you in, where they spread out again.
         if (look) {
           for (const a of placed) {
-            const tight = placed.some((c) => c !== a && Math.abs(c.x - a.x) < 22 && Math.abs(c.y - a.y) < 22);
+            let gap = 30;
+            for (const c of placed) if (c !== a) gap = Math.min(gap, Math.hypot(c.x - a.x, c.y - a.y) - 1);
+            const hit = Math.max(0, Math.round(gap));
+            if (a.b.dataset.hit !== String(hit)) {
+              a.b.dataset.hit = String(hit);
+              a.b.style.setProperty("--hit", `${Math.max(12, hit)}px`);
+            }
+            const tight = hit < 12;
             if ((a.b.dataset.tight === "1") !== tight) a.b.dataset.tight = tight ? "1" : "0";
           }
         }
