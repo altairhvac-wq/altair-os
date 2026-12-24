@@ -110,6 +110,7 @@ export const SITE_MENU: readonly SiteMenuGroup[] = [
       { href: "/resources/guides", label: "Build your business", text: "Every guide and tool a new owner needs, in order, with a checklist." },
       { href: "/school", label: "HVAC School", text: "Free lessons in seven levels, from heat and volts to chillers." },
       { href: "/hvac-lab", label: "HVAC Lab", text: "Troubleshoot a furnace, an AC, a heat pump, a mini split, a gas pack, a boiler, a rooftop unit, a walk-in, a chiller or an air handler in your browser, with a meter. 282 problems." },
+      { href: "/tools", label: "Tool store", text: "HVAC tools we can explain: what each is for, what it won't do, and where to buy it." },
       { href: "/resources/library", label: "Videos and articles", text: "Guides and short videos on running an HVAC business." },
       { href: "/utah/hvac-labor-rates", label: "Utah HVAC labor rates", text: "What techs earn across Utah, and what a shop has to charge." },
       { href: "/utah/hvac-license", label: "Utah HVAC license (H100)", text: "The new H100: experience, gas certificate and the open-book exam." },

@@ -16,6 +16,7 @@ import { UTAH_PAGE_PATHS, UTAH_PRACTICE_EXAM_PATH } from "@/shared/lib/site/utah
 import { SCHOOL_PATH } from "@/shared/lib/resources/school";
 import { HVAC_LAB_PATH } from "@/shared/lib/site/hvac-lab-path";
 import { PRICE_THE_CALL_PATH } from "@/shared/lib/site/price-the-call-path";
+import { TOOLS_PATH } from "@/shared/lib/store/paths";
 import { isHowToPath } from "@/shared/lib/help/paths";
 import { getSupabaseEnv } from "./env";
 import { INDEXNOW_KEY_PATH } from "@/shared/lib/site/indexnow";
@@ -380,6 +381,8 @@ function isSchoolRoute(pathname: string) {
   // The written lesson pages (/school/<lesson>) are static; unknown ones 404 in the page.
   // The HVAC Lab (shared/lib/hvac-lab) is one static page; the furnace runs in the visitor's browser.
   // Price the Call (shared/lib/resources/price-the-call.ts) is one static page; the game runs in the visitor's browser.
+  // The tool store (shared/lib/store): the shelf, one page per tool and the buying guides; unknown ones 404 in the page.
+  if (pathname === TOOLS_PATH || pathname.startsWith(`${TOOLS_PATH}/`)) return true;
   return pathname === SCHOOL_ROUTE || pathname.startsWith(`${SCHOOL_ROUTE}/`) || pathname === HVAC_LAB_PATH || pathname === PRICE_THE_CALL_PATH;
 }
 

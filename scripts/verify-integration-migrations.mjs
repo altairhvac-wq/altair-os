@@ -231,6 +231,12 @@ const PLATFORM_ONLY_TABLES = new Set([
   // read one: service role only, after the platform admin check.
   "platform_cost_bills",
   "platform_costs",
+  // Migration 234: the tool store. The Amazon tracking ID, which tools are
+  // hidden, and the shop links. No workspace owns a row; the public page is
+  // built from them on the server, so no session reads one.
+  "platform_store_settings",
+  "platform_store_listings",
+  "platform_store_links",
 ]);
 
 /**

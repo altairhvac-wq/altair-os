@@ -32,6 +32,8 @@ import { SCHOOL_WRITTEN, type TryIt } from "@/shared/lib/resources/school-writte
 import { ARTICLE_AUTHOR } from "@/shared/lib/site/about";
 import { HVAC_LAB_PATH } from "@/shared/lib/site/hvac-lab-path";
 import { labCallForLesson } from "@/shared/lib/hvac-lab/score";
+import { TOOL_CATALOG, toolName } from "@/shared/lib/store/catalog";
+import { toolPath } from "@/shared/lib/store/paths";
 import { FAULTS } from "@/shared/lib/hvac-lab/faults";
 import { PUBLIC_SITE_NAME, PUBLIC_SITE_ORIGIN, buildPublicSocialMetadata } from "@/shared/lib/site/public-site";
 import { buildArticleAuthorStructuredData } from "@/shared/lib/site/structured-data";
@@ -127,6 +129,27 @@ function LessonPartBlock({ part, n, slug, youtubeId, start, wide }: { readonly p
       ) : null}
       <div className={`${part.title ? "mt-2 " : ""}${prose} lg:col-start-1`}>{part.paragraphs.map((text) => <p key={text}>{text}</p>)}</div>
     </div>
+  );
+}
+
+/** The tools this lesson is about, by name. They open our own page about each one, which teaches it; nothing here sells. */
+function LessonTools({ slug }: { readonly slug: string }) {
+  const tools = TOOL_CATALOG.filter((t) => t.lessons.includes(slug)).slice(0, 4);
+  if (!tools.length) return null;
+  return (
+    <section aria-labelledby="lesson-tools" className="rounded-2xl border border-stone-200 bg-white p-5 shadow-sm sm:p-6">
+      <h2 id="lesson-tools" className="text-lg font-semibold text-[#14120e]">Tools in this lesson</h2>
+      <ul className="mt-3 grid gap-2.5 sm:grid-cols-2">
+        {tools.map((t) => (
+          <li key={t.slug}>
+            <Link href={toolPath(t.slug)} className={`flex h-full min-h-12 flex-col justify-center rounded-xl border border-stone-200 px-3.5 py-2.5 hover:border-[#c2a05a] ${focusRing}`}>
+              <span className="text-[15px] font-semibold text-stone-900">{t.kind}</span>
+              <span className="text-[13.5px] text-stone-600">{toolName(t)}</span>
+            </Link>
+          </li>
+        ))}
+      </ul>
+    </section>
   );
 }
 
@@ -364,6 +387,8 @@ export default async function SchoolLessonRoute({ params }: { params: Promise<{ 
         ) : null}
 
         {lab ? <LabCard call={labCall} /> : null}
+
+        <LessonTools slug={slug} />
 
         {next ? <NextLesson slug={slug} href={schoolLessonPath(next.slug)} title={next.title} learn={next.learn} /> : null}
 

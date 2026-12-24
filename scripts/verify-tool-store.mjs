@@ -1,0 +1,155 @@
+/**
+ * The tool store (/tools): its catalog, links, guides, the Lab's tool list and its counting, checked without a browser or
+ * a database.
+ *
+ *   node --experimental-strip-types --no-warnings --import ./scripts/lib/ts-alias-loader-register.mjs scripts/verify-tool-store.mjs
+ */
+import { existsSync, readFileSync } from "node:fs";
+import { TOOL_CATALOG, toolName, toolBySlug } from "@/shared/lib/store/catalog.ts";
+import { TOOL_GUIDES } from "@/shared/lib/store/guides.ts";
+import { LAB_TOOLS, labToolFor, toolsUsed } from "@/shared/lib/store/lab-tools.ts";
+import { amazonSearchUrl, buildStore, buyRel, cleanRetailerUrl, isAmazonTag, storeMoney } from "@/shared/lib/store/links.ts";
+import { MAKER_BUYING, makerBuying } from "@/shared/lib/store/makers.ts";
+import { NO_OVERRIDES, RETAILERS, TOOL_CATEGORIES } from "@/shared/lib/store/types.ts";
+import { STORE_BACK_LABEL, STORE_PLACES, STORE_SOURCES, storeGoLabel, storeLabLabel, storeOpenLabel, storeSource, storeVisitLabel, summarizeStore } from "@/shared/lib/store/analytics.ts";
+import { openLessons } from "@/shared/lib/resources/school.ts";
+
+let passed = 0;
+const failed = [];
+const ok = (name, good, detail = "") => {
+  if (good) passed += 1;
+  else failed.push(`${name}${detail ? `: ${detail}` : ""}`);
+};
+const read = (p) => readFileSync(p, "utf8");
+const dup = (list) => list.filter((x, i) => list.indexOf(x) !== i);
+
+// ---- the catalog
+const LABEL = /^[a-z0-9][a-z0-9_-]{0,63}$/;
+const lessons = new Set(openLessons().map((l) => l.slug));
+const UNITS = ["furnace", "ac", "hp", "ms", "gp", "bo", "rt", "wi", "ch", "ah"];
+const art = read("shared/components/resources/store/ToolArt.tsx");
+ok("slugs are unique", dup(TOOL_CATALOG.map((t) => t.slug)).length === 0);
+for (const t of TOOL_CATALOG) {
+  const at = t.slug;
+  ok(`${at} slug`, /^[a-z0-9][a-z0-9-]{1,40}$/.test(at));
+  ok(`${at} has a drawing`, new RegExp(`["']?${t.art}["']?\\s*[:(]`).test(art), t.art);
+  ok(`${at} category`, TOOL_CATEGORIES.some((c) => c.id === t.category));
+  ok(`${at} source`, t.source.url.startsWith("https://"));
+  ok(`${at} has specs, goods, limits and steps`, t.specs.length >= 2 && t.good.length >= 2 && t.limits.length >= 1 && t.use.length >= 1);
+  ok(`${at} goes with real tools`, t.goesWith.every((s) => s !== at && toolBySlug(s)), t.goesWith.join());
+  ok(`${at} lessons are open`, t.lessons.every((s) => lessons.has(s)), t.lessons.filter((s) => !lessons.has(s)).join());
+  ok(`${at} lab units are public`, t.lab.every((l) => UNITS.includes(l.unit)), t.lab.map((l) => l.unit).join());
+  ok(`${at} line fits`, t.bestFor.length <= 160);
+}
+
+// ---- what the words may not do: prices and ratings go stale and Amazon forbids them; the house style has no em dash
+const words = JSON.stringify([TOOL_CATALOG, TOOL_GUIDES, MAKER_BUYING]);
+ok("no prices", !/\$\s?\d/.test(words), /.{30}\$\s?\d.{10}/.exec(words)?.[0]);
+ok("no star ratings", !/\b\d(\.\d)? ?(stars?|out of 5)\b/i.test(words));
+ok("no em dash", !words.includes("\u2014"), /.{30}\u2014.{20}/.exec(words)?.[0]);
+ok("no claim that we tested them", !/\bwe (tested|bench-tested|tried)\b/i.test(words));
+
+// ---- links
+const TAG = "example-20";
+const bare = buildStore(TOOL_CATALOG, NO_OVERRIDES);
+ok("every tool shows with nothing saved", bare.length === TOOL_CATALOG.length);
+ok("nothing earns with nothing saved", bare.every((t) => t.buy.every((b) => b.program === "none" && b.relationship === "independent" && !/[?&]tag=/.test(b.url))));
+ok("so nothing is claimed", JSON.stringify(storeMoney(bare)) === JSON.stringify({ amazon: false, otherShops: false, anySponsored: false }));
+const tagged = buildStore(TOOL_CATALOG, { ...NO_OVERRIDES, amazonTag: TAG });
+ok("the ID goes on every Amazon link", tagged.every((t) => t.buy.filter((b) => b.retailer === "amazon").every((b) => new URL(b.url).searchParams.get("tag") === TAG && b.program === "active")));
+ok("and the page says so", storeMoney(tagged).amazon);
+ok("earning links are marked for search engines", tagged.every((t) => t.buy.every((b) => (b.program === "active" ? buyRel(b).includes("sponsored") : true) && buyRel(b).includes("nofollow") && !buyRel(b).includes("noreferrer"))));
+const blocked = TOOL_CATALOG.filter((t) => makerBuying(t.maker).amazon === "no");
+ok("some makers keep off Amazon", blocked.length >= 3);
+const row = (slug, retailer, url, more = {}) => ({ slug, retailer, url, enabled: true, fulfillment: "retailer", program: "none", relationship: "independent", ...more });
+for (const t of blocked) {
+  const forced = buildStore([t], { ...NO_OVERRIDES, amazonTag: TAG, links: [row(t.slug, "amazon", "https://www.amazon.com/dp/B000000000")] });
+  ok(`${t.slug} never links to Amazon`, forced.length === 1 && forced[0].buy.every((b) => b.retailer !== "amazon" && !b.url.includes("amazon.")));
+}
+const exact = buildStore([toolBySlug("klein-cl320kit")], { ...NO_OVERRIDES, amazonTag: TAG, links: [row("klein-cl320kit", "amazon", "https://www.amazon.com/dp/B000000000"), row("klein-cl320kit", "acme", "https://www.acmetools.com/x", { program: "active", relationship: "affiliate" })] })[0];
+ok("an exact link takes Amazon's own form", exact.buy[0].url === `https://www.amazon.com/dp/B000000000/ref=nosim?tag=${TAG}`, exact.buy[0].url);
+ok("a second shop shows beside it", exact.buy.length === 2 && storeMoney([exact]).otherShops);
+ok("a hidden tool is left out", buildStore([toolBySlug("klein-cl320kit")], { ...NO_OVERRIDES, listings: [{ slug: "klein-cl320kit", enabled: false, best_for: null, category: null }] }).length === 0);
+const sponsored = buildStore([toolBySlug("klein-cl320kit")], { ...NO_OVERRIDES, links: [row("klein-cl320kit", "amazon", "https://www.amazon.com/dp/B000000000", { relationship: "sponsored" })] });
+ok("a paid spot is said, without claiming Amazon pays us", storeMoney(sponsored).anySponsored && !storeMoney(sponsored).amazon);
+ok("a search link says what it searches", new URL(amazonSearchUrl("Klein CL320", null)).searchParams.get("k") === "Klein CL320");
+
+const good = (r, u) => cleanRetailerUrl(r, u).url;
+const bad = (r, u) => Boolean(cleanRetailerUrl(r, u).error);
+ok("a messy Amazon link is cut to the product", good("amazon", "https://www.amazon.com/Klein-Tools/dp/B07XYZ1234/ref=sr_1_1?keywords=a&tag=someoneelse-20") === "https://www.amazon.com/dp/B07XYZ1234");
+ok("Amazon's short link is kept", good("amazon", "https://amzn.to/3abcDEF") === "https://amzn.to/3abcDEF");
+for (const [r, u] of [["amazon", "https://www.amazon.com/s?k=meter"], ["amazon", "http://www.amazon.com/dp/B07XYZ1234"], ["amazon", "https://amazon.com.evil.example/dp/B07XYZ1234"], ["amazon", "https://user:pw@www.amazon.com/dp/B07XYZ1234"], ["amazon", "javascript:alert(1)"], ["amazon", "https://bit.ly/x"], ["trutech", "https://www.amazon.com/dp/B07XYZ1234"], ["acme", "not a link"]]) ok(`refused for ${r}: ${u}`, bad(r, u));
+for (const [v, want] of [["altair-20", true], ["a-b-c-20", true], ["altair", false], ["altair-21", false], ["altair-20&x=1", false], ["", false], [null, false]]) ok(`tracking ID ${v}`, isAmazonTag(v) === want);
+
+// ---- the database agrees with the code
+const sql = read("supabase/migrations/234_tool_store.sql");
+ok("the database knows every shelf", TOOL_CATEGORIES.every((c) => sql.includes(`'${c.id}'`)));
+ok("nothing real is filled in", !/insert into/i.test(sql) && !/[a-z0-9]-20'/i.test(sql.replace("{1,60}-20$'", "")));
+ok("every shop's id fits the table", Object.keys(RETAILERS).every((r) => /^[a-z0-9]{2,24}$/.test(r)));
+
+// ---- guides
+ok("guide slugs are unique", dup(TOOL_GUIDES.map((g) => g.slug)).length === 0);
+for (const g of TOOL_GUIDES) {
+  ok(`${g.slug} picks are real and different`, g.picks.length >= 3 && g.picks.every((p) => toolBySlug(p.slug)) && dup(g.picks.map((p) => p.slug)).length === 0);
+  ok(`${g.slug} title fits a search result`, g.metaTitle.length <= 60, String(g.metaTitle.length));
+  ok(`${g.slug} description fits`, g.description.length >= 70 && g.description.length <= 165, String(g.description.length));
+  ok(`${g.slug} is not thin`, JSON.stringify(g).split(/\s+/).length >= 330, String(JSON.stringify(g).split(/\s+/).length));
+  for (const s of g.sections) if (s.table) ok(`${g.slug} table "${s.title}" is square`, s.table.rows.every((r) => r.length === s.table.head.length));
+  for (const n of g.next) {
+    const path = n.href.split("?")[0];
+    const lesson = /^\/school\/(.+)$/.exec(path)?.[1];
+    ok(`${g.slug} next link ${n.href}`, lesson ? lessons.has(lesson) : existsSync(`app/(marketing)${path}/page.tsx`));
+    const unit = /[?&]unit=([a-z]+)/.exec(n.href)?.[1];
+    if (unit) ok(`${n.href} opens a public unit`, UNITS.includes(unit));
+  }
+}
+
+// ---- the Lab's list
+for (const t of LAB_TOOLS) {
+  const p = toolBySlug(t.slug);
+  ok(`Lab tool ${t.slug} matches the store`, p && toolName(p) === t.name && p.kind === t.kind, p ? `${toolName(p)} | ${p.kind}` : "missing");
+}
+const NOTHING_IN_HAND = new Set(["look", "code"]);
+for (const u of UNITS) {
+  const kit = Object.values(await import(`@/shared/lib/hvac-lab/kits/${u}.ts`)).find((x) => x && x.tools && x.id);
+  for (const { mode } of kit.tools) {
+    const none = NOTHING_IN_HAND.has(mode) || (u === "bo" && mode === "pressure");
+    ok(`${u} ${mode} has its tool`, none ? labToolFor(u, mode) === null : labToolFor(u, mode) !== null);
+  }
+}
+ok("a tool shows once, in order, with the lockout last", toolsUsed("ac", ["volts", "ohms", "pressure", "look", "volts"], true).map((t) => t.slug).join() === "klein-cl320kit,testo-550s,master-lock-1457e410ka,fluke-prv240");
+ok("no lockout, no lock", toolsUsed("furnace", ["volts"], false).length === 1);
+ok("never more than four", toolsUsed("ah", ["volts", "static", "temperature"], true).length <= 4);
+const report = read("shared/components/resources/hvac-lab/CallReport.tsx");
+ok("a class sheet never shows the list", report.includes("tools.length && !onSheet"));
+ok("the Lab links to our page, never to a shop", !/amazon|BuyButton|buyLinks/i.test(report + read("shared/lib/store/lab-tools.ts").replace(/\/\*[\s\S]*?\*\//g, "")));
+
+// ---- counting
+const labels = [STORE_BACK_LABEL, ...Object.keys(STORE_SOURCES).map(storeVisitLabel), ...TOOL_CATALOG.flatMap((t) => [storeOpenLabel(t.slug), storeLabLabel(t.slug), ...Object.keys(STORE_PLACES).flatMap((p) => [...Object.keys(RETAILERS), "maker"].map((r) => storeGoLabel(p, t.slug, r)))])];
+ok("every label is one the counter takes", labels.every((l) => LABEL.test(l)), labels.find((l) => !LABEL.test(l)));
+ok("labels are unique", dup(labels).length === 0);
+const s = summarizeStore([
+  { label: storeVisitLabel("lab"), events: 5, visitors: 4 }, { label: storeVisitLabel("youtube"), events: 2, visitors: 2 }, { label: STORE_BACK_LABEL, events: 1, visitors: 1 },
+  { label: storeOpenLabel("fluke-902-fc"), events: 3, visitors: 3 }, { label: storeGoLabel("guide", "fluke-902-fc", "amazon"), events: 4, visitors: 2 }, { label: storeGoLabel("shelf", "appion-mgavct", "maker"), events: 1, visitors: 1 },
+  { label: storeLabLabel("testo-550s"), events: 2, visitors: 2 }, { label: "store-go-nowhere-x-amazon", events: 9, visitors: 9 }, { label: "lab-home", events: 9, visitors: 9 },
+]);
+ok("the summary adds up", s.visitors === 6 && s.returning === 1 && s.opened === 3 && s.clicks === 5 && s.clickers === 3 && s.fromLab === 2 && s.tools[0].slug === "fluke-902-fc" && s.places.length === 2, JSON.stringify(s));
+const O = "https://altair-op.com";
+for (const [input, want] of [
+  [{ from: "/hvac-lab", utm: null, referrer: "" }, "lab"], [{ from: "/school/superheat-subcooling", utm: null, referrer: "" }, "school"], [{ from: null, utm: null, referrer: `${O}/hvac-lab?unit=ac` }, "lab"], [{ from: null, utm: "youtube", referrer: "" }, "youtube"],
+  [{ from: null, utm: null, referrer: "https://www.google.com/" }, "search"], [{ from: null, utm: null, referrer: "https://chatgpt.com/" }, "ai"], [{ from: null, utm: null, referrer: "https://m.youtube.com/" }, "youtube"], [{ from: null, utm: null, referrer: "" }, "direct"], [{ from: null, utm: null, referrer: "https://notgoogle.example/" }, "other"], [{ from: "/pricing", utm: null, referrer: "" }, "site"],
+]) ok(`source ${JSON.stringify(input)}`, storeSource({ ...input, origin: O }) === want, storeSource({ ...input, origin: O }));
+
+// ---- wired in
+ok("visitors reach it signed out", read("lib/supabase/middleware.ts").includes("pathname === TOOLS_PATH"));
+ok("crawlers may read it", read("app/robots.ts").includes("TOOLS_PATH"));
+ok("it is in the sitemap", read("app/sitemap.ts").includes("toolGuidePath(g.slug)") && read("app/sitemap.ts").includes("toolPath(t.slug)"));
+const action = read("app/actions/platform-store.ts");
+ok("every action checks who is asking", (action.match(/export async function/g) ?? []).length === (action.match(/await admin\(\)/g) ?? []).length);
+ok("saving rebuilds every store page", action.includes("revalidatePath(`/(marketing)${TOOLS_PATH}`, \"layout\")"));
+ok("the admin page checks too", read("app/(admin)/platform/store/page.tsx").includes("await requirePlatformAdmin()"));
+ok("the privacy page tells people about shop links", /Amazon/.test(read("app/(marketing)/privacy/page.tsx")));
+
+console.log(`Tool store: ${passed} checks passed, ${failed.length} failed.`);
+for (const f of failed) console.log(`  FAIL ${f}`);
+process.exit(failed.length ? 1 : 0);

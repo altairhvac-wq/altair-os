@@ -1,0 +1,72 @@
+/**
+ * What each maker says about where its tools may be bought, read from the maker's own pages on 2026-12-24. A warranty is
+ * worth more than a commission, so this decides what a button may do: a maker that says Amazon is not an authorized
+ * seller never gets an Amazon link here, even if somebody saves one.
+ *
+ * `amazon`: "yes" nothing against it was found; "named" only through the sellers the maker names; "no" the maker says no.
+ *
+ * Pure data.
+ */
+export type MakerBuying = {
+  readonly amazon: "yes" | "named" | "no";
+  /** Shown beside the button. */
+  readonly note?: string;
+  /** The same in a few words, for a card. Only where it changes what the buyer should do. */
+  readonly short?: string;
+  /** For "no": the maker's own page for finding a seller. */
+  readonly dealer?: { readonly label: string; readonly url: string };
+  readonly source?: string;
+};
+
+export const MAKER_BUYING: Readonly<Record<string, MakerBuying>> = {
+  Fieldpiece: {
+    amazon: "named",
+    short: "On Amazon, look for “Sold by Zquared.”",
+    note: "On Amazon, Fieldpiece names one authorized seller: Zquared. Check the \u201cSold by\u201d line before you buy.",
+    source: "https://www.fieldpiece.com/where-to-buy/",
+  },
+  "Veto Pro Pac": {
+    amazon: "named",
+    short: "On Amazon, check who the seller is. See the tool\u2019s page.",
+    note: "On Amazon, Veto only honors its warranty from Coastal Tool, Ralph\u2019s Industrial Electronic Supplies or a1-Components. Check the \u201cSold by\u201d line, and keep the receipt.",
+    source: "https://vetopropac.com/authorized-dealers/",
+  },
+  "Klein Tools": {
+    amazon: "yes",
+    note: "Keep your receipt. Klein asks for proof of purchase from an authorized distributor on some warranty claims.",
+    source: "https://www.kleintools.com/content/warranty-product-group",
+  },
+  Fluke: {
+    amazon: "yes",
+    note: "Fluke\u2019s warranty covers tools bought through an authorized source. Check who the seller is before you buy.",
+    source: "https://www.fluke.com/en-us/where-to-buy/grey-market",
+  },
+  NAVAC: {
+    amazon: "yes",
+    note: "NAVAC\u2019s warranty covers tools bought from an authorized dealer. Ask the seller before you buy.",
+    source: "https://navacglobal.com/warranty/",
+  },
+  "Yellow Jacket": {
+    amazon: "no",
+    short: "Yellow Jacket doesn\u2019t authorize Amazon sellers.",
+    note: "Yellow Jacket says Amazon and eBay are not authorized sellers, so we link to its own page instead.",
+    dealer: { label: "Find it at Yellow Jacket", url: "https://yellowjacket.com/product/service-wrenches/" },
+    source: "https://yellowjacket.com/product-warranty/",
+  },
+  Appion: {
+    amazon: "no",
+    short: "Appion doesn\u2019t authorize Amazon sellers.",
+    note: "Appion says Amazon and eBay are not approved sellers, so we link to its list of dealers instead.",
+    dealer: { label: "Find an Appion dealer", url: "https://appiontools.com/distributor-locator/" },
+    source: "https://appiontools.com/distributor-locator/",
+  },
+  INFICON: {
+    amazon: "no",
+    short: "INFICON doesn\u2019t allow its service tools on Amazon.",
+    note: "INFICON\u2019s reseller policy doesn\u2019t allow its service tools on Amazon or eBay, so we link to its own page instead.",
+    dealer: { label: "Find it at INFICON", url: "https://inficon.com/en/products/leak-detectors/d-tek-3" },
+    source: "https://www.inficon.com/media/7694/download/Service-Tools---US-MAP-Policy.pdf",
+  },
+};
+
+export const makerBuying = (maker: string): MakerBuying => MAKER_BUYING[maker] ?? { amazon: "yes" };

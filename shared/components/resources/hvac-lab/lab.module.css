@@ -1020,6 +1020,30 @@
   font-size: 13px;
   opacity: 0.75;
 }
+.toolsUsed {
+  margin-top: 24px;
+}
+.toolsUsed h2 {
+  color: var(--ink);
+  font-size: 16px;
+  font-weight: 600;
+  margin-bottom: 11px;
+}
+.toolsUsed > p {
+  margin: 2px 0 10px;
+  font-size: 14px;
+  opacity: 0.8;
+}
+.toolsUsed ul {
+  display: grid;
+  gap: 8px;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 230px), 1fr));
+}
+.toolsUsed .lessonLink {
+  height: 100%;
+  padding: 10px 12px;
+  font-size: 15px;
+}
 .repair {
   margin-top: 14px;
   font-size: 15px;
