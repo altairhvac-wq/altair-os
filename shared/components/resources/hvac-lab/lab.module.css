@@ -3649,3 +3649,124 @@
 .spot > span.tagRight {
   transform: translateX(-12px);
 }
+/* ------------------------------------------------------------------ the instructor (Instructor.tsx) */
+.coachWrap {
+  position: relative;
+}
+.coachButton {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  min-height: 44px;
+  padding: 4px 14px 4px 5px;
+  border: 1px solid rgba(232, 217, 172, 0.35);
+  border-radius: 999px;
+  background: #1d2026;
+  color: var(--ink);
+  text-align: left;
+  line-height: 1.1;
+}
+.coachButton[aria-expanded="true"],
+.coachButton:hover {
+  border-color: var(--gold2);
+}
+.coachButton b {
+  display: block;
+  font-size: 14px;
+}
+.coachButton small {
+  display: block;
+  font-size: 11.5px;
+  color: var(--muted);
+}
+.coachFace {
+  flex: none;
+  width: 36px;
+  height: 36px;
+}
+.coachPanel {
+  position: absolute;
+  z-index: 60;
+  top: calc(100% + 10px);
+  right: 0;
+  width: min(380px, 92vw);
+  border-radius: 16px;
+  background: #f4ecd8;
+  color: #17140e;
+  box-shadow: 0 18px 44px rgba(0, 0, 0, 0.55);
+  overflow: hidden;
+}
+.coachPanel header {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 10px 8px 12px;
+  background: #e8dcbc;
+}
+.coachPanel header .coachFace {
+  width: 44px;
+  height: 44px;
+}
+.coachPanel header p {
+  flex: 1;
+  margin: 0;
+  line-height: 1.15;
+}
+.coachPanel header small {
+  display: block;
+  color: #5b4c22;
+}
+.coachPanel header button {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  color: #17140e;
+}
+.coachSay {
+  padding: 12px 14px 4px;
+  font-size: 14.5px;
+  line-height: 1.45;
+}
+.coachSay p {
+  margin: 0 0 8px;
+}
+.coachRead {
+  padding: 8px 10px;
+  border-radius: 10px;
+  background: #fffaf0;
+  border: 1px solid #e0d2ab;
+}
+.coachActions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 6px 14px 14px;
+}
+.coachActions button {
+  min-height: 40px;
+  padding: 0 14px;
+  border-radius: 10px;
+  border: 1px solid #b89a52;
+  background: #fffaf0;
+  color: #17140e;
+  font-weight: 650;
+}
+.coachActions .coachMain {
+  background: linear-gradient(180deg, #e2c27e, #b8954a);
+  border-color: #a5843f;
+}
+@media (max-width: 600px) {
+  .coachButton small {
+    display: none;
+  }
+  .coachPanel {
+    position: fixed;
+    top: auto;
+    bottom: 12px;
+    left: 4vw;
+    right: 4vw;
+    width: auto;
+  }
+}

@@ -140,8 +140,15 @@ covers = defaultdict(list)
 # The filters (owner 2026-12-23: "we need to be able to take air filters out"): each bank's frames and media are one
 # object apiece in the scene; they go out as one piece per filter, so each slides out of its track on its own.
 FILTER_OBJS = {"AHU__AH_prefilter_frames": "pre", "AHU__AH_prefilter_media": "pre", "AHU__AH_final_filter_frames": "final", "AHU__AH_final_filter_media": "final"}
+# The disconnect's fuses: each fuse and its two end caps go out as one piece that pulls out of its clips.
+fuses = defaultdict(list)
 for o in list(bpy.data.objects):
     if o.name in FILTER_OBJS:
+        continue
+    if o.type == "MESH" and o.name.startswith("LAB_fuse_") and not o.hide_render:
+        tail = o.name[len("LAB_fuse_"):]
+        idx = tail.split("_")[-1][0] if tail.startswith("cap_") else tail
+        fuses[idx].append(o)
         continue
     # A cover's parts (the cover, its screws, its label) go out as one piece that lifts off.
     if o.get("group") and o.type in ("MESH", "CURVE", "FONT"):
@@ -307,6 +314,40 @@ for (bank, row, col), bm in sorted(cells.items()):
     ob["drop"] = [bx, bz, -by]
     out_coll.objects.link(ob)
 print("FILTERS", len(cells))
+
+# ------------------------------------------------------------------ the fuses, one piece each
+for idx, parts in sorted(fuses.items()):
+    bm = bmesh.new()
+    mats = []
+    for o in parts:
+        me = bpy.data.meshes.new_from_object(o.evaluated_get(dg), preserve_all_data_layers=False, depsgraph=dg)
+        me.transform(o.matrix_world)
+        for u in list(me.uv_layers):
+            me.uv_layers.remove(u)
+        base = len(mats)
+        mats += [simple_mat(sl.material) for sl in o.material_slots] or [simple_mat(None)]
+        for poly in me.polygons:
+            poly.material_index += base
+        bm.from_mesh(me)
+        bpy.data.meshes.remove(me)
+    me = bpy.data.meshes.new(f"FUSE_{idx}")
+    bm.to_mesh(me)
+    bm.free()
+    for m in mats:
+        me.materials.append(m)
+    xs = [v.co.x for v in me.vertices]
+    ys = [v.co.y for v in me.vertices]
+    zs = [v.co.z for v in me.vertices]
+    cx, cy = (min(xs) + max(xs)) / 2, (min(ys) + max(ys)) / 2
+    ob = bpy.data.objects.new(f"DOOR_fuse_{idx}", me)
+    ob["door"] = f"fuse_{idx}"
+    ob["kind"] = "fuse"
+    # Straight out of its clips toward you (the disconnect faces -x), then laid on the floor below it.
+    ob["slide"] = [-0.07, 0.0, 0.0]
+    ob["drop"] = [cx - 0.42, 0.016, -cy]
+    ob["lean"] = -1.5708
+    out_coll.objects.link(ob)
+print("FUSES", len(fuses))
 import bmesh
 count = 0
 for (mname, lm, lm_scale), items in by_mat.items():
