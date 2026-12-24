@@ -88,7 +88,7 @@ export default async function ToolPage({ params }: Props) {
                 {maker.source ? <a href={maker.source} target="_blank" rel="nofollow noopener" className={`rounded-sm font-medium text-[#77591B] underline underline-offset-2 ${storeRing}`}>Read it<span className="sr-only"> on {item.maker}&rsquo;s site</span></a> : null}
               </p>
             ) : null}
-            <StoreDisclosure money={storeMoney([item])} className="mt-2.5" />
+            <StoreDisclosure money={storeMoney([item, ...mates])} className="mt-2.5" />
           </div>
         </div>
 
