@@ -103,7 +103,7 @@ export default async function ToolStorePage() {
             <li>The specifications come from the maker&rsquo;s own manual or product page, and we link to it.</li>
             <li>We say what it doesn&rsquo;t do. If a maker says a shop isn&rsquo;t allowed to sell its tools, we don&rsquo;t send you to that shop.</li>
             <li>We haven&rsquo;t tested these side by side on a bench, and no maker here works with us or pays to be here.</li>
-            <li>The pictures are our own drawings of each kind of tool, so the real one may look different. The shop has the photos and the price.</li>
+            <li>No photo on a tool means we don&rsquo;t have a real one we&rsquo;re allowed to use yet. We won&rsquo;t put a drawing or an AI picture in its place.</li>
           </ul>
         </section>
       </ResourceMain>
