@@ -563,7 +563,7 @@ export function ahStage(Schematic: ComponentType<Any>, schematicSize: StageSpec[
       // The service laptop on its magnetic tray, on the casing just above the control panel.
       laptop: [1.384, -4.04, 1.1],
       // The drive is small (an ACH580 R3, 203 mm wide): its section stands you nearer than the others.
-      pull: { drive: 1.0, disc: 1.05 },
+      pull: { drive: 1.0, disc: 1.3 },
     },
     serviceTool: AhServiceTool,
     fieldpiece: true,

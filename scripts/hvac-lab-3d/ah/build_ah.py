@@ -279,7 +279,8 @@ for k in range(3):
     # block's load lug is the same terminal, 14 mm below, so it gets no point of its own)
     for pid, t in ((f"ml{n}", ln), (f"ft{n}", fb.terms[f"F{n}A"]), (f"fl{n}", fb.terms[f"F{n}B"])):
         mark(pid, (t.x - 0.006, t.y, t.z))
-mark("lkFuses", (BK - 0.03, SWY, FBZ0 + 0.038))
+# (beside the block, off the fuses' caps: on a phone it sat on top of them, QA 2026-12-24)
+mark("lkFuses", (BK - 0.03, SWY + 0.05, FBZ0 + 0.038))
 # the warning label on the plate, upper left
 box("disc_danger", (BK - 0.0006, SWY + 0.06, DZ1 - 0.1), (BK, SWY + 0.14, DZ1 - 0.05), L.mat_plastic("LAB_label_danger", (0.85, 0.66, 0.02), rough=0.5, dust=0.05), bevel=0)
 text("disc_danger_1", "DANGER", (BK - 0.0008, SWY + 0.1, DZ1 - 0.065), 0.011)
