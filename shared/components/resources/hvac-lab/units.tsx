@@ -6,6 +6,7 @@
  * furnace's burners), things drawn inside the picture (the board's display, the wall switch), where the crowded
  * pictures open close up, and the unit's schematic. The rest of the bench is the same for every unit.
  */
+import { AhServiceTool } from "./AhServiceTool";
 import Image from "next/image";
 import type { ComponentType, ReactNode } from "react";
 import { displayText, type FurnaceState, type Parts } from "@/shared/lib/hvac-lab/furnace";
@@ -55,6 +56,8 @@ export type StageSpec = {
   readonly inPicture?: (view: string, s: Any, o: { readonly showCodes: boolean; readonly powerOn: boolean; readonly onSwitch: () => void }) => ReactNode;
   /** The unit as a real-time 3D model, for the bench's 3D view (units that have one). */
   readonly model3d?: Model3D;
+  /** A laptop on the unit's controller (its service tool): opened from the bench, on a private link for now. */
+  readonly serviceTool?: ComponentType<{ readonly s: Any; readonly controls: Any; readonly setControls: (c: Any) => void; readonly onClose: () => void }>;
   /** The schematic: a component and the size it draws at. */
   readonly Schematic: ComponentType<Any>;
   readonly schematicSize: { readonly width: number; readonly height: number };
@@ -551,6 +554,7 @@ export function ahStage(Schematic: ComponentType<Any>, schematicSize: StageSpec[
     insets: [],
     file: (_view, base) => base,
     model3d: { url: "/marketing/hvac-lab/ah/3d/ah.glb", views: AH_WORLD.views, home: "unit" },
+    serviceTool: AhServiceTool,
     crowded: {
       panel: { x: 0.45, y: 0.42, k: 1.25, glowK: 2.2, aimK: 1.8 },
       drive: { x: 0.62, y: 0.5, k: 1.3, glowK: 2.4, aimK: 2 },
