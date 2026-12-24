@@ -2968,6 +2968,7 @@
 }
 .tip3d {
   position: absolute;
+  z-index: 8;
   left: 50%;
   top: 12px;
   transform: translateX(-50%);
@@ -3775,10 +3776,40 @@
 .stageWrap:has(.resetBar) .tip3d {
   display: none;
 }
-/* 3D marks that would touch shrink to dots (Stage3D sets data-tight). */
+/* A 3D mark's clickable circle fits the gap to its nearest neighbour (Stage3D sets --hit, 12 to 30 px): the ring keeps
+   its size while there's room and shrinks with the circle when there isn't. */
+.spot.spot3d {
+  width: var(--hit, 30px);
+  height: var(--hit, 30px);
+}
+.spot.spot3d::before {
+  inset: max(1px, calc((var(--hit, 30px) - 15px) / 2));
+}
+.spot.spot3d:hover::before {
+  inset: max(0px, calc((var(--hit, 30px) - 20px) / 2));
+}
+.spot.spot3d.red::before,
+.spot.spot3d.black::before {
+  inset: max(0px, calc((var(--hit, 30px) - 16px) / 2));
+}
+/* Too close to tell apart: a small dot (Stage3D sets data-tight). */
 .spot.spot3d[data-tight="1"]::before {
-  inset: 10.5px;
+  inset: 3.5px;
   border-width: 2px;
+}
+/* Owner 2026-12-24 ("the leads didn't stick", on the disconnect's fuses): a crowded dot can't take a lead, since the
+   click could land on its neighbour. A click there goes through to the unit and steps you in, where the marks spread
+   out again to pick from. */
+.spot.spot3d[data-tight="1"] {
+  pointer-events: none;
+}
+/* The marks sit above the hint along the bottom of the view, so it never covers a terminal (it lets clicks through
+   already); the safety-trip pill and the banners stay on top. */
+.spots3d {
+  z-index: 7;
+}
+.stageWrap .nudge {
+  z-index: 6;
 }
 /* QA 2026-12-24: the air handler's 11 section tabs ran off the row at laptop width ("Duct" hidden under the fade):
    tighter tabs so the row fits; it still scrolls on narrower screens. */
