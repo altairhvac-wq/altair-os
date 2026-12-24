@@ -172,8 +172,12 @@ export function useBench(kit: AnyKit, initial: BaseFault | null, initialSpeed = 
   const grade = useCallback(() => gradeBench(run.current), []);
   const hint = useCallback((): Hint => {
     const r = run.current;
-    const advice = kit.evidence.adviseNext(gradeBench(r), r.s, sceneOfBench(r), r.controls, kit.hintTests);
-    const test = advice.kind === "done" ? null : (advice.test as BaseTest | null);
+    const g = gradeBench(r);
+    const advice = kit.evidence.adviseNext(g, r.s, sceneOfBench(r), r.controls, kit.hintTests);
+    // Narrowed to one, but not yet seen failing: confirm it on the part itself before calling it (QA 2026-12-24: on the
+    // loaded-filters call the screen alone was "enough", and the learner never measured across the filters).
+    const confirm = advice.kind === "done" ? (kit.evidence.showFailing(g, sceneOfBench(r), r.controls, kit.hintTests) as BaseTest | null) : null;
+    const test = advice.kind === "done" ? confirm : (advice.test as BaseTest | null);
     const points = test ? pointsOfTest(kit, test as BaseTest & Record<string, unknown>) : [];
     const name = test ? kit.describeTest(test) : "";
     const call = kit.call.short.toLowerCase();
@@ -203,7 +207,9 @@ export function useBench(kit: AnyKit, initial: BaseFault | null, initialSpeed = 
         case "dead":
           return { points, text: `Pull the disconnect and ${callOff}${test?.tool === "ohms" ? ", lift the wires off the part" : ""}, then: ${name}.` };
         case "done":
-          return { text: "You have enough to name the part. Tap \u201cI found it.\u201d", points };
+          return confirm
+            ? { text: `It points to one thing now. Before you call it, see it for yourself: ${name}.`, points }
+            : { text: "You have enough to name the part. Tap \u201cI found it.\u201d", points };
       }
     };
     return { ...say(), test };
