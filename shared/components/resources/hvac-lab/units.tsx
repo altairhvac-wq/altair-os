@@ -556,7 +556,9 @@ export function ahStage(Schematic: ComponentType<Any>, schematicSize: StageSpec[
     insets: [],
     file: (_view, base) => base,
     model3d: {
-      url: "/marketing/hvac-lab/ah/3d/ah.glb", probe: "/marketing/hvac-lab/ah/3d/room.hdr", sun: [-4, -2.5, 11], views: AH_WORLD.views, home: "unit",
+      // ?v= names this export: the site caches the model and its lightmaps for a day (and a week stale), so bump it on
+      // every re-export or re-bake, the way the pictures' PICTURE_REV is bumped.
+      url: "/marketing/hvac-lab/ah/3d/ah.glb?v=1224b", probe: "/marketing/hvac-lab/ah/3d/room.hdr", sun: [-4, -2.5, 11], views: AH_WORLD.views, home: "unit",
       // Each section opens as you walk up to it: the control panel's door, the disconnect's door, the drive's cover, the
       // filter and mixing box doors, the coil and fan section doors.
       opens: { panel: ["cp"], disc: ["disc"], drive: ["vfd_cover"], mixing: ["filter_section", "mixing_box"], coils: ["cooling_coil_section"], fan: ["fan_section"] },
