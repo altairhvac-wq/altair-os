@@ -193,7 +193,35 @@ DX0, DX1, DY0, DY1, DZ0, DZ1 = 1.02, 1.22, 1.42, 1.78, 0.95, 1.55
 BK = DX1 - 0.012          # the back plate's face; the parts stand on it, facing -x
 
 
-def enclosure(prefix, x0, x1, y0, y1, z0, z1, wall=0.012):
+def join_into(target, parts):
+    """Joins parts (meshes or text) into target, keeping their materials, so they move with it (a door's handle)."""
+    for o in parts:
+        if o.type == "FONT":
+            with bpy.context.temp_override(active_object=o, object=o, selected_objects=[o], selected_editable_objects=[o]):
+                bpy.ops.object.convert(target="MESH")
+    with bpy.context.temp_override(active_object=target, object=target, selected_objects=[target] + parts, selected_editable_objects=[target] + parts):
+        bpy.ops.object.join()
+
+
+def door_handle(prefix, xf, yc, zc):
+    """A through-door rotary disconnect handle on a door's front at x = xf (facing -x), as on a unit-mounted disconnect
+    (owner 2026-12-23: the incoming power door needs the disconnect on the front of it): a yellow escutcheon marked
+    I ON and O OFF (an ABB OHY-style handle: a 66 mm round yellow base, a red lever, ON at 12 o'clock, OFF at 9), a black
+    hub, the lever at ON (up), a padlock hasp below. Returns its parts."""
+    yel = L.mat_plastic("LAB_handle_yellow", (0.85, 0.62, 0.02), rough=0.4, dust=0.1)
+    red = M["valve_red"]
+    parts = [
+        cyl(f"{prefix}_esc", (xf, yc, zc), (xf - 0.004, yc, zc), 0.033, yel, verts=48),
+        cyl(f"{prefix}_hub", (xf - 0.003, yc, zc), (xf - 0.016, yc, zc), 0.019, M["plastic_black"], verts=32),
+        box(f"{prefix}_grip", (xf - 0.03, yc - 0.011, zc - 0.006), (xf - 0.012, yc + 0.011, zc + 0.068), red, bevel=0.006),
+        box(f"{prefix}_hasp", (xf - 0.012, yc - 0.012, zc - 0.062), (xf - 0.003, yc + 0.012, zc - 0.044), M["steel_dark"], bevel=0.002),
+        text(f"{prefix}_on", "I ON", (xf - 0.0042, yc - 0.021, zc + 0.022), 0.007, DARK),
+        text(f"{prefix}_off", "O OFF", (xf - 0.0042, yc + 0.021, zc - 0.012), 0.007, DARK),
+    ]
+    return parts
+
+
+def enclosure(prefix, x0, x1, y0, y1, z0, z1, wall=0.012, handle=None):
     box(f"{prefix}_back", (x1 - wall, y0, z0), (x1, y1, z1), ENCL, bevel=0.003)
     box(f"{prefix}_plate", (x1 - wall - 0.002, y0 + 0.02, z0 + 0.02), (x1 - wall, y1 - 0.02, z1 - 0.02), BACKPLATE, bevel=0)
     box(f"{prefix}_top", (x0, y0, z1 - wall), (x1, y1, z1), ENCL, bevel=0.003)
@@ -201,6 +229,8 @@ def enclosure(prefix, x0, x1, y0, y1, z0, z1, wall=0.012):
     box(f"{prefix}_side_a", (x0, y0, z0), (x1, y0 + wall, z1), ENCL, bevel=0.003)
     box(f"{prefix}_side_b", (x0, y1 - wall, z0), (x1, y1, z1), ENCL, bevel=0.003)
     d = box(f"{prefix}_door", (x0 - 0.014, y0, z0), (x0, y1, z1), ENCL, bevel=0.004)
+    if handle:
+        join_into(d, door_handle(prefix, x0 - 0.014, *handle))
     h = Vector((x0, y1, 0))
     d.matrix_world = Matrix.Translation(h) @ Matrix.Rotation(math.radians(-105), 4, "Z") @ Matrix.Translation(-h) @ d.matrix_world
     d["door"] = prefix; d["hinge"] = [h.x, h.y]; d["open_deg"] = -105.0; d["is_open"] = 1
@@ -209,8 +239,8 @@ def enclosure(prefix, x0, x1, y0, y1, z0, z1, wall=0.012):
 
 for k, y in enumerate((DY0 + 0.04, DY1 - 0.04)):
     box(f"disc_post_{k}", (DX1, y - 0.02, 0.1), (DX1 + 0.04, y + 0.02, 1.7), M["strut"], bevel=0)
-BK = enclosure("disc", DX0, DX1, DY0, DY1, DZ0, DZ1)
-box("disc_handle", (DX0 + 0.06, DY0 - 0.03, DZ0 + 0.3), (DX0 + 0.12, DY0, DZ0 + 0.42), M["valve_red"], bevel=0.004)
+# The disconnect's operating handle is on the door's front, toward its free edge (the door hinges on +y).
+BK = enclosure("disc", DX0, DX1, DY0, DY1, DZ0, DZ1, handle=(DY0 + 0.085, (DZ0 + DZ1) / 2 + 0.06))
 cyl("disc_conduit_top", ((DX0 + DX1) / 2, (DY0 + DY1) / 2, DZ1), ((DX0 + DX1) / 2, (DY0 + DY1) / 2, 3.75), 0.026, GALV)
 for k, (yl, lbl) in enumerate(zip((DY1 - 0.08, (DY0 + DY1) / 2, DY0 + 0.08), ("L1", "L2", "L3"))):
     # line lugs at the top (ML), the fuse in its clips, the load lug below it (DL)
@@ -235,40 +265,26 @@ screwx("gnd_scr", (BK - 0.008, DY0 + 0.09, DZ0 + 0.0575), r=0.0045)
 text("gnd_lbl", "GND", (BK - 0.0005, DY0 + 0.09, DZ0 + 0.08), 0.009)
 wire("gnd_lead", [(BK - 0.004, DY0 + 0.06, DZ0 + 0.05), (BK - 0.004, DY0 + 0.06, DZ0 + 0.02), ((DX0 + DX1) / 2, DY0 + 0.1, DZ0 - 0.01)], 0.003, "green")
 mark("ground", (BK - 0.016, DY0 + 0.09, DZ0 + 0.0575))
-# the drive's feed: a flexible conduit from the disconnect's bottom to the drive's power entry
-L.ribbed_tube("LAB_drive_feed", [Vector(p) for p in ((DX0 + 0.1, DY0 + 0.12, DZ0), (DX0 + 0.1, DY0 + 0.12, 0.5), (1.26, 1.1, 0.42), (1.264, 0.85, 0.5))], 0.018, M["steel_dark"], c=LAB)
-
-# The drive (the gold unit-mounted VFD, face at x 1.079): a keypad up top, its lower cover off to show the terminals.
-VX = 1.079
-VY0, VY1 = 0.75, 1.185
-vc = (VY0 + VY1) / 2
-# (the keypad: the library drive's, placed below with its terminals)
-# the opening where the lower cover came off
-box("vfd_well", (VX - 0.004, VY0 + 0.02, 0.68), (VX, VY1 - 0.02, 1.08), BLOCK, bevel=0)
-# Its front cover, over the terminals. The pictures show it off; in the 3D view it starts on and lifts off with a tap
-# (export_glb.py exports it as a cover: it slides out and is set down on the floor beside the drive).
-cover = box("vfd_cover", (VX - 0.062, VY0 + 0.006, 0.665), (VX - 0.002, VY1 - 0.006, 1.095), M["plastic_black"], bevel=0.006)
-for k, y in enumerate((VY0 + 0.03, VY1 - 0.03)):
-    for j, z in enumerate((0.69, 1.07)):
-        screwx(f"vfd_cover_screw_{k}{j}", (VX - 0.062, y, z), r=0.004)
-box("vfd_cover_vent", (VX - 0.0625, VY0 + 0.06, 0.7), (VX - 0.062, VY1 - 0.06, 0.74), M["steel_dark"], bevel=0)
-text("vfd_cover_lbl", "DANGER  480 V  REMOVE COVER ONLY WITH POWER OFF", (VX - 0.0625, vc, 1.05), 0.0075, INK)
-lift = [cover] + [o for o in LAB.objects if o.name.startswith(("LAB_vfd_cover_screw_", "LAB_vfd_cover_vent", "LAB_vfd_cover_lbl"))]
-for o in lift:
-    o["door"] = "vfd_cover" if o is cover else f"vfd_cover_part_{o.name}"
-    o["kind"] = "cover"; o["group"] = "vfd_cover"; o["hinge"] = [0.0, 0.0]; o["open_deg"] = 0.0; o["is_open"] = 0
-    # Where it is set down: on the floor in front of the fan section, leaning back against the casing.
-    o["drop"] = [1.29, 0.42, 0.23]
-    o.hide_render = True
-# The drive's control unit, terminals and power block, and its keypad, from the parts library (an ABB ACH580's, HVAC
-# default I/O), fitted into the Gold drive's opened compartment; meter points on its terminals by their printed numbers.
+# ------------------------------------------------------------------ the drive: an ABB ACH580 (frame R3) on the casing
+# Owner 2026-12-23: "That does not look like a VFD". The Gold unit's built-in drive cabinet is put away; an ACH580-01
+# R3 (lib/parts/ach580.py, built to ABB's hardware manual) hangs on the fan section's casing in its place, its cover off
+# in the pictures (in the 3D view the cover starts on and lifts off).
+for nm in ("AHU__AH_vfd", "AHU__AH_vfd_power_input"):
+    o = bpy.data.objects.get(nm)
+    if o:
+        o.hide_render = True
+        o.hide_viewport = True
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "lib"))
-from parts import kit as PL, vfd_drive as VFDP  # noqa: E402
-VDW = 0.03                                     # the library part's rail plane sits this far inside the well's face
-vfr = PL.Frame((VX + VDW, VY1 - 0.025, 0.68), right=(0, -1, 0), up=(0, 0, 1))
-VWW = (VY1 - VY0 - 0.05) * 1000.0                # the compartment, mm
-vd = VFDP.build(vfr, pid="VFD1", collection=L.coll("LAB_AH_DRIVE"), wired=True, volts=460, housing=False, big=(VWW, 400.0),
-                keypad_at=(VWW / 2.0 + 5.0, 492.0, VDW * 1000.0 + 4.0), keypad_scale=1.22)
+from parts import kit as PL, ach580 as ACH  # noqa: E402
+VYL, VZ0 = 1.075, 0.60                         # the drive's left edge (as seen from -x) and its bottom
+vfr = PL.Frame((1.384, VYL, VZ0), right=(0, -1, 0), up=(0, 0, 1))
+vd = ACH.build(vfr, pid="VFD1", collection=L.coll("LAB_AH_DRIVE"), wired=True, volts=460, cover=True)
+for k, o in enumerate(vd.cover):
+    o["door"] = "vfd_cover" if k == 0 else f"vfd_cover_part_{o.name}"
+    o["kind"] = "cover"; o["group"] = "vfd_cover"; o["hinge"] = [0.0, 0.0]; o["open_deg"] = 0.0; o["is_open"] = 0
+    # set down on the floor in front of the fan section, leaning against the casing
+    o["drop"] = [1.29, 0.42, 0.25]
+    o.hide_render = True
 for pid, term in (("dlv1", "L1"), ("dlv2", "L2"), ("dlv3", "L3"), ("t1", "T1"), ("t2", "T2"), ("t3", "T3"),
                   ("ai1", "2"), ("agnd", "3"), ("d24", "10"), ("dcom", "12"), ("di1", "13"), ("di4", "16"), ("r25", "25"), ("r26", "26")):
     t = vd.terms[term]
@@ -276,10 +292,24 @@ for pid, term in (("dlv1", "L1"), ("dlv2", "L2"), ("dlv3", "L3"), ("t1", "T1"), 
 mark("keypad", tuple(vd.terms["DISPLAY"] - Vector((0.006, 0, 0))))
 mark("lkDriveMode", tuple(vd.terms["KEYS"] - Vector((0.006, 0, 0))))
 t = vd.terms["T1"]
-mark("ampMotor", (t.x - 0.01, t.y, t.z - 0.03))
-# the speed signal cable from the control panel arrives here, past the drive's door hinge
-L.ribbed_tube("LAB_speed_cable", [Vector(p) for p in ((VX + 0.02, VY0 + 0.05, 0.86), (VX - 0.02, VY0 - 0.02, 0.7), (1.34, VY0 - 0.3, 0.24), (1.34, -3.7, 0.24), (1.3, -3.9, 0.33))], 0.007, WIRE["grey"], c=LAB)
-mark("lkSpeedCable", (VX - 0.03, VY0 - 0.01, 0.72))
+mark("ampMotor", (t.x + 0.004, t.y, t.z - 0.045))
+
+
+def vw(u, v, w):
+    """The drive's own millimetres to the world."""
+    return Vector(vfr.P(u, v, w))
+
+
+# the feed: flexible conduit from the disconnect's bottom down, along and up into the drive's input grommet
+g_in = vw(17.0 + 2 * (203.0 - 34.0) / 9, -60.0, 150.0)
+L.ribbed_tube("LAB_drive_feed", [Vector(p) for p in ((DX0 + 0.1, DY0 + 0.12, DZ0), (DX0 + 0.1, DY0 + 0.12, 0.45), (g_in.x, g_in.y + 0.12, 0.42), (g_in.x, g_in.y, 0.46), (g_in.x, g_in.y, g_in.z))], 0.018, M["steel_dark"], c=LAB)
+# the motor: from the motor grommet down and into the fan section through the casing
+g_mo = vw(17.0 + 7 * (203.0 - 34.0) / 9, -60.0, 150.0)
+L.ribbed_tube("LAB_motor_conduit", [Vector(p) for p in ((g_mo.x, g_mo.y, g_mo.z), (g_mo.x, g_mo.y, 0.46), (g_mo.x + 0.06, g_mo.y - 0.12, 0.42), (1.37, 0.62, 0.44), (1.39, 0.58, 0.44))], 0.016, M["steel_dark"], c=LAB)
+# control: the speed and start cable from the control grommet back along the base rail to the control panel
+g_c = vw(30.0, -60.0, 205.0)
+L.ribbed_tube("LAB_speed_cable", [Vector(p) for p in ((g_c.x, g_c.y, g_c.z), (g_c.x, g_c.y, 0.40), (1.34, g_c.y - 0.25, 0.26), (1.34, -3.7, 0.24), (1.3, -3.9, 0.33))], 0.007, WIRE["grey"], c=LAB)
+mark("lkSpeedCable", tuple(vw(30.0, 22.0, 205.0)))   # where the control cable comes in through its grommet
 
 # ------------------------------------------------------------------ 6. the control panel on the exhaust box, door open
 PX0, PX1, PY0, PY1, PZ0, PZ1 = 1.19, 1.384, -4.33, -3.75, 0.33, 0.97
@@ -368,15 +398,16 @@ def duct_mid(nm):
     return (u0 + u1) / 2, (v0 + v1) / 2
 
 
-def route(name, a_, b_, path, g, colour, lane=0.0, stripe=None, a_dir=(0, 1), b_dir=(0, 1)):
+def route(name, a_, b_, path, g, colour, lane=0.0, stripe=None, a_dir=(0, 1), b_dir=(0, 1), flush=(False, False)):
     """A conductor from terminal a_ to terminal b_ (world points): out of a_'s clamp along a_dir (panel u, v), into the
-    ducts through the waypoints `path` (panel mm), out to b_ the same way; `lane` spreads conductors sharing a duct."""
-    def stub(t, d, k):
-        return hmm(t + Vector((-0.004, -d[0] * k / 1000.0, d[1] * k / 1000.0)))
-    pts = [hmm(a_), stub(a_, a_dir, 6.0), stub(a_, a_dir, 14.0)]
+    ducts through the waypoints `path` (panel mm), out to b_ the same way; `lane` spreads conductors sharing a duct.
+    flush: that end is a plug's wire entry (the controller's), so the wire leaves it straight, in line with the hole."""
+    def stub(t, d, k, straight):
+        return hmm(t + Vector((0.0 if straight else -0.004, -d[0] * k / 1000.0, d[1] * k / 1000.0)))
+    pts = [hmm(a_), stub(a_, a_dir, 6.0, flush[0]), stub(a_, a_dir, 14.0, flush[0])]
     for (u, v) in path:
         pts.append(hmm(PW(u + lane, v + lane, DW)))
-    pts += [stub(b_, b_dir, 14.0), stub(b_, b_dir, 6.0), hmm(b_)]
+    pts += [stub(b_, b_dir, 14.0, flush[1]), stub(b_, b_dir, 6.0, flush[1]), hmm(b_)]
     if stripe:
         hz.wire_striped(name, pts, g, colour, stripe, normal=(0, 0, 1), poly=True)
     else:
@@ -385,6 +416,18 @@ def route(name, a_, b_, path, g, colour, lane=0.0, stripe=None, a_dir=(0, 1), b_
 
 def u_of(t):
     return (PU0 - t.y) * 1000.0
+
+
+# The controller's wires go into each plug's wire entry on its edge (owner 2026-12-23: they ended on the screw heads):
+# the top row's entries face up, the bottom row's down; the entry sits 6 mm into the plug behind its screw.
+UC_Z = [t.z for nm, t in uc.terms.items() if nm[:2] in ("UI", "AO", "BO", "XF")]
+UC_MID = (min(UC_Z) + max(UC_Z)) / 2
+
+
+def ucent(t):
+    """The wire entry of a controller terminal (world), and whether it faces up."""
+    up = t.z > UC_MID
+    return t + Vector((0.006, 0.0, 0.0056 if up else -0.003)), up
 
 
 LU, _ = duct_mid("left")
@@ -398,12 +441,12 @@ for k, (term, blk, colour) in enumerate((("24V", "1B", "red"), ("COM", "3B", "bl
     route(f"sec_{term}", a_, b_, [(u_of(a_) + 16.0, BV), (u_of(b_), BV)], 1.6, colour, lane=k * 2.0, a_dir=(1, 0), b_dir=(0, -1))
 # TB1 2 and 4 (A side) up the mid duct, the riser and the top duct to the controller's 24 VAC XFMR pair
 for k, (term, blk, colour) in enumerate((("XFMR_24V", "2A", "red"), ("XFMR_COM", "4A", "blue"))):
-    a_, b_ = tb.terms[blk], uc.terms[term]
-    route(f"ctl_{term}", a_, b_, [(u_of(a_), MV), (RU, MV), (RU, TV), (u_of(b_), TV)], 1.6, colour, lane=k * 2.0, a_dir=(0, 1), b_dir=(0, 1))
+    a_, b_ = tb.terms[blk], ucent(uc.terms[term])[0]
+    route(f"ctl_{term}", a_, b_, [(u_of(a_), MV), (RU, MV), (RU, TV), (u_of(b_), TV)], 1.6, colour, lane=k * 2.0, a_dir=(0, 1), b_dir=(0, 1), flush=(False, True))
 # BO1 and its common down from the controller's relay row into the mid duct, over to TB1 5 and 6 (A side)
 for k, (term, blk, colour) in enumerate((("BO1A", "5A", "red"), ("BO1B", "6A", "blue"))):
-    a_, b_ = uc.terms[term], tb.terms[blk]
-    route(f"bo_{term}", a_, b_, [(u_of(a_), MV), (u_of(b_), MV)], 1.6, colour, lane=k * 2.0, a_dir=(0, -1), b_dir=(0, 1))
+    a_, b_ = ucent(uc.terms[term])[0], tb.terms[blk]
+    route(f"bo_{term}", a_, b_, [(u_of(a_), MV), (u_of(b_), MV)], 1.6, colour, lane=k * 2.0, a_dir=(0, -1), b_dir=(0, 1), flush=(True, False))
 # the RIB's leads out of its nipple into the bottom duct, up into TB1 5-8 (B side)
 for k, (lead, blk) in enumerate((("WU", "5B"), ("WY", "6B"), ("C", "7B"), ("NO", "8B"))):
     a_, b_ = rib.terms[lead], tb.terms[blk]
@@ -417,13 +460,13 @@ for k, (blk, colour) in enumerate((("7A", "orange"), ("8A", "orange"))):
     hz.wire(f"drv_{blk}", pts, 1.3, colour, poly=True)
 # the controller's field wiring: each input up into the top duct, each output down into the mid duct, then to the floor
 for k, term in enumerate(("UI1", "UI1C", "UI2", "UI2C", "UI3", "UI3C", "UI4", "UI4C", "UI5", "UI5C", "UI6", "UI6C", "UI7", "UI7C", "UI8", "UI8C")):
-    t = uc.terms[term]
-    pts = [hmm(t), hmm(t + Vector((-0.004, 0, 0.006))), hmm(t + Vector((-0.004, 0, 0.014))), hmm(PW(u_of(t), TV, DW)), hmm(PW(RU, TV - k * 0.5, DW)),
+    t, _ = ucent(uc.terms[term])
+    pts = [hmm(t), hmm(t + Vector((0, 0, 0.006))), hmm(t + Vector((0, 0, 0.014))), hmm(PW(u_of(t), TV, DW)), hmm(PW(RU, TV - k * 0.5, DW)),
            hmm(PW(RU + 1.0, MV, DW)), hmm(PW(LU, MV - k * 0.4, DW)), hmm(PW(LU + 2.0, BV, DW)), hmm(PW(392.0 + (k % 4) * 1.5, BV, DW + (k // 4) * 1.5)), hmm(PW(392.0 + (k % 4) * 1.5, -30.0, 58.0 + (k // 4) * 1.5))]
     hz.wire(f"fld_{term}", pts, 1.0, "white" if not term.endswith("C") else "black", poly=True)
 for k, term in enumerate(("AO1", "AO1C", "AO2", "AO2C", "AO3", "AO3C", "AO4", "AO4C", "AO5", "AO6")):
-    t = uc.terms[term]
-    pts = [hmm(t), hmm(t + Vector((-0.004, 0, -0.006))), hmm(t + Vector((-0.004, 0, -0.014))), hmm(PW(u_of(t), MV, DW)), hmm(PW(LU, MV + k * 0.4, DW)),
+    t, _ = ucent(uc.terms[term])
+    pts = [hmm(t), hmm(t + Vector((0, 0, -0.006))), hmm(t + Vector((0, 0, -0.014))), hmm(PW(u_of(t), MV, DW)), hmm(PW(LU, MV + k * 0.4, DW)),
            hmm(PW(LU + 2.0, BV, DW)), hmm(PW(452.0 + (k % 4) * 1.5, BV, DW + (k // 4) * 1.5)), hmm(PW(452.0 + (k % 4) * 1.5, -30.0, 58.0 + (k // 4) * 1.5))]
     hz.wire(f"fld_{term}", pts, 1.0, "white" if not term.endswith("C") else "black", poly=True)
 # the transformer's primary: the gray (480) and black leads into the left duct and up to the panel's feed at the top

@@ -135,7 +135,50 @@ def _terminals(p, wired, volts, housing, big=None):
             p.cyl(f"gland_nut_{k}", (u, 14.0, D * 0.45), "v", r + 1.2, 4.0, mat("abs_black"), segments=24)
     p.box("emc_clamp", Wd - 44.0, 26.0, 20.0, 28.0, 8.0, 6.0, mat("zinc"), round=0.6)
     # ---------------------------------------------------------------- wiring
-    if wired:
+    if wired and big and not housing:
+        # Built into a unit's cabinet (the air handler's drive): a gland plate across the compartment's floor, and every
+        # conductor from its own lug straight down and easing into its gland (owner 2026-12-23: the motor leads looked
+        # merged into one port, the feed and control wires stopped in mid-air). The feed under the input lugs, the motor
+        # cable under the motor lugs, the control cable at the left.
+        cols = phase_colours(3, volts)
+        wg = pw0 + 12.0                             # the cables' line, just behind the lugs' faces, in view
+        p.box("entry_plate", 4.0, -3.0, 6.0, Wd - 8.0, 3.0, 50.0, mat("steel_painted_grey"), round=0.6)
+        g_in, g_mo, g_ct = pu0 + pitch, pu0 + 5 * pitch, 16.0
+        rj = 6.0 * ps                               # a 3-conductor and ground cable's jacket
+        top = 22.0                                  # where the jacket is stripped back and the conductors fan out
+        for nm, u, r, jacket in (("in", g_in, rj, "wire_black"), ("motor", g_mo, rj, "wire_grey"), ("ctl", g_ct, 3.2, "wire_black")):
+            p.cyl(f"gland_{nm}", (u, 0.0, wg), "v", r + 3.0, 5.0, mat("abs_black"), segments=6)
+            p.cyl(f"gland_{nm}_nut", (u, 5.0, wg), "v", r + 2.0, 3.0, mat("abs_black"), segments=24)
+            p.cyl(f"gland_{nm}_jacket", (u, -30.0, wg), "v", r, (top if nm != "ctl" else 14.0) + 30.0, mat(jacket), segments=24)
+
+        def lead(name, t, gu, du, gauge, colour):
+            # out of the jacket's end, fanning out and up to its own lug, into the clamp from below
+            s0 = Vector((t.x, 58.0, pw0 + 15.0))
+            j = Vector((gu + du, top, wg))
+            pts = [j, Vector((gu + du, top + 6.0, wg)), Vector((gu + du + (t.x - gu - du) * 0.55, top + 18.0, (wg + s0.z) / 2)),
+                   Vector((t.x, 48.0, s0.z)), s0]
+            p.wire(name, pts, gauge, colour)
+
+        g_line = 4.4 * min(ps, 1.6)
+        g_mot = 3.6 * min(ps, 1.6)
+        for k, nm in enumerate(("L1", "L2", "L3")):
+            lead(f"w_{nm}", terms[nm], g_in, (k - 1) * rj * 0.45, g_line, cols[k])
+        for k, nm in enumerate(("T1", "T2", "T3")):
+            lead(f"w_{nm}", terms[nm], g_mo, (k - 1) * rj * 0.45, g_mot, cols[k])
+        pe = terms["PE"]
+        lead("w_PE_in", pe + Vector((-2.5 * ps, 0, 0)), g_in, rj * 0.1, 3.2, "green")
+        lead("w_PE_motor", pe + Vector((2.5 * ps, 0, 0)), g_mo, -rj * 0.1, 3.0, "green")
+        # control: speed reference on 2-3, start on 10-13, the fault relay 25-26: down the compartment's left side, in
+        # through the control gland
+        for k, (num, colour) in enumerate((("2", "white"), ("3", "black"), ("10", "red"), ("13", "red"), ("25", "red"), ("26", "red"))):
+            t = terms[num]
+            e = Vector((t.x, t.y - 5.1, cu_w0 + 7.6))
+            p.ferrule(f"fer_{num}", e + Vector((0, -6.0, 0)), "v", 1.2, colour="grey")
+            s0 = e + Vector((0, -6.2, 0))
+            lane = 7.0 + k * 1.5
+            p.wire(f"w_{num}", [s0, s0 + Vector((0, -8, 3)), Vector((lane, 100.0 + dv, cu_w0 + 8.0)), Vector((lane, 40.0 + 30.0 * ps, cu_w0 + 8.0)),
+                                Vector((lane, 30.0, (cu_w0 + 8.0 + wg) / 2)), Vector((g_ct + (k - 2.5) * 0.9, 20.0, wg)), Vector((g_ct + (k - 2.5) * 0.9, 14.0, wg))], 1.2, colour)
+    elif wired:
         cols = phase_colours(3, volts)
         for k, nm in enumerate(("L1", "L2", "L3")):
             t = terms[nm]

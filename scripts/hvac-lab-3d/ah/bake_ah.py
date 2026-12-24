@@ -120,8 +120,37 @@ for o in picked:
     if o.data.users > 1:
         o.data = o.data.copy()
 picked = [o for o in picked if o.type == "MESH" and len(o.data.polygons) and surface(o) >= 0.012]
-unit = [o for o in picked if o.name.startswith(("AHU__", "LAB_"))]
-room = [o for o in picked if not o.name.startswith(("AHU__", "LAB_"))]
+
+# Parts near each other joined into chunks (a metre's cube or so), so Cycles bakes a few dozen objects instead of
+# hundreds: it bakes one object at a time, ~15 s each, and 700 parts took the MSI over two hours (2026-12-23). Doors
+# stay on their own (they swing in the 3D view).
+def chunked(objs, tag):
+    groups = {}
+    for o in objs:
+        if o.get("door"):
+            groups[("door", o.name)] = [o]
+            continue
+        w = [o.matrix_world @ Vector(c) for c in o.bound_box]
+        cx, cy, cz = (sum(p_.x for p_ in w) / 8, sum(p_.y for p_ in w) / 8, sum(p_.z for p_ in w) / 8)
+        groups.setdefault((tag, math.floor(cx / 1.2), math.floor(cy / 1.2), math.floor(cz / 1.5)), []).append(o)
+    out = []
+    for key, members in groups.items():
+        if len(members) == 1:
+            out.append(members[0])
+            continue
+        head = members[0]
+        with bpy.context.temp_override(active_object=head, object=head, selected_objects=members, selected_editable_objects=members):
+            bpy.ops.object.join()
+        out.append(head)
+    return out
+
+
+for o in picked:
+    o.hide_viewport = False
+    o.hide_set(False)
+unit = chunked([o for o in picked if o.name.startswith(("AHU__", "LAB_", "VFD1"))], "unit")
+room = chunked([o for o in picked if not o.name.startswith(("AHU__", "LAB_", "VFD1"))], "room")
+picked = unit + room
 print("BAKE unit", len(unit), "room", len(room), flush=True)
 
 # Faces turned outward (a backward face gathers its light from inside the part: black).
