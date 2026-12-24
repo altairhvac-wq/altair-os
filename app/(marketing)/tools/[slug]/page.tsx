@@ -15,6 +15,7 @@ import { SPECS_CHECKED, TOOL_CATALOG, toolBySlug, toolName } from "@/shared/lib/
 import { guidesWith } from "@/shared/lib/store/guides";
 import { storeMoney } from "@/shared/lib/store/links";
 import { makerBuying } from "@/shared/lib/store/makers";
+import { TOOL_PHOTOS } from "@/shared/lib/store/photos";
 import { TOOLS_PATH, toolGuidePath, toolPath } from "@/shared/lib/store/paths";
 
 /** One tool: what it's for, how it's used, what it won't do, and where to buy it. A hidden or unknown tool is a 404. */
@@ -40,6 +41,7 @@ export default async function ToolPage({ params }: Props) {
   if (!item) notFound();
   const name = toolName(item);
   const maker = makerBuying(item.maker);
+  const photo = TOOL_PHOTOS[item.slug];
   const lessons = openLessons().filter((l) => item.lessons.includes(l.slug));
   const guides = guidesWith(item.slug);
   const mates = item.goesWith.flatMap((s) => store.find((t) => t.slug === s) ?? []);
@@ -61,11 +63,13 @@ export default async function ToolPage({ params }: Props) {
           <Link href={TOOLS_PATH} className={`rounded-sm font-medium hover:text-[#77591B] ${storeRing}`}>HVAC tools</Link> <span aria-hidden="true">/</span> <span aria-current="page">{name}</span>
         </nav>
 
-        <div className="grid gap-5 md:grid-cols-[minmax(0,5fr)_minmax(0,6fr)] md:gap-9">
-          <div>
-            <ToolPicture item={item} className="h-52 p-4 sm:h-72 md:h-[22rem] md:p-8" />
-            <p className="mt-1.5 text-[12px] text-stone-500">Our drawing of this kind of tool, not a product photo.</p>
-          </div>
+        <div className={photo ? "grid gap-5 md:grid-cols-[minmax(0,5fr)_minmax(0,6fr)] md:gap-9" : "max-w-3xl"}>
+          {photo ? (
+            <div>
+              <ToolPicture item={item} lead sizes="(min-width: 768px) 440px, 92vw" className="h-56 p-3 sm:h-80 md:h-[24rem] md:p-6" />
+              <p className="mt-1.5 text-[12px] text-stone-500">{photo.credit}</p>
+            </div>
+          ) : null}
           <div className="min-w-0">
             <StageBadge stage={item.stage} />
             <h1 className="mt-1.5 text-[1.75rem] font-semibold leading-tight tracking-tight text-[#0A0A0A] sm:text-[2.2rem]">{name}</h1>

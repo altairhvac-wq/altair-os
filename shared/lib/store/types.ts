@@ -36,12 +36,6 @@ export const TOOL_STAGES = {
 } as const;
 export type ToolStage = keyof typeof TOOL_STAGES;
 
-/** Which of our own drawings shows it (shared/components/resources/store/ToolArt.tsx). */
-export type ToolArtId =
-  | "clampmeter" | "ncv" | "prover" | "lockout" | "manifold" | "pipeclamp" | "micron" | "coretool" | "servicewrench" | "scale"
-  | "leakdetector" | "vacpump" | "recovery" | "manometer" | "combustion" | "psychrometer" | "screwdriver" | "nutdriver"
-  | "pliers" | "tubecutter" | "insulated" | "flaring" | "torque" | "impact" | "bag" | "tote";
-
 export type ToolFact = readonly [label: string, value: string];
 
 export type ToolProduct = {
@@ -51,7 +45,6 @@ export type ToolProduct = {
   readonly model: string;
   /** What kind of tool it is, in plain words. */
   readonly kind: string;
-  readonly art: ToolArtId;
   readonly category: ToolCategory;
   readonly stage: ToolStage;
   /** Works in a school or training lab as class equipment. */

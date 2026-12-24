@@ -4,11 +4,12 @@
  *
  *   node --experimental-strip-types --no-warnings --import ./scripts/lib/ts-alias-loader-register.mjs scripts/verify-tool-store.mjs
  */
-import { existsSync, readFileSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { TOOL_CATALOG, toolName, toolBySlug } from "@/shared/lib/store/catalog.ts";
 import { TOOL_GUIDES } from "@/shared/lib/store/guides.ts";
 import { LAB_TOOLS, labToolFor, toolsUsed } from "@/shared/lib/store/lab-tools.ts";
 import { amazonSearchUrl, buildStore, buyRel, cleanRetailerUrl, isAmazonTag, storeMoney } from "@/shared/lib/store/links.ts";
+import { TOOL_PHOTOS, toolPhotoSrc } from "@/shared/lib/store/photos.ts";
 import { MAKER_BUYING, makerBuying } from "@/shared/lib/store/makers.ts";
 import { NO_OVERRIDES, RETAILERS, TOOL_CATEGORIES } from "@/shared/lib/store/types.ts";
 import { STORE_BACK_LABEL, STORE_PLACES, STORE_SOURCES, storeGoLabel, storeLabLabel, storeOpenLabel, storeSource, storeVisitLabel, summarizeStore } from "@/shared/lib/store/analytics.ts";
@@ -27,12 +28,10 @@ const dup = (list) => list.filter((x, i) => list.indexOf(x) !== i);
 const LABEL = /^[a-z0-9][a-z0-9_-]{0,63}$/;
 const lessons = new Set(openLessons().map((l) => l.slug));
 const UNITS = ["furnace", "ac", "hp", "ms", "gp", "bo", "rt", "wi", "ch", "ah"];
-const art = read("shared/components/resources/store/ToolArt.tsx");
 ok("slugs are unique", dup(TOOL_CATALOG.map((t) => t.slug)).length === 0);
 for (const t of TOOL_CATALOG) {
   const at = t.slug;
   ok(`${at} slug`, /^[a-z0-9][a-z0-9-]{1,40}$/.test(at));
-  ok(`${at} has a drawing`, new RegExp(`["']?${t.art}["']?\\s*[:(]`).test(art), t.art);
   ok(`${at} category`, TOOL_CATEGORIES.some((c) => c.id === t.category));
   ok(`${at} source`, t.source.url.startsWith("https://"));
   ok(`${at} has specs, goods, limits and steps`, t.specs.length >= 2 && t.good.length >= 2 && t.limits.length >= 1 && t.use.length >= 1);
@@ -41,6 +40,16 @@ for (const t of TOOL_CATALOG) {
   ok(`${at} lab units are public`, t.lab.every((l) => UNITS.includes(l.unit)), t.lab.map((l) => l.unit).join());
   ok(`${at} line fits`, t.bestFor.length <= 160);
 }
+
+// ---- photos: only ones we may use, each with a file, its credit and where the permission can be read
+for (const [slug, p] of Object.entries(TOOL_PHOTOS)) {
+  ok(`${slug} photo is of a tool here`, Boolean(toolBySlug(slug)));
+  ok(`${slug} photo file is there and light`, existsSync(`public${toolPhotoSrc(slug)}`) && statSync(`public${toolPhotoSrc(slug)}`).size < 160_000);
+  ok(`${slug} photo says whose it is`, p.credit.length > 5 && (p.rights === "ours" || p.source.startsWith("https://")));
+  ok(`${slug} photo is big enough`, Math.max(p.width, p.height) >= 500 && Math.max(p.width, p.height) <= 1000);
+}
+ok("no photo file without its permission written down", !existsSync("public/store/tools") || readdirSync("public/store/tools").every((f) => TOOL_PHOTOS[f.replace(/\.webp$/, "")]));
+ok("the drawings are gone", !existsSync("shared/components/resources/store/ToolArt.tsx"));
 
 // ---- what the words may not do: prices and ratings go stale and Amazon forbids them; the house style has no em dash
 const words = JSON.stringify([TOOL_CATALOG, TOOL_GUIDES, MAKER_BUYING]);
