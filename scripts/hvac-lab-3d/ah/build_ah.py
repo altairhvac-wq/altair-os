@@ -239,35 +239,62 @@ def enclosure(prefix, x0, x1, y0, y1, z0, z1, wall=0.012, handle=None):
 
 for k, y in enumerate((DY0 + 0.04, DY1 - 0.04)):
     box(f"disc_post_{k}", (DX1, y - 0.02, 0.1), (DX1 + 0.04, y + 0.02, 1.7), M["strut"], bevel=0)
-# The disconnect's operating handle is on the door's front, toward its free edge (the door hinges on +y).
-BK = enclosure("disc", DX0, DX1, DY0, DY1, DZ0, DZ1, handle=(DY0 + 0.085, (DZ0 + DZ1) / 2 + 0.06))
+# The disconnect, built like a unit-mounted fused disconnect (owner 2026-12-23/24: the incoming power door has the
+# disconnect on its front; QA 2026-12-24: the box had no switch, only lugs and three long glowing fuses): an ABB
+# OT63F3-style rotary switch at the top (lib/parts/rotary_switch.py), its square shaft running straight out to the
+# handle on the door, and a Class CC three-pole fuse block below it (lib/parts/fuse_block.py), 20 A fuses for the drive.
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "lib"))
+from parts import kit as PL, rotary_switch as RSW, fuse_block as FBL  # noqa: E402
+SWY, SWZ0, FBZ0 = (DY0 + DY1) / 2, 1.36, 1.20      # centred across; the switch's and the fuse block's bottom edges
+BK = enclosure("disc", DX0, DX1, DY0, DY1, DZ0, DZ1, handle=(SWY, SWZ0 + RSW.H / 2000.0))
 cyl("disc_conduit_top", ((DX0 + DX1) / 2, (DY0 + DY1) / 2, DZ1), ((DX0 + DX1) / 2, (DY0 + DY1) / 2, 3.75), 0.026, GALV)
-for k, (yl, lbl) in enumerate(zip((DY1 - 0.08, (DY0 + DY1) / 2, DY0 + 0.08), ("L1", "L2", "L3"))):
-    # line lugs at the top (ML), the fuse in its clips, the load lug below it (DL)
-    box(f"ml_lug_{k}", (BK - 0.03, yl - 0.016, DZ1 - 0.12), (BK, yl + 0.016, DZ1 - 0.085), TIN)
-    screwx(f"ml_scr_{k}", (BK - 0.03, yl, DZ1 - 0.1025), r=0.0055)
-    text(f"ml_lbl_{k}", lbl, (BK - 0.0005, yl, DZ1 - 0.065), 0.012)
-    mark(f"ml{k + 1}", (BK - 0.038, yl, DZ1 - 0.1025))
-    # 480 V: L1 brown, L2 orange, L3 yellow, line and load (NEC practice for 480Y/277 V)
-    wire(f"ml_cable_{k}", [(BK - 0.015, yl, DZ1 - 0.085), (BK - 0.015, yl, DZ1 - 0.03), ((DX0 + DX1) / 2, (DY0 + DY1) / 2 + (k - 1) * 0.012, DZ1 + 0.01)], 0.006, ("brown", "orange", "yellow")[k])
-    cyl(f"fuse_{k}", (BK - 0.022, yl, DZ1 - 0.15), (BK - 0.022, yl, DZ1 - 0.29), 0.014, FUSE)
-    cyl(f"fuse_cap_{k}a", (BK - 0.022, yl, DZ1 - 0.145), (BK - 0.022, yl, DZ1 - 0.16), 0.0155, TIN)
-    cyl(f"fuse_cap_{k}b", (BK - 0.022, yl, DZ1 - 0.28), (BK - 0.022, yl, DZ1 - 0.295), 0.0155, TIN)
-    # the meter points on each fuse's end caps, where a tech reads across the fuse
-    mark(f"ft{k + 1}", (BK - 0.038, yl, DZ1 - 0.1525))
-    mark(f"fl{k + 1}", (BK - 0.038, yl, DZ1 - 0.2875))
-    box(f"dl_lug_{k}", (BK - 0.03, yl - 0.016, DZ1 - 0.36), (BK, yl + 0.016, DZ1 - 0.325), TIN)
-    screwx(f"dl_scr_{k}", (BK - 0.03, yl, DZ1 - 0.3425), r=0.0055)
-    text(f"dl_lbl_{k}", f"T{k + 1}", (BK - 0.0005, yl, DZ1 - 0.38), 0.011)
-    mark(f"dl{k + 1}", (BK - 0.038, yl, DZ1 - 0.3425))
-    wire(f"dl_cable_{k}", [(BK - 0.015, yl, DZ1 - 0.36), (BK - 0.015, yl, DZ0 + 0.03), ((DX0 + DX1) / 2, DY0 + 0.1 + k * 0.012, DZ0 - 0.01)], 0.005, ("brown", "orange", "yellow")[k])
-mark("lkFuses", (BK - 0.045, (DY0 + DY1) / 2, DZ1 - 0.22))
-# its ground bar, bottom, with the green bonding leads
-box("gnd_bar", (BK - 0.008, DY0 + 0.04, DZ0 + 0.05), (BK, DY0 + 0.14, DZ0 + 0.065), TIN, bevel=0)
-screwx("gnd_scr", (BK - 0.008, DY0 + 0.09, DZ0 + 0.0575), r=0.0045)
-text("gnd_lbl", "GND", (BK - 0.0005, DY0 + 0.09, DZ0 + 0.08), 0.009)
-wire("gnd_lead", [(BK - 0.004, DY0 + 0.06, DZ0 + 0.05), (BK - 0.004, DY0 + 0.06, DZ0 + 0.02), ((DX0 + DX1) / 2, DY0 + 0.1, DZ0 - 0.01)], 0.003, "green")
-mark("ground", (BK - 0.016, DY0 + 0.09, DZ0 + 0.0575))
+dcoll = L.coll("LAB_AH_DISC")
+sw = RSW.build(PL.Frame((BK, SWY, SWZ0), right=(0, -1, 0), up=(0, 0, 1)), pid="LAB_QS1", collection=dcoll, shaft_mm=(BK - DX0 - 0.004) * 1000.0)
+fb = FBL.build(PL.Frame((BK, SWY, FBZ0), right=(0, -1, 0), up=(0, 0, 1)), pid="LAB_FU1", collection=dcoll, poles=3, amps=20, volts=460)
+# each fuse's pieces (barrel, caps, its printing) pull out together in the 3D view
+for o in fb.objects:
+    nm = o.name[len("LAB_FU1_"):]
+    if nm.startswith("fuse_"):
+        o["fuse"] = nm.rsplit("_", 1)[1]
+PHC = ("brown", "orange", "yellow")      # 480 V: L1 brown, L2 orange, L3 yellow (NEC practice for 480Y/277 V)
+XC = BK - 0.014                          # the clamps' and lugs' bores, off the plate
+HUB = Vector((DX0 + 0.1, DY0 + 0.12, DZ0))  # where the drive's feed conduit leaves the bottom (LAB_drive_feed)
+cyl("disc_hub_nut", (HUB.x, HUB.y, DZ0 + 0.012), (HUB.x, HUB.y, DZ0 + 0.02), 0.026, M["steel_dark"])
+cyl("disc_hub_bush", (HUB.x, HUB.y, DZ0 + 0.012), (HUB.x, HUB.y, DZ0 + 0.03), 0.019, L.mat_plastic("LAB_bushing", (0.02, 0.02, 0.02), rough=0.6, dust=0.05))
+for k in range(3):
+    n = k + 1
+    ln, ld = sw.terms[f"L{n}"], sw.terms[f"T{n}"]
+    fl_, ft_ = fb.terms[f"L{n}"], fb.terms[f"T{n}"]
+    # line: down from the top conduit, into the switch's top clamp
+    wire(f"ml_cable_{k}", [((DX0 + DX1) / 2, SWY + (1 - k) * 0.01, DZ1 + 0.01), ((DX0 + DX1) / 2 + 0.03, SWY + (1 - k) * 0.012, DZ1 - 0.05),
+                           (XC, ln.y, ln.z + 0.06), (XC, ln.y, ln.z + 0.006)], 0.0032, PHC[k])
+    # the switch's load clamp to the fuse block's line lug
+    wire(f"jumper_{k}", [(XC, ld.y, ld.z - 0.006), (XC, ld.y, ld.z - 0.03), (XC, fl_.y, fl_.z + 0.03), (XC, fl_.y, fl_.z + 0.006)], 0.0028, PHC[k])
+    # load: out of the fuse block's bottom lug, down to the conduit to the drive
+    # (straight down, then over to the drive's feed conduit in the bottom, in phase order so they never cross)
+    hy = HUB.y + (1 - k) * 0.008
+    wire(f"dl_cable_{k}", [(XC, ft_.y, ft_.z - 0.006), (XC, ft_.y, DZ0 + 0.11 + k * 0.008), (XC - 0.01, hy, DZ0 + 0.05),
+                           (HUB.x + 0.004 * (k - 1), hy, DZ0 + 0.01), (HUB.x, hy, DZ0 - 0.03)], 0.0032, PHC[k])
+    # the meter points: the switch's line clamps (ML), each fuse's two caps (FT, the line end; DL, the load end: the
+    # block's load lug is the same terminal, 14 mm below, so it gets no point of its own)
+    for pid, t in ((f"ml{n}", ln), (f"ft{n}", fb.terms[f"F{n}A"]), (f"fl{n}", fb.terms[f"F{n}B"])):
+        mark(pid, (t.x - 0.006, t.y, t.z))
+mark("lkFuses", (BK - 0.03, SWY, FBZ0 + 0.038))
+# the warning label on the plate, upper left
+box("disc_danger", (BK - 0.0006, SWY + 0.06, DZ1 - 0.1), (BK, SWY + 0.14, DZ1 - 0.05), L.mat_plastic("LAB_label_danger", (0.85, 0.66, 0.02), rough=0.5, dust=0.05), bevel=0)
+text("disc_danger_1", "DANGER", (BK - 0.0008, SWY + 0.1, DZ1 - 0.065), 0.011)
+text("disc_danger_2", "480 V  LOCK OUT", (BK - 0.0008, SWY + 0.1, DZ1 - 0.085), 0.0065)
+# its ground bar, beside the fuse block, with the bonding leads: in from the top conduit, out to the drive
+GY = SWY - 0.1
+box("gnd_bar", (BK - 0.008, GY - 0.03, FBZ0 + 0.01), (BK, GY + 0.03, FBZ0 + 0.025), TIN, bevel=0)
+for j, dy in enumerate((-0.018, 0.0, 0.018)):
+    screwx(f"gnd_scr_{j}", (BK - 0.008, GY + dy, FBZ0 + 0.0175), r=0.0042)
+text("gnd_lbl", "GND", (BK - 0.0005, GY, FBZ0 + 0.04), 0.009)
+wire("gnd_in", [((DX0 + DX1) / 2, SWY - 0.015, DZ1 + 0.01), ((DX0 + DX1) / 2 + 0.03, SWY - 0.015, DZ1 - 0.03), (XC, SWY - 0.04, DZ1 - 0.06),
+                (XC, GY + 0.018, DZ1 - 0.1), (XC, GY + 0.018, FBZ0 + 0.05), (BK - 0.006, GY + 0.018, FBZ0 + 0.022)], 0.0025, "green")
+wire("gnd_lead", [(BK - 0.006, GY - 0.018, FBZ0 + 0.012), (XC, GY - 0.018, DZ0 + 0.1), (XC - 0.01, HUB.y - 0.016, DZ0 + 0.05),
+                  (HUB.x, HUB.y - 0.016, DZ0 + 0.01), (HUB.x, HUB.y - 0.016, DZ0 - 0.03)], 0.0025, "green")
+mark("ground", (BK - 0.016, GY, FBZ0 + 0.0175))
 # ------------------------------------------------------------------ the drive: an ABB ACH580 (frame R3) on the casing
 # Owner 2026-12-23: "That does not look like a VFD". The Gold unit's built-in drive cabinet is put away; an ACH580-01
 # R3 (lib/parts/ach580.py, built to ABB's hardware manual) hangs on the fan section's casing in its place, its cover off

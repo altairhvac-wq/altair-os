@@ -5,7 +5,7 @@ picture. build_ah.py puts a CP_<id> empty at each; shoot_ah.py projects them; ma
 # The pictures' revision, in their file names (publish_pictures.py): the site caches a picture for a day and serves a
 # stale one for a week, so a re-render under the same name left browsers showing old pictures under new points (QA
 # 2026-12-24). Bump it with every re-render.
-PICTURE_REV = "r1224"
+PICTURE_REV = "r1224b"
 
 VIEWS = [
     ('unit', 'Air handler', 'Unit', "The air handler in its mechanical room: the outdoor air and return ducts, the coils' piping, the fan section"),
@@ -101,18 +101,15 @@ POINTS = [
     ("lkProofTube", "fan", "Look", "Fan-proving switch", ("look", "proofTube")),
     ("lkBelts", "fan", "Look", "Fan belts", ("look", "belts")),
     # the drive and its disconnect
-    ("ml1", "disc", "Disconnect, line", "L1", ("terminal", "ML1")),
-    ("ml2", "disc", "Disconnect, line", "L2", ("terminal", "ML2")),
-    ("ml3", "disc", "Disconnect, line", "L3", ("terminal", "ML3")),
+    ("ml1", "disc", "Disconnect switch, line", "1 (L1)", ("terminal", "ML1")),
+    ("ml2", "disc", "Disconnect switch, line", "3 (L2)", ("terminal", "ML2")),
+    ("ml3", "disc", "Disconnect switch, line", "5 (L3)", ("terminal", "ML3")),
     ("ft1", "disc", "Fuses", "L1 fuse, line end", ("terminal", "FT1")),
     ("ft2", "disc", "Fuses", "L2 fuse, line end", ("terminal", "FT2")),
     ("ft3", "disc", "Fuses", "L3 fuse, line end", ("terminal", "FT3")),
-    ("fl1", "disc", "Fuses", "L1 fuse, load end", ("terminal", "DL1")),
-    ("fl2", "disc", "Fuses", "L2 fuse, load end", ("terminal", "DL2")),
-    ("fl3", "disc", "Fuses", "L3 fuse, load end", ("terminal", "DL3")),
-    ("dl1", "disc", "Disconnect, fuses' load side", "T1", ("terminal", "DL1")),
-    ("dl2", "disc", "Disconnect, fuses' load side", "T2", ("terminal", "DL2")),
-    ("dl3", "disc", "Disconnect, fuses' load side", "T3", ("terminal", "DL3")),
+    ("fl1", "disc", "Fuses", "L1 fuse, load end (T1)", ("terminal", "DL1")),
+    ("fl2", "disc", "Fuses", "L2 fuse, load end (T2)", ("terminal", "DL2")),
+    ("fl3", "disc", "Fuses", "L3 fuse, load end (T3)", ("terminal", "DL3")),
     ("ground", "disc", "Disconnect", "Ground", ("terminal", "G")),
     ("dlv1", "drive", "Drive power", "L1 (in)", ("terminal", "DL1")),
     ("dlv2", "drive", "Drive power", "L2 (in)", ("terminal", "DL2")),

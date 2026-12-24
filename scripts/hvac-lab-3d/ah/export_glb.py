@@ -148,6 +148,10 @@ fuses = defaultdict(list)
 for o in list(bpy.data.objects):
     if o.name in FILTER_OBJS:
         continue
+    # the library fuse block's fuses carry their pole number (build_ah tags barrel, caps and printing alike)
+    if o.get("fuse") and o.type in ("MESH", "CURVE", "FONT") and not o.hide_render:
+        fuses[str(o["fuse"])].append(o)
+        continue
     if o.type == "MESH" and o.name.startswith("LAB_fuse_") and not o.hide_render:
         tail = o.name[len("LAB_fuse_"):]
         idx = tail.split("_")[-1][0] if tail.startswith("cap_") else tail

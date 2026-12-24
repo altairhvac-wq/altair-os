@@ -215,11 +215,13 @@ export function Stage3D({ model, view, mode, red, black, glow, marked, over, onO
         camera.fov = 70;
         camera.updateProjectionMatrix();
       };
+      /** Hits on real surfaces: a fuse's invisible grab box (below) neither hides a terminal nor stops you walking. */
+      const solid = <T extends { object: InstanceType<typeof THREE.Object3D> }>(hits: T[]) => hits.filter((h) => !h.object.userData?.grabBox);
       const blocked = (from: InstanceType<typeof THREE.Vector3>, dir: InstanceType<typeof THREE.Vector3>, far: number) => {
         for (const hgt of [0.35, 1.0, 1.55]) {
           ray.set(new THREE.Vector3(from.x, hgt, from.z), dir);
           ray.far = far;
-          if (ray.intersectObjects(scene.children, true).length) return true;
+          if (solid(ray.intersectObjects(scene.children, true)).length) return true;
         }
         return false;
       };
@@ -408,6 +410,15 @@ export function Stage3D({ model, view, mode, red, black, glow, marked, over, onO
         fly({ pos, tar: hit.point.clone(), fov: Math.min(camera.fov, 50) });
       };
       dom.addEventListener("pointerdown", onDown);
+      // Scrolling over a terminal's marker comes closer too (QA 2026-12-24: the markers sit over the canvas, so a wheel
+      // on one scrolled the page instead): the wheel goes on to the canvas.
+      const stageEl = box.current;
+      const onWheelOver = (e: WheelEvent) => {
+        if (e.target === dom) return;
+        e.preventDefault();
+        dom.dispatchEvent(new WheelEvent("wheel", e));
+      };
+      stageEl?.addEventListener("wheel", onWheelOver, { passive: false });
       dom.addEventListener("pointerup", onUp);
       dom.addEventListener("pointermove", onLook);
       controls.addEventListener("start", () => setTip(false));
@@ -535,6 +546,17 @@ float dNoise(vec3 p) {
             (o.parent ?? gltf.scene).add(pivot);
             pivot.updateMatrixWorld(true);
             pivot.attach(o);
+            if (o.userData.kind === "fuse") {
+              // A Class CC fuse is 10 mm across, a few pixels from where you stand (QA 2026-12-24: a drag on it turned
+              // the view instead): an invisible box a little bigger than the fuse takes the grab.
+              const bb = new THREE.Box3().setFromObject(o);
+              const sz = bb.getSize(new THREE.Vector3());
+              const grabBox = new THREE.Mesh(new THREE.BoxGeometry(Math.max(sz.x, 0.03), sz.y + 0.012, Math.max(sz.z, 0.019)), new THREE.MeshBasicMaterial());
+              grabBox.visible = false;
+              grabBox.userData.grabBox = true;
+              pivot.add(grabBox);
+              grabBox.position.copy(pivot.worldToLocal(bb.getCenter(new THREE.Vector3())));
+            }
             pivot.userData.home = pivot.position.clone();
             const drop = o.userData.drop as [number, number, number] | undefined;
             pivot.userData.drop = drop ? new THREE.Vector3(...drop) : pivot.position.clone().add(new THREE.Vector3(-0.3, -0.5, 0));
@@ -672,7 +694,7 @@ float dNoise(vec3 p) {
             const dist = camera.position.distanceTo(p);
             ray.set(camera.position, p.clone().sub(camera.position).normalize());
             ray.far = Math.max(0, dist - 0.02);
-            hidden.set(id, ray.intersectObjects(scene.children, true).length > 0);
+            hidden.set(id, solid(ray.intersectObjects(scene.children, true)).length > 0);
           }
           const show = near && onScreen && !hidden.get(id);
           const sx = ((v.x + 1) / 2) * w;
@@ -702,6 +724,7 @@ float dNoise(vec3 p) {
         window.removeEventListener("blur", onBlur);
         dom.removeEventListener("pointermove", onLook);
         dom.removeEventListener("pointerdown", onDown);
+        stageEl?.removeEventListener("wheel", onWheelOver);
         dom.removeEventListener("pointerup", onUp);
         ro.disconnect();
         controls.dispose();
