@@ -12,7 +12,7 @@
  * you go into the control panels").
  */
 import { type CSSProperties, type PointerEvent as ReactPointerEvent, useCallback, useEffect, useMemo, useRef, useState } from "react";
-import type { Hand, Point } from "@/shared/lib/hvac-lab/kit";
+import { type Hand, type Point, sameSpot } from "@/shared/lib/hvac-lab/kit";
 import { useKit } from "./kitContext";
 import styles from "./lab.module.css";
 import { fits, nodeOf, nodesNear, type Over } from "./link";
@@ -48,6 +48,8 @@ type Props = {
   readonly dirt?: number;
 };
 
+/** How bright a baked part shows (set by eye against the film pictures). */
+const LM_GAIN = 1.0;
 /** Blender's z-up metres to three's y-up. */
 const toThree = (p: readonly number[]) => [p[0], p[2], -p[1]] as const;
 const full = (p: Point) => (p.group === "Look" || p.group === "Amps" ? p.label : p.group === p.label ? p.label : `${p.group}, ${p.label}`);
@@ -332,6 +334,50 @@ export function Stage3D({ model, view, mode, red, black, glow, marked, over, onO
               mesh.castShadow = !(m && m.transparent) && !/cmu|ceiling|slab|floor|mortar|window|beam|wainscot|wall/i.test(o.name);
             }
           });
+          // Baked light (bake_ah.py): a part with a lightmap shows the film render's light, shadows and bounce, its own
+          // colour times that light. glTF layouts read an image top row first, so the lightmap is not flipped.
+          const base = model.url.slice(0, model.url.lastIndexOf("/") + 1);
+          const maps = new Map<string, InstanceType<typeof THREE.Texture>>();
+          const lit = new Map<string, InstanceType<typeof THREE.MeshStandardMaterial>>();
+          let baked = false;
+          gltf.scene.traverse((o) => {
+            const mesh = o as InstanceType<typeof THREE.Mesh>;
+            if (!mesh.isMesh) return;
+            const ud = (mesh.userData?.lightmap ? mesh.userData : mesh.parent?.userData) as { lightmap?: string; lm_scale?: number } | undefined;
+            if (!ud?.lightmap || !mesh.geometry.getAttribute("uv")) return;
+            baked = true;
+            let tex = maps.get(ud.lightmap);
+            if (!tex) {
+              tex = new THREE.TextureLoader().load(base + ud.lightmap);
+              tex.flipY = false;
+              tex.colorSpace = THREE.SRGBColorSpace;
+              tex.channel = 0;
+              tex.anisotropy = renderer.capabilities.getMaxAnisotropy();
+              maps.set(ud.lightmap, tex);
+            }
+            const list = Array.isArray(mesh.material) ? mesh.material : [mesh.material];
+            const next = list.map((m0) => {
+              const m = m0 as InstanceType<typeof THREE.MeshStandardMaterial>;
+              const key = `${m.uuid}|${ud.lightmap}|${ud.lm_scale}`;
+              let own = lit.get(key);
+              if (!own) {
+                own = m.clone();
+                own.lightMap = tex as InstanceType<typeof THREE.Texture>;
+                own.lightMapIntensity = Number(ud.lm_scale ?? 1) * Math.PI * LM_GAIN;
+                // Paint takes its light from the bake; metal keeps its reflections of the room.
+                own.envMapIntensity = own.metalness > 0.5 ? 0.9 : 0.12;
+                lit.set(key, own);
+              }
+              return own;
+            });
+            mesh.material = Array.isArray(mesh.material) ? next : next[0];
+          });
+          if (baked) {
+            // The bake carries the light: the live lights stand down (the small parts, left unbaked, keep the room probe).
+            fill.intensity = 0;
+            sun.intensity = 0;
+            sun.castShadow = false;
+          }
           gltf.scene.updateMatrixWorld(true);
           // The filters' media, its own material per filter so a loaded filter shows grey-brown with dust.
           gltf.scene.traverse((o) => {
@@ -555,8 +601,9 @@ export function Stage3D({ model, view, mode, red, black, glow, marked, over, onO
           const open = fits(kit, p, mode);
           if (!open) return null;
           const node = nodeOf(p);
-          const lead = p.id === red?.id || (p.spot.kind === "terminal" && red?.spot.kind === "terminal" && red.spot.node === p.spot.node) ? styles.red
-            : p.id === black?.id || (p.spot.kind === "terminal" && black?.spot.kind === "terminal" && black.spot.node === p.spot.node) ? styles.black : "";
+          // The lead's own spot solid; the same wire landed elsewhere a faint ring in the lead's colour.
+          const lead = sameSpot(red, p) ? styles.red : sameSpot(black, p) ? styles.black : "";
+          const along = lead ? "" : wired(p, red) ? styles.alongRed : wired(p, black) ? styles.alongBlack : "";
           const on = over?.exact && over.from === "unit" ? over.point?.id === p.id : Boolean(node && lit.has(node));
           return (
             <button
@@ -567,7 +614,7 @@ export function Stage3D({ model, view, mode, red, black, glow, marked, over, onO
               data-fits
               aria-label={full(p)}
               aria-pressed={Boolean(lead)}
-              className={`${styles.spot} ${styles.spot3d} ${lead} ${p.spot.kind === "look" ? styles.quiet : ""} ${glow === p.id || marked.has(p.id) ? styles.glow : ""} ${on ? styles.here : ""}`}
+              className={`${styles.spot} ${styles.spot3d} ${lead} ${along} ${p.id === red?.id || p.id === black?.id ? styles.leadAt : ""} ${p.spot.kind === "look" ? styles.quiet : ""} ${glow === p.id || marked.has(p.id) ? styles.glow : ""} ${on ? styles.here : ""}`}
               style={{ visibility: "hidden" } as CSSProperties}
               onPointerEnter={(e) => { if (e.pointerType === "mouse") onOver({ from: "unit", nodes: nodesNear(kit, p), exact: true, name: full(p), point: p }); }}
               onPointerLeave={() => onOver(null)}
@@ -612,4 +659,9 @@ function Stick({ onMove }: { readonly onMove: (x: number, y: number) => void }) 
       <span style={{ transform: `translate(${at.x * 34}px, ${at.y * 34}px)` }} />
     </div>
   );
+}
+
+/** Whether a mark is on the same wire as a lead (the same node). */
+function wired(a: Point, b: Point | null): boolean {
+  return a.spot.kind === "terminal" && b?.spot.kind === "terminal" && a.spot.node === b.spot.node;
 }

@@ -80,7 +80,7 @@ function Diagram({ red, black, volts, circuit: s, glow = [], over, onOver, notes
         key={key()}
         data-node={node}
         className={`${styles.node} ${on} ${glow.includes(node) ? styles.glow : ""} ${lit.has(node) ? styles.litNode : along.has(node) ? styles.farNode : ""}`}
-        onPointerEnter={(e) => { if (e.pointerType === "mouse") onOver({ from: "paper", nodes: [node], exact: true, name: nameOf(kit, node), point: pointOf(kit, node) }); }}
+        onPointerEnter={(e) => { if (e.pointerType === "mouse") onOver({ from: "paper", nodes: [node], exact: true, name: nameOf(kit, node), point: pointOf(kit, node, "panel") }); }}
         onPointerLeave={() => onOver(null)}
       >
         <circle cx={x} cy={y} r={17} className={styles.hit} />
@@ -227,15 +227,17 @@ function Diagram({ red, black, volts, circuit: s, glow = [], over, onOver, notes
   };
   input(666, "FP1", "FP2", "BI1", s.q > 0.05, "fan-proving switch", "UI8 fan status");
   input(706, "R25", "R26", "BI4", s.driveFault !== "", "drive fault relay (RO3)", "UI14 drive fault");
-  path("X1", "M40 740H140");
+  // The freezestat's second (alarm) pole: open in normal running, it closes when the freezestat trips.
+  path("X1", "M40 740H270");
+  blade(270, 740, !s.freezeTripped);
   dot("BI3", 460, 740);
-  path("BI3", "M140 740H460");
-  text(300, 728, "freezestat alarm pole", "pin");
+  path("BI3", "M300 740H460");
+  text(285, 726, "freezestat alarm pole", "pin");
   text(474, 744, "UI13 low limit", "pin", "start");
 
   // =============================================================== the actuators
   heading(18, 782, "Actuators: 24 V on 1 and 2, command on 3, feedback on 5");
-  const act = (x: number, cmd: NodeId, fb: NodeId, label: string) => {
+  const act = (x: number, cmd: NodeId, fb: NodeId, label: string, ui: string) => {
     box(x, 820, 150, 70);
     text(x + 75, 850, label, "note");
     text(x + 75, 868, "24 V \u00b7 2-10 V", "pin");
@@ -244,11 +246,12 @@ function Diagram({ red, black, volts, circuit: s, glow = [], over, onOver, notes
     path(cmd, `M${x + 35} 890V910`);
     path(fb, `M${x + 115} 890V910`);
     text(x + 35, 930, `3 ${cmd}`, "pin");
-    text(x + 115, 930, `5 ${fb}`, "pin");
+    text(x + 115, 930, `5 \u2192 ${ui}`, "pin");
   };
-  act(40, "AO2", "FB2", "CHW valve");
-  act(240, "AO3", "FB3", "HW valve");
-  act(440, "AO4", "FB4", "OA damper");
+  // Wire 5, the feedback, lands on the controller's UI5, UI6 and UI7, as the panel's terminals are marked.
+  act(40, "AO2", "FB2", "CHW valve", "UI5");
+  act(240, "AO3", "FB3", "HW valve", "UI6");
+  act(440, "AO4", "FB4", "OA damper", "UI7");
 
   // =============================================================== the sensors
   heading(18, 952, "Sensors at the controller's analog inputs");
@@ -265,7 +268,7 @@ function Diagram({ red, black, volts, circuit: s, glow = [], over, onOver, notes
   text(460, 1000, "static 0-10 V", "pin");
   path("SP", "M520 997H560");
   dot("SP", 560, 997);
-  text(560, 982, "SP", "pin");
+  text(560, 982, "UI4", "pin");
   path("AC", "M80 1040H600");
   dot("AC", 600, 1040);
   text(600, 1060, "AC common", "pin");

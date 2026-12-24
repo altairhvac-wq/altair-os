@@ -2,7 +2,7 @@
 
 import Image from "next/image";
 import { type CSSProperties, useCallback, useMemo, useRef, useState } from "react";
-import type { Hand, Point } from "@/shared/lib/hvac-lab/kit";
+import { type Hand, type Point, sameSpot } from "@/shared/lib/hvac-lab/kit";
 import { useKit } from "./kitContext";
 import styles from "./lab.module.css";
 import type { StageSpec } from "./units";
@@ -96,7 +96,7 @@ export function Stage({ view, s, parts, fixed, spec, mode, red, black, showCodes
     [here, kit, onOver, pointById, spec.home, view],
   );
   /** A finger that lands between terminals sitting close together is asked which one it meant (2026-12-20). */
-  const [choose, setChoose] = useState<{ readonly view: ViewId; readonly x: number; readonly y: number; readonly above: boolean; readonly ids: readonly string[] } | null>(null);
+  const [choose, setChoose] = useState<{ readonly view: ViewId; readonly x: number; readonly y: number; readonly above: boolean; readonly ids: readonly string[]; readonly hand: Hand } | null>(null);
   const tap = useCallback(
     (x: number, y: number, hand: Hand) => {
       const root = box.current;
@@ -108,19 +108,21 @@ export function Stage({ view, s, parts, fixed, spec, mode, red, black, showCodes
         const away = Math.hypot(x - (flip.left + flip.width / 2), Math.max(0, flip.top - y, y - flip.bottom));
         if (away < 26 && (!hit || away < hit.d)) return onSwitch();
       }
-      if (hand === "finger" && root) {
+      // A mouse is asked too when two terminals sit within a few pixels of the click (the drive's and the panel's
+      // terminal rows, owner 2026-12-23): a lead on the wrong screw reads the wrong thing.
+      if (root) {
         const near = Array.from(root.querySelectorAll<HTMLElement>("[data-spot][data-fits]"))
           .map((el) => {
             const r = el.getBoundingClientRect();
             return { id: el.dataset.spot ?? "", d: Math.hypot(x - (r.left + r.width / 2), y - (r.top + r.height / 2)) };
           })
-          .filter((c) => c.id && c.d <= 30)
+          .filter((c) => c.id && c.d <= (hand === "finger" ? 30 : 14))
           .sort((a, b) => a.d - b.d);
         // Two or more marks about equally close: a guess would be a coin toss, so ask.
-        if (near.length >= 2 && near[1].d - near[0].d < 10) {
+        if (near.length >= 2 && near[1].d - near[0].d < (hand === "finger" ? 10 : 5)) {
           // Placed on the screen, not inside the picture, so the list is never cut off by the picture's edge.
           const cx = Math.min(Math.max(x, 90), window.innerWidth - 90);
-          setChoose({ view, x: cx, y, above: y > window.innerHeight * 0.5, ids: near.slice(0, 4).map((c) => c.id) });
+          setChoose({ view, x: cx, y, above: y > window.innerHeight * 0.5, ids: near.slice(0, 4).map((c) => c.id), hand });
           return;
         }
       }
@@ -141,11 +143,11 @@ export function Stage({ view, s, parts, fixed, spec, mode, red, black, showCodes
             aria-label="Which terminal did you mean?"
             style={{ left: choose.x, top: choose.y, transform: choose.above ? "translate(-50%, calc(-100% - 14px))" : undefined }}
           >
-            <p>Which one?</p>
+            <p>Which terminal{choose.hand === "black" ? " for the black lead" : choose.hand === "red" ? " for the red lead" : ""}?</p>
             {choose.ids.map((id) => {
               const p = pointById.get(id);
               return p ? (
-                <button key={id} type="button" data-choose={id} onClick={() => { setChoose(null); onPick(id, "finger"); }}>
+                <button key={id} type="button" data-choose={id} onClick={() => { setChoose(null); onPick(id, choose.hand); }}>
                   {full(p)}
                 </button>
               ) : null;
@@ -199,7 +201,9 @@ export function Stage({ view, s, parts, fixed, spec, mode, red, black, showCodes
         {here.map((p) => {
           const open = fits(kit, p, mode);
           const node = nodeOf(p);
-          const lead = p.id === red?.id || sameNode(p, red) ? styles.red : p.id === black?.id || sameNode(p, black) ? styles.black : "";
+          // The lead's own spot solid; the same wire landed elsewhere a faint ring in the lead's colour.
+          const lead = sameSpot(red, p) ? styles.red : sameSpot(black, p) ? styles.black : "";
+          const along = lead ? "" : wired(p, red) ? styles.alongRed : wired(p, black) ? styles.alongBlack : "";
           const on = over?.exact && over.from === "unit" ? over.point?.id === p.id : Boolean(node && lit.has(node));
           return (
             <button
@@ -211,13 +215,13 @@ export function Stage({ view, s, parts, fixed, spec, mode, red, black, showCodes
               aria-hidden={!open}
               aria-label={full(p)}
               aria-pressed={Boolean(lead)}
-              className={`${styles.spot} ${open ? "" : styles.shut} ${lead} ${p.spot.kind === "look" ? styles.quiet : ""} ${crowded.has(p.id) && !lead && !marked.has(p.id) ? styles.tiny : ""} ${glow === p.id || marked.has(p.id) ? styles.glow : ""} ${on ? (over?.exact ? styles.here : styles.near) : ""}`}
+              className={`${styles.spot} ${open ? "" : styles.shut} ${lead} ${along} ${p.spot.kind === "look" ? styles.quiet : ""} ${crowded.has(p.id) && !lead && !marked.has(p.id) ? styles.tiny : ""} ${glow === p.id || marked.has(p.id) ? styles.glow : ""} ${on ? (over?.exact ? styles.here : styles.near) : ""} ${p.id === red?.id || p.id === black?.id ? styles.leadAt : ""}`}
               style={{ left: `${p.x * 100}%`, top: `${p.y * 100}%` } as CSSProperties}
               onFocus={() => onOver({ from: "unit", nodes: nodesNear(kit, p), exact: true, name: full(p), point: p })}
               onBlur={() => onOver(null)}
               onClick={(e) => { if (e.detail === 0) onPick(p.id, e.shiftKey ? "black" : "red"); }}
             >
-              <span>{full(p)}</span>
+              <span className={p.x > 0.72 ? styles.tagLeft : p.x < 0.22 ? styles.tagRight : undefined}>{p.id === red?.id || p.id === black?.id ? p.label : full(p)}</span>
             </button>
           );
         })}
@@ -231,7 +235,8 @@ export function Stage({ view, s, parts, fixed, spec, mode, red, black, showCodes
   );
 }
 
-/** Two marks on one terminal (the fuse and pin 3, say) light up together. */
-function sameNode(a: Point, b: Point | null): boolean {
+
+/** Whether a mark is on the same wire as a lead (the same node). */
+function wired(a: Point, b: Point | null): boolean {
   return a.spot.kind === "terminal" && b?.spot.kind === "terminal" && a.spot.node === b.spot.node;
 }

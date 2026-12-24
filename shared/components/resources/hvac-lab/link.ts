@@ -64,6 +64,8 @@ const middle = (el: Element) => {
 export function nearest(root: ParentNode, selector: string, x: number, y: number, within: number, inside?: DOMRect): { readonly el: HTMLElement; readonly x: number; readonly y: number; readonly d: number } | null {
   let best: { el: HTMLElement; x: number; y: number; d: number } | null = null;
   for (const el of root.querySelectorAll<HTMLElement>(selector)) {
+    // The 3D view hides a point behind a closed door or the casing, or out of reach: it takes no lead.
+    if (el.style.visibility === "hidden") continue;
     const m = middle(el);
     if (inside && (m.x < inside.left || m.x > inside.right || m.y < inside.top || m.y > inside.bottom)) continue;
     const d = Math.hypot(m.x - x, m.y - y);

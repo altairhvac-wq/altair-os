@@ -174,7 +174,9 @@ for o in list(bpy.data.objects):
     for poly in me.polygons:
         by_mat_index[min(poly.material_index, len(mats) - 1)].append(poly.index)
     for idx in by_mat_index:
-        by_mat[mats[idx].name].append((me, idx))
+        # A part bake_ah.py lightmapped joins only parts on the same lightmap, keeping its layout.
+        lm = o.get("lightmap")
+        by_mat[(mats[idx].name, lm or "", float(o.get("lm_scale", 0)) if lm else 0.0)].append((me, idx))
 
 out_coll = bpy.data.collections.new("RT_EXPORT")
 scene.collection.children.link(out_coll)
@@ -192,6 +194,11 @@ for o in doors:
     ob = bpy.data.objects.new("DOOR_" + str(o["door"]), me)
     # The hinge in the 3D view's own coordinates (y up): Blender (x, y) -> three (x, -y).
     ob["door"] = str(o["door"]); ob["hinge"] = [float(hx), float(-hy)]; ob["open_deg"] = float(o["open_deg"])
+    if o.get("lightmap"):
+        ob["lightmap"] = o["lightmap"]; ob["lm_scale"] = float(o["lm_scale"])
+    else:
+        for u in list(me.uv_layers):
+            me.uv_layers.remove(u)
     out_coll.objects.link(ob)
 print("DOORS", len(doors))
 for group, parts in covers.items():
@@ -302,7 +309,7 @@ for (bank, row, col), bm in sorted(cells.items()):
 print("FILTERS", len(cells))
 import bmesh
 count = 0
-for mname, items in by_mat.items():
+for (mname, lm, lm_scale), items in by_mat.items():
     bm = bmesh.new()
     for me, idx in items:
         tmp = bmesh.new()
@@ -316,11 +323,18 @@ for mname, items in by_mat.items():
         tmp.free()
         bm.from_mesh(m2)
         bpy.data.meshes.remove(m2)
-    joined = bpy.data.meshes.new("RT_" + mname)
+    tag = ("LM_" if lm else "RT_") + mname
+    joined = bpy.data.meshes.new(tag)
     bm.to_mesh(joined)
     bm.free()
+    if not lm:
+        for u in list(joined.uv_layers):
+            joined.uv_layers.remove(u)
     joined.materials.append(bpy.data.materials[mname])
-    ob = bpy.data.objects.new("RT_" + mname, joined)
+    ob = bpy.data.objects.new(tag, joined)
+    if lm:
+        ob["lightmap"] = lm
+        ob["lm_scale"] = lm_scale
     out_coll.objects.link(ob)
     count += 1
 print("JOINED", count, "meshes")

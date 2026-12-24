@@ -239,14 +239,15 @@
   transform: scale(calc(1 / var(--k)));
   border-radius: 50%;
 }
+/* An open ring (owner 2026-12-23: easy to see where the lead goes): the screw and its printed name show through it. */
 .spot::before {
   content: "";
   position: absolute;
-  inset: 8.5px;
+  inset: 7.5px;
   border-radius: 50%;
-  background: var(--gold2);
-  border: 2px solid #14120e;
-  box-shadow: 0 0 0 1px rgba(255, 249, 234, 0.35);
+  background: rgba(255, 236, 170, 0.12);
+  border: 2.5px solid var(--gold2);
+  box-shadow: 0 0 0 1.5px rgba(10, 9, 6, 0.75), inset 0 0 0 1px rgba(10, 9, 6, 0.55);
 }
 .spot.quiet::before {
   inset: 9.5px;
@@ -2682,9 +2683,11 @@
 .stage { position: relative; }
 
 /* "How do I reset it?" answered on the picture itself (2026-12-20) */
-.resetBar { position: absolute; z-index: 9; left: 50%; bottom: 12px; transform: translateX(-50%); width: min(94%, 560px); display: flex; align-items: center; gap: 12px; padding: 9px 9px 9px 14px; border-radius: 14px; background: #f0e3c0; color: #14120e; box-shadow: 0 12px 34px rgba(0, 0, 0, 0.55); font-size: 14.5px; font-weight: 600; line-height: 1.3; }
+/* A slim pill in the picture's top-left corner, so the terminals along the bottom of a panel stay workable. */
+.resetBar { position: absolute; z-index: 9; left: 12px; top: 12px; max-width: min(70%, 420px); display: flex; align-items: center; gap: 10px; padding: 5px 5px 5px 12px; border-radius: 12px; background: #f0e3c0; color: #14120e; box-shadow: 0 8px 22px rgba(0, 0, 0, 0.5); font-size: 13px; font-weight: 600; line-height: 1.25; }
+.resetBar .resetMore { display: none; }
 .resetBar span { flex: 1; }
-.resetBar button { flex: none; display: inline-flex; align-items: center; gap: 7px; min-height: 44px; padding: 0 14px; border-radius: 10px; background: linear-gradient(180deg, #e2c27e, #b8954a); color: #14120e; font-weight: 700; white-space: nowrap; }
+.resetBar button { flex: none; display: inline-flex; align-items: center; gap: 7px; min-height: 38px; padding: 0 14px; border-radius: 10px; background: linear-gradient(180deg, #e2c27e, #b8954a); color: #14120e; font-weight: 700; white-space: nowrap; }
 .resetBar button:disabled { opacity: 0.7; }
 @media (max-width: 600px) {
   .resetBar { bottom: 8px; gap: 8px; padding: 7px 7px 7px 11px; font-size: 13px; }
@@ -3607,4 +3610,42 @@
   .fp {
     height: 250px;
   }
+}
+/* Where each lead is, always shown (owner 2026-12-23: "easy to understand where we are putting leads"): the red
+   lead's terminal named above it, the black's below. */
+.spot.leadAt.red > span,
+.spot.leadAt.black > span {
+  opacity: 1;
+  font-weight: 650;
+}
+.spot.leadAt.red > span {
+  border-color: #d8402e;
+  box-shadow: 0 0 0 1px #d8402e;
+}
+.spot.leadAt.black > span {
+  top: 100%;
+  bottom: auto;
+  border-color: #d9d6cc;
+  box-shadow: 0 0 0 1px #4b4b46;
+}
+.leadAt {
+  z-index: 6;
+}
+/* The same wire as a lead, landed on another part: a faint ring in the lead's colour. */
+.spot.alongRed::before {
+  border-color: #e0634f;
+  background: rgba(216, 64, 46, 0.22);
+}
+.spot.alongBlack::before {
+  border-color: #c9c6bc;
+  background: rgba(10, 10, 10, 0.45);
+}
+/* A label near the picture's edge opens toward the middle, so it is never cut off. */
+.spot > span.tagLeft {
+  left: auto;
+  right: 50%;
+  transform: translateX(12px);
+}
+.spot > span.tagRight {
+  transform: translateX(-12px);
 }

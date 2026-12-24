@@ -9,7 +9,7 @@ import { AH_SAY, AH_SYMPTOM, AH_THANKS_ASK, AH_THANKS_DONE, type AhSymptom, ahCa
 import { AH_DIAGNOSES, AH_FAULTS, AH_SECTIONS, type AhDiagnosis, type AhFault, ahCallNumber, ahDayControls, ahFaultById } from "@/shared/lib/hvac-lab/ah/faults";
 import { type AhSight, type AhTest, AH_CASES, AH_EVIDENCE, AH_HINT_TESTS, AH_UNIT, takeAhReading } from "@/shared/lib/hvac-lab/ah/lab";
 import { AH_POINTS, AH_VIEWS } from "@/shared/lib/hvac-lab/ah/points";
-import { type AhControls, type AhParts, type AhState, AH_CONTROLS, GOOD_AH, SAT_SP, STATIC_SP } from "@/shared/lib/hvac-lab/ah/unit";
+import { type AhControls, type AhParts, type AhState, AH_CONTROLS, GOOD_AH, SAT_SP, STATIC_SP, ntcF } from "@/shared/lib/hvac-lab/ah/unit";
 import { type ControlToggle, type LabKit, type Point, pointName, type Tool } from "@/shared/lib/hvac-lab/kit";
 
 const TOOLS: readonly Tool[] = [
@@ -36,7 +36,14 @@ function testFor(mode: string, red: Point | null, black: Point | null): AhTest |
   return null;
 }
 
-const named = (node: string) => AH_POINTS.find((p) => p.spot.kind === "terminal" && p.spot.node === node);
+const terminalsOf = (node: string) => AH_POINTS.filter((p) => p.spot.kind === "terminal" && p.spot.node === node);
+/** The two points a two-lead test means, on one picture where it can be (the same pair the bench lights up), so the
+ * words name the panel's common, not the first common found (the outdoor air sensor's, out in the intake). */
+function pairOf(a: string, b: string): readonly [Point | undefined, Point | undefined] {
+  const bs = terminalsOf(b);
+  const pa = terminalsOf(a).find((p) => bs.some((q) => q.view === p.view)) ?? terminalsOf(a)[0];
+  return [pa, bs.find((q) => q.view === pa?.view) ?? bs[0]];
+}
 const label = (pred: (p: Point) => boolean, fallback: string) => AH_POINTS.find(pred)?.label.toLowerCase() ?? fallback;
 const PORT_WORDS: Readonly<Record<string, string>> = {
   filter: "Manometer across the filters", static: "Manometer at the duct static tap", fan: "Manometer across the fan",
@@ -46,8 +53,7 @@ function describeTest(t: AhTest): string {
     case "volts":
     case "vdc":
     case "ohms": {
-      const a = named(t.a);
-      const b = named(t.b);
+      const [a, b] = pairOf(t.a, t.b);
       const what = t.tool === "volts" ? "Volts" : t.tool === "vdc" ? "DC volts" : "Ohms, power off";
       return a && b ? `${what}: ${pointName(a)} to ${pointName(b)}` : what;
     }
@@ -64,10 +70,31 @@ function describeTest(t: AhTest): string {
   }
 }
 
-function meaning(mode: string, value: number | string | null): string {
+/** Contacts in the circuits, by their two terminals: voltage across one means it is open. */
+const SWITCHES: readonly (readonly [string, string, string])[] = [
+  ["FZ1", "FZ2", "the freezestat's contact"], ["SD1", "SD2", "the smoke detector's contact"], ["BOC", "BON", "the fan start relay's contact"],
+  ["FP1", "FP2", "the fan-proving switch"], ["R25", "R26", "the drive's fault relay"], ["ML1", "DL1", "the disconnect's L1 pole and fuse"], ["ML2", "DL2", "the disconnect's L2 pole and fuse"],
+  ["ML3", "DL3", "the disconnect's L3 pole and fuse"], ["X1", "X2", ""],
+];
+const AC_ONLY = new Set(["ML1", "ML2", "ML3", "DL1", "DL2", "DL3", "H1", "H2", "T1", "T2", "T3", "X1", "FP1", "FP2", "R25", "R26", "BI1", "BI3", "BI4", "BO1"]);
+const DC_ONLY = new Set(["D24", "DCOM", "BOC", "BON", "DI1", "DI4", "FZ1", "FZ2", "SD1", "SD2", "AO1", "AI1", "AGND", "AO2", "AO3", "AO4", "FB2", "FB3", "FB4", "SP"]);
+const THERMISTORS: Readonly<Record<string, string>> = { SA: "supply air", MA: "mixed air", OA: "outdoor air", OAS: "outdoor air" };
+const nodeAt = (p: Point | null) => (p?.spot.kind === "terminal" ? p.spot.node : null);
+
+/** What a reading means, from where the leads are (never naming the fault, only how to read the number). */
+function meaning(mode: string, value: number | string | null, leads?: { readonly red: Point | null; readonly black: Point | null }): string {
   if (typeof value !== "number") return "";
   const v = Math.abs(value);
+  const a = nodeAt(leads?.red ?? null);
+  const b = nodeAt(leads?.black ?? null);
+  const pair = a && b ? [a, b] : [];
+  const on = (...n: string[]) => pair.length === 2 && n.includes(pair[0]) && n.includes(pair[1]);
+  const across = SWITCHES.find(([x, y]) => on(x, y));
   if (mode === "volts") {
+    if (pair.length === 2 && pair.every((n) => DC_ONLY.has(n) || n === "AC")) return "These are DC terminals: an AC meter reads them as nothing. Turn the dial to V=.";
+    if (across && across[2] && v > 2) return `Voltage across ${across[2]}: it is open (a closed contact or a good fuse reads 0).`;
+    if (across && across[2] && v <= 2) return `No voltage across ${across[2]}: closed, or no power reaching it. Check that there is power on its line side.`;
+    if (on("T1", "T2") || on("T2", "T3") || on("T1", "T3")) return v < 2 ? "No output: the drive is not running the motor." : `The drive's output: about 8 volts per hertz, so about ${Math.round(v / 8)} Hz.`;
     if (v > 440 && v < 510) return "480 volts: phase to phase";
     if (v > 255 && v < 300) return "277 volts: one phase to ground";
     if (v > 20 && v < 28) return "24 volts: the control circuit";
@@ -75,9 +102,21 @@ function meaning(mode: string, value: number | string | null): string {
     return "Between 0 and 480: the drive's output follows its speed";
   }
   if (mode === "vdc") {
+    if (pair.length === 2 && pair.every((n) => AC_ONLY.has(n) || n === "X2" || n === "G")) return "These are AC terminals: a DC meter reads them as nothing. Turn the dial to V~.";
+    if (across && across[2] && v > 20) return `24 volts DC across ${across[2]}: it is open (closed, it reads 0).`;
+    if (across && across[2] && v < 0.15) return `0 across ${across[2]}: closed, or no 24 V reaching it. Check from D24 to DCOM.`;
+    if (pair.includes("SP")) return `The static transducer: 2 volts per inch, so ${(v / 2).toFixed(2)} in. of static (0 V is 0 in.; 10 V is its top, 5 in.).`;
     if (v > 22 && v < 26) return "24 volts DC: the drive's terminals";
-    if (v >= 1.8 && v <= 10.2) return "A 2 to 10 volt signal: 2 is 0%, 10 is 100%";
+    if (v >= 1.8 && v <= 10.2) return `A 2 to 10 volt signal: 2 is 0%, 10 is 100%. This is about ${Math.round(Math.max(0, Math.min(100, ((v - 2) / 8) * 100)))}%.`;
     if (v < 0.15) return "Nothing: no signal, or the same on both";
+  }
+  if (mode === "ohms") {
+    const t = pair.find((n) => n in THERMISTORS);
+    if (t && Number.isFinite(value)) return `A 10k thermistor (Type III): ${Math.round(value).toLocaleString("en-US")} ohms is about ${Math.round(ntcF(value))} \u00b0F. Compare it with the ${THERMISTORS[t]} temperature.`;
+    if (on("T1", "T2") || on("T2", "T3") || on("T1", "T3")) return "Two of the motor's windings in series: about 2.4 ohms, the same on every pair, is good.";
+    if (on("H1", "H2")) return "The transformer's 480 V winding: tens of ohms is good; open is burnt.";
+    if (on("X1", "X2")) return "The transformer's 24 V winding through its breaker: under an ohm is good; open is the breaker or the winding.";
+    if (across && across[2]) return v < 1 ? `${across[2][0].toUpperCase()}${across[2].slice(1)} is closed.` : `${across[2][0].toUpperCase()}${across[2].slice(1)} is open.`;
   }
   if (mode === "pressure") return "Inches of water column";
   return "";

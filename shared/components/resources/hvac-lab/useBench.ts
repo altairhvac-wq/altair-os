@@ -177,6 +177,11 @@ export function useBench(kit: AnyKit, initial: BaseFault | null, initialSpeed = 
     const points = test ? pointsOfTest(kit, test as BaseTest & Record<string, unknown>) : [];
     const name = test ? kit.describeTest(test) : "";
     const call = kit.call.short.toLowerCase();
+    // What restarts it: the unit's own restart (a reset button is pressed, a switch is cycled), not always the call.
+    const again = kit.restartToggle(r.s);
+    const restart = again.id === "reset" ? `press ${again.short}` : `turn the ${again.short.toLowerCase()} off and back on`;
+    // What takes the call away for a dead test: a thermostat where there is one, else the unit's own call switch.
+    const callOff = /call|thermostat/i.test(kit.call.short) ? "turn the thermostat off" : `turn ${kit.call.short === "Occupied" ? "the unit unoccupied" : `the ${call} off`}`;
     const say = (): Omit<Hint, "test"> => {
       switch (advice.kind) {
         case "test":
@@ -185,8 +190,8 @@ export function useBench(kit: AnyKit, initial: BaseFault | null, initialSpeed = 
           return {
             points,
             text: test
-              ? `${name}. Put it on first, then turn the ${call} off and back on and watch while the ${kit.noun} tries.`
-              : `${kit.id === "furnace" ? "The board quit trying" : "It stopped trying"}. Turn the ${call} off and back on, then test while it tries again.`,
+              ? `${name}. Put it on first, then ${restart} and watch while the ${kit.noun} tries.`
+              : `${kit.id === "furnace" ? "The board quit trying" : "It stopped trying"}. ${restart[0].toUpperCase()}${restart.slice(1)}, then test while it tries again.`,
           };
         case "watch":
           return {
@@ -196,7 +201,7 @@ export function useBench(kit: AnyKit, initial: BaseFault | null, initialSpeed = 
               : "Nothing you can measure right now would narrow it down. Let it run to its next step, then ask again.",
           };
         case "dead":
-          return { points, text: `Pull the disconnect and turn the thermostat off${test?.tool === "ohms" ? ", lift the wires off the part" : ""}, then: ${name}.` };
+          return { points, text: `Pull the disconnect and ${callOff}${test?.tool === "ohms" ? ", lift the wires off the part" : ""}, then: ${name}.` };
         case "done":
           return { text: "You have enough to name the part. Tap \u201cI found it.\u201d", points };
       }

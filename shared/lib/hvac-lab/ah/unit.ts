@@ -355,7 +355,11 @@ export function stepAh(prev: AhState, parts: AhParts, c: AhControls, dt: number)
   const filterDp = rFilter * q * q;
   const fanDp = parts.beltBroken ? 0 : rTot * q * q;
   const proven = !parts.proofTubeOff && fanDp > 0.15; // [T] the proving switch's setpoint
-  const amps = driveRun ? FLA * (0.22 * s + (0.5 * rTot * q ** 3) / 3) : 0;
+  // The motor's amps on a volts-per-hertz drive: its magnetizing current (about a third of nameplate) holds at every
+  // speed, and the load current follows the fan's torque (its air power over its speed). A broken belt leaves the
+  // magnetizing current alone: no-load amps, whatever the speed.
+  const iLoad = (FLA * 1.0 * ((0.5 * rTot * q ** 3) / 3)) / Math.max(s, 0.15);
+  const amps = driveRun ? Math.min(FLA * 1.5, Math.hypot(0.32 * FLA, iLoad)) : 0;
 
   // The temperature loop, the economizer and the preheat [PNNL], or the freezestat's response [G36].
   // Each loop is PI [T: gains that settle within the actuators' 95 s stroke].

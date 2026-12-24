@@ -842,7 +842,7 @@ function Meter({ screen, actions, plain, fieldpiece = false }: { readonly plain:
   const lifted = screen.controls.lifted;
   const under =
     screen.note ||
-    (screen.value === Infinity ? "Open. No path through it." : lifted.length ? `${lifted.length} wire${lifted.length === 1 ? "" : "s"} lifted: the part by itself` : tool?.deadOnly && screen.mode === "ohms" ? "Still wired in. Other paths can change this." : plain ? kit.meaning(screen.mode, screen.value) : "");
+    (screen.value === Infinity ? "Open. No path through it." : lifted.length ? `${lifted.length} wire${lifted.length === 1 ? "" : "s"} lifted: the part by itself` : tool?.deadOnly && screen.mode === "ohms" ? "Still wired in. Other paths can change this." : plain ? kit.meaning(screen.mode, screen.value, { red: screen.red, black: screen.black }) : "");
   return (
     <section className={styles.meter} aria-label={`Meter, ${name}`}>
       <div className={styles.holsters} aria-hidden="true">
