@@ -9,6 +9,7 @@ import { TOOL_CATALOG, toolName, toolBySlug } from "@/shared/lib/store/catalog.t
 import { TOOL_GUIDES } from "@/shared/lib/store/guides.ts";
 import { LAB_TOOLS, labToolFor, toolsUsed } from "@/shared/lib/store/lab-tools.ts";
 import { amazonSearchUrl, buildStore, buyRel, cleanRetailerUrl, isAmazonTag, storeMoney } from "@/shared/lib/store/links.ts";
+import { AMAZON_PAGES } from "@/shared/lib/store/amazon-pages.ts";
 import { TOOL_PHOTOS, toolPhotoSrc } from "@/shared/lib/store/photos.ts";
 import { MAKER_BUYING, makerBuying } from "@/shared/lib/store/makers.ts";
 import { NO_OVERRIDES, RETAILERS, TOOL_CATEGORIES } from "@/shared/lib/store/types.ts";
@@ -77,6 +78,13 @@ for (const t of blocked) {
 }
 const exact = buildStore([toolBySlug("klein-cl320kit")], { ...NO_OVERRIDES, amazonTag: TAG, links: [row("klein-cl320kit", "amazon", "https://www.amazon.com/dp/B000000000"), row("klein-cl320kit", "acme", "https://www.acmetools.com/x", { program: "active", relationship: "affiliate" })] })[0];
 ok("an exact link takes Amazon's own form", exact.buy[0].url === `https://www.amazon.com/dp/B000000000/ref=nosim?tag=${TAG}`, exact.buy[0].url);
+for (const [slug, asin] of Object.entries(AMAZON_PAGES)) {
+  const t = toolBySlug(slug);
+  ok(`${slug} exact page is for a tool here that Amazon may sell`, Boolean(t) && makerBuying(t.maker).amazon !== "no" && /^B0[A-Z0-9]{8}$/.test(asin), asin);
+  ok(`${slug} opens its own page`, bare.find((b) => b.slug === slug)?.buy[0].url === `https://www.amazon.com/dp/${asin}`);
+  ok(`${slug} carries the ID on its own page`, tagged.find((b) => b.slug === slug)?.buy[0].url === `https://www.amazon.com/dp/${asin}/ref=nosim?tag=${TAG}`);
+}
+ok("no two tools share a page", new Set(Object.values(AMAZON_PAGES)).size === Object.keys(AMAZON_PAGES).length);
 ok("a second shop shows beside it", exact.buy.length === 2 && storeMoney([exact]).otherShops);
 ok("a hidden tool is left out", buildStore([toolBySlug("klein-cl320kit")], { ...NO_OVERRIDES, listings: [{ slug: "klein-cl320kit", enabled: false, best_for: null, category: null }] }).length === 0);
 const sponsored = buildStore([toolBySlug("klein-cl320kit")], { ...NO_OVERRIDES, links: [row("klein-cl320kit", "amazon", "https://www.amazon.com/dp/B000000000", { relationship: "sponsored" })] });

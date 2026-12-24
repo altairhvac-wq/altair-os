@@ -53,7 +53,7 @@ export function StoreAdminView({ data }: { readonly data: StoreRead }) {
   const words = find.trim().toLowerCase().split(/\s+/).filter(Boolean);
   const list = TOOL_CATALOG.filter((t) => words.every((w) => `${toolName(t)} ${t.kind}`.toLowerCase().includes(w)));
   const canAmazon = TOOL_CATALOG.filter((t) => makerBuying(t.maker).amazon !== "no");
-  const exact = canAmazon.filter((t) => overrides.links.some((l) => l.slug === t.slug && l.retailer === "amazon")).length;
+  const exact = canAmazon.filter((t) => buyLinks(t, overrides).some((l) => l.retailer === "amazon" && l.exact)).length;
   return (
     <div className={`${pt.workspaceStack} pt-4`}>
       <header>
