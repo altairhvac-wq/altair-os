@@ -125,6 +125,9 @@ function Bench({ kit, fault, mode, onClose, onAnother, onTry }: { readonly kit: 
   // Until the owner approves it, the 3D tab shows only from that private link.
   const [can3d] = useState(() => Boolean(spec.model3d) && new URLSearchParams(window.location.search).get("3d") === "1");
   const [in3d, setIn3d] = useState(can3d);
+  // The service tool (a laptop on the controller), for units that have one: private for now, from a link with &tool=1.
+  const [canTool] = useState(() => Boolean(spec.serviceTool) && new URLSearchParams(window.location.search).get("tool") === "1");
+  const [toolOpen, setToolOpen] = useState(false);
   // The customer's phone call first (each kit has its own; a unit in testing has no recorded voices yet).
   const [sheet, setSheet] = useState<Sheet>(fault && mode !== "watch" ? "arrive" : "none");
   const [guess, setGuess] = useState("");
@@ -532,6 +535,12 @@ function Bench({ kit, fault, mode, onClose, onAnother, onTry }: { readonly kit: 
         <section className={styles.work} aria-label={`The ${kit.noun}`}>
           <div className={styles.bar1}>
             <div className={`${styles.views} ${kit.views.length > 6 ? styles.manyViews : ""}`} role="group" aria-label="Choose a section">
+              {canTool ? (
+                <button type="button" data-view="tool" aria-pressed={toolOpen} className={styles.view3d} onClick={() => setToolOpen(true)}>
+                  <span className={styles.long}>Laptop</span>
+                  <span className={styles.short}>PC</span>
+                </button>
+              ) : null}
               {can3d ? (
                 <button type="button" data-view="3d" aria-pressed={in3d} className={styles.view3d} onClick={() => setIn3d((x) => !x)}>
                   <span className={styles.long}>3D</span>
@@ -770,6 +779,7 @@ function Bench({ kit, fault, mode, onClose, onAnother, onTry }: { readonly kit: 
       {sheet === "report" && fault && report ? (
         <CallReport fault={fault as never} call={kit.callNumber(fault.id)} score={report.score} best={report.best} readings={report.readings} wrong={report.wrong} hints={report.hints} onAnother={() => { if (counted) sendLab("next", kit.id, callNo); onAnother(); }} onBack={close} />
       ) : null}
+      {toolOpen && spec.serviceTool ? <spec.serviceTool s={screen.s} controls={screen.controls} setControls={actions.setControls} onClose={() => setToolOpen(false)} /> : null}
     </div>
   );
 }

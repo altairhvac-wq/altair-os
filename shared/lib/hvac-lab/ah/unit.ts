@@ -89,6 +89,23 @@ export type AhControls = {
   readonly load?: number;
   /** The rooms when the tech arrives, F. */
   readonly startZoneF?: number;
+  /** Operator overrides from the service tool (a laptop on the controller's USB port): each output held where the tech
+   * puts it instead of where the program would, until released. They win over the program's own logic, the freeze
+   * response included, the way an operator's override does; the hard-wired safeties (the freezestat and the smoke
+   * detector in the drive's interlock) still stop the fan. */
+  readonly overrides?: AhOverrides;
+};
+export type AhOverrides = {
+  /** BO1, the supply fan's start. */
+  readonly fan?: boolean;
+  /** AO1, the fan's speed, % (2-10 V). */
+  readonly speed?: number;
+  /** AO2, the chilled water valve, %. */
+  readonly chw?: number;
+  /** AO3, the hot water valve, %. */
+  readonly hw?: number;
+  /** AO4, the outdoor air damper, %. */
+  readonly oa?: number;
 };
 export const AH_CONTROLS: AhControls = { disconnect: true, run: true, reset: false, lifted: [] };
 
@@ -288,12 +305,14 @@ export function stepAh(prev: AhState, parts: AhParts, c: AhControls, dt: number)
     if (phase === "starting" && prev.proven) go("running");
     if (phase === "running" && !prev.proven) go("starting");
   }
-  const fanCmd = p.control && (phase === "starting" || phase === "running");
+  const ov = c.overrides ?? {};
+  const fanCmd = p.control && (ov.fan !== undefined ? ov.fan : phase === "starting" || phase === "running");
   const freezeMode = p.control && alarms.includes("LOWLIMIT");
 
   // The fan: the static loop [T: integral, % per s per in.] from the drive's minimum, ramped in from a start.
   let speedCmd = prev.speedCmd;
   if (!fanCmd) speedCmd = 0;
+  else if (ov.speed !== undefined) speedCmd = clamp(ov.speed, 0, 100);
   else {
     const staticSensed = parts.staticPegged ? 5 : parts.staticTubeOff ? 0 : prev.static;
     speedCmd = clamp((speedCmd || 25) + 4 * (STATIC_SP - staticSensed) * dt, 25, 100);
@@ -351,8 +370,9 @@ export function stepAh(prev: AhState, parts: AhParts, c: AhControls, dt: number)
     preheatI = 0;
     econI = MIN_OA * 100;
   }
-  const chwCmd = freezeMode ? 100 : Math.max(0, loop);
-  const hwCmd = freezeMode ? 100 : Math.max(preheat, -loop);
+  if (p.control && ov.oa !== undefined) oaCmd = clamp(ov.oa, 0, 100);
+  const chwCmd = p.control && ov.chw !== undefined ? clamp(ov.chw, 0, 100) : freezeMode ? 100 : Math.max(0, loop);
+  const hwCmd = p.control && ov.hw !== undefined ? clamp(ov.hw, 0, 100) : freezeMode ? 100 : Math.max(preheat, -loop);
   // The actuators [BEL]: powered they drive at their stroke rate; unpowered the springs close the outdoor air and the
   // chilled water valve and open the hot water valve [T: the usual fail positions]; a dead motor stays where it is.
   const drive = (now: number, cmd: number, dead: boolean, fail: number) =>

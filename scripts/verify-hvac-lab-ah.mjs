@@ -12,6 +12,7 @@ import { AH_DIAGNOSES, AH_FAULTS, AH_SECTIONS, MILD, SUMMER, WINTER, ahDayContro
 import { AH_EVIDENCE, AH_HINT_TESTS, AH_LOOKS, AH_UNIT, ahSight, displayWords, keypadWords } from "@/shared/lib/hvac-lab/ah/lab";
 import * as C from "@/shared/lib/hvac-lab/ah/customer";
 import { AH_POINTS, AH_VIEWS } from "@/shared/lib/hvac-lab/ah/points";
+import { ahServiceAlarms, ahServiceRows } from "@/shared/lib/hvac-lab/ah/service";
 
 let passed = 0;
 let failed = 0;
@@ -181,6 +182,26 @@ check("every terminal a hint can test has a point", AH_HINT_TESTS.filter((t) => 
 for (const pr of ["oat", "mat", "pht", "sat", "rat", "chwIn", "chwOut", "hwIn", "hwOut"]) check(`a probe spot for ${pr}`, AH_POINTS.some((p) => p.spot.kind === "probe" && p.spot.probe === pr));
 for (const port of ["filter", "static", "fan"]) check(`a manometer spot for ${port}`, AH_POINTS.some((p) => p.spot.kind === "port" && p.spot.port === port));
 check("a clamp spot on the fan motor", AH_POINTS.some((p) => p.spot.kind === "clamp" && p.spot.wire === "fanMotor"));
+
+// ------------------------------------------------------------------ the service tool and its overrides
+{
+  const base = ahDayControls(AH_FAULTS.find((x) => x.id === "ah-good") ?? AH_FAULTS[0]);
+  const good = U.GOOD_AH;
+  const row = (s, id) => [...ahServiceRows(s).inputs, ...ahServiceRows(s).outputs, ...ahServiceRows(s).values].find((r) => r.id === id);
+  const s1 = run(good, 600, base);
+  check("the tool: the discharge air reads what the meter's thermistor says", Math.abs(Number(row(s1, "dat").value.split(" ")[0]) - U.sensed(s1, base.oatF ?? 92).sat) < 0.06);
+  const s2 = run(good, 200, { ...base, overrides: { chw: 100 } });
+  check("an override drives the CHW valve: AO2 at 10 V, the valve follows", near(readAhDcVolts(s2, "AO2", "AC"), 10, 0.05) && s2.chwPos > 95 && row(s2, "chw").overridden);
+  const s3 = run(good, 120, { ...base, run: false, overrides: { fan: true } });
+  check("BO1 overridden on with the unit unoccupied: 24 VAC to the RIB, the fan runs", near(readAhVolts(s3, "BO1", "X2"), 24, 0.5) && s3.driveRun);
+  const dead = { ...good, chwActuatorDead: true };
+  const s4 = run(dead, 200, { ...base, overrides: { chw: 100 } });
+  check("a dead actuator: commanded 100 %, the feedback stays put", row(s4, "chw").value === "100 %" && s4.chwPos < 50);
+  const sat = run({ ...good, satOpen: true }, 60, base);
+  check("an open discharge air sensor reads failed on the tool", row(sat, "dat").fault === true);
+  const fz = at("ah-freezestat", 30);
+  check("a tripped freezestat shows on UI13 and in the alarms", row(fz, "lowLimit").value === "Alarm" && ahServiceAlarms(fz).some((a) => a.code === "LOWLIMIT"));
+}
 
 console.log(`${passed}/${passed + failed} checks passed`);
 if (failed) process.exit(1);

@@ -3015,3 +3015,254 @@
   background: rgba(232, 217, 172, 0.9);
   box-shadow: 0 2px 8px rgba(0, 0, 0, 0.4);
 }
+
+/* ------------------------------------------------------------------ the service tool (a laptop on the controller) */
+.toolOpen {
+  composes: view3d;
+}
+.toolBackdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  display: grid;
+  place-items: center;
+  padding: 16px;
+  background: rgb(10 12 16 / 0.55);
+}
+.toolLaptop {
+  width: min(1040px, 100%);
+  max-height: min(92vh, 900px);
+  display: flex;
+  flex-direction: column;
+  border-radius: 14px;
+  border: 10px solid #1c1f24;
+  border-bottom-width: 18px;
+  background: #f4f6f8;
+  color: #1b2430;
+  box-shadow: 0 24px 60px rgb(0 0 0 / 0.45);
+  overflow: hidden;
+  font-size: 14px;
+}
+.toolHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 14px;
+  background: #24364c;
+  color: #fff;
+}
+.toolHead div {
+  display: flex;
+  flex-direction: column;
+}
+.toolHead span {
+  font-size: 12px;
+  opacity: 0.8;
+}
+.toolClose {
+  border: 1px solid rgb(255 255 255 / 0.5);
+  border-radius: 8px;
+  background: transparent;
+  color: #fff;
+  padding: 6px 12px;
+  cursor: pointer;
+}
+.toolTabs {
+  display: flex;
+  gap: 6px;
+  padding: 8px 12px 0;
+  background: #e3e8ee;
+  border-bottom: 1px solid #c7d0da;
+}
+.toolTabs button {
+  border: 1px solid #c7d0da;
+  border-bottom: none;
+  border-radius: 8px 8px 0 0;
+  background: #d5dde6;
+  padding: 6px 14px;
+  cursor: pointer;
+  color: inherit;
+}
+.toolTabs button[aria-pressed="true"] {
+  background: #f4f6f8;
+  font-weight: 600;
+}
+.toolTabs .toolRelease {
+  margin-left: auto;
+  background: #b4561a;
+  border-color: #b4561a;
+  color: #fff;
+  border-radius: 8px;
+  margin-bottom: 6px;
+}
+.toolBody {
+  overflow: auto;
+  padding: 10px 14px;
+  flex: 1;
+}
+.toolTable {
+  width: 100%;
+  border-collapse: collapse;
+  margin-bottom: 14px;
+}
+.toolTable caption {
+  text-align: left;
+  font-weight: 700;
+  padding: 4px 0 6px;
+}
+.toolTable th,
+.toolTable td {
+  text-align: left;
+  padding: 5px 8px;
+  border-bottom: 1px solid #dde3ea;
+  vertical-align: middle;
+}
+.toolTable th {
+  font-size: 12px;
+  color: #5a6878;
+  font-weight: 600;
+}
+.toolTerm {
+  font-family: ui-monospace, Consolas, monospace;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.toolValue {
+  font-family: ui-monospace, Consolas, monospace;
+  white-space: nowrap;
+}
+.toolSignal {
+  font-size: 12px;
+  color: #5a6878;
+  white-space: nowrap;
+}
+.toolFault {
+  color: #b3261e;
+  font-weight: 700;
+}
+.toolHeld {
+  color: #b4561a;
+  font-weight: 700;
+}
+.toolHeld::after {
+  content: " (override)";
+  font-weight: 500;
+  font-size: 12px;
+}
+.toolSeg {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  flex-wrap: wrap;
+}
+.toolSeg button {
+  border: 1px solid #b9c4d0;
+  border-radius: 6px;
+  background: #fff;
+  padding: 3px 9px;
+  cursor: pointer;
+  color: inherit;
+}
+.toolSeg button[aria-pressed="true"] {
+  background: #24364c;
+  border-color: #24364c;
+  color: #fff;
+}
+.toolSeg button:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+.toolSeg input[type="range"] {
+  width: 120px;
+}
+.toolFoot {
+  padding: 8px 14px;
+  font-size: 12px;
+  background: #e3e8ee;
+  border-top: 1px solid #c7d0da;
+}
+.toolEmpty {
+  color: #5a6878;
+}
+.toolTrends {
+  display: grid;
+  gap: 14px;
+}
+.toolTrends figure {
+  margin: 0;
+}
+.toolTrends figcaption {
+  font-weight: 700;
+  margin-bottom: 4px;
+}
+.toolTrends svg {
+  width: 100%;
+  height: 150px;
+  background: #fff;
+  border: 1px solid #dde3ea;
+  border-radius: 6px;
+}
+.toolTrends p {
+  margin: 4px 0 0;
+  font-size: 12px;
+  display: flex;
+  gap: 14px;
+  flex-wrap: wrap;
+}
+.toolLineA,
+.toolLineB,
+.toolLineC {
+  fill: none;
+  stroke-width: 2;
+  vector-effect: non-scaling-stroke;
+}
+.toolLineA {
+  stroke: #1f6feb;
+}
+.toolLineB {
+  stroke: #d97706;
+}
+.toolLineC {
+  stroke: #16a34a;
+}
+.toolSp {
+  stroke: #9aa7b6;
+  stroke-dasharray: 6 5;
+  vector-effect: non-scaling-stroke;
+}
+.toolKeyA::before,
+.toolKeyB::before,
+.toolKeyC::before,
+.toolKeySp::before {
+  content: "";
+  display: inline-block;
+  width: 14px;
+  height: 3px;
+  margin-right: 5px;
+  vertical-align: middle;
+}
+.toolKeyA::before {
+  background: #1f6feb;
+}
+.toolKeyB::before {
+  background: #d97706;
+}
+.toolKeyC::before {
+  background: #16a34a;
+}
+.toolKeySp::before {
+  background: #9aa7b6;
+}
+@media (max-width: 640px) {
+  .toolLaptop {
+    border-width: 6px;
+    border-bottom-width: 10px;
+    max-height: 96vh;
+    font-size: 13px;
+  }
+  .toolTable th:nth-child(4),
+  .toolTable td:nth-child(4) {
+    display: none;
+  }
+}
