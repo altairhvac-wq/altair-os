@@ -108,10 +108,10 @@ export function careerOf(solved: Readonly<Record<string, boolean>>): Career {
   let i = 0;
   while (i + 1 < RANKS.length && meets(RANKS[i + 1])) i += 1;
   const next = RANKS[i + 1] ?? null;
-  // Progress toward the next rank: the average of its three requirements, each capped at done, 0 to 1 (the bar moves
-  // with every proven call; the words under it say which requirement is still short).
-  const part = (have: number, need: number) => (need ? Math.min(1, have / need) : 1);
-  const toNext = next ? (part(proven, next.proven) + part(units, next.units) + part(hard, next.hard)) / 3 : 1;
+  // Progress toward the next rank: the fewest calls still needed, out of the calls that rank takes. One call can count
+  // as a proven call, a new unit and a harder call at once, so the largest shortfall is what is left. 1 of 5 reads 20%.
+  const left = next ? Math.max(next.proven - proven, next.units - units, next.hard - hard, 0) : 0;
+  const toNext = next ? 1 - left / next.proven : 1;
   return { rank: RANKS[i], next, proven, units, hard, toNext: Math.max(0, Math.min(1, toNext)) };
 }
 
