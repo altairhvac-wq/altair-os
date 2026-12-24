@@ -311,12 +311,17 @@ def bake(name, objs, size):
     rgba = np.ones((size, size, 4), dtype=np.float32)
     rgba[:, :, :3] = enc
     lm.pixels.foreach_set(rgba.ravel())
+    # Saved lossless (PNG), with the light itself as float16 beside it: a lossy WebP straight from here turned the
+    # floor's smooth, dark gradients into 16 px blocks that the viewer's scale-up made plain (2026-12-24). The web copy
+    # (ah_lm_<name>.webp, the name the model refers to) is encoded from the PNG afterward, where its quality can be
+    # chosen and checked without baking again.
     fn = f"ah_lm_{name}.webp"
-    path = os.path.join(os.path.dirname(os.path.abspath(OUT)), fn)
+    here = os.path.dirname(os.path.abspath(OUT))
+    path = os.path.join(here, f"ah_lm_{name}.png")
     lm.filepath_raw = path
-    lm.file_format = "WEBP"
-    sc.render.image_settings.quality = 90
+    lm.file_format = "PNG"
     lm.save()
+    np.save(os.path.join(here, f"ah_lm_{name}_float16.npy"), L.astype(np.float16))
     print("SAVED", path, "scale %.4f" % scale, flush=True)
     for o in objs:
         o["lightmap"] = fn
