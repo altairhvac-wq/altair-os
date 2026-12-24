@@ -4,7 +4,7 @@ import { Check, Lock, type LucideIcon, Play, Power, Wrench, Zap, ZapOff, Gauge }
 import { type RefObject, useCallback, useEffect, useRef, useState } from "react";
 import type { AnyKit, Point } from "@/shared/lib/hvac-lab/kit";
 import {
-  type Hang, type LockEvent, type LockState, type LockStep, type Zone, BUS_SAFE, LOCK_START, lockDone, lockMissed, lockSteps, lockTurn, nextPair, nextStep, pairPoints, pairVolts,
+  type Away, type Hang, type LockEvent, type LockState, type LockStep, type Zone, BUS_SAFE, LOCK_START, lockDone, lockMissed, lockSteps, lockTurn, nextPair, nextStep, pairPoints, pairVolts,
 } from "@/shared/lib/hvac-lab/lockout";
 import { SWITCH_PICTURES } from "@/shared/lib/hvac-lab/switchPictures";
 import styles from "./lab.module.css";
@@ -45,10 +45,12 @@ const GUIDE: Readonly<Record<LockStep, string>> = {
   again: "Prove your meter once more.",
 };
 
-export function LockPanel({ kit, zone, screen, parts, guided, held, onHeld, onSwitch, onSpeed, onView, onLocked, onSound, onRepair, flipRef }: {
+export function LockPanel({ kit, zone, screen, parts, guided, held, onHeld, onSwitch, onSpeed, onView, onAway, onLocked, onSound, onRepair, flipRef }: {
   readonly kit: AnyKit; readonly zone: Zone; readonly screen: Screen; readonly parts: unknown; readonly guided: boolean;
   readonly held: Held | null; readonly onHeld: (h: Held | null) => void;
   readonly onSwitch: (id: string, on: boolean) => void; readonly onSpeed: (speed: number) => void; readonly onView: (view: string) => void;
+  /** Walk over to a disconnect that isn't at the unit. */
+  readonly onAway: () => void;
   readonly onLocked: () => void; readonly onSound: (cue: "touch" | "beep" | "correct") => void;
   /** Hands go in: the state of the lockout when they did. */
   readonly onRepair: (s: LockState) => void;
@@ -91,11 +93,13 @@ export function LockPanel({ kit, zone, screen, parts, guided, held, onHeld, onSw
       case "switch": {
         const t = turn({ do: "switch", off: !now.current.off });
         if (zone.lock) onView(zone.lock.view);
+        else onAway();
         if (t.ok) for (const id of zone.off) onSwitch(id, !t.state.off);
         return onHeld(null);
       }
       case "lock":
         if (zone.lock) onView(zone.lock.view);
+        else onAway();
         onHeld(null);
         if (turn({ do: "lock" }).ok) onLocked();
         return;
@@ -221,6 +225,27 @@ export function LockAndTag({ at, faint }: { readonly at: Hang; /** Seen through 
   );
 }
 
+/** The disconnect away from the unit, over the unit's own picture: you walked to it. */
+export function AwayView({ away, off, locked, onBack }: { readonly away: Away; readonly off: boolean; readonly locked: boolean; readonly onBack: () => void }) {
+  const { look } = away;
+  const wide = `(${look.k} * min(100cqw, ${100 * away.aspect}cqh))`;
+  return (
+    <div className={styles.away} role="group" aria-label={away.name} data-away>
+      <div className={styles.awayPicture} style={{ aspectRatio: away.aspect, width: `calc${wide}`, left: `calc(50cqw - ${look.x} * ${wide})`, top: `calc(50cqh - ${look.y / away.aspect} * ${wide})` }}>
+        {/* eslint-disable-next-line @next/next/no-img-element -- drawn at its own zoom, already sized */}
+        <img src={`${away.picture}-3520.webp`} alt={`${away.alt}, ${off ? "off" : "on"}`} draggable={false} className={styles.awayWhole} />
+        {off ? (
+          // eslint-disable-next-line @next/next/no-img-element -- a cut-out laid on the picture
+          <img src={away.off.src} alt="" draggable={false} className={styles.switchNow} style={{ left: pct(away.off.x), top: pct(away.off.y), width: pct(away.off.w), height: pct(away.off.h) }} />
+        ) : null}
+        {locked ? <LockAndTag at={{ ...away.lock, view: "" }} faint={false} /> : null}
+      </div>
+      <b className={styles.awayName}>{away.name}</b>
+      <button type="button" className={styles.awayBack} onClick={onBack}>{away.back}</button>
+    </div>
+  );
+}
+
 /** The picture close up: on the lock's place, or on the two leads. */
 export function lockClose(zone: Zone, held: Held | null, view: string): { readonly x: number; readonly y: number; readonly k: number; readonly key: string } | null {
   if (held?.on === "pair" && held.red.view === view) {
@@ -236,6 +261,7 @@ export function lockClose(zone: Zone, held: Held | null, view: string): { readon
 export function fetchLockPictures(kit: AnyKit, zone: Zone) {
   const picture = (view: string) => `${(kit.views.find((v: { id: string }) => v.id === view) as { picture?: string } | undefined)?.picture ?? `${kit.pictures}/${view}`}.webp`;
   const views = new Set([zone.lock?.view, ...zone.pairs.map((p) => pairPoints(kit, zone, p)?.red.view)]);
+  const away = zone.away ? [`${zone.away.picture}-3520.webp`, zone.away.off.src, "/marketing/hvac-lab/off/lock-clip.webp"] : [];
   const lock = zone.lock ? [`/marketing/hvac-lab/off/${zone.lock.clip ? "lock-clip" : "lock"}.webp`] : [];
-  for (const src of [...lock, ...(SWITCH_PICTURES[kit.id] ?? []).map((p) => p.src), ...[...views].flatMap((v) => (v ? [picture(v)] : []))]) new window.Image().src = src;
+  for (const src of [...lock, ...away, ...(SWITCH_PICTURES[kit.id] ?? []).map((p) => p.src), ...[...views].flatMap((v) => (v ? [picture(v)] : []))]) new window.Image().src = src;
 }

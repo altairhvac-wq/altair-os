@@ -17,7 +17,7 @@ import { type Focus, WatchSolved } from "./WatchSolved";
 import { FieldpieceMeter, isMeterMode } from "./FieldpieceMeter";
 import { formatValue } from "./formatValue";
 import { Instructor } from "./Instructor";
-import { type Held, LockAndTag, LockPanel, SwitchNow, fetchLockPictures, heldScreen, lockClose } from "./LockPanel";
+import { type Held, LockAndTag, AwayView, LockPanel, SwitchNow, fetchLockPictures, heldScreen, lockClose } from "./LockPanel";
 import { type LockRecord, type LockState, type Zone, LOCK_START, lockMissed, lockPlan, lockRecord, metalPoint } from "@/shared/lib/hvac-lab/lockout";
 import { pointsOfTest } from "@/shared/lib/hvac-lab/engine/bench";
 import styles from "./lab.module.css";
@@ -210,6 +210,8 @@ function Bench({ kit, fault, mode, onClose, onAnother, onTry, daily = false, onF
   const [safe, setSafe] = useState<Zone | null>(null);
   const [held, setHeld] = useState<Held | null>(null);
   const [lockOn, setLockOn] = useState(false);
+  // Standing at a disconnect away from the unit: over this section's picture, until the leads go on or another section is opened.
+  const [awayAt, setAwayAt] = useState<string | null>(null);
   const [backOn, setBackOn] = useState(false);
   const lockout = useRef<{ readonly done: boolean; readonly missed: readonly string[]; readonly record: LockRecord } | null>(null);
   const flipSwitch = useRef<(() => void) | null>(null);
@@ -496,7 +498,9 @@ function Bench({ kit, fault, mode, onClose, onAnother, onTry, daily = false, onF
     setTip(null);
     setTab("picture");
     setShowLog(false);
-    setView(zone.lock?.view ?? zone.pairs.map((p) => pointOf(kit, p.a, view)?.view).find(Boolean) ?? view);
+    const first = zone.lock?.view ?? zone.pairs.map((p) => pointOf(kit, p.a, view)?.view).find(Boolean) ?? view;
+    setView(first);
+    setAwayAt(zone.away ? first : null);
     setSafe(zone);
     close();
   };
@@ -707,6 +711,7 @@ function Bench({ kit, fault, mode, onClose, onAnother, onTry, daily = false, onF
               }
             />
             )}
+            {safe?.away && awayAt === view && held?.on !== "pair" ? <AwayView away={safe.away} off={safe.off.every((id) => !(screen.controls as Record<string, unknown>)[id])} locked={lockOn} onBack={() => setAwayAt(null)} /> : null}
             {watch ? (
               <>
                 {/* "Watch troubleshooting" plays like a video: the meter on the picture, captions, a chapter bar. */}
@@ -792,7 +797,7 @@ function Bench({ kit, fault, mode, onClose, onAnother, onTry, daily = false, onF
             {safe ? (
               <LockPanel
                 kit={kit} zone={safe} screen={screen} parts={partsNow} guided={mode === "help"} held={held} onHeld={setHeld} onSwitch={actions.setToggle} onSpeed={actions.setSpeed} onView={setView}
-                onLocked={() => setLockOn(true)} onSound={lockSound} onRepair={(s) => repair(safe, s)} flipRef={flipSwitch}
+                onAway={() => setAwayAt(view)} onLocked={() => setLockOn(true)} onSound={lockSound} onRepair={(s) => repair(safe, s)} flipRef={flipSwitch}
               />
             ) : null}
             <div hidden={Boolean(safe)} className={`${styles.controls} ${kit.toggles.length > 3 ? styles.manyToggles : ""}`}>
