@@ -5,7 +5,7 @@
  * unit (the head's lamp and the inverter board's LED).
  */
 import { abs } from "@/shared/lib/hvac-lab/ac/phasor";
-import { type ControlToggle, type LabKit, type Point, pointName, type Tool } from "@/shared/lib/hvac-lab/kit";
+import { type ControlToggle, type LabKit, type Point, pointName, type Tool, inSentence } from "@/shared/lib/hvac-lab/kit";
 import { MS_WIRES, type NodeId, isMsLiveAt, msPots } from "@/shared/lib/hvac-lab/ms/circuit";
 import { MS_SAY, MS_SYMPTOM, MS_THANKS_ASK, MS_THANKS_DONE, type MsSymptom, msCallerFor, msComplaint, msReadBack } from "@/shared/lib/hvac-lab/ms/customer";
 import { MS_DIAGNOSES, MS_FAULTS, MS_SECTIONS, type MsDiagnosis, type MsFault, msCallNumber, msFaultById } from "@/shared/lib/hvac-lab/ms/faults";
@@ -52,11 +52,11 @@ function describeTest(t: MsTest): string {
     case "pressure":
       return "Gauge on the service port";
     case "temperature":
-      return `Temperature: ${MS_POINTS.find((p) => p.spot.kind === "probe" && p.spot.probe === t.probe)?.label.toLowerCase() ?? "the air"}`;
+      return `Temperature: ${inSentence(MS_POINTS.find((p) => p.spot.kind === "probe" && p.spot.probe === t.probe)?.label ?? "the air")}`;
     case "code":
       return t.item === "lamp" ? "Read the head's lamp" : "Read the inverter board's LED";
     case "look":
-      return `Look at the ${MS_POINTS.find((p) => p.spot.kind === "look" && p.spot.item === t.item)?.label.toLowerCase() ?? "part"}`;
+      return `Look at the ${inSentence(MS_POINTS.find((p) => p.spot.kind === "look" && p.spot.item === t.item)?.label ?? "part")}`;
   }
 }
 

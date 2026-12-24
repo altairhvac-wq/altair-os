@@ -9,7 +9,7 @@ import { HP_DIAGNOSES, HP_FAULTS, HP_SECTIONS, type HpDiagnosis, type HpFault, h
 import { HP_CASES, HP_EVIDENCE, HP_HINT_TESTS, HP_UNIT, type HpSight, type HpTest, hpWiresAt, takeHpReading } from "@/shared/lib/hvac-lab/hp/lab";
 import { HP_POINTS, HP_VIEWS } from "@/shared/lib/hvac-lab/hp/points";
 import { GOOD_HP, HP_CONTROLS, type HpControls, type HpParts, type HpState } from "@/shared/lib/hvac-lab/hp/unit";
-import { type ControlToggle, type LabKit, type Point, pointName, type Tool } from "@/shared/lib/hvac-lab/kit";
+import { type ControlToggle, type LabKit, type Point, pointName, type Tool, inSentence } from "@/shared/lib/hvac-lab/kit";
 
 const TOOLS: readonly Tool[] = [
   { mode: "volts", mark: "V", name: "Volts", title: "AC volts", unit: "V AC", spot: "terminal", twoLead: true, deadOnly: false },
@@ -45,13 +45,13 @@ function describeTest(t: HpTest): string {
       return a && b ? `${what}: ${pointName(a)} to ${pointName(b)}` : what;
     }
     case "amps":
-      return `Clamp the ${HP_POINTS.find((p) => p.spot.kind === "clamp" && p.spot.wire === t.wire)?.label.toLowerCase() ?? "wire"}`;
+      return `Clamp the ${inSentence(HP_POINTS.find((p) => p.spot.kind === "clamp" && p.spot.wire === t.wire)?.label ?? "wire")}`;
     case "pressure":
       return PORT_WORDS[t.port] ?? "Gauge";
     case "temperature":
-      return `Temperature: ${HP_POINTS.find((p) => p.spot.kind === "probe" && p.spot.probe === t.probe)?.label.toLowerCase() ?? "the air"}`;
+      return `Temperature: ${inSentence(HP_POINTS.find((p) => p.spot.kind === "probe" && p.spot.probe === t.probe)?.label ?? "the air")}`;
     case "look":
-      return `Look at the ${HP_POINTS.find((p) => p.spot.kind === "look" && p.spot.item === t.item)?.label.toLowerCase() ?? "part"}`;
+      return `Look at the ${inSentence(HP_POINTS.find((p) => p.spot.kind === "look" && p.spot.item === t.item)?.label ?? "part")}`;
   }
 }
 

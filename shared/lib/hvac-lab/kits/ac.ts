@@ -8,7 +8,7 @@ import { AC_CASES, AC_EVIDENCE, AC_HINT_TESTS, AC_UNIT, type AcSight, type AcTes
 import { AC_POINTS, AC_VIEWS } from "@/shared/lib/hvac-lab/ac/points";
 import { AC_CONTROLS, type AcControls, type AcParts, type AcState, GOOD_AC, bubbleAt, dewAt } from "@/shared/lib/hvac-lab/ac/unit";
 import { abs } from "@/shared/lib/hvac-lab/ac/phasor";
-import { type ControlToggle, type LabKit, type Point, pointName, type Tool } from "@/shared/lib/hvac-lab/kit";
+import { type ControlToggle, type LabKit, type Point, pointName, type Tool, inSentence } from "@/shared/lib/hvac-lab/kit";
 
 const TOOLS: readonly Tool[] = [
   { mode: "volts", mark: "V", name: "Volts", title: "AC volts", unit: "V AC", spot: "terminal", twoLead: true, deadOnly: false },
@@ -43,13 +43,13 @@ function describeTest(t: AcTest): string {
       return a && b ? `${what}: ${pointName(a)} to ${pointName(b)}` : what;
     }
     case "amps":
-      return `Clamp the ${AC_POINTS.find((p) => p.spot.kind === "clamp" && p.spot.wire === t.wire)?.label.toLowerCase() ?? "wire"}`;
+      return `Clamp the ${inSentence(AC_POINTS.find((p) => p.spot.kind === "clamp" && p.spot.wire === t.wire)?.label ?? "wire")}`;
     case "pressure":
       return t.port === "suction" ? "Gauge on the suction port" : "Gauge on the liquid port";
     case "temperature":
-      return `Temperature: ${AC_POINTS.find((p) => p.spot.kind === "probe" && p.spot.probe === t.probe)?.label.toLowerCase() ?? "the air"}`;
+      return `Temperature: ${inSentence(AC_POINTS.find((p) => p.spot.kind === "probe" && p.spot.probe === t.probe)?.label ?? "the air")}`;
     case "look":
-      return `Look at the ${AC_POINTS.find((p) => p.spot.kind === "look" && p.spot.item === t.item)?.label.toLowerCase() ?? "part"}`;
+      return `Look at the ${inSentence(AC_POINTS.find((p) => p.spot.kind === "look" && p.spot.item === t.item)?.label ?? "part")}`;
   }
 }
 

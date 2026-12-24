@@ -31,7 +31,7 @@ const LabBench = dynamic(() => import("./LabBench").then((m) => m.LabBench), {
   ssr: false,
   loading: () => (
     <div className="fixed inset-0 z-[60] grid place-items-center bg-[#080907] text-[#e8d9ac]" role="status">
-      Opening the furnace{"…"}
+      Opening the Lab{"…"}
     </div>
   ),
 });

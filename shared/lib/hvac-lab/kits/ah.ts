@@ -10,7 +10,7 @@ import { AH_DIAGNOSES, AH_FAULTS, AH_SECTIONS, type AhDiagnosis, type AhFault, a
 import { type AhSight, type AhTest, AH_CASES, AH_EVIDENCE, AH_HINT_TESTS, AH_UNIT, takeAhReading } from "@/shared/lib/hvac-lab/ah/lab";
 import { AH_POINTS, AH_VIEWS } from "@/shared/lib/hvac-lab/ah/points";
 import { type AhControls, type AhParts, type AhState, AH_CONTROLS, GOOD_AH, SAT_SP, STATIC_SP, ntcF } from "@/shared/lib/hvac-lab/ah/unit";
-import { type ControlToggle, type LabKit, type Point, pointName, type Tool } from "@/shared/lib/hvac-lab/kit";
+import { type ControlToggle, type LabKit, type Point, pointName, type Tool, inSentence } from "@/shared/lib/hvac-lab/kit";
 
 const TOOLS: readonly Tool[] = [
   { mode: "volts", mark: "V", name: "Volts", title: "AC volts", unit: "V AC", spot: "terminal", twoLead: true, deadOnly: false },
@@ -44,7 +44,7 @@ function pairOf(a: string, b: string): readonly [Point | undefined, Point | unde
   const pa = terminalsOf(a).find((p) => bs.some((q) => q.view === p.view)) ?? terminalsOf(a)[0];
   return [pa, bs.find((q) => q.view === pa?.view) ?? bs[0]];
 }
-const label = (pred: (p: Point) => boolean, fallback: string) => AH_POINTS.find(pred)?.label.toLowerCase() ?? fallback;
+const label = (pred: (p: Point) => boolean, fallback: string) => inSentence(AH_POINTS.find(pred)?.label ?? fallback);
 const PORT_WORDS: Readonly<Record<string, string>> = {
   filter: "Manometer across the filters", static: "Manometer at the duct static tap", fan: "Manometer across the fan",
 };

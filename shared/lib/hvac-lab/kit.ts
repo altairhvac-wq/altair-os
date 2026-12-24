@@ -110,6 +110,12 @@ export function callControls(kit: { readonly controls: unknown; readonly control
 
 export type Section<Id extends string = string> = { readonly id: Id; readonly title: string; readonly text: string };
 
+/**
+ * A point's label inside a sentence: "Condenser coil" is "condenser coil", but TXV, RHPX, CHW, C and T1 stay as they are
+ * (2026-12-24: hints said "look at the txv bulb" and "the rhpx's terminals").
+ */
+export const inSentence = (label: string) => label.replace(/[A-Za-z0-9'\u2019]+/g, (w) => (/^[A-Z][a-z'\u2019]+$/.test(w) ? w.toLowerCase() : w));
+
 export type BaseTest = { readonly tool: string };
 export type BaseFault<Diagnosis extends string = string> = {
   readonly id: string;
