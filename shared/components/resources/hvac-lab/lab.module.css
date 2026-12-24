@@ -3985,3 +3985,15 @@
     line-height: 1.15;
   }
 }
+@media (max-width: 600px) {
+  .door.doorOver span {
+    top: auto;
+    bottom: 100%;
+    margin: 0 0 6px;
+    transform-origin: 100% 100%;
+  }
+  .door span {
+    padding: 3px 6px;
+    margin-left: 3px;
+  }
+}

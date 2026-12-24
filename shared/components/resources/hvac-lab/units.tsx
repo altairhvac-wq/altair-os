@@ -36,7 +36,7 @@ import AH_WORLD from "@/shared/lib/hvac-lab/ah/data/world-ah.json";
 // eslint-disable-next-line @typescript-eslint/no-explicit-any -- each unit's own state and parts
 type Any = any;
 
-export type Region = { readonly view: string; readonly label: string; readonly x: number; readonly y: number; readonly w: number; readonly h: number; /** The name goes under the box, where one beside it would cover its neighbour's. */ readonly under?: boolean };
+export type Region = { readonly view: string; readonly label: string; readonly x: number; readonly y: number; readonly w: number; readonly h: number; /** The name goes under the box, where one beside it would cover its neighbour's. */ readonly under?: boolean; /** On a phone, a box near the right edge: its name goes under (or over) it, not off the picture. */ readonly phone?: "under" | "over" };
 export type Inset = { readonly view: string; readonly label: string; readonly note: string };
 export type Focus = { readonly x: number; readonly y: number; readonly k: number };
 
@@ -129,7 +129,7 @@ export function hpStage(Schematic: ComponentType<Any>, schematicSize: StageSpec[
       { view: "fan", label: "Outdoor fan", x: 0.27, y: 0.25, w: 0.24, h: 0.09 },
       { view: "box", label: "Control box", x: 0.42, y: 0.38, w: 0.11, h: 0.24 },
       { view: "valves", label: "Service valves", x: 0.49, y: 0.65, w: 0.08, h: 0.1 },
-      { view: "disconnect", label: "Disconnect", x: 0.76, y: 0.13, w: 0.14, h: 0.2 },
+      { view: "disconnect", label: "Disconnect", x: 0.76, y: 0.13, w: 0.14, h: 0.2, phone: "under" },
     ],
     insets: [],
     // An iced outdoor coil shows from outside.
@@ -173,7 +173,7 @@ export function msStage(Schematic: ComponentType<Any>, schematicSize: StageSpec[
       { view: "compressor", label: "Compressor", x: 0.46, y: 0.46, w: 0.11, h: 0.2 },
       { view: "terminals", label: "Terminals", x: 0.6, y: 0.52, w: 0.07, h: 0.09 },
       { view: "valves", label: "Service valves", x: 0.6, y: 0.61, w: 0.07, h: 0.08 },
-      { view: "disconnect", label: "Disconnect", x: 0.77, y: 0.06, w: 0.13, h: 0.19 },
+      { view: "disconnect", label: "Disconnect", x: 0.77, y: 0.06, w: 0.13, h: 0.19, phone: "under" },
     ],
     insets: [],
     // An iced outdoor coil shows from outside.
@@ -209,7 +209,7 @@ export function gpStage(Schematic: ComponentType<Any>, schematicSize: StageSpec[
       { view: "burners", label: "Heat section", x: 0.25, y: 0.5, w: 0.14, h: 0.18 },
       { view: "compressor", label: "Compressor", x: 0.41, y: 0.42, w: 0.1, h: 0.28 },
       { view: "fan", label: "Condenser fan", x: 0.5, y: 0.3, w: 0.2, h: 0.07 },
-      { view: "disconnect", label: "Disconnect", x: 0.85, y: 0.21, w: 0.1, h: 0.13 },
+      { view: "disconnect", label: "Disconnect", x: 0.85, y: 0.21, w: 0.1, h: 0.13, phone: "over" },
     ],
     insets: [],
     file: (_view, base) => base,
@@ -338,7 +338,7 @@ export function wiStage(Schematic: ComponentType<Any>, schematicSize: StageSpec[
     home: "box",
     // Measured on the box picture (fractions of 1760 x 1600).
     doors: [
-      { view: "condensing", label: "Unit on the roof", x: 0.55, y: 0.06, w: 0.2, h: 0.12 },
+      { view: "condensing", label: "Unit on the roof", x: 0.55, y: 0.06, w: 0.2, h: 0.12, phone: "under" },
       { view: "evaporator", label: "Inside the box", x: 0.31, y: 0.3, w: 0.2, h: 0.12 },
     ],
     insets: [],
@@ -479,7 +479,7 @@ export function ipStage(Schematic: ComponentType<Any>, schematicSize: StageSpec[
     home: "unit",
     doors: [
       door("intake", "Outdoor air intake", "doorIntake", 0.1, 0.12),
-      door("return", "Return sensor", "doorReturn", 0.1, 0.08),
+      { ...door("return", "Return sensor", "doorReturn", 0.1, 0.08), under: true },
       door("controls", "Control panel", "doorPanel", 0.1, 0.12),
       { ...door("td7", "TD7", "doorMain", 0.08, 0.1), under: true },
     ],
