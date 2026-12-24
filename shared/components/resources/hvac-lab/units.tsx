@@ -553,7 +553,7 @@ export function ahStage(Schematic: ComponentType<Any>, schematicSize: StageSpec[
     doors: [],
     insets: [],
     file: (_view, base) => base,
-    model3d: { url: "/marketing/hvac-lab/ah/3d/ah.glb", views: AH_WORLD.views, home: "unit" },
+    model3d: { url: "/marketing/hvac-lab/ah/3d/ah.glb", probe: "/marketing/hvac-lab/ah/3d/room.hdr", sun: [-4, -2.5, 11], views: AH_WORLD.views, home: "unit" },
     serviceTool: AhServiceTool,
     crowded: {
       panel: { x: 0.45, y: 0.42, k: 1.25, glowK: 2.2, aimK: 1.8 },
