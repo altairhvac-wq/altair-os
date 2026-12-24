@@ -940,11 +940,20 @@ function FieldpieceBench({ screen, actions, tools, tool, under, twoLead, words, 
   const [lastMeter, setLastMeter] = useState(meterOn ? screen.mode : "volts");
   if (meterOn && screen.mode !== lastMeter) setLastMeter(screen.mode);
   const others = tools.filter((t) => !isMeterMode(t.mode));
+  // The meter's dial on a position this unit can't read (microamps, capacitance on an air handler): no caption for a
+  // reading it isn't taking.
+  const [idle, setIdle] = useState(false);
+  const [idleMode, setIdleMode] = useState(screen.mode);
+  if (screen.mode !== idleMode) {
+    // the bench moved the meter to a reading (a hint, the instructor): the dial is on a real position again
+    setIdleMode(screen.mode);
+    if (idle) setIdle(false);
+  }
   const lifted = screen.controls.lifted;
   return (
     <div className={styles.fpBench}>
       {meterOn ? (
-        <FieldpieceMeter mode={screen.mode} value={screen.value} danger={screen.danger} tools={tools} setMode={actions.setMode} />
+        <FieldpieceMeter mode={screen.mode} value={screen.value} danger={screen.danger} tools={tools} setMode={actions.setMode} onIdle={setIdle} />
       ) : (
         <div className={styles.case} style={{ flex: "0 1 320px", gridTemplateColumns: "minmax(0, 1fr)", paddingLeft: 36 }}>
           <div className={`${styles.lcd} ${screen.danger ? styles.danger : ""}`} style={{ minWidth: 0 }}>
@@ -985,7 +994,7 @@ function FieldpieceBench({ screen, actions, tools, tool, under, twoLead, words, 
           {screen.red ? <b className={styles.onRed}>{screen.red.label}</b> : null}
           {twoLead && screen.black ? <> {"\u00b7"} <b className={styles.onBlack}>{screen.black.label}</b></> : null}
           {screen.red && under ? <br /> : null}
-          {under || (screen.red ? "" : "Leads not placed")}
+          {meterOn && idle ? "The dial is on a setting this unit has nothing to read at." : under || (screen.red ? "" : "Leads not placed")}
         </p>
         {tool?.deadOnly ? (
           <Toggle small on={screen.liftWires} onClick={() => actions.setLift(!screen.liftWires)} label={lifted.length ? `Lifted: ${lifted.map((w: string) => kit.wires[w]?.colour ?? w).join(", ")}` : "Lift the wires off this part"} />
