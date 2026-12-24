@@ -1,0 +1,146 @@
+/**
+ * The tool store's data model (owner, 2026-12-24): a shelf of tools we picked and can explain, each linked to the Lab
+ * calls and School lessons that use it. Altair holds no stock and takes no orders: every purchase happens at a retailer.
+ *
+ * What a product IS (its facts, our reasons) lives in code, in catalog.ts, where it is reviewed and checked. Where it can
+ * be BOUGHT (retailer links, on or off, the tracking ID) is the owner's to change at any time, so it lives in the
+ * database (migration 234) and is edited at Platform > Tool store. The store works without that table: every tool then
+ * gets a plain retailer search link that earns nothing.
+ *
+ * The four fields the business will need as it grows are separate on purpose:
+ *   retailer      who sells it
+ *   fulfillment   who ships it and handles returns
+ *   program       whether a commission link is live
+ *   relationship  what a reader has to be told (a paid placement is never the same thing as an affiliate link)
+ *
+ * Pure module.
+ */
+
+export const TOOL_CATEGORIES = [
+  { id: "meters", label: "Meters and testers", text: "Find out what the electricity is doing, and prove it is off." },
+  { id: "refrigerant", label: "Refrigerant and gauges", text: "Pressure, line temperature, charge and leaks." },
+  { id: "vacuum", label: "Vacuum and recovery", text: "Get the refrigerant out legally and the air and water out completely." },
+  { id: "airflow", label: "Air, gas and combustion", text: "Static pressure, gas pressure, humidity and flue gas." },
+  { id: "hand", label: "Hand tools", text: "What is in your hand on every call." },
+  { id: "install", label: "Install tools", text: "Cut, flare, torque and fasten." },
+  { id: "bags", label: "Bags", text: "Keep it dry, together and findable." },
+] as const;
+
+export type ToolCategory = (typeof TOOL_CATEGORIES)[number]["id"];
+
+/** When a working tech usually needs it. */
+export const TOOL_STAGES = {
+  first: "Buy first",
+  next: "Buy next",
+  later: "When the work calls for it",
+} as const;
+export type ToolStage = keyof typeof TOOL_STAGES;
+
+/** Which of our own drawings shows it (shared/components/resources/store/ToolArt.tsx). */
+export type ToolArtId =
+  | "clampmeter" | "ncv" | "prover" | "lockout" | "manifold" | "pipeclamp" | "micron" | "coretool" | "servicewrench" | "scale"
+  | "leakdetector" | "vacpump" | "recovery" | "manometer" | "combustion" | "psychrometer" | "screwdriver" | "nutdriver"
+  | "pliers" | "tubecutter" | "insulated" | "flaring" | "torque" | "impact" | "bag" | "tote";
+
+export type ToolFact = readonly [label: string, value: string];
+
+export type ToolProduct = {
+  readonly slug: string;
+  readonly maker: string;
+  /** The model as it is printed on the box. */
+  readonly model: string;
+  /** What kind of tool it is, in plain words. */
+  readonly kind: string;
+  readonly art: ToolArtId;
+  readonly category: ToolCategory;
+  readonly stage: ToolStage;
+  /** Works in a school or training lab as class equipment. */
+  readonly training?: boolean;
+  /** Mostly commercial work. */
+  readonly commercial?: boolean;
+  /** One line: who it suits. */
+  readonly bestFor: string;
+  /** What the tool is for, taught plainly. */
+  readonly teaches: string;
+  /** Why this one. */
+  readonly why: string;
+  readonly specs: readonly ToolFact[];
+  readonly good: readonly string[];
+  /** What it does not do. Every tool has at least one. */
+  readonly limits: readonly string[];
+  /** How it is used, in order. */
+  readonly use: readonly string[];
+  /** Lab units and calls that use this kind of tool. */
+  readonly lab: readonly { readonly unit: string; readonly text: string }[];
+  /** School lessons, by slug. */
+  readonly lessons: readonly string[];
+  /** Tools it goes with, by slug. */
+  readonly goesWith: readonly string[];
+  /** Where the specs come from. */
+  readonly source: { readonly label: string; readonly url: string };
+  /** What to type into a retailer's search to land on this model. */
+  readonly search: string;
+};
+
+export const RETAILERS = {
+  amazon: { label: "Amazon", button: "Check price on Amazon", hosts: ["amazon.com", "www.amazon.com", "amzn.to"] },
+  trutech: { label: "TruTech Tools", button: "See it at TruTech Tools", hosts: ["trutechtools.com", "www.trutechtools.com"] },
+  homedepot: { label: "The Home Depot", button: "See it at The Home Depot", hosts: ["homedepot.com", "www.homedepot.com"] },
+  supplyhouse: { label: "SupplyHouse", button: "See it at SupplyHouse", hosts: ["supplyhouse.com", "www.supplyhouse.com"] },
+  acme: { label: "Acme Tools", button: "See it at Acme Tools", hosts: ["acmetools.com", "www.acmetools.com"] },
+  toolnut: { label: "The Tool Nut", button: "See it at The Tool Nut", hosts: ["toolnut.com", "www.toolnut.com"] },
+  zoro: { label: "Zoro", button: "See it at Zoro", hosts: ["zoro.com", "www.zoro.com"] },
+} as const;
+export type RetailerId = keyof typeof RETAILERS;
+export const isRetailerId = (v: unknown): v is RetailerId => typeof v === "string" && Object.hasOwn(RETAILERS, v);
+
+/** Who ships it. "altair" is for the day Altair sells something itself; nothing uses it yet. */
+export type Fulfillment = "retailer" | "dropship" | "altair";
+/** Is a commission link live? */
+export type ProgramStatus = "none" | "active";
+/** What a reader has to be told. */
+export type Relationship = "independent" | "affiliate" | "sponsored";
+
+/** One place to buy one tool, as the page shows it. */
+export type BuyLink = {
+  /** "maker": the maker's own page or dealer list, for makers that don't allow the marketplaces. */
+  readonly retailer: RetailerId | "maker";
+  readonly label: string;
+  readonly url: string;
+  /** False: the link opens the retailer's search for this model. */
+  readonly exact: boolean;
+  readonly fulfillment: Fulfillment;
+  readonly program: ProgramStatus;
+  readonly relationship: Relationship;
+};
+
+export type StoreLinkRow = {
+  readonly slug: string;
+  readonly retailer: RetailerId;
+  readonly url: string;
+  readonly relationship: Relationship;
+  readonly fulfillment: Fulfillment;
+  readonly program: ProgramStatus;
+  readonly enabled: boolean;
+};
+
+export type StoreListingRow = {
+  readonly slug: string;
+  readonly enabled: boolean;
+  /** The owner's own words for the card, instead of the catalog's. */
+  readonly best_for: string | null;
+  readonly category: ToolCategory | null;
+};
+
+/** Everything the owner can change without a deploy. */
+export type StoreOverrides = {
+  /** The Amazon Associates tracking ID, once there is one. */
+  readonly amazonTag: string | null;
+  readonly listings: readonly StoreListingRow[];
+  readonly links: readonly StoreLinkRow[];
+};
+
+export const NO_OVERRIDES: StoreOverrides = { amazonTag: null, listings: [], links: [] };
+
+/** A product with the owner's changes applied and its links worked out: what every page renders. */
+export type StoreItem = ToolProduct & { readonly buy: readonly BuyLink[] };

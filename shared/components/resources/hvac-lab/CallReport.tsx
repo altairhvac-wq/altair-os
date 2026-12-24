@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { ArrowRight, Award, Check, Clock, Copy, Flame, PlayCircle, Share2, Star } from "lucide-react";
+import { ArrowRight, Award, Check, Clock, Copy, Flame, PlayCircle, Share2, Star, Wrench } from "lucide-react";
 import { trackEngagement } from "@/shared/lib/analytics/client";
 import type { CallScore } from "@/shared/lib/hvac-lab/score";
 import type { BaseFault } from "@/shared/lib/hvac-lab/kit";
@@ -9,6 +9,9 @@ import { useKit } from "./kitContext";
 import { HVAC_LAB_PATH } from "@/shared/lib/site/hvac-lab-path";
 import type { PathStep } from "@/shared/lib/hvac-lab/classSheet";
 import type { Rank } from "@/shared/lib/hvac-lab/game";
+import { storeLabLabel } from "@/shared/lib/store/analytics";
+import type { LabTool } from "@/shared/lib/store/lab-tools";
+import { toolPath } from "@/shared/lib/store/paths";
 import { CallReplay } from "./CallReplay";
 import { cardLines, drawShareCard } from "./shareCard";
 import styles from "./lab.module.css";
@@ -19,13 +22,15 @@ import styles from "./lab.module.css";
  * to beat it on the same call (without giving the fault away).
  */
 export function CallReport({
-  fault, call, score, best, readings, wrong, hints, onAnother, onBack, onSheet = false, daily, rankUp, path,
+  fault, call, score, best, readings, wrong, hints, onAnother, onBack, onSheet = false, daily, rankUp, path, tools,
 }: {
   /** The Call of the Day, proven: the streak it made. */
   readonly daily?: { readonly streak: number };
   /** The rank this call earned, if it earned one. */
   readonly rankUp: Rank | null;
   readonly path: readonly PathStep[];
+  /** The real tools behind the readings taken. Empty on a class sheet: a teacher's students are never sent to a store. */
+  readonly tools: readonly LabTool[];
   readonly fault: BaseFault;
   readonly call: number;
   readonly score: CallScore;
@@ -179,6 +184,26 @@ export function CallReport({
                 </p>
               </section>
             </div>
+
+            {tools.length && !onSheet ? (
+              <section className={styles.toolsUsed}>
+                <h2>Tools used on this call</h2>
+                <p>What each one does on a real job.</p>
+                <ul>
+                  {tools.map((t) => (
+                    <li key={t.slug}>
+                      <a className={styles.lessonLink} href={toolPath(t.slug)} target="_blank" rel="noopener" onClick={() => trackEngagement("calculator_used", storeLabLabel(t.slug), { repeat: true })}>
+                        <Wrench aria-hidden="true" size={19} />
+                        <span>
+                          <b>{t.kind}</b>
+                          <small>{t.name}</small>
+                        </span>
+                      </a>
+                    </li>
+                  ))}
+                </ul>
+              </section>
+            ) : null}
           </div>
 
           <aside className={styles.cardSide}>

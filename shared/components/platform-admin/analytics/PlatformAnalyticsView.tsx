@@ -1,4 +1,5 @@
 import { LabTab } from "./LabTab";
+import { StoreTab } from "./StoreTab";
 import Link from "next/link";
 import { BarChart3, Users } from "lucide-react";
 import {
@@ -44,6 +45,7 @@ export const ANALYTICS_TABS = [
   { key: "revenue", label: "Revenue" },
   { key: "marketing", label: "Marketing" },
   { key: "lab", label: "HVAC Lab" },
+  { key: "store", label: "Tool store" },
 ] as const;
 
 export type AnalyticsTabKey = (typeof ANALYTICS_TABS)[number]["key"];
@@ -539,6 +541,7 @@ export function PlatformAnalyticsView({ data, tab }: { data: PlatformAnalytics; 
         {tab === "revenue" ? <RevenueTab data={data} /> : null}
         {tab === "marketing" ? <MarketingTab data={data} /> : null}
         {tab === "lab" ? <LabTab lab={data.hvacLab} /> : null}
+        {tab === "store" ? <StoreTab store={data.toolStore} /> : null}
         <p className="flex items-center gap-1.5 px-1 text-[11px] text-[#6B6255]">
           <BarChart3 className="h-3.5 w-3.5" aria-hidden="true" />
           {data.range.label} · days in {(data.traffic?.timeZone ?? "UTC").replace("_", " ")} time · generated {formatDate(data.generatedAt)}

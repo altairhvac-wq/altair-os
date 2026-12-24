@@ -4,7 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { isNorthStarShellEnabled } from "@/lib/beta/north-star-shell";
 import { pt } from "@/shared/components/platform-admin/north-star-m13/platform-north-star-styles";
-import { BarChart3, Bug, Building2, Handshake, LayoutDashboard, Palette, Users, Wallet } from "lucide-react";
+import { BarChart3, Bug, Building2, Handshake, LayoutDashboard, Palette, ShoppingBag, Users, Wallet } from "lucide-react";
 
 const LINKS = [
   {
@@ -47,6 +47,12 @@ const LINKS = [
     icon: Handshake,
     match: (pathname: string) =>
       pathname === "/platform/affiliates" || pathname.startsWith("/platform/affiliates/"),
+  },
+  {
+    href: "/platform/store",
+    label: "Tool store",
+    icon: ShoppingBag,
+    match: (pathname: string) => pathname === "/platform/store" || pathname.startsWith("/platform/store/"),
   },
   {
     href: "/platform/design-lab",

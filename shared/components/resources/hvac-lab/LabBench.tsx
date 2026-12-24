@@ -18,6 +18,7 @@ import { FieldpieceMeter, isMeterMode } from "./FieldpieceMeter";
 import { formatValue } from "./formatValue";
 import { Instructor } from "./Instructor";
 import { type Held, LockAndTag, AwayView, LockPanel, SwitchNow, fetchLockPictures, heldScreen, lockClose } from "./LockPanel";
+import { type LabTool, toolsUsed } from "@/shared/lib/store/lab-tools";
 import { type LockRecord, type LockState, type Zone, LOCK_START, lockMissed, lockPlan, lockRecord, metalPoint } from "@/shared/lib/hvac-lab/lockout";
 import { pointsOfTest } from "@/shared/lib/hvac-lab/engine/bench";
 import styles from "./lab.module.css";
@@ -201,10 +202,12 @@ function Bench({ kit, fault, mode, onClose, onAnother, onTry, daily = false, onF
   const hinted = useRef(new Set<string>());
   const peeked = useRef(false);
   const solved = useRef<{ readonly seconds: number; readonly proven: boolean; readonly readings: number } | null>(null);
-  const [report, setReport] = useState<{ readonly score: CallScore; readonly best: number | null; readonly readings: number; readonly wrong: number; readonly hints: number; readonly daily?: { readonly streak: number }; readonly rankUp: Rank | null } | null>(null);
+  const [report, setReport] = useState<{ readonly score: CallScore; readonly best: number | null; readonly readings: number; readonly wrong: number; readonly hints: number; readonly daily?: { readonly streak: number }; readonly rankUp: Rank | null; readonly tools: readonly LabTool[] } | null>(null);
   // The rank when the call came in: the report celebrates a step up made on this call.
   const [rankBefore] = useState(() => careerOf(readProgress().solved).rank.id);
   const path = useRef<readonly PathStep[]>([]);
+  /** The tool behind each reading, for the list on the report. */
+  const inHand = useRef<readonly string[]>([]);
   // Lockout before the repair (2026-12-24). Watch, the tour and the live mode go straight on.
   const plan = useMemo(() => (fault && (mode === "help" || mode === "solo") ? lockPlan(kit.id, fault) : null), [fault, kit.id, mode]);
   const [safe, setSafe] = useState<Zone | null>(null);
@@ -236,7 +239,7 @@ function Bench({ kit, fault, mode, onClose, onAnother, onTry, daily = false, onF
       const best = score.points === null ? null : markBest(fault.id, score.points);
       const { rank } = careerOf(readProgress().solved);
       const proved = daily && s.proven && !peeked.current ? { streak: liveStreak(readProgress().streak, dayNumber()) } : undefined;
-      setReport({ score, best, readings: s.readings, wrong: wrongs.current.length, hints: hintsUsed.current, daily: proved, rankUp: rank.id === rankBefore ? null : rank });
+      setReport({ score, best, readings: s.readings, wrong: wrongs.current.length, hints: hintsUsed.current, daily: proved, rankUp: rank.id === rankBefore ? null : rank, tools: toolsUsed(kit.id, inHand.current, lockout.current?.done === true) });
     }
     if (sheet !== "report" && counted) sendLab("report", kit.id, callNo);
     setSheet("report");
@@ -451,6 +454,7 @@ function Bench({ kit, fault, mode, onClose, onAnother, onTry, daily = false, onF
     // A call not proven comes back in 2 days; the Call of the Day's streak counts proofs only (2026-12-21). Only calls on
     // the public Lab play the game.
     if (fault && mode !== "tour" && mode !== "watch" && gameCall(fault.id)) markGame(fault.id, proved, dayNumber(), daily);
+    inHand.current = g.steps.filter((x) => !(x.reading as LogEntry).quiet).map((x) => (x.reading as LogEntry).test.tool);
     path.current = g.steps
       .filter((x) => !(x.reading as LogEntry).quiet)
       .map((x) => {
@@ -920,7 +924,7 @@ function Bench({ kit, fault, mode, onClose, onAnother, onTry, daily = false, onF
         <CallChat key={sheet} fault={fault as never} part={sheet} guess={guess} told={told} repaired={kit.customer.repaired(f)} onGuess={setGuess} onTold={(words) => { setTold(words); if (counted) sendLab("told", kit.id, callNo); }} onClose={close} onAnother={onAnother} onReport={mode === "tour" ? undefined : openReport} quiet={quiet} />
       ) : null}
       {sheet === "report" && fault && report ? (
-        <CallReport onSheet={onFinished !== undefined} fault={fault as never} call={kit.callNumber(fault.id)} score={report.score} best={report.best} readings={report.readings} wrong={report.wrong} hints={report.hints} daily={report.daily} rankUp={report.rankUp} path={path.current} onAnother={() => { if (counted) sendLab("next", kit.id, callNo); onAnother(); }} onBack={close} />
+        <CallReport onSheet={onFinished !== undefined} fault={fault as never} call={kit.callNumber(fault.id)} score={report.score} best={report.best} readings={report.readings} wrong={report.wrong} hints={report.hints} daily={report.daily} rankUp={report.rankUp} path={path.current} tools={report.tools} onAnother={() => { if (counted) sendLab("next", kit.id, callNo); onAnother(); }} onBack={close} />
       ) : null}
       {toolOpen && spec.serviceTool ? <spec.serviceTool s={screen.s} controls={screen.controls} setControls={actions.setControls} onClose={() => setToolOpen(false)} /> : null}
     </div>

@@ -1,0 +1,389 @@
+/**
+ * The buying guides: one page per question people really search, each answering it with an order, a reason and a limit.
+ *
+ * Rules: original advice first and tools second; no prices, no "best" without saying best for whom; no claim that we
+ * bench-tested anything; code and safety points kept to what is true across the United States, with "check your local
+ * rules" where they differ. One guide per question, so two pages never compete for the same search.
+ *
+ * Pure data. The `picks` are slugs from the catalog; scripts/verify-tool-store.mjs checks them.
+ */
+export type GuideSection = {
+  readonly title: string;
+  readonly text: readonly string[];
+  readonly list?: readonly string[];
+  /** A small table: a heading row, then rows. */
+  readonly table?: { readonly head: readonly string[]; readonly rows: readonly (readonly string[])[] };
+};
+
+export type ToolGuide = {
+  readonly slug: string;
+  /** The short name on the store's front page. */
+  readonly short: string;
+  readonly title: string;
+  readonly metaTitle: string;
+  readonly description: string;
+  readonly intro: string;
+  /** The answer, before anything else. */
+  readonly answer: readonly string[];
+  readonly picksTitle: string;
+  readonly picks: readonly { readonly slug: string; readonly why: string }[];
+  readonly sections: readonly GuideSection[];
+  readonly questions: readonly { readonly q: string; readonly a: string }[];
+  readonly next: readonly { readonly href: string; readonly label: string; readonly text: string }[];
+};
+
+export const TOOL_GUIDES: readonly ToolGuide[] = [
+  {
+    slug: "hvac-apprentice-tool-list",
+    short: "Apprentice starter kit",
+    title: "HVAC apprentice tool list: what to buy first, and what can wait",
+    metaTitle: "HVAC Apprentice Tool List: Buy First, Buy Later",
+    description: "The tools a new HVAC tech needs in the first month, what the shop usually supplies, and what can wait a year. With the reason for each one.",
+    intro: "You don't need a full truck on day one. You need about eight things that leave your pocket every hour, and a clear idea of what to leave on the shelf.",
+    answer: [
+      "Buy a meter that reads capacitors and flame microamps, a voltage tester that finds 24 volts, a multi-bit driver with a Schrader bit, 1/4 and 5/16 in. nut drivers, a tubing cutter, a service wrench, your own lock, and a small bag.",
+      "Wait on gauges, a vacuum pump and a recovery machine until you hold your EPA 608 card and know what your shop supplies.",
+    ],
+    picksTitle: "The first kit",
+    picks: [
+      { slug: "klein-cl320kit", why: "Covers volts, amps, capacitors, flame signal and temperature, with a voltage tester and a thermometer in the box." },
+      { slug: "klein-32527", why: "Opens the panel and changes a valve core." },
+      { slug: "klein-646m", why: "Holds the panel screw while you find the hole." },
+      { slug: "klein-69140", why: "Turns your meter into a line temperature gauge." },
+      { slug: "ridgid-150", why: "Square cuts, with a reamer and a spare wheel on board." },
+      { slug: "yellow-jacket-60613", why: "Turns valve stems without ruining them." },
+      { slug: "master-lock-1457e410ka", why: "Your lock, your key, your hands." },
+      { slug: "klein-tradesman-tote", why: "Small, open and hard-bottomed." },
+    ],
+    sections: [
+      {
+        title: "Ask your shop before you buy anything big",
+        text: ["Most shops supply the expensive shared tools and expect you to bring your own hand tools. Some give a tool allowance or take payments out of a check. Ask for the list in writing before your first day. It can save you from buying a second vacuum pump."],
+        table: {
+          head: ["Usually yours", "Usually the shop's", "Ask"],
+          rows: [
+            ["Meter and voltage tester", "Vacuum pump", "Gauges or probes"],
+            ["Drivers, pliers, wrenches", "Recovery machine and cylinders", "Impact driver"],
+            ["Tubing cutter and reamer", "Nitrogen rig and torch", "Combustion analyzer"],
+            ["Bag, light, lock", "Refrigerant scale, leak detector", "Ladders"],
+          ],
+        },
+      },
+      {
+        title: "The order that wastes the least money",
+        text: ["Buy in the order the work reaches you."],
+        list: [
+          "Week one: meter, voltage tester, drivers, lock and bag. You will carry these on every ride-along.",
+          "First three months: pliers that hold a fitting, a tubing cutter, a service wrench, a pipe clamp for your meter.",
+          "After your EPA 608: gauges you can read superheat from, a micron gauge and core tools.",
+          "When you run calls alone: a manometer. Airflow is behind more bad cooling calls than most new techs expect.",
+          "When you sign off on gas heat: a combustion analyzer, and the training that goes with it.",
+        ],
+      },
+      {
+        title: "Three ways new techs waste money",
+        text: [],
+        list: [
+          "Buying a cheap meter with no microfarads and no microamps, then buying the right one two months later.",
+          "Buying a big bag. You fill it, then you carry it up a ladder.",
+          "Buying a second battery system. Pick the one your crew already charges in the truck.",
+        ],
+      },
+    ],
+    questions: [
+      { q: "Do I need gauges as an apprentice?", a: "Not in the first weeks. In the United States, anyone who opens a refrigerant circuit, or attaches gauges to one, needs an EPA 608 certification. There's a narrow exception for registered apprentices working right beside a certified tech. Study for it now and buy gauges when you have it." },
+      { q: "Can I use a normal hardware-store multimeter?", a: "For volts and ohms, yes, if its safety rating suits the equipment. It usually can't read a flame sensor in DC microamps, and many can't read a capacitor, and those are two of the most common tests in the trade." },
+      { q: "Do I need my own lockout kit?", a: "You need your own lock with your own key. Employers have to provide lockout devices and training where OSHA's rules apply, so ask for yours. The habit matters just as much in a house, where nobody will hand you one." },
+    ],
+    next: [
+      { href: "/school", label: "HVAC School", text: "Free lessons in order, from heat and volts up." },
+      { href: "/resources/epa-608-practice-test", label: "EPA 608 practice test", text: "Core and all three types, with the rule under each answer." },
+    ],
+  },
+  {
+    slug: "best-multimeter-for-hvac",
+    short: "Choosing a meter",
+    title: "How to choose a multimeter for HVAC work",
+    metaTitle: "Best Multimeter for HVAC Techs: What It Must Read",
+    description: "An HVAC meter needs capacitance, DC microamps and temperature on top of volts, ohms and amps. What each one is for, and three clamp meters compared.",
+    intro: "Every meter reads volts. What makes one an HVAC meter is what else it reads, because our two favorite suspects, the capacitor and the flame sensor, need functions most household meters leave out.",
+    answer: [
+      "Get a true RMS clamp meter that reads microfarads, DC microamps and a type K thermocouple, rated CAT III 600 V or better. That covers almost every residential call.",
+      "Pay for more only when your work asks for it: inrush for hard-starting compressors, phase rotation for three-phase rooftop units, and CAT IV where you work near the service entrance.",
+    ],
+    picksTitle: "Three that fit three different jobs",
+    picks: [
+      { slug: "klein-cl320kit", why: "For a first meter. Everything residential work needs, and nothing you'll have to grow into." },
+      { slug: "fieldpiece-sc680", why: "For homes and rooftops both: inrush, DC amps in the clamp, and phase rotation." },
+      { slug: "fluke-902-fc", why: "For commercial sites that ask for CAT IV and saved readings." },
+    ],
+    sections: [
+      {
+        title: "What each function is for",
+        text: ["If you can say which call each of these solves, you know what to pay for."],
+        table: {
+          head: ["Reads", "Settles this question"],
+          rows: [
+            ["AC volts", "Is there power, and where does it stop?"],
+            ["Ohms", "Is this coil, fuse or winding open? Power off only."],
+            ["Clamp amps", "Is the load running, and is it working too hard?"],
+            ["Microfarads", "Is the capacitor still near the number on its label?"],
+            ["DC microamps", "Does the board see the flame?"],
+            ["Temperature", "Is this air or pipe as cold or hot as it should be?"],
+            ["Inrush amps", "Did the compressor try to start, and how hard?"],
+            ["Phase rotation", "Will this three-phase motor turn the right way?"],
+          ],
+        },
+      },
+      {
+        title: "The three side by side",
+        text: ["From each maker's own specifications."],
+        table: {
+          head: ["", "Klein CL320", "Fieldpiece SC680", "Fluke 902 FC"],
+          rows: [
+            ["Clamp", "400 A AC", "600 A, AC and DC", "600 A AC"],
+            ["Microamps", "To 200", "To 1,000", "To 200"],
+            ["Capacitance", "To 4,000 \u00b5F", "To 10,000 \u00b5F", "To 1,000 \u00b5F"],
+            ["Inrush", "No", "Yes", "No"],
+            ["Phase rotation", "No", "Yes", "No"],
+            ["Wireless", "No", "Yes", "Yes"],
+            ["Safety", "CAT III 600 V", "CAT IV 600 V", "CAT IV 300 V"],
+          ],
+        },
+      },
+      {
+        title: "Use it like your hands depend on it",
+        text: ["They do. A meter with a dead battery and a circuit with no power give the same reading."],
+        list: [
+          "Test on a live source you trust, test the circuit, then test on the live source again.",
+          "Look at the leads. Cracked insulation or a missing tip cover means new leads.",
+          "The safety rating is the lowest one in your hand: a CAT IV meter with CAT II leads is a CAT II meter.",
+          "Never measure ohms or capacitance on a live circuit, and discharge the capacitor first.",
+        ],
+      },
+    ],
+    questions: [
+      { q: "Do I need true RMS?", a: "Yes, for modern equipment. Variable-speed drives and inverters make a lumpy waveform, and a meter without true RMS reads it wrong. All three meters here have it." },
+      { q: "What is LoZ, and do I need it?", a: "LoZ is a low-impedance mode that ignores ghost voltage, the stray reading you get on a wire that runs beside a live one. It's handy on long control wiring. If your meter doesn't have it, put the circuit under load and measure again." },
+      { q: "Clamp meter or regular multimeter?", a: "Clamp meter. You need amps on almost every call, and a clamp gets them without opening the circuit." },
+    ],
+    next: [
+      { href: "/school/volts-amps-ohms", label: "Volts, amps and ohms", text: "The written lesson, with questions." },
+      { href: "/hvac-lab", label: "HVAC Lab", text: "Practice with a meter on a live circuit that can't hurt you." },
+    ],
+  },
+  {
+    slug: "hvac-electrical-troubleshooting-tools",
+    short: "Electrical troubleshooting",
+    title: "Tools for HVAC electrical troubleshooting, in the order you use them",
+    metaTitle: "HVAC Electrical Troubleshooting Tools, in Order",
+    description: "The tools for finding an electrical fault on a furnace, AC or rooftop unit, in the order you use them: voltage tester, meter, lock, proving unit, drivers.",
+    intro: "Electrical troubleshooting is one question asked over and over: is the power here? The tools below are in the order that question needs them.",
+    answer: ["A voltage tester to warn you, a meter to measure, a lock so it stays off, a proving unit so you can believe the zero, and insulated drivers for the terminals. Five things, and the order matters more than the brand."],
+    picksTitle: "In the order they come out",
+    picks: [
+      { slug: "klein-ncvt3p", why: "First, a warning: is anything in this cabinet live?" },
+      { slug: "klein-cl320kit", why: "Then the measurement: follow the voltage until it stops." },
+      { slug: "master-lock-1457e410ka", why: "Found it. Now make sure nobody turns it back on." },
+      { slug: "fluke-prv240", why: "Prove the meter, prove the circuit, prove the meter." },
+      { slug: "klein-33736ins", why: "Then your hands go in, with a backup." },
+    ],
+    sections: [
+      {
+        title: "The method, on one page",
+        text: ["This works on a furnace, a heat pump and a 40-ton rooftop unit."],
+        list: [
+          "Read the diagram first and pick the load that isn't working.",
+          "Measure at the load. Full voltage there and nothing happening means the load is bad.",
+          "No voltage there? Move back toward the supply, one switch at a time. The switch with voltage on one side and not the other is open.",
+          "Ask why it's open before you replace it. A limit switch that opened did its job.",
+          "Lock it out, prove it dead, make the repair, then run it and measure again.",
+        ],
+      },
+      {
+        title: "Reading voltage across a switch",
+        text: ["This one trips up almost everybody. Put your leads on both sides of a switch in a live circuit. A closed switch reads zero, because both sides are the same point. An open switch reads the full voltage. Zero across a switch is good news."],
+      },
+      {
+        title: "What a zero does and doesn't mean",
+        text: ["Zero volts can mean the circuit is dead. It can also mean a broken lead, a dead battery, the wrong setting, or two points that are both live and both the same. That's why you test hot to hot and then each hot to ground, and why the meter gets proved before and after."],
+      },
+    ],
+    questions: [
+      { q: "Is a non-contact tester enough to prove a circuit is dead?", a: "No. It can miss a shielded cable, a DC circuit or a dead battery of its own. Use it as a warning, and use a meter to prove it dead." },
+      { q: "Can I troubleshoot with the power on?", a: "Measuring voltage means the power is on, so some live work can't be avoided. Do it with rated leads, the right protective gear, one hand where you can, and nothing on your wrists. Everything else, including every ohms reading and every repair, waits until it's locked out. Follow your employer's electrical safety rules." },
+    ],
+    next: [
+      { href: "/hvac-lab?unit=furnace", label: "Try it on a furnace", text: "Hunt a fault with the same method in the HVAC Lab." },
+      { href: "/school/read-any-schematic", label: "How to read any HVAC schematic", text: "The video lesson." },
+    ],
+  },
+  {
+    slug: "refrigerant-diagnostic-tools",
+    short: "Refrigerant and vacuum",
+    title: "Refrigeration tools: what you need to charge, evacuate and recover",
+    metaTitle: "Essential Refrigeration Tools for HVAC Diagnostics",
+    description: "The refrigeration tools for charging, evacuating and recovering, what each one measures, and what changed with R-454B and R-32.",
+    intro: "Refrigerant work is three jobs that share a bag: find out what the system is doing, take the refrigerant out, and get the air and water out before it goes back in.",
+    answer: [
+      "To diagnose: digital gauges and a clamp on the pipe, so you can read superheat and subcooling.",
+      "To open the system: a recovery machine, a scale and an EPA 608 card.",
+      "To close it: a vacuum pump, a micron gauge and core tools. The micron gauge is the one people skip, and the one that proves the job.",
+    ],
+    picksTitle: "By job",
+    picks: [
+      { slug: "testo-550s", why: "Diagnose. Superheat and subcooling on the screen, clamps included." },
+      { slug: "fieldpiece-mr45", why: "Recover. Handles the new A2L refrigerants and shuts itself off." },
+      { slug: "fieldpiece-sr47", why: "Weigh it in and out, and never overfill a cylinder." },
+      { slug: "fieldpiece-vp67", why: "Evacuate. Large ports, and oil you can change while it runs." },
+      { slug: "fieldpiece-mg44", why: "Prove the vacuum, and see whether it holds." },
+      { slug: "appion-mgavct", why: "Pull the cores so the pump can breathe." },
+      { slug: "inficon-d-tek-3", why: "Find out why it was low." },
+    ],
+    sections: [
+      {
+        title: "Check your tools against the new refrigerants",
+        text: [
+          "New systems now use R-454B and R-32 in place of R-410A. Both are classed A2L, which means mildly flammable. The pressures are close to R-410A, so gauges with the right refrigerant list still work, but a pump, a recovery machine or a leak detector has to be rated for A2L by its maker.",
+          "Look for the letters A2L in the manual, not just on a store page. Every pump, recovery machine and leak detector listed here is rated for it.",
+        ],
+      },
+      {
+        title: "Why a manifold can't tell you the vacuum",
+        text: ["Air pressure at sea level is about 760,000 microns. A common target for a finished vacuum is 500. On a compound gauge, the last 1 in. of mercury on the dial covers everything from about 25,000 microns down. Only a micron gauge can see the part that matters."],
+      },
+      {
+        title: "The standing test",
+        text: ["The pump reaching a number isn't the finish line. Valve the pump off and watch the gauge."],
+        table: {
+          head: ["What it does", "What it usually means"],
+          rows: [
+            ["Holds nearly still", "Dry and tight"],
+            ["Climbs, then levels off", "Moisture still boiling out. Keep pulling."],
+            ["Keeps climbing", "A leak in the system or in your hoses. Find it."],
+          ],
+        },
+      },
+    ],
+    questions: [
+      { q: "Do I need a license to buy or use these?", a: "The tools, no. To handle refrigerant in the United States you need an EPA Section 608 certification, and most refrigerant is only sold to certified techs. States and cities may ask for a contractor or trade license on top." },
+      { q: "Can I charge by pressure alone?", a: "No. The same pressure can be a low charge, a dirty coil or a cold day. Use superheat or subcooling against the target on the unit, or weigh the charge in." },
+      { q: "Which number should I pull down to?", a: "The equipment maker's. 500 microns is a common target, and many ask for it, but the installation manual for that unit is the one that counts." },
+    ],
+    next: [
+      { href: "/resources/superheat-subcooling-calculator", label: "Superheat and subcooling calculator", text: "From your gauge and clamp readings." },
+      { href: "/school/superheat-subcooling", label: "Superheat and subcooling explained", text: "The video lesson." },
+    ],
+  },
+  {
+    slug: "commercial-hvac-tool-list",
+    short: "Commercial tech's list",
+    title: "Commercial HVAC tool list: what changes when you move to rooftops",
+    metaTitle: "Commercial HVAC Technician Tool List",
+    description: "Moving from residential to commercial HVAC? The tools that change: three-phase, higher safety ratings, static pressure, bigger pipe and controls.",
+    intro: "Most of your residential bag still works on a roof. What changes is three-phase power, bigger pipe, more air, and a controller that has an opinion about everything.",
+    answer: ["Add a meter that checks phase rotation, insulated drivers for control panels, a manometer for duct static, a wireless pipe clamp, and a real lockout kit. Change to a closed bag, because you'll be carrying it up a ladder in the rain."],
+    picksTitle: "What to add",
+    picks: [
+      { slug: "fieldpiece-sc680", why: "Phase rotation, inrush and DC amps for drives and controls." },
+      { slug: "master-lock-1457e410ka", why: "Other trades are in the building. Your lock is what stops them." },
+      { slug: "fluke-prv240", why: "Prove your meter on the roof without going back to the panel." },
+      { slug: "klein-33736ins", why: "Slim, rated drivers for crowded terminal strips." },
+      { slug: "fieldpiece-sdmn6", why: "Duct static, filter and coil pressure drop." },
+      { slug: "fieldpiece-jl3rh", why: "Wet bulb and enthalpy, for coils and economizers." },
+      { slug: "fieldpiece-jl3pc", why: "Line temperatures on circuits you can't stand next to." },
+      { slug: "veto-tech-mct", why: "Zips shut, and stands in water." },
+    ],
+    sections: [
+      {
+        title: "Three-phase in one paragraph",
+        text: ["Three hot legs, and the order they arrive in decides which way a motor turns. Swap any two and a fan runs backward or a scroll compressor runs loud and pumps nothing. Lose one and a motor overheats fast. So on a three-phase unit you check all three legs to each other, all three to ground, and the rotation, before you blame anything else."],
+      },
+      {
+        title: "What to leave in the truck",
+        text: [],
+        list: [
+          "The combustion analyzer, until the call is gas heat.",
+          "The recovery machine, until you know you're opening the system. It's 22 lb.",
+          "The laptop, until the unit's own screen has told you what it knows. Read the alarm history first.",
+        ],
+      },
+      {
+        title: "Things a commercial site may ask you for",
+        text: ["Sites differ, so ask when the call is booked: a lockout procedure to sign, arc-flash gear and a permit for live work, fall protection near the roof edge, a hot work permit for brazing, and somebody to turn off the smoke detectors before you do."],
+      },
+    ],
+    questions: [
+      { q: "Do I need a CAT IV meter for rooftop units?", a: "CAT III 600 V covers most distribution panels and hard-wired equipment on 480 volts and below. CAT IV is for work at the service entrance and outdoor service conductors. Many commercial employers ask for CAT IV anyway, so check." },
+      { q: "Do I need a laptop?", a: "For building automation work, yes. For service on packaged units, often not: many controllers have their own screen or a phone app. Ask which brands your company maintains." },
+    ],
+    next: [
+      { href: "/hvac-lab?unit=rt", label: "Work a 40-ton rooftop unit", text: "Three-phase, a fan drive and an alarm history, in the HVAC Lab." },
+      { href: "/school/inside-40-ton-rtu", label: "Inside a 40-ton rooftop unit", text: "The video lesson." },
+    ],
+  },
+  {
+    slug: "hvac-training-lab-equipment",
+    short: "For schools and training labs",
+    title: "HVAC training lab equipment: a tool list for a class",
+    metaTitle: "HVAC Training Lab Equipment: Tool List for Schools",
+    description: "A tool list for HVAC classes and training labs: what each student needs, what a pair can share, and what one per room will do, matched to free lab exercises.",
+    intro: "Class budgets run out on duplicates. This list splits tools by how many you need, and matches each group to exercises your students can do first in the free HVAC Lab, before anyone touches a live unit.",
+    answer: ["Every student: drivers, a voltage tester and a lock. Every pair: a meter and a pipe clamp. Every four: gauges and a manometer. One per room: the vacuum pump, recovery machine and scale. Buy depth in meters before you buy a second of anything big."],
+    picksTitle: "What to buy, by how many",
+    picks: [
+      { slug: "klein-32527", why: "One per student." },
+      { slug: "klein-ncvt3p", why: "One per student. They'll test it on a known live source before every exercise." },
+      { slug: "master-lock-1457e410ka", why: "A lock for every student, so split kits or add single padlocks." },
+      { slug: "klein-cl320kit", why: "One per pair: one student measures while the other reads the diagram out loud." },
+      { slug: "klein-69140", why: "One per pair." },
+      { slug: "testo-550s", why: "One per four students." },
+      { slug: "fieldpiece-sdmn6", why: "One per four students." },
+      { slug: "fluke-prv240", why: "One per room, on the bench." },
+      { slug: "fieldpiece-vp67", why: "One per room." },
+      { slug: "fieldpiece-mr45", why: "One per room, for certified instructors and students under them." },
+    ],
+    sections: [
+      {
+        title: "Screen first, bench second",
+        text: ["Students break fewer things, and get fewer shocks, when the first twenty mistakes happen on a screen. A pattern that works in one class period:"],
+        list: [
+          "Ten minutes: everyone works the same call in the HVAC Lab on a phone or a laptop.",
+          "Five minutes: compare paths. Who used the fewest readings, and why?",
+          "The rest: the same fault on the bench unit, with a real meter and a real lock.",
+        ],
+      },
+      {
+        title: "Matching exercises",
+        text: ["All free, with no student accounts."],
+        table: {
+          head: ["Skill", "In the HVAC Lab", "Tool on the bench"],
+          rows: [
+            ["Follow 24 volts", "Gas furnace", "Clamp meter"],
+            ["Capacitor and contactor", "Air conditioner", "Clamp meter, lock"],
+            ["Superheat and subcooling", "Air conditioner, walk-in", "Gauges, pipe clamp"],
+            ["Pressure switch and draft", "Gas furnace, gas pack", "Manometer"],
+            ["Three-phase and drives", "Rooftop unit, air handler", "Clamp meter with phase rotation"],
+            ["Lockout and proof", "Any unit, before the repair", "Lock, tag, proving unit"],
+          ],
+        },
+      },
+      {
+        title: "Class sheets",
+        text: ["The Lab can hand a class the same set of calls and give each student a result page to turn in. Class sheets never show links to this store, so nothing is being sold to your students."],
+      },
+    ],
+    questions: [
+      { q: "Does the HVAC Lab replace hands-on training?", a: "No. It teaches the thinking: what to measure next and what the number means. Brazing, flaring, wiring and working safely around real voltage have to be learned on real equipment with an instructor." },
+      { q: "Is this list tied to an accreditation standard?", a: "No. It's our suggestion for a general HVAC class. If your program follows an accreditor or a state standard, use its equipment list first." },
+      { q: "Do you offer school pricing?", a: "We don't sell the tools, so no. Several makers and distributors have education programs, so ask them before you buy a classroom set at the retail price." },
+    ],
+    next: [
+      { href: "/hvac-lab", label: "HVAC Lab", text: "Open it on the classroom screen. Free, no accounts." },
+      { href: "/school", label: "HVAC School", text: "The lessons that go with each exercise." },
+    ],
+  },
+];
+
+export const guideBySlug = (slug: string): ToolGuide | undefined => TOOL_GUIDES.find((g) => g.slug === slug);
+export const guidesWith = (toolSlug: string): readonly ToolGuide[] => TOOL_GUIDES.filter((g) => g.picks.some((p) => p.slug === toolSlug));

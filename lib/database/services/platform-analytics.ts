@@ -7,6 +7,7 @@ import { fetchLatestPlatformAutomationRun } from "@/lib/database/services/platfo
 import { isInternalAnalyticsEmail } from "@/lib/analytics/internal";
 import { countListSubscribers } from "@/lib/resources/subscribers";
 import { LAB_PREFIX, type LabSummary, summarizeLab } from "@/shared/lib/hvac-lab/analytics";
+import { STORE_PREFIX, type StoreSummary, summarizeStore } from "@/shared/lib/store/analytics";
 import {
   DIRECTORY_STEP_LABELS,
   ENGAGEMENT_EVENT_LABELS,
@@ -661,6 +662,7 @@ export async function getPlatformAnalytics(
   // video" and "we are not measuring it yet" must not look the same.
   let actions: NamedCount[] | null = null;
   let hvacLab: LabSummary | null = null;
+  let toolStore: StoreSummary | null = null;
   if (actionsResult.error) {
     const missing =
       actionsResult.error.code === "PGRST202" ||
@@ -670,9 +672,13 @@ export async function getPlatformAnalytics(
   } else {
     const all = Array.isArray(actionsResult.data) ? (actionsResult.data as ActionRow[]) : [];
     // The HVAC Lab's per-call steps get their own tab; here they would bury every other tool.
-    const isLab = (row: ActionRow) => row.event === "calculator_used" && typeof row.label === "string" && row.label.startsWith(LAB_PREFIX);
+    // The tool store's steps too.
+    const starts = (row: ActionRow, prefix: string) => row.event === "calculator_used" && typeof row.label === "string" && row.label.startsWith(prefix);
+    const isLab = (row: ActionRow) => starts(row, LAB_PREFIX);
+    const isStore = (row: ActionRow) => starts(row, STORE_PREFIX);
     hvacLab = summarizeLab(all.filter(isLab).map((row) => ({ label: row.label as string, events: num(row.events), visitors: num(row.visitors) })));
-    const rows = all.filter((row) => !isLab(row));
+    toolStore = summarizeStore(all.filter(isStore).map((row) => ({ label: row.label as string, events: num(row.events), visitors: num(row.visitors) })));
+    const rows = all.filter((row) => !isLab(row) && !isStore(row));
     actions = rows
       .filter((row) => row && typeof row.event === "string")
       .map((row) => {
@@ -1024,6 +1030,7 @@ export async function getPlatformAnalytics(
     excludedInternalCompanies: internalCompanyIds.size,
     diagnostics,
     hvacLab,
+    toolStore,
     overview: {
       newCompanies: {
         current: companiesCreatedInRange.length,

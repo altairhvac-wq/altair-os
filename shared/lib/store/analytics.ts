@@ -1,0 +1,124 @@
+import { RETAILERS } from "./types";
+
+/**
+ * The tool store's counting (owner, 2026-12-24). Like the Lab's, it rides on the existing `calculator_used` engagement
+ * event with slugs built here, so it needed no database change, carries nothing a visitor typed, and respects the same
+ * opt-outs. A click is a click: nothing here knows whether anybody bought anything. Only the retailer's own report does.
+ *
+ * Labels: store-visit-<source>, store-back, store-open-<tool>, store-lab-<tool>, store-go-<place>-<tool>-<retailer>.
+ *
+ * Pure module.
+ */
+export const STORE_PREFIX = "store-";
+
+export const STORE_SOURCES = {
+  lab: "The HVAC Lab",
+  school: "The HVAC School",
+  site: "Another page on this site",
+  youtube: "YouTube",
+  search: "Search engines",
+  ai: "AI assistants",
+  social: "Social media",
+  other: "Another website",
+  direct: "Typed in, or not known",
+} as const;
+export type StoreSource = keyof typeof STORE_SOURCES;
+
+export const STORE_PLACES = { shelf: "The shelf", tool: "The tool's own page", guide: "A buying guide" } as const;
+export type StorePlace = keyof typeof STORE_PLACES;
+
+export const storeVisitLabel = (s: StoreSource) => `${STORE_PREFIX}visit-${s}`;
+export const STORE_BACK_LABEL = `${STORE_PREFIX}back`;
+export const storeOpenLabel = (slug: string) => `${STORE_PREFIX}open-${slug}`;
+export const storeLabLabel = (slug: string) => `${STORE_PREFIX}lab-${slug}`;
+export const storeGoLabel = (place: StorePlace, slug: string, retailer: string) => `${STORE_PREFIX}go-${place}-${slug}-${retailer}`;
+
+const host = (h: string, ...names: string[]) => names.some((n) => h === n || h.endsWith(`.${n}`));
+
+/** Where a visit to the store came from: the page before it on this site, or the campaign tag, or the site that linked here. */
+export function storeSource(input: { readonly from: string | null; readonly utm: string | null; readonly referrer: string; readonly origin: string }): StoreSource {
+  const { from, utm, referrer, origin } = input;
+  if (from) return from.startsWith("/hvac-lab") ? "lab" : from.startsWith("/school") ? "school" : "site";
+  const tag = (utm ?? "").toLowerCase();
+  if (/youtube|^yt$/.test(tag)) return "youtube";
+  let url: URL | null = null;
+  try {
+    url = referrer ? new URL(referrer) : null;
+  } catch {
+    url = null;
+  }
+  if (!url) return tag ? "other" : "direct";
+  if (url.origin === origin) return storeSource({ from: url.pathname, utm: null, referrer: "", origin });
+  const h = url.hostname.toLowerCase();
+  if (host(h, "youtube.com", "youtu.be")) return "youtube";
+  if (host(h, "chatgpt.com", "openai.com", "claude.ai", "perplexity.ai", "gemini.google.com", "copilot.microsoft.com")) return "ai";
+  if (/(^|\.)google\./.test(h) || host(h, "bing.com", "duckduckgo.com", "yahoo.com", "ecosia.org", "brave.com")) return "search";
+  if (host(h, "facebook.com", "instagram.com", "tiktok.com", "reddit.com", "x.com", "t.co", "linkedin.com", "pinterest.com")) return "social";
+  return "other";
+}
+
+type Row = { readonly label: string; readonly events: number; readonly visitors: number };
+export type StoreToolCount = { readonly slug: string; readonly opened: number; readonly clicks: number; readonly clickers: number; readonly fromLab: number };
+export type StoreSummary = {
+  /** People, added up across sources: somebody who came twice from two places counts twice. */
+  readonly visitors: number;
+  readonly returning: number;
+  readonly opened: number;
+  readonly clicks: number;
+  readonly clickers: number;
+  readonly fromLab: number;
+  readonly sources: readonly { readonly source: StoreSource; readonly visitors: number }[];
+  readonly tools: readonly StoreToolCount[];
+  readonly places: readonly { readonly place: StorePlace; readonly clicks: number }[];
+  readonly retailers: readonly { readonly retailer: string; readonly clicks: number }[];
+};
+
+const isSource = (s: string): s is StoreSource => Object.hasOwn(STORE_SOURCES, s);
+const isPlace = (s: string): s is StorePlace => Object.hasOwn(STORE_PLACES, s);
+const isRetailer = (s: string) => s === "maker" || Object.hasOwn(RETAILERS, s);
+
+export function summarizeStore(rows: readonly Row[]): StoreSummary {
+  const tools = new Map<string, { opened: number; clicks: number; clickers: number; fromLab: number }>();
+  const tool = (slug: string) => {
+    let t = tools.get(slug);
+    if (!t) tools.set(slug, (t = { opened: 0, clicks: 0, clickers: 0, fromLab: 0 }));
+    return t;
+  };
+  const sources = new Map<StoreSource, number>();
+  const places = new Map<StorePlace, number>();
+  const retailers = new Map<string, number>();
+  const bump = <K,>(m: Map<K, number>, k: K, n: number) => m.set(k, (m.get(k) ?? 0) + n);
+  let returning = 0;
+  for (const { label, events, visitors } of rows) {
+    if (!label.startsWith(STORE_PREFIX)) continue;
+    if (label === STORE_BACK_LABEL) {
+      returning += visitors;
+      continue;
+    }
+    const [, step, ...rest] = label.split("-");
+    if (step === "visit" && rest.length === 1 && isSource(rest[0])) bump(sources, rest[0], visitors);
+    else if (step === "open" && rest.length) tool(rest.join("-")).opened += visitors;
+    else if (step === "lab" && rest.length) tool(rest.join("-")).fromLab += events;
+    else if (step === "go" && rest.length >= 3 && isPlace(rest[0]) && isRetailer(rest[rest.length - 1])) {
+      const t = tool(rest.slice(1, -1).join("-"));
+      t.clicks += events;
+      t.clickers += visitors;
+      bump(places, rest[0], events);
+      bump(retailers, rest[rest.length - 1], events);
+    }
+  }
+  const list = [...tools].map(([slug, t]) => ({ slug, ...t })).sort((a, b) => b.clicks - a.clicks || b.opened - a.opened || a.slug.localeCompare(b.slug));
+  const sum = (k: "opened" | "clicks" | "clickers" | "fromLab") => list.reduce((n, t) => n + t[k], 0);
+  return {
+    visitors: [...sources.values()].reduce((a, b) => a + b, 0),
+    returning,
+    opened: sum("opened"),
+    clicks: sum("clicks"),
+    clickers: sum("clickers"),
+    fromLab: sum("fromLab"),
+    sources: [...sources].map(([source, visitors]) => ({ source, visitors })).sort((a, b) => b.visitors - a.visitors),
+    tools: list,
+    places: [...places].map(([place, clicks]) => ({ place, clicks })).sort((a, b) => b.clicks - a.clicks),
+    retailers: [...retailers].map(([retailer, clicks]) => ({ retailer, clicks })).sort((a, b) => b.clicks - a.clicks),
+  };
+}

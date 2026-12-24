@@ -104,6 +104,15 @@ export default function PrivacyPolicyPage() {
           downloading a template, or asking for a result by email. We record
           which one it was, never anything you typed.
         </p>
+        <p>
+          Our tool store links to other shops, such as Amazon. We count that a
+          link was pressed and which tool it was for. Once you are on the
+          shop&rsquo;s site, its own privacy policy applies, and it may set
+          cookies there. If a link earns us a commission, the page it is on
+          says so, and the shop (or the affiliate network it uses) uses
+          cookies to know the visit came from us. It tells us what was
+          ordered in total, never who you are.
+        </p>
       </LegalSection>
 
       <LegalSection heading="Free calculators and the email list">

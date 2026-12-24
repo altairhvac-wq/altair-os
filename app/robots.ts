@@ -9,6 +9,7 @@ import { HOW_TO_PATH } from "@/shared/lib/help/paths";
 import { SCHOOL_PATH } from "@/shared/lib/resources/school";
 import { HVAC_LAB_PATH } from "@/shared/lib/site/hvac-lab-path";
 import { PRICE_THE_CALL_PATH } from "@/shared/lib/site/price-the-call-path";
+import { TOOLS_PATH } from "@/shared/lib/store/paths";
 import { INDEXNOW_KEY_PATH } from "@/shared/lib/site/indexnow";
 
 /**
@@ -58,6 +59,8 @@ export default function robots(): MetadataRoute.Robots {
           SCHOOL_PATH,
           HVAC_LAB_PATH,
           PRICE_THE_CALL_PATH,
+          // The tool store: the shelf, one page per tool and the buying guides.
+          TOOLS_PATH,
           ...COMPETITOR_PAGE_PATHS,
           "/insights",
           "/resources",
