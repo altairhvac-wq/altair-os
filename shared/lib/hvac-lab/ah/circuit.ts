@@ -47,6 +47,8 @@ export function ahPots(s: AhState): ReadonlyMap<NodeId, Complex> {
   const cc = polar(PHASE, 120);
   put("ML1", a); put("ML2", b); put("ML3", cc);
   if (!s.ctl.disconnect) return m;
+  // The fuses' line ends (FT, the clips under the switch's blades) follow the line through the closed switch.
+  put("FT1", a); put("FT2", b); put("FT3", cc);
   put("DL1", a); put("DL2", b);
   // A blown fuse: its load side is fed back through the drive's input from the other two phases (the middle of L1 and
   // L2), so the meter reads about 416 V across the fuse, where a good fuse reads 0.
@@ -120,7 +122,7 @@ export function readAhDcVolts(s: AhState, a: NodeId, b: NodeId): number {
 
 // ------------------------------------------------ the ohmmeter
 /** [T] Resistances of this unit's parts. */
-export const OHMS = { winding: 1.2, cptPrimary: 60, cptSecondary: 0.8, contact: 0.05 } as const;
+export const OHMS = { winding: 1.2, cptPrimary: 60, cptSecondary: 0.8, contact: 0.05, fuse: 0.01 } as const;
 
 type Edge = { a: NodeId; b: NodeId; ohms: number };
 function ohmsEdges(s: AhState): Edge[] {
@@ -129,7 +131,10 @@ function ohmsEdges(s: AhState): Edge[] {
   const addE = (a: NodeId, b: NodeId, ohms: number) => { if (Number.isFinite(ohms)) e.push({ a, b, ohms }); };
   const live = (w: AhWireId) => !parts.openWires.includes(w) && !s.ctl.lifted.includes(w);
   for (const w of Object.keys(AH_WIRES) as AhWireId[]) if (live(w)) addE(AH_WIRES[w].ends[0], AH_WIRES[w].ends[1], 0.2);
-  if (s.ctl.disconnect) { addE("ML1", "DL1", OHMS.contact); addE("ML2", "DL2", OHMS.contact); if (!parts.phaseLost) addE("ML3", "DL3", OHMS.contact); }
+  // The switch's blades (line lug to the fuse's line end), then each fuse (its line end to its load end).
+  if (s.ctl.disconnect) { addE("ML1", "FT1", OHMS.contact); addE("ML2", "FT2", OHMS.contact); addE("ML3", "FT3", OHMS.contact); }
+  addE("FT1", "DL1", OHMS.fuse); addE("FT2", "DL2", OHMS.fuse);
+  if (!parts.phaseLost) addE("FT3", "DL3", OHMS.fuse);
   addE("DL1", "H1", 0.1); addE("DL2", "H2", 0.1);
   addE("H1", "H2", OHMS.cptPrimary);
   addE("X1", "X2", parts.ctrlBreaker ? Infinity : OHMS.cptSecondary);

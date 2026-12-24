@@ -73,10 +73,13 @@ function describeTest(t: AhTest): string {
 /** Contacts in the circuits, by their two terminals: voltage across one means it is open. */
 const SWITCHES: readonly (readonly [string, string, string])[] = [
   ["FZ1", "FZ2", "the freezestat's contact"], ["SD1", "SD2", "the smoke detector's contact"], ["BOC", "BON", "the fan start relay's contact"],
-  ["FP1", "FP2", "the fan-proving switch"], ["R25", "R26", "the drive's fault relay"], ["ML1", "DL1", "the disconnect's L1 pole and fuse"], ["ML2", "DL2", "the disconnect's L2 pole and fuse"],
+  ["FP1", "FP2", "the fan-proving switch"], ["R25", "R26", "the drive's fault relay"],
+  ["FT1", "DL1", "the L1 fuse"], ["FT2", "DL2", "the L2 fuse"], ["FT3", "DL3", "the L3 fuse"],
+  ["ML1", "FT1", "the disconnect's L1 pole"], ["ML2", "FT2", "the disconnect's L2 pole"], ["ML3", "FT3", "the disconnect's L3 pole"],
+  ["ML1", "DL1", "the disconnect's L1 pole and fuse"], ["ML2", "DL2", "the disconnect's L2 pole and fuse"],
   ["ML3", "DL3", "the disconnect's L3 pole and fuse"], ["X1", "X2", ""],
 ];
-const AC_ONLY = new Set(["ML1", "ML2", "ML3", "DL1", "DL2", "DL3", "H1", "H2", "T1", "T2", "T3", "X1", "FP1", "FP2", "R25", "R26", "BI1", "BI3", "BI4", "BO1"]);
+const AC_ONLY = new Set(["ML1", "ML2", "ML3", "FT1", "FT2", "FT3", "DL1", "DL2", "DL3", "H1", "H2", "T1", "T2", "T3", "X1", "FP1", "FP2", "R25", "R26", "BI1", "BI3", "BI4", "BO1"]);
 const DC_ONLY = new Set(["D24", "DCOM", "BOC", "BON", "DI1", "DI4", "FZ1", "FZ2", "SD1", "SD2", "AO1", "AI1", "AGND", "AO2", "AO3", "AO4", "FB2", "FB3", "FB4", "SP"]);
 const THERMISTORS: Readonly<Record<string, string>> = { SA: "supply air", MA: "mixed air", OA: "outdoor air", OAS: "outdoor air" };
 const nodeAt = (p: Point | null) => (p?.spot.kind === "terminal" ? p.spot.node : null);

@@ -253,6 +253,9 @@ for k, (yl, lbl) in enumerate(zip((DY1 - 0.08, (DY0 + DY1) / 2, DY0 + 0.08), ("L
     cyl(f"fuse_{k}", (BK - 0.022, yl, DZ1 - 0.15), (BK - 0.022, yl, DZ1 - 0.29), 0.014, FUSE)
     cyl(f"fuse_cap_{k}a", (BK - 0.022, yl, DZ1 - 0.145), (BK - 0.022, yl, DZ1 - 0.16), 0.0155, TIN)
     cyl(f"fuse_cap_{k}b", (BK - 0.022, yl, DZ1 - 0.28), (BK - 0.022, yl, DZ1 - 0.295), 0.0155, TIN)
+    # the meter points on each fuse's end caps, where a tech reads across the fuse
+    mark(f"ft{k + 1}", (BK - 0.038, yl, DZ1 - 0.1525))
+    mark(f"fl{k + 1}", (BK - 0.038, yl, DZ1 - 0.2875))
     box(f"dl_lug_{k}", (BK - 0.03, yl - 0.016, DZ1 - 0.36), (BK, yl + 0.016, DZ1 - 0.325), TIN)
     screwx(f"dl_scr_{k}", (BK - 0.03, yl, DZ1 - 0.3425), r=0.0055)
     text(f"dl_lbl_{k}", f"T{k + 1}", (BK - 0.0005, yl, DZ1 - 0.38), 0.011)
@@ -379,7 +382,7 @@ text("xf_title", "T1  480 / 24 V  75 VA", tuple(PW(185.0, 112.0, 0.6)), 0.007, D
 # the meter points: the transformer, the controller, TB1 (where the RIB's leads land)
 cp("h1", xf, "GRY", 0.0); cp("h2", xf, "BLK", 0.0); cp("x1", xf, "24V"); cp("x2", xf, "COM")
 mark("lkTransformer", tuple(xf.terms["CB"] - Vector((0.006, 0, 0))))
-for pid, term in (("x2c", "XFMR_COM"), ("bo1", "BO1A"), ("bi1", "UI8"), ("bi3", "AO5"), ("bi4", "AO6"), ("ao1", "AO1"), ("ao2", "AO2"), ("ao3", "AO3"),
+for pid, term in (("x1c", "XFMR_24V"), ("x2c", "XFMR_COM"), ("bo1", "BO1A"), ("bi1", "UI8"), ("bi3", "AO5"), ("bi4", "AO6"), ("ao1", "AO1"), ("ao2", "AO2"), ("ao3", "AO3"),
                   ("ao4", "AO4"), ("fb2", "UI5"), ("fb3", "UI6"), ("fb4", "UI7"), ("sp", "UI4"), ("sa", "UI1"), ("ma", "UI2"), ("oa", "UI3"), ("ac", "UI1C")):
     cp(pid, uc, term)
 for pid, term in (("ribCoil", "5B"), ("ribCom", "6B"), ("boc", "7B"), ("bon", "8B")):
