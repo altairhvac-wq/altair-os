@@ -165,6 +165,10 @@ export function Stage3D({ model, view, mode, red, black, glow, marked, over, onO
       };
       // Walking: where you stand, which way you face (yaw, pitch), what keys are down.
       const EYE = 1.65;
+      // Jumping and crouching (owner 2026-12-23, "just for fun"): Space jumps, Shift held crouches (eye at 1 m).
+      let lift = 0;
+      let rise = 0;
+      let eye = EYE;
       let walk = false;
       let yaw = 0;
       let pitch = 0;
@@ -227,12 +231,14 @@ export function Stage3D({ model, view, mode, red, black, glow, marked, over, onO
         const t = document.activeElement;
         return t instanceof HTMLInputElement || t instanceof HTMLTextAreaElement || (t as HTMLElement | null)?.isContentEditable;
       };
-      const WALK_KEYS = new Set(["KeyW", "KeyA", "KeyS", "KeyD", "ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight", "ShiftLeft", "ShiftRight"]);
+      const WALK_KEYS = new Set(["KeyW", "KeyA", "KeyS", "KeyD", "KeyQ", "KeyE", "ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight", "ShiftLeft", "ShiftRight", "Space"]);
       const onKey = (e: KeyboardEvent) => {
         if (!walk || typing() || !WALK_KEYS.has(e.code)) return;
         e.preventDefault();
-        if (e.type === "keydown") keys.add(e.code);
-        else keys.delete(e.code);
+        if (e.type === "keydown") {
+          if (e.code === "Space" && !e.repeat && lift <= 0.001) rise = 3.1;
+          keys.add(e.code);
+        } else keys.delete(e.code);
       };
       const onBlur = () => keys.clear();
       window.addEventListener("keydown", onKey);
@@ -241,6 +247,8 @@ export function Stage3D({ model, view, mode, red, black, glow, marked, over, onO
       // Looking around: a drag turns your head while walking.
       let drag: { x: number; y: number } | null = null;
       const onLook = (e: PointerEvent) => {
+        if (grab) return pull(e);
+        if (!down && !walk) hover(e);
         if (!walk || !drag) return;
         yaw -= (e.clientX - drag.x) * 0.0045;
         pitch = Math.max(-1.2, Math.min(1.2, pitch - (e.clientY - drag.y) * 0.0045));
@@ -258,8 +266,9 @@ export function Stage3D({ model, view, mode, red, black, glow, marked, over, onO
         readonly slide: InstanceType<typeof THREE.Vector3>; readonly lean: number; readonly track?: string; readonly order?: number;
       };
       const doors: Door[] = [];
-      const media: { material: InstanceType<typeof THREE.MeshStandardMaterial>; clean: InstanceType<typeof THREE.Color> }[] = [];
-      const LOADED = new THREE.Color(0.2, 0.17, 0.13);
+      // How loaded each filter bank is (0 clean to 1 plugged): the 2 in. pre-filters catch the most, the finals less.
+      const dust = { pre: { value: 0 }, final: { value: 0 } };
+      let media = 0;
       const doorOf = (o: InstanceType<typeof THREE.Object3D> | null): Door | null => {
         for (let x = o; x; x = x.parent) {
           const d = doors.find((q) => q.pivot === x);
@@ -270,11 +279,81 @@ export function Stage3D({ model, view, mode, red, black, glow, marked, over, onO
       const sections = Object.entries(model.views).map(([id, at]) => ({ id, target: new THREE.Vector3(...toThree(at.target)) }));
       let down: { x: number; y: number; t: number } | null = null;
       const dom = renderer.domElement;
+      const hitAt = (x: number, y: number) => {
+        const r = dom.getBoundingClientRect();
+        ray.setFromCamera(new THREE.Vector2(((x - r.left) / r.width) * 2 - 1, -((y - r.top) / r.height) * 2 + 1), camera);
+        ray.far = Infinity;
+        return ray.intersectObjects(scene.children, true)[0];
+      };
+      /** A filter's track gives up the one at its door first, and takes back the deepest one first. */
+      const resolve = (d: Door | null): Door | null => {
+        if (!d?.track) return d;
+        const mates = doors.filter((q) => q.track === d.track);
+        return (d.target
+          ? mates.filter((q) => q.target).sort((a, b) => (b.order ?? 0) - (a.order ?? 0))[0]
+          : mates.filter((q) => !q.target).sort((a, b) => (a.order ?? 0) - (b.order ?? 0))[0]) ?? null;
+      };
+      // Pulling by hand (owner 2026-12-23: "click on things like filters and fuses and ... pull them off by moving the
+      // mouse"): a filter, a fuse or the drive's cover follows the drag along its own way out (a filter along its
+      // track, a fuse straight out of its clips); let go past halfway and it comes out and is set down, short of
+      // that and it slides back.
+      let grab: { door: Door; x0: number; y0: number; dx: number; dy: number; len2: number; got: number; moved: boolean } | null = null;
+      const toScreen = (v: InstanceType<typeof THREE.Vector3>) => {
+        const q = v.clone().project(camera);
+        const r = dom.getBoundingClientRect();
+        return { x: ((q.x + 1) / 2) * r.width, y: ((1 - q.y) / 2) * r.height };
+      };
+      const pull = (e: PointerEvent) => {
+        if (!grab) return;
+        const mx = e.clientX - grab.x0;
+        const my = e.clientY - grab.y0;
+        if (!grab.moved && Math.hypot(mx, my) < 6) return;
+        grab.moved = true;
+        // Toward the camera (a fuse faced square on) the way out has no length on the screen: any drag pulls.
+        const k = grab.len2 > 400 ? (mx * grab.dx + my * grab.dy) / grab.len2 : Math.hypot(mx, my) / 140;
+        grab.got = Math.max(0, Math.min(1, k));
+        const split = grab.door.track ? 0.55 : 0.3;
+        grab.door.target = grab.got * split;
+        grab.door.at = grab.door.target - 0.0015;
+      };
+      let hoverTick = 0;
+      const hover = (e: PointerEvent) => {
+        if ((hoverTick += 1) % 3) return;
+        const h = hitAt(e.clientX, e.clientY);
+        const d = h ? doorOf(h.object) : null;
+        dom.style.cursor = d?.cover ? "grab" : "";
+      };
       const onDown = (e: PointerEvent) => {
         down = { x: e.clientX, y: e.clientY, t: performance.now() };
+        if (e.button === 0) {
+          const h = hitAt(e.clientX, e.clientY);
+          const d = resolve(h ? doorOf(h.object) : null);
+          if (d?.cover && !d.target) {
+            const home = d.pivot.userData.home as InstanceType<typeof THREE.Vector3>;
+            const a = toScreen(home);
+            const b = toScreen(home.clone().add(d.slide));
+            grab = { door: d, x0: e.clientX, y0: e.clientY, dx: b.x - a.x, dy: b.y - a.y, len2: (b.x - a.x) ** 2 + (b.y - a.y) ** 2, got: 0, moved: false };
+            controls.enabled = false;
+            dom.style.cursor = "grabbing";
+            dom.setPointerCapture(e.pointerId);
+            return;
+          }
+        }
         if (walk) { drag = { x: e.clientX, y: e.clientY }; dom.setPointerCapture(e.pointerId); }
       };
       const onUp = (e: PointerEvent) => {
+        if (grab) {
+          const g = grab;
+          grab = null;
+          controls.enabled = !walk;
+          dom.style.cursor = "";
+          if (g.moved) {
+            down = null;
+            g.door.target = g.got > 0.5 ? g.door.open : 0;
+            setTip(false);
+            return;
+          }
+        }
         const d = down;
         down = null;
         drag = null;
@@ -284,14 +363,7 @@ export function Stage3D({ model, view, mode, red, black, glow, marked, over, onO
         ray.far = Infinity;
         const hit = ray.intersectObjects(scene.children, true)[0];
         if (!hit) return;
-        let door = doorOf(hit.object);
-        if (door?.track) {
-          // A track gives up the filter at its door first, and takes back the deepest one first.
-          const mates = doors.filter((d) => d.track === door?.track);
-          door = door.target
-            ? mates.filter((d) => d.target).sort((a, b) => (b.order ?? 0) - (a.order ?? 0))[0]
-            : mates.filter((d) => !d.target).sort((a, b) => (a.order ?? 0) - (b.order ?? 0))[0];
-        }
+        const door = resolve(doorOf(hit.object));
         if (door) {
           door.target = door.target ? 0 : door.open;
           setTip(false);
@@ -387,7 +459,32 @@ export function Stage3D({ model, view, mode, red, black, glow, marked, over, onO
             const next = list.map((m) => {
               if (!/FILTER_MEDIA/i.test(m.name)) return m;
               const own = (m as InstanceType<typeof THREE.MeshStandardMaterial>).clone();
-              media.push({ material: own, clean: own.color.clone() });
+              const amount = /FINAL/i.test(m.name) ? dust.final : dust.pre;
+              // Dust laid into the media where the air enters: blotchy grey-brown buildup, darker in patches, that
+              // grows with the loading (a clean filter stays its own white).
+              own.onBeforeCompile = (shader) => {
+                shader.uniforms.uDust = amount;
+                shader.vertexShader = shader.vertexShader
+                  .replace("#include <common>", "#include <common>\nvarying vec3 vDustPos;")
+                  .replace("#include <worldpos_vertex>", "#include <worldpos_vertex>\nvDustPos = (modelMatrix * vec4(transformed, 1.0)).xyz;");
+                shader.fragmentShader = shader.fragmentShader
+                  .replace("#include <common>", `#include <common>
+uniform float uDust;
+varying vec3 vDustPos;
+float dHash(vec3 p) { return fract(sin(dot(p, vec3(127.1, 311.7, 74.7))) * 43758.5453); }
+float dNoise(vec3 p) {
+  vec3 i = floor(p); vec3 f = fract(p); f = f * f * (3.0 - 2.0 * f);
+  return mix(mix(mix(dHash(i), dHash(i + vec3(1,0,0)), f.x), mix(dHash(i + vec3(0,1,0)), dHash(i + vec3(1,1,0)), f.x), f.y),
+             mix(mix(dHash(i + vec3(0,0,1)), dHash(i + vec3(1,0,1)), f.x), mix(dHash(i + vec3(0,1,1)), dHash(i + vec3(1,1,1)), f.x), f.y), f.z);
+}`)
+                  .replace("#include <color_fragment>", `#include <color_fragment>
+{
+  float n = 0.55 * dNoise(vDustPos * 9.0) + 0.3 * dNoise(vDustPos * 31.0) + 0.15 * dNoise(vDustPos * 97.0);
+  float d = clamp(uDust * (0.55 + 0.9 * n), 0.0, 0.94);
+  diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.19, 0.155, 0.115) * (0.75 + 0.5 * n), d);
+}`);
+              };
+              media += 1;
               return own;
             });
             mesh.material = Array.isArray(mesh.material) ? next : next[0];
@@ -399,7 +496,7 @@ export function Stage3D({ model, view, mode, red, black, glow, marked, over, onO
             if (g) (g as unknown as { boundsTree?: unknown }).boundsTree = BVH.MeshBVH ? new BVH.MeshBVH(g as never) : undefined;
           });
           for (const o of hinged) {
-            const cover = o.userData.kind === "cover" || o.userData.kind === "filter";
+            const cover = o.userData.kind === "cover" || o.userData.kind === "filter" || o.userData.kind === "fuse";
             const pivot = new THREE.Group();
             if (cover) {
               // Its pivot at its middle, so it can be carried and set down.
@@ -419,7 +516,8 @@ export function Stage3D({ model, view, mode, red, black, glow, marked, over, onO
             const slide = o.userData.slide as [number, number, number] | undefined;
             doors.push({
               pivot, open: cover ? 1 : ((o.userData.open_deg as number) * Math.PI) / 180, cover, target: 0, at: 0,
-              slide: slide ? new THREE.Vector3(...slide) : new THREE.Vector3(-0.16, 0, 0), lean: filter ? 0 : -0.2,
+              slide: slide ? new THREE.Vector3(...slide) : new THREE.Vector3(-0.16, 0, 0),
+              lean: typeof o.userData.lean === "number" ? (o.userData.lean as number) : filter ? 0 : -0.2,
               track: filter ? String(o.userData.track) : undefined, order: filter ? Number(o.userData.order) : undefined,
             });
           }
@@ -462,9 +560,20 @@ export function Stage3D({ model, view, mode, red, black, glow, marked, over, onO
         const dt = Math.min(0.05, (now - (last || now)) / 1000);
         last = now;
         if (walk) {
-          const run = keys.has("ShiftLeft") || keys.has("ShiftRight") ? 2.6 : 1.4;
+          const crouch = keys.has("ShiftLeft") || keys.has("ShiftRight");
+          const run = crouch ? 0.7 : 1.4;
+          eye += ((crouch ? 1.0 : EYE) - eye) * Math.min(1, dt * 10);
+          if (rise !== 0 || lift > 0) {
+            rise -= 9.8 * dt;
+            lift += rise * dt;
+            if (lift <= 0) { lift = 0; rise = 0; }
+          }
           const fwd = (keys.has("KeyW") || keys.has("ArrowUp") ? 1 : 0) - (keys.has("KeyS") || keys.has("ArrowDown") ? 1 : 0) - joy.current.y;
-          const side = (keys.has("KeyD") || keys.has("ArrowRight") ? 1 : 0) - (keys.has("KeyA") || keys.has("ArrowLeft") ? 1 : 0) + joy.current.x;
+          // A and D (and the side arrows) turn you, as in a game, so the mouse isn't needed to look around (owner
+          // 2026-12-23); Q and E step sideways.
+          const turn = (keys.has("KeyD") || keys.has("ArrowRight") ? 1 : 0) - (keys.has("KeyA") || keys.has("ArrowLeft") ? 1 : 0);
+          yaw -= turn * 1.8 * dt;
+          const side = (keys.has("KeyE") ? 1 : 0) - (keys.has("KeyQ") ? 1 : 0) + joy.current.x;
           const ahead = new THREE.Vector3(-Math.sin(yaw), 0, -Math.cos(yaw));
           const right = new THREE.Vector3(Math.cos(yaw), 0, -Math.sin(yaw));
           const move = ahead.multiplyScalar(fwd).add(right.multiplyScalar(side));
@@ -476,15 +585,16 @@ export function Stage3D({ model, view, mode, red, black, glow, marked, over, onO
             if (len < 1e-5) continue;
             if (!blocked(camera.position, axis.clone().normalize(), len + 0.28)) camera.position.add(axis);
           }
-          clampRoom(camera.position).setY(EYE);
+          clampRoom(camera.position).setY(eye + lift);
           camera.rotation.set(pitch, yaw, 0, "YXZ");
         } else {
           controls.update();
         }
-        if (dirtShown !== dirtNow.current && media.length) {
+        if (dirtShown !== dirtNow.current && media) {
           dirtShown = dirtNow.current;
           const k = Math.max(0, Math.min(1, dirtShown));
-          for (const m of media) m.material.color.copy(m.clean).lerp(LOADED, k);
+          dust.pre.value = k;
+          dust.final.value = k * 0.55;
         }
         for (const d of doors) {
           if (Math.abs(d.at - d.target) > 0.001) {
@@ -587,7 +697,7 @@ export function Stage3D({ model, view, mode, red, black, glow, marked, over, onO
         </button>
       ) : null}
       {walking ? (
-        <p className={styles.tip3d}>{coarse ? "Left stick to walk \u00b7 drag to look around" : "W A S D or the arrow keys to walk \u00b7 drag to look around \u00b7 Shift to hurry"}</p>
+        <p className={styles.tip3d}>{coarse ? "Left stick to walk \u00b7 drag to look around" : "W and S walk \u00b7 A and D turn \u00b7 Q and E step sideways \u00b7 Space jumps \u00b7 Shift crouches \u00b7 drag to look"}</p>
       ) : null}
       {walking && coarse ? <Stick onMove={steer} /> : null}
       {loaded >= 1 && tip && !walking ? (

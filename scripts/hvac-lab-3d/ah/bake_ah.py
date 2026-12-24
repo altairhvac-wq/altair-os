@@ -98,7 +98,7 @@ picked = []
 for o in sc.objects:
     if o.type not in ("MESH", "CURVE") or o.hide_render or o.name.startswith("CP_") or o.name in FILTER_OBJS:
         continue
-    if o.get("group"):   # the drive's cover and its parts: small, and it lifts off
+    if o.get("group") or o.name.startswith("LAB_fuse_"):   # the drive's cover and the fuses: small, and they come off
         continue
     if any(k in o.name for k in INSIDE) and not o.get("door"):
         continue
@@ -298,5 +298,7 @@ def bake(name, objs, size):
 bake("unit", unit, UNIT_PX)
 bake("room", room, ROOM_PX)
 
+# The baked scene, kept beside the model, so a later change to the export needs no new bake.
+bpy.ops.wm.save_as_mainfile(filepath=os.path.join(os.path.dirname(os.path.abspath(OUT)), "ah_baked.blend"), copy=True)
 sys.argv = [sys.argv[0], "--", OUT]
 exec(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "export_glb.py"), encoding="utf-8").read(), {"__name__": "__main__", "__file__": "export_glb.py"})

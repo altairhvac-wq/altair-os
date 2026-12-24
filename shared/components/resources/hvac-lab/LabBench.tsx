@@ -1,6 +1,6 @@
 "use client";
 
-import { ArrowLeft, ArrowRight, Check, ChevronRight, Fan, Lightbulb, List, MessageCircle, RotateCcw, Undo2, Volume2, VolumeX, X } from "lucide-react";
+import { ArrowLeft, ArrowRight, Check, ChevronRight, Fan, List, MessageCircle, RotateCcw, Undo2, Volume2, VolumeX, X } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { trackEngagement } from "@/shared/lib/analytics/client";
 import { LAB_RETURN_LABEL, type LabStage, labLabels, labLeftLabel } from "@/shared/lib/hvac-lab/analytics";
@@ -13,6 +13,8 @@ import { type CallScore, scoreCall } from "@/shared/lib/hvac-lab/score";
 import { TOUR } from "@/shared/lib/hvac-lab/tour";
 import { type Focus, WatchSolved } from "./WatchSolved";
 import { FieldpieceMeter, isMeterMode } from "./FieldpieceMeter";
+import { Instructor } from "./Instructor";
+import { pointsOfTest } from "@/shared/lib/hvac-lab/engine/bench";
 import styles from "./lab.module.css";
 import { LeadLayer } from "./LeadLayer";
 import { fits, nearest, nodeOf, type Over, pointOf, wireWords } from "./link";
@@ -350,19 +352,40 @@ function Bench({ kit, fault, mode, onClose, onAnother, onTry }: { readonly kit: 
   );
 
   /** Says what to test next, turns to the picture that shows it and lights up the points. */
-  const askHint = () => {
+  const askHint = (byInstructor = false): Hint => {
     hintsUsed.current += 1;
     if (counted) sendLab("hint", kit.id, callNo);
     const next = hint();
-    setTip(next);
+    // The instructor says it himself; the banner is for the plain hint button.
+    setTip(byInstructor ? null : next);
     // The tool the test uses comes to hand, so its places show and it reads what the hint is about.
     const tool = next.test ? hintMode(kit, next.test, screen.mode) : screen.mode;
     if (tool !== screen.mode) actions.setMode(tool);
     const first = next.points[0];
-    if (!first) return;
+    if (!first) return next;
     if (!next.points.some((p) => p.view === view)) setView(first.view);
     setTab("picture");
+    return next;
   };
+  /** The instructor's "put my leads there": the step's test placed, on its picture. */
+  const placeHint = (h: Hint) => {
+    if (!h.test) return;
+    actions.placeTest(h.test);
+    const first = h.points[0];
+    if (first && first.view !== view) setView(first.view);
+    setTab("picture");
+  };
+  const lastRead = visible.length ? visible[visible.length - 1] : null;
+  const latest = useMemo(() => {
+    const newest = lastRead;
+    if (!newest) return null;
+    const pts = pointsOfTest(kit, newest.test as never);
+    const leads = { red: pts[0] ?? null, black: pts[1] ?? null };
+    const value = newest.value as number | string | null;
+    const text = typeof value === "string";
+    const words = text ? value.replace(/\.\s*$/, "") : `${formatValue(newest.test.tool, value)}${value === Infinity ? "" : ` ${newest.unit}`} (${newest.label})`;
+    return { id: newest.id, words, text, meaning: kit.meaning(newest.test.tool, value, leads) };
+  }, [kit, lastRead]);
   const marked = useMemo(() => new Set(stop ? [] : tip?.points.filter((p) => p.id !== screen.red?.id && p.id !== screen.black?.id).map((p) => p.id)), [screen.black?.id, screen.red?.id, stop, tip]);
   const hintNodes = tip?.points.flatMap((p) => (p.spot.kind === "terminal" ? [p.spot.node] : []));
 
@@ -507,11 +530,7 @@ function Bench({ kit, fault, mode, onClose, onAnother, onTry }: { readonly kit: 
                 {suspects.cut > 0 ? <em>{suspects.cut} ruled out</em> : null}
               </p>
             ) : null}
-            {mode === "help" ? (
-              <button type="button" className={styles.plain} onClick={askHint}>
-                <Lightbulb aria-hidden="true" size={16} /> <span>What should I test next?</span>
-              </button>
-            ) : null}
+            {mode === "help" ? <Instructor ask={() => askHint(true)} place={placeHint} latest={latest} /> : null}
             {mode !== "live" ? (
               <button type="button" className={`${styles.plain} ${styles.logKey}`} aria-pressed={showLog} onClick={() => setShowLog(!showLog)}>
                 <List aria-hidden="true" size={16} /> <span>Readings{visible.length ? ` ${visible.length}` : ""}</span>
@@ -924,14 +943,14 @@ function FieldpieceBench({ screen, actions, tools, tool, under, twoLead, words, 
       {meterOn ? (
         <FieldpieceMeter mode={screen.mode} value={screen.value} danger={screen.danger} tools={tools} setMode={actions.setMode} />
       ) : (
-        <div className={styles.case} style={{ flex: "0 1 300px" }}>
-          <div className={`${styles.lcd} ${screen.danger ? styles.danger : ""}`} style={{ gridColumn: "1 / -1" }}>
+        <div className={styles.case} style={{ flex: "0 1 320px", gridTemplateColumns: "minmax(0, 1fr)", paddingLeft: 36 }}>
+          <div className={`${styles.lcd} ${screen.danger ? styles.danger : ""}`} style={{ minWidth: 0 }}>
             <p>
               <span>{tool?.title ?? ""}</span>
             </p>
-            <output aria-live={words ? "polite" : "off"} className={words ? styles.words : undefined}>
+            <output aria-live={words || typeof screen.value === "string" ? "polite" : "off"} className={words || typeof screen.value === "string" ? styles.words : undefined}>
               {screen.danger ? "STOP" : formatValue(screen.mode, screen.value)}
-              {screen.value !== null && screen.value !== Infinity && !words ? <small>{screen.unit}</small> : null}
+              {screen.value !== null && screen.value !== Infinity && !words && typeof screen.value !== "string" ? <small>{screen.unit}</small> : null}
             </output>
           </div>
           <div className={styles.jacks} aria-hidden="true">
