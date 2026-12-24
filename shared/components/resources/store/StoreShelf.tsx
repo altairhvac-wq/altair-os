@@ -7,6 +7,8 @@ import { ProductCard, storeRing, type StoreCard } from "./StoreParts";
 
 type Filter = "all" | ToolCategory | "first" | "training" | "commercial";
 
+const ORDER: readonly StoreCard["stage"][] = ["first", "next", "later"];
+
 const GROUPS = [
   { id: "first", label: "Buy first" },
   { id: "training", label: "For a class" },
@@ -76,7 +78,8 @@ export function StoreShelf({ items }: { readonly items: readonly StoreCard[] }) 
       {grouped ? (
         <div className="space-y-9">
           {TOOL_CATEGORIES.map((c) => {
-            const list = found.filter((i) => i.category === c.id);
+            // What to buy first comes first on every shelf.
+            const list = found.filter((i) => i.category === c.id).sort((x, y) => ORDER.indexOf(x.stage) - ORDER.indexOf(y.stage));
             return list.length ? (
               <section key={c.id} aria-labelledby={`shelf-${c.id}`} className="scroll-mt-24 first:mt-4">
                 <h2 id={`shelf-${c.id}`} className="text-[1.25rem] font-semibold tracking-tight text-[#0A0A0A] sm:text-[1.45rem]">{c.label}</h2>

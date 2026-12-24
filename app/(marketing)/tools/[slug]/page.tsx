@@ -26,8 +26,8 @@ type Props = { readonly params: Promise<{ slug: string }> };
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const tool = toolBySlug((await params).slug);
   if (!tool) return {};
-  const title = `${toolName(tool)}: What It's For and How to Use It`;
-  const description = `${tool.kind}. ${tool.bestFor} Key specs, how it's used on a call, and what it won't do.`;
+  const title = `${toolName(tool)}: Uses and Limits`;
+  const description = `${tool.kind}. ${tool.bestFor} How it's used, and what it won't do.`;
   return { title, description, ...buildPublicSocialMetadata({ path: toolPath(tool.slug), title, description }) };
 }
 
