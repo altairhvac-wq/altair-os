@@ -13,7 +13,7 @@ import styles from "./lab.module.css";
  * would have taken. The lead tech's path is the hint engine's own plan for this call (the one "Watch troubleshooting"
  * plays), so it is worked out from the unit, not written by hand.
  */
-export function CallReplay({ fault, path, proven }: { readonly fault: BaseFault; readonly path: readonly PathStep[]; readonly proven: boolean }) {
+export function CallReplay({ fault, path, proven, hints }: { readonly fault: BaseFault; readonly path: readonly PathStep[]; readonly proven: boolean; readonly hints: number }) {
   const kit = useKit();
   const [lead, setLead] = useState<readonly WalkStep[] | null>(null);
   const [side, setSide] = useState<"you" | "lead">("you");
@@ -28,13 +28,18 @@ export function CallReplay({ fault, path, proven }: { readonly fault: BaseFault;
 
   const useful = path.filter((s) => s.out.length > 0 || s.showed);
   const last = proven ? [...path].reverse().find((s) => s.out.length > 0 || s.showed) : undefined;
+  // A problem's name starts a sentence of its own; in a list it doesn't.
+  const lower = (name: string) => name.replace(/^(The|A|An|There|No|One|Both)(?= )/, (w) => w.toLowerCase());
+  const ruled = (out: readonly string[]) => `Ruled out: ${out.slice(0, 2).map(lower).join("; ")}${out.length > 2 ? `; and ${out.length - 2} more` : ""}.`;
   const readings = (n: number) => `${n} reading${n === 1 ? "" : "s"}`;
   const words = !lead?.length
     ? `You took ${readings(path.length)}, and ${useful.length} of them told you something.`
     : !proven
       ? `You took ${readings(path.length)}. The lead tech proves this one in ${lead.length}.`
-      : path.length <= lead.length
-        ? `You proved it in ${readings(path.length)}. The lead tech takes ${lead.length}. That\u2019s lead tech work.`
+      : hints
+        ? `You proved it in ${readings(path.length)} with ${hints} hint${hints === 1 ? "" : "s"}. The lead tech takes ${lead.length}. Try the next one without help.`
+        : path.length <= lead.length
+          ? `You proved it in ${readings(path.length)}. The lead tech takes ${lead.length}. That\u2019s lead tech work.`
         : `You proved it in ${readings(path.length)}. The lead tech does it in ${lead.length}.`;
   return (
     <section className={styles.replay} aria-label="How you got there">
@@ -58,7 +63,7 @@ export function CallReplay({ fault, path, proven }: { readonly fault: BaseFault;
                   </span>
                   <small>
                     {s === last ? "This settled it. " : ""}
-                    {s.out.length ? `Ruled out ${s.out.slice(0, 2).join(", ")}${s.out.length > 2 ? ` and ${s.out.length - 2} more` : ""}.` : s.showed ? "It read wrong: that\u2019s the problem showing itself." : "Normal here, and it ruled nothing new out."}
+                    {s.out.length ? ruled(s.out) : s.showed ? "It read wrong: that\u2019s the problem showing itself." : "Normal here, and it ruled nothing new out."}
                   </small>
                 </li>
               ))}
@@ -78,7 +83,7 @@ export function CallReplay({ fault, path, proven }: { readonly fault: BaseFault;
                     <span>
                       <b>{kit.describeTest(s.test as never)}</b> {typeof v === "number" ? `${formatValue(s.test.tool, v)}${v === Infinity ? "" : ` ${s.unit}`}` : v}
                     </span>
-                    <small>{s.kind === "dead" ? "Power off first. " : s.kind === "restart" ? "On a fresh start. " : ""}{s.left === 1 ? "One answer left." : `${s.left} answers still possible.`}</small>
+                    <small>{s.kind === "dead" ? "Power off first. " : s.kind === "restart" ? "On a fresh start. " : ""}{i === lead.length - 1 ? "That proves it." : s.left === 1 ? "One answer left." : `${s.left} answers still possible.`}</small>
                   </li>
                 );
               })}

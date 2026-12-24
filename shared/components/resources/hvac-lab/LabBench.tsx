@@ -207,6 +207,15 @@ function Bench({ kit, fault, mode, onClose, onAnother, onTry, daily = false, onF
     const s = solved.current ?? { seconds: (Date.now() - opened) / 1000, proven: false, readings: 0 };
     return { s, score: scoreCall({ wrong: wrongs.current, labelOf, hints: hintsUsed.current, proven: s.proven, unsafe: screen.unsafe, shown: peeked.current, seconds: s.seconds }) };
   };
+  // A class sheet keeps the try the moment it's settled (right, or looked up), once per call: it used to wait for
+  // "Make the repair", so a proven call was lost when the student went straight to the next one.
+  const handedIn = useRef(false);
+  const handIn = () => {
+    if (!onFinished || handedIn.current || !fault) return;
+    handedIn.current = true;
+    const { s, score } = scoreNow();
+    onFinished({ at: Date.now(), points: score.points, proven: s.proven, seconds: Math.round(s.seconds), hints: hintsUsed.current, unsafe: screen.unsafe, wrong: wrongs.current.map((d) => labelOf(d) ?? d), found: fault.name, path: path.current });
+  };
   const openReport = () => {
     if (!fault) return;
     if (!report) {
@@ -430,6 +439,7 @@ function Bench({ kit, fault, mode, onClose, onAnother, onTry, daily = false, onF
       });
     if (fault && pick && pick !== fault.answer) wrongs.current = [...wrongs.current, pick];
     if (fault && pick === fault.answer) solved.current = { seconds: (Date.now() - opened) / 1000, proven: g.proven, readings: g.steps.filter((x) => !(x.reading as LogEntry).quiet).length };
+    if (fault && pick === fault.answer) handIn();
     if (fault) trackEngagement("calculator_used", pick === fault.answer ? (g.proven ? "lab-right-proven" : "lab-right-unproven") : "lab-wrong", { repeat: true });
     if (counted && pick === fault?.answer) sendLab("solved", kit.id, callNo, { proven: g.proven, seconds: (Date.now() - opened) / 1000, readings: solved.current?.readings ?? 0 });
     else if (counted && pick) sendLab("wrong", kit.id, callNo, { answer: pick });
@@ -815,14 +825,11 @@ function Bench({ kit, fault, mode, onClose, onAnother, onTry, daily = false, onF
           onShow={() => {
             if (!peeked.current && counted) sendLab("giveup", kit.id, callNo);
             peeked.current = true;
+            handIn();
             setShown(true);
           }}
           onBack={backToWork}
           onRepair={() => {
-            if (onFinished) {
-              const { s, score } = scoreNow();
-              onFinished({ at: Date.now(), points: score.points, proven: s.proven, seconds: Math.round(s.seconds), hints: hintsUsed.current, unsafe: screen.unsafe, wrong: wrongs.current.map((d) => labelOf(d) ?? d), found: (fault as Fault).name, path: path.current });
-            }
             actions.repair();
             // Straight to the heat: the customer is waiting.
             actions.setSpeed(12);
@@ -842,7 +849,7 @@ function Bench({ kit, fault, mode, onClose, onAnother, onTry, daily = false, onF
         <CallChat key={sheet} fault={fault as never} part={sheet} guess={guess} told={told} repaired={kit.customer.repaired(f)} onGuess={setGuess} onTold={(words) => { setTold(words); if (counted) sendLab("told", kit.id, callNo); }} onClose={close} onAnother={onAnother} onReport={mode === "tour" ? undefined : openReport} quiet={quiet} />
       ) : null}
       {sheet === "report" && fault && report ? (
-        <CallReport fault={fault as never} call={kit.callNumber(fault.id)} score={report.score} best={report.best} readings={report.readings} wrong={report.wrong} hints={report.hints} daily={report.daily} rankUp={report.rankUp} path={path.current} onAnother={() => { if (counted) sendLab("next", kit.id, callNo); onAnother(); }} onBack={close} />
+        <CallReport onSheet={onFinished !== undefined} fault={fault as never} call={kit.callNumber(fault.id)} score={report.score} best={report.best} readings={report.readings} wrong={report.wrong} hints={report.hints} daily={report.daily} rankUp={report.rankUp} path={path.current} onAnother={() => { if (counted) sendLab("next", kit.id, callNo); onAnother(); }} onBack={close} />
       ) : null}
       {toolOpen && spec.serviceTool ? <spec.serviceTool s={screen.s} controls={screen.controls} setControls={actions.setControls} onClose={() => setToolOpen(false)} /> : null}
     </div>

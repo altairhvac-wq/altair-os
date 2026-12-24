@@ -208,7 +208,7 @@ export function gpStage(Schematic: ComponentType<Any>, schematicSize: StageSpec[
       { view: "controls", label: "Control box", x: 0.24, y: 0.37, w: 0.15, h: 0.1 },
       { view: "burners", label: "Heat section", x: 0.25, y: 0.5, w: 0.14, h: 0.18 },
       { view: "compressor", label: "Compressor", x: 0.41, y: 0.42, w: 0.1, h: 0.28 },
-      { view: "fan", label: "Condenser fan", x: 0.5, y: 0.3, w: 0.2, h: 0.07 },
+      { view: "fan", label: "Condenser fan", x: 0.5, y: 0.3, w: 0.2, h: 0.07, phone: "over" },
       { view: "disconnect", label: "Disconnect", x: 0.85, y: 0.21, w: 0.1, h: 0.13, phone: "over" },
     ],
     insets: [],

@@ -19,7 +19,7 @@ import styles from "./lab.module.css";
  * to beat it on the same call (without giving the fault away).
  */
 export function CallReport({
-  fault, call, score, best, readings, wrong, hints, onAnother, onBack, daily, rankUp, path,
+  fault, call, score, best, readings, wrong, hints, onAnother, onBack, onSheet = false, daily, rankUp, path,
 }: {
   /** The Call of the Day, proven: the streak it made. */
   readonly daily?: { readonly streak: number };
@@ -35,6 +35,8 @@ export function CallReport({
   readonly wrong: number;
   readonly hints: number;
   readonly onAnother: () => void;
+  /** The call is on a class sheet: the buttons lead along the sheet. */
+  readonly onSheet?: boolean;
   readonly onBack: () => void;
 }) {
   const [card, setCard] = useState<{ readonly blob: Blob; readonly url: string } | null>(null);
@@ -143,7 +145,7 @@ export function CallReport({
               </button>
             </div>
 
-            <CallReplay fault={fault} path={path} proven={score.lines.some((l) => l.name === "Proof" && l.ok) && score.points !== null} />
+            <CallReplay fault={fault} path={path} hints={hints} proven={score.lines.some((l) => l.name === "Proof" && l.ok) && score.points !== null} />
 
             <div className={styles.results}>
               <section>
@@ -200,10 +202,10 @@ export function CallReport({
 
         <div className={styles.foot}>
           <button type="button" className={styles.gold} onClick={onAnother}>
-            <Check aria-hidden="true" size={17} /> Take another call
+            <Check aria-hidden="true" size={17} /> {onSheet ? "Next on the sheet" : "Take another call"}
           </button>
           <button type="button" className={styles.plain} onClick={onBack}>
-            Back to the {kit.noun}
+            Back to the {onSheet ? "class sheet" : kit.noun}
           </button>
         </div>
       </div>
