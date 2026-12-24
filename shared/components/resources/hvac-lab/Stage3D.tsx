@@ -29,6 +29,10 @@ export type Model3D = {
   readonly probe?: string;
   /** Where the daylight comes from (the window wall), Blender coordinates: the shadow-casting light. */
   readonly sun?: readonly number[];
+  /** The doors and covers a section opens when you go to it (a tech opens the panel to work on it). */
+  readonly opens?: Readonly<Record<string, readonly string[]>>;
+  /** The service laptop on its magnetic holder: its tray's middle on the casing (Blender coordinates). */
+  readonly laptop?: readonly number[];
 };
 
 type Props = {
@@ -46,6 +50,8 @@ type Props = {
   readonly onView: (view: string) => void;
   /** How loaded the filters are, 0 clean to 1 plugged: their media darkens with it. */
   readonly dirt?: number;
+  /** The service laptop was clicked: open the controller's tool. */
+  readonly onTool?: () => void;
 };
 
 /** How bright a baked part shows (set by eye against the film pictures). */
@@ -54,7 +60,11 @@ const LM_GAIN = 1.0;
 const toThree = (p: readonly number[]) => [p[0], p[2], -p[1]] as const;
 const full = (p: Point) => (p.group === "Look" || p.group === "Amps" ? p.label : p.group === p.label ? p.label : `${p.group}, ${p.label}`);
 
-export function Stage3D({ model, view, mode, red, black, glow, marked, over, onOver, onPick, onView, dirt = 0 }: Props) {
+export function Stage3D({ model, view, mode, red, black, glow, marked, over, onOver, onPick, onView, dirt = 0, onTool }: Props) {
+  const onToolNow = useRef(onTool);
+  useEffect(() => {
+    onToolNow.current = onTool;
+  }, [onTool]);
   const dirtNow = useRef(dirt);
   useEffect(() => {
     dirtNow.current = dirt;
@@ -150,6 +160,9 @@ export function Stage3D({ model, view, mode, red, black, glow, marked, over, onO
         const pos = new THREE.Vector3(...toThree(at.camera));
         const tar = new THREE.Vector3(...toThree(at.target));
         const fov = (2 * Math.atan(16.4 / at.lens_mm) * 180) / Math.PI;
+        // A section is seen from where a tech works on it: stood back from the picture's close-up, so the open panel
+        // and what is around it are in view (owner 2026-12-23: "a working angle to see each panel").
+        if (v !== model.home) pos.sub(tar).multiplyScalar(1.45).add(tar);
         return { pos, tar, fov };
       };
       const first = place(view) ?? place(model.home);
@@ -223,6 +236,11 @@ export function Stage3D({ model, view, mode, red, black, glow, marked, over, onO
         }
       };
       flyTo.current = (v: string) => {
+        // Going to a section opens it (its door swung, the drive's cover off), the way a tech walks up and opens up.
+        for (const id of model.opens?.[v] ?? []) {
+          const d = doors.find((q) => q.id === id);
+          if (d && !d.target) d.target = d.open;
+        }
         if (walk) return stand(v);
         const to = place(v);
         if (to) fly(to);
@@ -264,6 +282,7 @@ export function Stage3D({ model, view, mode, red, black, glow, marked, over, onO
       type Door = {
         readonly pivot: InstanceType<typeof THREE.Group>; readonly open: number; readonly cover: boolean; target: number; at: number;
         readonly slide: InstanceType<typeof THREE.Vector3>; readonly lean: number; readonly track?: string; readonly order?: number;
+        readonly id: string; readonly rot?: InstanceType<typeof THREE.Euler>;
       };
       const doors: Door[] = [];
       // How loaded each filter bank is (0 clean to 1 plugged): the 2 in. pre-filters catch the most, the finals less.
@@ -321,7 +340,9 @@ export function Stage3D({ model, view, mode, red, black, glow, marked, over, onO
         if ((hoverTick += 1) % 3) return;
         const h = hitAt(e.clientX, e.clientY);
         const d = h ? doorOf(h.object) : null;
-        dom.style.cursor = d?.cover ? "grab" : "";
+        let lap = false;
+        for (let x: InstanceType<typeof THREE.Object3D> | null = h?.object ?? null; x; x = x.parent) if (x.userData?.laptop) lap = true;
+        dom.style.cursor = d?.cover ? "grab" : lap && onToolNow.current ? "pointer" : "";
       };
       const onDown = (e: PointerEvent) => {
         down = { x: e.clientX, y: e.clientY, t: performance.now() };
@@ -363,6 +384,9 @@ export function Stage3D({ model, view, mode, red, black, glow, marked, over, onO
         ray.far = Infinity;
         const hit = ray.intersectObjects(scene.children, true)[0];
         if (!hit) return;
+        for (let x: InstanceType<typeof THREE.Object3D> | null = hit.object; x; x = x.parent) {
+          if (x.userData?.laptop) { setTip(false); onToolNow.current?.(); return; }
+        }
         const door = resolve(doorOf(hit.object));
         if (door) {
           door.target = door.target ? 0 : door.open;
@@ -519,9 +543,12 @@ float dNoise(vec3 p) {
               slide: slide ? new THREE.Vector3(...slide) : new THREE.Vector3(-0.16, 0, 0),
               lean: typeof o.userData.lean === "number" ? (o.userData.lean as number) : filter ? 0 : -0.2,
               track: filter ? String(o.userData.track) : undefined, order: filter ? Number(o.userData.order) : undefined,
+              id: String(o.userData.door),
+              rot: Array.isArray(o.userData.rot) ? new THREE.Euler(...(o.userData.rot as [number, number, number])) : undefined,
             });
           }
           scene.add(gltf.scene);
+          if (model.laptop) scene.add(buildLaptop(THREE, model.laptop));
           setLoaded(1);
         },
         (e) => { if (e.total) setLoaded(Math.min(0.99, e.loaded / e.total)); },
@@ -589,6 +616,11 @@ float dNoise(vec3 p) {
           camera.rotation.set(pitch, yaw, 0, "YXZ");
         } else {
           controls.update();
+          // Turning the unit never takes the camera through the room's walls, floor or ceiling.
+          const before = camera.position.clone();
+          clampRoom(camera.position);
+          camera.position.y = Math.max(0.2, Math.min(4.1, camera.position.y));
+          if (!before.equals(camera.position)) camera.lookAt(controls.target);
         }
         if (dirtShown !== dirtNow.current && media) {
           dirtShown = dirtNow.current;
@@ -611,7 +643,8 @@ float dNoise(vec3 p) {
               const oy = home.y + d.slide.y * out;
               const oz = home.z + d.slide.z * out;
               d.pivot.position.set(ox + (drop.x - (home.x + d.slide.x)) * down, oy + (drop.y - (home.y + d.slide.y)) * down, oz + (drop.z - (home.z + d.slide.z)) * down);
-              d.pivot.rotation.z = d.lean * down;
+              if (d.rot) d.pivot.rotation.set(d.rot.x * down, d.rot.y * down, d.rot.z * down);
+              else d.pivot.rotation.z = d.lean * down;
             } else {
               d.pivot.rotation.y = d.at;
             }
@@ -775,3 +808,69 @@ function Stick({ onMove }: { readonly onMove: (x: number, y: number) => void }) 
 function wired(a: Point, b: Point | null): boolean {
   return a.spot.kind === "terminal" && b?.spot.kind === "terminal" && a.spot.node === b.spot.node;
 }
+
+/**
+ * The service laptop (owner 2026-12-23: "a computer on a magnetic holding board ... when you click it it will show all
+ * of the controls ... That is how we do it in the field"): a 13 in. laptop open on a magnetic tray stuck to the
+ * casing above the control panel, its screen showing the controller's points. Built here rather than in the model so
+ * it can be clicked. `at` is the tray's middle against the casing, Blender coordinates (the casing faces -x).
+ */
+function buildLaptop(THREE: typeof import("three"), at: readonly number[]) {
+  const g = new THREE.Group();
+  g.userData.laptop = true;
+  const mat = (c: number, rough = 0.5, metal = 0) => new THREE.MeshStandardMaterial({ color: c, roughness: rough, metalness: metal });
+  // A box in Blender sizes (x out from the casing, y along it, z up) at a Blender point.
+  const box = (sx: number, sy: number, sz: number, cx: number, cy: number, cz: number, m: InstanceType<typeof THREE.Material>) => {
+    const b = new THREE.Mesh(new THREE.BoxGeometry(sx, sz, sy), m);
+    b.position.set(cx, cz, -cy);
+    b.castShadow = true;
+    b.receiveShadow = true;
+    return b;
+  };
+  const [x0, y0, z0] = at;
+  const black = mat(0x18191b, 0.55);
+  // The holder: a black steel back plate held by magnets, a tray with a lip.
+  g.add(box(0.006, 0.34, 0.2, x0 - 0.003, y0, z0 + 0.09, black));
+  g.add(box(0.25, 0.34, 0.008, x0 - 0.125, y0, z0 - 0.004, black));
+  g.add(box(0.008, 0.34, 0.03, x0 - 0.246, y0, z0 + 0.011, black));
+  // The laptop: its base on the tray, the screen up and tilted back a little.
+  const shell = mat(0x3a3d42, 0.4, 0.3);
+  g.add(box(0.215, 0.305, 0.016, x0 - 0.125, y0, z0 + 0.008, shell));
+  g.add(box(0.12, 0.27, 0.002, x0 - 0.155, y0, z0 + 0.0165, mat(0x1d1f22, 0.7)));
+  const screen = new THREE.Group();
+  const hinge = new THREE.Vector3(x0 - 0.03, z0 + 0.016, -y0);
+  screen.position.copy(hinge);
+  screen.rotation.z = -0.17; // leaning back toward the casing
+  const lid = new THREE.Mesh(new THREE.BoxGeometry(0.007, 0.205, 0.305), shell);
+  lid.position.set(0, 0.1025, 0);
+  lid.castShadow = true;
+  screen.add(lid);
+  // The display: the controller's points, the way a service tool shows them.
+  const c = document.createElement("canvas");
+  c.width = 512;
+  c.height = 340;
+  const k = c.getContext("2d");
+  if (k) {
+    k.fillStyle = "#0f1720"; k.fillRect(0, 0, 512, 340);
+    k.fillStyle = "#24364c"; k.fillRect(0, 0, 512, 40);
+    k.fillStyle = "#e8eef5"; k.font = "bold 20px sans-serif"; k.fillText("AHU-1  \u00b7  UC600 service", 14, 27);
+    k.fillStyle = "#59d18a"; k.beginPath(); k.arc(490, 20, 7, 0, Math.PI * 2); k.fill();
+    const rows = [["Supply fan", "On"], ["Discharge air", "55.2 \u00b0F"], ["Duct static", "1.50 in."], ["CHW valve", "42 %"], ["HW valve", "0 %"], ["OA damper", "30 %"], ["Alarms", "None"]];
+    k.font = "18px sans-serif";
+    rows.forEach(([a, b], i) => {
+      const y = 76 + i * 38;
+      k.fillStyle = i % 2 ? "#152030" : "#19263a"; k.fillRect(10, y - 24, 492, 34);
+      k.fillStyle = "#b9c6d6"; k.fillText(a, 22, y);
+      k.fillStyle = "#ffffff"; k.fillText(b, 360, y);
+    });
+  }
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  const glass = new THREE.Mesh(new THREE.PlaneGeometry(0.28, 0.18), new THREE.MeshBasicMaterial({ map: tex, toneMapped: false }));
+  glass.position.set(-0.0036, 0.105, 0);
+  glass.rotation.y = -Math.PI / 2;
+  screen.add(glass);
+  g.add(screen);
+  return g;
+}
+

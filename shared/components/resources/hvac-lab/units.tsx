@@ -555,7 +555,14 @@ export function ahStage(Schematic: ComponentType<Any>, schematicSize: StageSpec[
     doors: [],
     insets: [],
     file: (_view, base) => base,
-    model3d: { url: "/marketing/hvac-lab/ah/3d/ah.glb", probe: "/marketing/hvac-lab/ah/3d/room.hdr", sun: [-4, -2.5, 11], views: AH_WORLD.views, home: "unit" },
+    model3d: {
+      url: "/marketing/hvac-lab/ah/3d/ah.glb", probe: "/marketing/hvac-lab/ah/3d/room.hdr", sun: [-4, -2.5, 11], views: AH_WORLD.views, home: "unit",
+      // Each section opens as you walk up to it: the control panel's door, the disconnect and the drive's cover, the
+      // filter and mixing box doors, the coil and fan section doors.
+      opens: { panel: ["cp"], drive: ["disc", "vfd_cover"], mixing: ["filter_section", "mixing_box"], coils: ["cooling_coil_section"], fan: ["fan_section"] },
+      // The service laptop on its magnetic tray, on the casing just above the control panel.
+      laptop: [1.384, -4.04, 1.1],
+    },
     serviceTool: AhServiceTool,
     fieldpiece: true,
     crowded: {

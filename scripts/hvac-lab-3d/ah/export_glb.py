@@ -31,6 +31,9 @@ def factor_of(sock):
         return max(0.0, min(1.0, (lo + hi) / 2 * 0.6))
     if n.type == "VALTORGB":
         return 0.25
+    # Edge wear and scuff masks built from math on a texture: thin lines on the paint, a small share of it.
+    if n.type == "MATH":
+        return 0.08
     return 0.2
 
 
@@ -304,14 +307,18 @@ for (bank, row, col), bm in sorted(cells.items()):
     ob["order"] = col
     # Along the track and out through the door (three's x is Blender's x).
     ob["slide"] = [-(max(xs) - FILTER_DOOR_X + 0.12), 0.0, 0.0]
-    # Stood on the floor outside the door, side by side: the 2 in. pre-filters in one stack, the deep finals beside it.
+    # Laid flat on the floor in front of the unit, in stacks where you can see them (owner 2026-12-23: a pulled filter
+    # vanished behind the camera): the 2 in. pre-filters in one stack in front of the filter door, the deep finals in two
+    # stacks of three beside it.
     k = row * 3 + col
+    depth = max(ys) - min(ys)
     if bank == "pre":
-        bx, by = 0.62, -2.02 + 0.065 * k
+        bx, by, bz = 0.85, -2.24, depth / 2 + 0.002 + k * (depth + 0.004)
     else:
-        bx, by = -0.05, -2.75 + 0.34 * k
-    bz = (max(zs) - min(zs)) / 2 + 0.002
+        bx, by, bz = (0.85 if k < 3 else 0.32), -2.95, depth / 2 + 0.002 + (k % 3) * (depth + 0.004)
     ob["drop"] = [bx, bz, -by]
+    # Turned to lie flat: the filter's depth (Blender y, the 3D view's z) stands up.
+    ob["rot"] = [1.5708, 0.0, 0.0]
     out_coll.objects.link(ob)
 print("FILTERS", len(cells))
 

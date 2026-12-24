@@ -126,10 +126,11 @@ function Bench({ kit, fault, mode, onClose, onAnother, onTry }: { readonly kit: 
   const [view, setView] = useState<ViewId>(mode === "tour" ? TOUR[0].view : spec.home);
   // The 3D view, for units with a model: a tab beside the sections, or straight in from a link with &3d=1.
   // Until the owner approves it, the 3D tab shows only from that private link.
-  const [can3d] = useState(() => Boolean(spec.model3d) && new URLSearchParams(window.location.search).get("3d") === "1");
-  const [in3d, setIn3d] = useState(can3d);
+  // A unit with a 3D model (the air handler) offers it on its tab row; ?3d=1 opens in it.
+  const [can3d] = useState(() => Boolean(spec.model3d));
+  const [in3d, setIn3d] = useState(() => can3d && new URLSearchParams(window.location.search).get("3d") === "1");
   // The service tool (a laptop on the controller), for units that have one: private for now, from a link with &tool=1.
-  const [canTool] = useState(() => Boolean(spec.serviceTool) && new URLSearchParams(window.location.search).get("tool") === "1");
+  const [canTool] = useState(() => Boolean(spec.serviceTool));
   const [toolOpen, setToolOpen] = useState(false);
   // The customer's phone call first (each kit has its own; a unit in testing has no recorded voices yet).
   const [sheet, setSheet] = useState<Sheet>(fault && mode !== "watch" ? "arrive" : "none");
@@ -586,6 +587,7 @@ function Bench({ kit, fault, mode, onClose, onAnother, onTry }: { readonly kit: 
                 model={spec.model3d} view={view} mode={screen.mode} red={screen.red} black={screen.black} glow={focus?.points.find((p) => p.view === view)?.id ?? null}
                 marked={marked} over={over} onOver={setOver} onPick={watch ? noPick : pickPoint} onView={setView}
                 dirt={Math.max(0, Math.min(1, (1 - ((partsNow as { filters?: number }).filters ?? 1)) / 0.75))}
+                onTool={canTool ? () => setToolOpen(true) : undefined}
               />
             ) : (
             <Stage
