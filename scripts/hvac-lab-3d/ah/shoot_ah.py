@@ -15,7 +15,7 @@ args = sys.argv[sys.argv.index("--") + 1:]
 outdir = args[0]
 mode = args[1] if len(args) > 1 else "full"
 only = args[2:]
-test, manifest_only = mode == "test", mode == "manifest"
+test, manifest_only, mid = mode == "test", mode == "manifest", mode == "mid"   # mid: half size, for a review
 os.makedirs(outdir, exist_ok=True)
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import points_spec as P
@@ -30,10 +30,10 @@ try:
     sc.cycles.device = "GPU"
 except Exception:
     pass
-sc.cycles.samples = 24 if test else 192
+sc.cycles.samples = 24 if test else 96 if mid else 192
 sc.cycles.use_denoising = True
 sc.view_settings.view_transform = "AgX"; sc.view_settings.look = "AgX - Medium High Contrast"
-W, H = (880, 800) if test else (3520, 3200)
+W, H = (880, 800) if test else (1760, 1600) if mid else (3520, 3200)
 sc.render.resolution_x, sc.render.resolution_y, sc.render.resolution_percentage = W, H, 100
 
 cam = bpy.data.objects.get("LAB_CAM") or bpy.data.objects.new("LAB_CAM", bpy.data.cameras.new("LAB_CAM"))

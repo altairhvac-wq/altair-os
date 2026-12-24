@@ -6,10 +6,13 @@
  * Power: the disconnect's line side ML1-ML3 (always live), its fuses' load side DL1-DL3, the drive's input. The drive's
  * output to the motor, T1-T3, carries volts in proportion to its frequency. The control transformer's primary H1-H2 sits
  * on DL1-DL2 (480 V); its secondary X1 (24 V, through its built-in breaker) and X2 (common, grounded).
- * 24 V AC inputs at the controller: the fan-proving switch FP1 (X1) to FP2, landing on BI1; the drive's fault relay RO3,
- * 25 (X1) to 26, landing on BI4; the freezestat's alarm pole on BI3 (24 V when tripped).
- * The drive's 24 V DC [ABB]: +24 V (D24) and DCOM; the controller's fan relay BO1 (BOC from D24 to BON) closes onto DI1
- * (start); the safety string runs D24 through the freezestat (FZ1-FZ2) and the smoke detector's contact (SD1-SD2) to
+ * The controller is a Trane Tracer UC600 [UC600]: its universal inputs set to "24 Vac detect" (BAS-SVX45K p.57) take the
+ * 24 V AC status inputs: the fan-proving switch FP1 (X1) to FP2, landing on UI8 (node BI1); the drive's fault relay RO3,
+ * 25 (X1) to 26, landing on UI14 (BI4); the freezestat's alarm pole on UI13 (BI3, 24 V when tripped). Its binary outputs
+ * are powered (wet) 24 V AC, so the fan's start goes through a pilot relay, as the manual says for a dry contact: BO1
+ * (24 V AC when the controller calls for the fan) drives the coil of a RIBU1C relay-in-a-box (white/blue to BO1, white/yellow
+ * to the common), and the RIB's contact (yellow C, orange N.O.) carries the drive's +24 V DC to DI1.
+ * The drive's 24 V DC [ABB]: +24 V (D24) and DCOM; the RIB's contact (BOC from D24 to BON) closes onto DI1 (start); the safety string runs D24 through the freezestat (FZ1-FZ2) and the smoke detector's contact (SD1-SD2) to
  * DI4 (start interlock 1). The speed reference: the controller's AO1 (2-10 V) to the drive's AI1 (AGND its common).
  * The actuators [BEL]: 24 V AC on wires 1 (X2) and 2 (X1), the command on wire 3 (AO2 chilled water, AO3 hot water, AO4
  * the outdoor air damper), feedback on wire 5 (FB2, FB3, FB4), all against the controller's common AC.
@@ -64,6 +67,8 @@ export function ahPots(s: AhState): ReadonlyMap<NodeId, Complex> {
   const fault = s.driveFault !== "";
   put("R26", fault ? X1 : ZERO); put("BI4", fault ? X1 : ZERO);
   put("BI3", s.freezeTripped ? X1 : ZERO);
+  // BO1: the controller's powered output to the fan start relay's coil; the coil's other lead on the common.
+  put("BO1", s.fanCmd ? X1 : ZERO);
   return m;
 }
 
@@ -83,7 +88,8 @@ export function ahDc(s: AhState): Readonly<Record<string, number>> {
   if (s.line) {
     const d24 = 24;
     out.D24 = d24; out.BOC = d24; out.FZ1 = d24;
-    const on = s.fanCmd ? d24 : 0;
+    // the RIB's contact: closed when its coil has the controller's 24 V AC
+    const on = s.fanCmd && s.control ? d24 : 0;
     out.BON = on; out.DI1 = on;
     const fz = s.freezeTripped ? 0 : d24;
     out.FZ2 = fz; out.SD1 = fz;

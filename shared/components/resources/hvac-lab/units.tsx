@@ -578,4 +578,4 @@ export function ahStage(Schematic: ComponentType<Any>, schematicSize: StageSpec[
   };
 }
 /** Where the controller's screen sits on the panel picture, in percent (measured on the render). */
-const AH_LCD = { left: 43.8, top: 15.5, width: 12.4, height: 6.9 } as const;
+const AH_LCD = { left: 20.8, top: 23.0, width: 21.1, height: 14.6 } as const;   // the TD7 display on the panel

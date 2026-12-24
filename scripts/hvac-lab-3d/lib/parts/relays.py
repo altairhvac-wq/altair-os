@@ -22,11 +22,13 @@ from .kit import mat
 IN = 25.4
 
 
-def build(frame, pid="R1", wired=False, collection=None, kind="rib"):
-    return rib(frame, pid, wired, collection) if kind == "rib" else ice_cube(frame, pid, wired, collection)
+def build(frame, pid="R1", wired=False, collection=None, kind="rib", leads=True):
+    return rib(frame, pid, wired, collection, leads) if kind == "rib" else ice_cube(frame, pid, wired, collection)
 
 
-def rib(frame, pid="RIB1", wired=False, collection=None):
+def rib(frame, pid="RIB1", wired=False, collection=None, leads=True):
+    """leads=False: the six leads are left to the caller (a panel routes them to its terminals); each lead's terminal
+    point is then where it leaves the nipple."""
     p = kit.Part(pid, "relay_ribu1c", frame, collection)
     L, H, D = 2.80 * IN, 1.70 * IN, 1.50 * IN      # 71.1 x 43.2 x 38.1: length along u, height along v, depth w
     grey = mat("rib_grey")
@@ -63,11 +65,14 @@ def rib(frame, pid="RIB1", wired=False, collection=None):
     for k in range(8):
         p.cyl(f"nipple_ring_{k}", (nu, -3.0 - k * 1.25, nw), (0, -1, 0), 10.78, 0.4, mat("abs_charcoal"), segments=40)
     p.cyl("locknut", (nu, -4.0, nw), (0, -1, 0), 15.5, 2.6, mat("zinc"), segments=8)
-    leads = (("WB", "white", "black"), ("WU", "white", "blue"), ("WY", "white", "yellow"), ("NC", "blue", None), ("C", "yellow", None), ("NO", "orange", None))
-    for k, (nm, base, stripe) in enumerate(leads):
+    lead_list = (("WB", "white", "black"), ("WU", "white", "blue"), ("WY", "white", "yellow"), ("NC", "blue", None), ("C", "yellow", None), ("NO", "orange", None))
+    for k, (nm, base, stripe) in enumerate(lead_list):
         a = math.radians(k * 60)
         off = Vector((math.cos(a) * 3.6, 0, math.sin(a) * 3.6))
         s0 = Vector((nu, -13.5, nw)) + off
+        if not leads:
+            p.term(nm, tuple(s0), kind="lead")
+            continue
         pts = [s0, s0 + Vector((0, -20, 0)) + off * 0.6, s0 + Vector((-10 + k * 6.0, -60, -6 + k * 2.0)), s0 + Vector((-22 + k * 11.0, -110, -12 + k * 3))]
         if stripe:
             p.wire_striped(f"lead_{nm}", pts, 1.65, base, stripe, normal=(0, 0, 1))

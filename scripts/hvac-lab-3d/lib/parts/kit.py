@@ -422,18 +422,32 @@ class Part:
                  "v" if along == "u" else "u", width * 0.16, thick * 1.2, mat("steel_dark"), segments=16)
         return o
 
-    def wire(self, name, pts_mm, gauge_mm, colour, material=None):
+    def wire(self, name, pts_mm, gauge_mm, colour, material=None, poly=False):
         """A wire through points (part mm), its insulation `gauge_mm` across, bending smoothly through each point."""
         cu = bpy.data.curves.new(f"{self.id}_{name}", "CURVE")
         cu.dimensions = "3D"
         cu.bevel_depth = gauge_mm / 2
         cu.bevel_resolution = 4
         cu.use_fill_caps = True
-        sp = cu.splines.new("BEZIER")
-        sp.bezier_points.add(len(pts_mm) - 1)
-        for bp, p in zip(sp.bezier_points, pts_mm):
-            bp.co = Vector(p)
-            bp.handle_left_type = bp.handle_right_type = "AUTO"
+        if poly:
+            # straight runs (wires laid in a duct), each corner eased with two close points so it bends, not kinks
+            pts = [Vector(q) for q in pts_mm]
+            eased = [pts[0]]
+            for i in range(1, len(pts) - 1):
+                a_, b_, c_ = pts[i - 1], pts[i], pts[i + 1]
+                r = min(4.0 * gauge_mm, (b_ - a_).length / 2.5, (c_ - b_).length / 2.5)
+                eased += [b_ + (a_ - b_).normalized() * r if (a_ - b_).length > 1e-6 else b_, b_ + (c_ - b_).normalized() * r if (c_ - b_).length > 1e-6 else b_]
+            eased.append(pts[-1])
+            sp = cu.splines.new("POLY")
+            sp.points.add(len(eased) - 1)
+            for pt, q in zip(sp.points, eased):
+                pt.co = (q.x, q.y, q.z, 1.0)
+        else:
+            sp = cu.splines.new("BEZIER")
+            sp.bezier_points.add(len(pts_mm) - 1)
+            for bp, p in zip(sp.bezier_points, pts_mm):
+                bp.co = Vector(p)
+                bp.handle_left_type = bp.handle_right_type = "AUTO"
         cu.materials.append(material or mat(f"wire_{colour}"))
         o = bpy.data.objects.new(f"{self.id}_{name}", cu)
         o.matrix_world = self.f.matrix() @ Matrix.Scale(self.f.s, 4)
@@ -441,12 +455,12 @@ class Part:
         self.objects.append(o)
         return o
 
-    def wire_striped(self, name, pts_mm, gauge_mm, base, stripe, normal=(0, 0, 1)):
+    def wire_striped(self, name, pts_mm, gauge_mm, base, stripe, normal=(0, 0, 1), poly=False):
         """A wire with a tracer stripe (white/black, white/blue ...): the base insulation and a thin stripe along its
         side facing `normal`."""
-        self.wire(name, pts_mm, gauge_mm, base)
+        self.wire(name, pts_mm, gauge_mm, base, poly=poly)
         n = Vector(normal).normalized() * gauge_mm * 0.36
-        self.wire(f"{name}_stripe", [Vector(q) + n for q in pts_mm], gauge_mm * 0.42, stripe)
+        self.wire(f"{name}_stripe", [Vector(q) + n for q in pts_mm], gauge_mm * 0.42, stripe, poly=poly)
 
     def ferrule(self, name, c, axis, gauge_mm, colour="grey"):
         """An insulated wire ferrule: the coloured collar and the tinned barrel."""
