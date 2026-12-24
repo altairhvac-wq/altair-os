@@ -376,7 +376,8 @@ function Bench({ kit, fault, mode, onClose, onAnother, onTry }: { readonly kit: 
     if (first && first.view !== view) setView(first.view);
     setTab("picture");
   };
-  const lastRead = visible.length ? visible[visible.length - 1] : null;
+  // The log is newest first (QA 2026-12-24: reading its last entry, the instructor only ever saw the first reading).
+  const lastRead = visible.length ? visible[0] : null;
   const latest = useMemo(() => {
     const newest = lastRead;
     if (!newest) return null;
