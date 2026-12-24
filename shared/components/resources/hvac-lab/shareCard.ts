@@ -42,6 +42,8 @@ export type CardFacts = {
   readonly call: number;
   /** The unit worked (2026-12-22: the card said "Gas furnace" and showed the furnace for every unit). */
   readonly unit: { readonly id: string; readonly name: string; readonly missing: string };
+  /** The Call of the Day, with the streak it made. */
+  readonly daily?: { readonly streak: number };
   readonly score: CallScore;
   readonly readings: number;
   readonly wrong: number;
@@ -51,6 +53,7 @@ export type CardFacts = {
 /** Lines under the score: what a tech would brag about, all from the call itself. */
 export function cardLines(f: CardFacts): string[] {
   return [
+    ...(f.daily && f.daily.streak > 1 ? [`${f.daily.streak} days in a row`] : []),
     `Solved in ${f.score.time}`,
     `Proved with ${f.readings} meter reading${f.readings === 1 ? "" : "s"}`,
     f.wrong === 0 ? "No parts replaced for nothing" : `${f.wrong} wrong part${f.wrong === 1 ? "" : "s"} along the way`,
@@ -111,7 +114,7 @@ export async function drawShareCard(f: CardFacts): Promise<Blob | null> {
   ctx.textBaseline = "alphabetic";
   ctx.fillStyle = GOLD;
   ctx.font = `600 30px ${sans}`;
-  ctx.fillText("ALTAIR  HVAC LAB", 72, 110);
+  ctx.fillText(f.daily ? "ALTAIR  HVAC LAB  \u00b7  CALL OF THE DAY" : "ALTAIR  HVAC LAB", 72, 110);
 
   ctx.fillStyle = INK;
   ctx.font = `400 78px ${display}`;
