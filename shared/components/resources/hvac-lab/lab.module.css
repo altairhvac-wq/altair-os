@@ -3775,3 +3775,44 @@
 .stageWrap:has(.resetBar) .tip3d {
   display: none;
 }
+/* 3D marks that would touch shrink to dots (Stage3D sets data-tight). */
+.spot.spot3d[data-tight="1"]::before {
+  inset: 10.5px;
+  border-width: 2px;
+}
+/* QA 2026-12-24: the air handler's 11 section tabs ran off the row at laptop width ("Duct" hidden under the fade):
+   tighter tabs so the row fits; it still scrolls on narrower screens. */
+.bar1 .views.manyViews {
+  gap: 2px;
+}
+.bar1 .views.manyViews button {
+  padding: 0 7px;
+  min-width: 0;
+}
+/* QA 2026-12-24: the "left click a terminal" hint sat over a zoomed panel's bottom terminals (the drive's power row):
+   clicks go through it to the terminals, and it fades back so they show. */
+.nudge {
+  pointer-events: none;
+  opacity: 0.88;
+}
+/* QA 2026-12-24, phone width: the tool tiles beside the clamp meter were crushed to a strip; two to a row, the meter's
+   picture tile without its image. */
+@media (max-width: 600px) {
+  .fpSide .tools {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .fpSide .toolTile {
+    grid-template-columns: 1fr;
+    text-align: center;
+  }
+  .fpSide .toolTile img {
+    display: none;
+  }
+}
+/* On a phone the bench hint ("Open a section ...") sits at the top, where the 3D view's drag tip is: the tip gives way
+   (on a desktop the hint is at the bottom and both show). */
+@media (max-width: 600px) {
+  .stageWrap:has(.nudge) .tip3d {
+    display: none;
+  }
+}

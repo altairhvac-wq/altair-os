@@ -562,6 +562,8 @@ export function ahStage(Schematic: ComponentType<Any>, schematicSize: StageSpec[
       opens: { panel: ["cp"], disc: ["disc"], drive: ["vfd_cover"], mixing: ["filter_section", "mixing_box"], coils: ["cooling_coil_section"], fan: ["fan_section"] },
       // The service laptop on its magnetic tray, on the casing just above the control panel.
       laptop: [1.384, -4.04, 1.1],
+      // The drive is small (an ACH580 R3, 203 mm wide): its section stands you nearer than the others.
+      pull: { drive: 1.0, disc: 1.25 },
     },
     serviceTool: AhServiceTool,
     fieldpiece: true,

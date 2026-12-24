@@ -2,6 +2,11 @@
 The air handler's points: every spot a technician can put a lead, a clamp, a manometer, a thermometer or an eye on, per
 picture. build_ah.py puts a CP_<id> empty at each; shoot_ah.py projects them; make_points.py writes points.ts.
 """
+# The pictures' revision, in their file names (publish_pictures.py): the site caches a picture for a day and serves a
+# stale one for a week, so a re-render under the same name left browsers showing old pictures under new points (QA
+# 2026-12-24). Bump it with every re-render.
+PICTURE_REV = "r1224"
+
 VIEWS = [
     ('unit', 'Air handler', 'Unit', "The air handler in its mechanical room: the outdoor air and return ducts, the coils' piping, the fan section"),
     ('intake', 'Outdoor and return air', 'Intake', 'The outdoor air duct with its sensor, and the return air riser'),
@@ -156,7 +161,7 @@ def write_points(path, placed, note):
         "export const AH_VIEWS: readonly (View & { readonly picture: string })[] = [",
     ]
     for vid, label, short, alt in VIEWS:
-        lines.append(f'  {{ id: "{vid}", label: "{label}", short: "{short}", alt: "{alt}", picture: "/marketing/hvac-lab/ah/{vid}" }},')
+        lines.append(f'  {{ id: "{vid}", label: "{label}", short: "{short}", alt: "{alt}", picture: "/marketing/hvac-lab/ah/{vid}-{PICTURE_REV}" }},')
     lines += ["];", "", "export const AH_POINTS: readonly Point[] = ["]
     for pid, view, group, label, spot in POINTS:
         x, y, world = placed[pid]

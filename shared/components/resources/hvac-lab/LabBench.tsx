@@ -1091,7 +1091,10 @@ function ResultSheet({
   const visible = grade.steps.filter((s) => !(s.reading as LogEntry).quiet);
   const others = [...new Set((grade.suspects as readonly Fault[]).filter((x) => x.answer !== fault.answer).map((x) => DIAGNOSES[x.answer].label.toLowerCase()))];
   const lower = DIAGNOSES[pick].label.replace(/^./, (c) => c.toLowerCase());
-  const title = shown && !right ? "Here’s what it was." : fuse ? "The fuse is blown. What blew it?" : !right ? `It’s not the ${lower}.` : grade.proven ? "You found it, and you proved it." : "Right. Now prove it.";
+  // A label that names a condition ("Freezestat failed", "Filters loaded") reads wrong after "It's not the" (QA
+  // 2026-12-24): those say "Not it: Freezestat failed."
+  const condition = /\b(failed|broken|loaded|tripped|off|blown|plugged|slipped|leaking|alarm|left|sending|stuck|open|shorted|low|high)\b/i.test(DIAGNOSES[pick].label);
+  const title = shown && !right ? "Here’s what it was." : fuse ? "The fuse is blown. What blew it?" : !right ? (condition ? `Not it: ${DIAGNOSES[pick].label}.` : `It’s not the ${lower}.`) : grade.proven ? "You found it, and you proved it." : "Right. Now prove it.";
   return (
     <div className={styles.sheet} role="group" aria-label="Your result" aria-live="polite">
       <div className={styles.inner}>

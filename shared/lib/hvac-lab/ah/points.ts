@@ -6,15 +6,15 @@
 import type { Point, View } from "@/shared/lib/hvac-lab/kit";
 
 export const AH_VIEWS: readonly (View & { readonly picture: string })[] = [
-  { id: "unit", label: "Air handler", short: "Unit", alt: "The air handler in its mechanical room: the outdoor air and return ducts, the coils' piping, the fan section", picture: "/marketing/hvac-lab/ah/unit" },
-  { id: "intake", label: "Outdoor and return air", short: "Intake", alt: "The outdoor air duct with its sensor, and the return air riser", picture: "/marketing/hvac-lab/ah/intake" },
-  { id: "panel", label: "Control panel", short: "Panel", alt: "The unit's control panel, door open: the 24 V transformer, the Tracer UC600 controller and its display, the fan start relay", picture: "/marketing/hvac-lab/ah/panel" },
-  { id: "mixing", label: "Mixing box and filters", short: "Mixing", alt: "The mixing box: the outdoor air damper's actuator and linkage, the mixed air sensor, the filter gauge, the filters", picture: "/marketing/hvac-lab/ah/mixing" },
-  { id: "coils", label: "Coils and valves", short: "Coils", alt: "The coil sections: the hot and chilled water valves and their actuators, the strainer, the freezestat, the test ports", picture: "/marketing/hvac-lab/ah/coils" },
-  { id: "fan", label: "Fan section", short: "Fan", alt: "The fan section, door open: the motor and belts, the fan-proving switch", picture: "/marketing/hvac-lab/ah/fan" },
-  { id: "disc", label: "Fused disconnect", short: "Power", alt: "The fused disconnect, door open: its line lugs, the fuses in their clips, the load lugs and the ground bar", picture: "/marketing/hvac-lab/ah/disc" },
-  { id: "drive", label: "Drive", short: "Drive", alt: "The fan's drive, an ABB ACH580 with its cover off: the keypad, the control terminals, the power terminals and its cables", picture: "/marketing/hvac-lab/ah/drive" },
-  { id: "duct", label: "Supply duct", short: "Duct", alt: "The supply duct: the duct smoke detector, the supply air sensor, the static transducer and its tube", picture: "/marketing/hvac-lab/ah/duct" },
+  { id: "unit", label: "Air handler", short: "Unit", alt: "The air handler in its mechanical room: the outdoor air and return ducts, the coils' piping, the fan section", picture: "/marketing/hvac-lab/ah/unit-r1224" },
+  { id: "intake", label: "Outdoor and return air", short: "Intake", alt: "The outdoor air duct with its sensor, and the return air riser", picture: "/marketing/hvac-lab/ah/intake-r1224" },
+  { id: "panel", label: "Control panel", short: "Panel", alt: "The unit's control panel, door open: the 24 V transformer, the Tracer UC600 controller and its display, the fan start relay", picture: "/marketing/hvac-lab/ah/panel-r1224" },
+  { id: "mixing", label: "Mixing box and filters", short: "Mixing", alt: "The mixing box: the outdoor air damper's actuator and linkage, the mixed air sensor, the filter gauge, the filters", picture: "/marketing/hvac-lab/ah/mixing-r1224" },
+  { id: "coils", label: "Coils and valves", short: "Coils", alt: "The coil sections: the hot and chilled water valves and their actuators, the strainer, the freezestat, the test ports", picture: "/marketing/hvac-lab/ah/coils-r1224" },
+  { id: "fan", label: "Fan section", short: "Fan", alt: "The fan section, door open: the motor and belts, the fan-proving switch", picture: "/marketing/hvac-lab/ah/fan-r1224" },
+  { id: "disc", label: "Fused disconnect", short: "Power", alt: "The fused disconnect, door open: its line lugs, the fuses in their clips, the load lugs and the ground bar", picture: "/marketing/hvac-lab/ah/disc-r1224" },
+  { id: "drive", label: "Drive", short: "Drive", alt: "The fan's drive, an ABB ACH580 with its cover off: the keypad, the control terminals, the power terminals and its cables", picture: "/marketing/hvac-lab/ah/drive-r1224" },
+  { id: "duct", label: "Supply duct", short: "Duct", alt: "The supply duct: the duct smoke detector, the supply air sensor, the static transducer and its tube", picture: "/marketing/hvac-lab/ah/duct-r1224" },
 ];
 
 export const AH_POINTS: readonly Point[] = [

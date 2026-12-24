@@ -31,6 +31,8 @@ export type Model3D = {
   readonly sun?: readonly number[];
   /** The doors and covers a section opens when you go to it (a tech opens the panel to work on it). */
   readonly opens?: Readonly<Record<string, readonly string[]>>;
+  /** How far back from the picture's camera each section stands you (1.45 unless set: the drive is small, so closer). */
+  readonly pull?: Readonly<Record<string, number>>;
   /** The service laptop on its magnetic holder: its tray's middle on the casing (Blender coordinates). */
   readonly laptop?: readonly number[];
 };
@@ -162,7 +164,7 @@ export function Stage3D({ model, view, mode, red, black, glow, marked, over, onO
         const fov = (2 * Math.atan(16.4 / at.lens_mm) * 180) / Math.PI;
         // A section is seen from where a tech works on it: stood back from the picture's close-up, so the open panel
         // and what is around it are in view (owner 2026-12-23: "a working angle to see each panel").
-        if (v !== model.home) pos.sub(tar).multiplyScalar(1.45).add(tar);
+        if (v !== model.home) pos.sub(tar).multiplyScalar(model.pull?.[v] ?? 1.45).add(tar);
         return { pos, tar, fov };
       };
       const first = place(view) ?? place(model.home);
@@ -659,6 +661,7 @@ float dNoise(vec3 p) {
         // A few times a second: is anything (a closed door, the casing) between the eye and each point?
         // Every frame while a door or a cover is moving, so what it uncovers shows as it opens.
         const look = (tick += 1) % 6 === 0 || doors.some((d) => d.at !== d.target);
+        const placed: { b: HTMLElement; x: number; y: number }[] = [];
         for (const [id, b] of buttons.current) {
           const p = world.get(id);
           if (!p) continue;
@@ -672,11 +675,22 @@ float dNoise(vec3 p) {
             hidden.set(id, ray.intersectObjects(scene.children, true).length > 0);
           }
           const show = near && onScreen && !hidden.get(id);
-          b.style.transform = `translate(${((v.x + 1) / 2) * w}px, ${((1 - v.y) / 2) * h}px) translate(-50%, -50%)`;
+          const sx = ((v.x + 1) / 2) * w;
+          const sy = ((1 - v.y) / 2) * h;
+          if (show) placed.push({ b, x: sx, y: sy });
+          b.style.transform = `translate(${sx}px, ${sy}px) translate(-50%, -50%)`;
           if (b.dataset.shown !== String(show)) {
             b.dataset.shown = String(show);
             b.style.visibility = show ? "visible" : "hidden";
             if (show) b.setAttribute("data-near", ""); else b.removeAttribute("data-near");
+          }
+        }
+        // Marks that would touch (a drive's terminals seen from across the room) shrink to small dots, so each stays its
+        // own target; coming closer spreads them out again (QA 2026-12-24).
+        if (look) {
+          for (const a of placed) {
+            const tight = placed.some((c) => c !== a && Math.abs(c.x - a.x) < 22 && Math.abs(c.y - a.y) < 22);
+            if ((a.b.dataset.tight === "1") !== tight) a.b.dataset.tight = tight ? "1" : "0";
           }
         }
       };
