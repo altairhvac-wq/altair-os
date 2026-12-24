@@ -63,7 +63,7 @@ export function CallReplay({ fault, path, proven, hints }: { readonly fault: Bas
                   </span>
                   <small>
                     {s === last ? "This settled it. " : ""}
-                    {s.out.length ? ruled(s.out) : s.showed ? "It read wrong: that\u2019s the problem showing itself." : "Normal here, and it ruled nothing new out."}
+                    {s.out.length ? ruled(s.out) : s.showed ? "That\u2019s the problem showing itself." : "It ruled nothing new out."}
                   </small>
                 </li>
               ))}
