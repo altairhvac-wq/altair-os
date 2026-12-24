@@ -138,7 +138,7 @@ export function CallReport({
 
             <div className={`${styles.shareRow} ${styles.phoneShare}`}>
               <button type="button" className={styles.gold} onClick={() => void share()}>
-                <Share2 aria-hidden="true" size={17} /> Share your score
+                <Share2 aria-hidden="true" size={17} /> {score.points === null ? "Share this call" : "Share your score"}
               </button>
               <button type="button" className={styles.plain} onClick={() => void copy()} aria-label="Copy a link to this call">
                 <Copy aria-hidden="true" size={16} /> Copy link
@@ -190,7 +190,7 @@ export function CallReport({
             )}
             <div className={`${styles.shareRow} ${styles.deskShare}`}>
               <button type="button" className={styles.gold} onClick={() => void share()}>
-                <Share2 aria-hidden="true" size={17} /> Share your score
+                <Share2 aria-hidden="true" size={17} /> {score.points === null ? "Share this call" : "Share your score"}
               </button>
               <button type="button" className={styles.plain} onClick={() => void copy()} aria-label="Copy a link to this call">
                 <Copy aria-hidden="true" size={16} /> Copy link
