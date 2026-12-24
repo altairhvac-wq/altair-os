@@ -568,6 +568,8 @@ export function ahStage(Schematic: ComponentType<Any>, schematicSize: StageSpec[
       const alarm = s.alarms[0];
       const warn = Boolean(alarm) || Math.abs(s.sat - AH_SAT_SP) > 5;
       return (
+        <>
+        <AhControllerLights s={s} />
         <svg aria-hidden="true" viewBox="0 0 600 340" className={styles.boDisplay} style={{ left: `${AH_LCD.left}%`, top: `${AH_LCD.top}%`, width: `${AH_LCD.width}%`, height: `${AH_LCD.height}%` }}>
           <rect width="600" height="340" rx="8" className={styles.rtScreenOn} />
           <text x="300" y="66" textAnchor="middle" className={styles.rtScreenText} fontSize="44" fill={s.phase === "tripped" ? "#ff6a4d" : undefined}>{AH_STATUS[s.phase] || "OFF"}</text>
@@ -575,6 +577,7 @@ export function ahStage(Schematic: ComponentType<Any>, schematicSize: StageSpec[
           <text x="300" y="214" textAnchor="middle" className={styles.rtScreenText} fontSize="30">{`SAT  \u00b7  SETPOINT ${AH_SAT_SP}\u00b0F`}</text>
           <text x="300" y="290" textAnchor="middle" className={styles.rtScreenText} fontSize="36" fill={alarm ? "#ff6a4d" : undefined}>{alarm ? (o.showCodes ? alarm : "ALARM") : s.fanCmd ? `FAN ${Math.round(s.speedCmd)}%` : ""}</text>
         </svg>
+        </>
       );
     },
     Schematic,
@@ -582,4 +585,21 @@ export function ahStage(Schematic: ComponentType<Any>, schematicSize: StageSpec[
   };
 }
 /** Where the controller's screen sits on the panel picture, in percent (measured on the render). */
+/** The UC600's own lights on the panel picture (projected from the scene, % of the picture), as its manual reads them:
+ * BO1-BO4 yellow with their relay energized; power solid green, blinking red with an alarm; TX blinking green and RX
+ * blinking yellow while it talks on its link. */
+const UC_LEDS = { bo: [[55.29, 30.36], [56.42, 30.36], [57.56, 30.36], [58.69, 30.36]], pwr: [79.98, 29.13], tx: [78.72, 29.52], rx: [78.71, 30.11] } as const;
+function AhControllerLights({ s }: { readonly s: AhState }) {
+  const at = (p: readonly number[]) => ({ left: `${p[0]}%`, top: `${p[1]}%` });
+  const alarm = s.phase === "tripped" || s.alarms.length > 0;
+  return (
+    <div className={styles.ucLeds} aria-hidden="true">
+      {s.fanCmd ? <span className={`${styles.ucLed} ${styles.ucLedAmber}`} style={at(UC_LEDS.bo[0])} /> : null}
+      <span className={`${styles.ucLed} ${alarm ? styles.ucLedRedBlink : styles.ucLedGreen}`} style={at(UC_LEDS.pwr)} />
+      <span className={`${styles.ucLed} ${styles.ucLedGreen} ${styles.ucLedBlink}`} style={at(UC_LEDS.tx)} />
+      <span className={`${styles.ucLed} ${styles.ucLedAmber} ${styles.ucLedBlink2}`} style={at(UC_LEDS.rx)} />
+    </div>
+  );
+}
+
 const AH_LCD = { left: 20.8, top: 23.0, width: 21.1, height: 14.6 } as const;   // the TD7 display on the panel

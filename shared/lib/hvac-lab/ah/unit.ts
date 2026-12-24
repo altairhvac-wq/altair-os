@@ -94,6 +94,13 @@ export type AhControls = {
    * response included, the way an operator's override does; the hard-wired safeties (the freezestat and the smoke
    * detector in the drive's interlock) still stop the fan. */
   readonly overrides?: AhOverrides;
+  /** When each override runs out, in the unit's own seconds (an override with a time limit); none: it holds until
+   * released. Past it, the output goes back to the program. */
+  readonly overrideUntil?: Readonly<Partial<Record<keyof AhOverrides, number>>>;
+  /** The controller's alarm reset from the service tool (a count: each press adds one): clears its latched alarms only (a freezestat still tripped or
+   * a drive still faulted raises its alarm again). The bench's Reset also presses the freezestat's button and the
+   * drive's reset. */
+  readonly alarmResets?: number;
 };
 export type AhOverrides = {
   /** BO1, the supply fan's start. */
@@ -290,7 +297,7 @@ export function stepAh(prev: AhState, parts: AhParts, c: AhControls, dt: number)
   // ---------------------------------------------------------------- the controller
   if (p.control && reading.sat < -30) alert("SATSENSOR", true, 0);
   else if (alerts.includes("SATSENSOR")) alert("SATSENSOR", false, 0);
-  if (resetPressed) alarms = [];
+  if (resetPressed || (c.alarmResets ?? 0) !== (prev.ctl.alarmResets ?? 0)) alarms = [];
   if (prev.control && prev.fanCmd && !prev.proven && prev.phaseTime >= TIMES.fanProof) raise("FANFAIL");
   if (prev.control && driveFault !== "") raise("VFDFAULT");
   if (prev.control && freezeTripped) raise("LOWLIMIT");
@@ -305,7 +312,11 @@ export function stepAh(prev: AhState, parts: AhParts, c: AhControls, dt: number)
     if (phase === "starting" && prev.proven) go("running");
     if (phase === "running" && !prev.proven) go("starting");
   }
-  const ov = c.overrides ?? {};
+  // The operator's overrides still in force (one with a time limit lapses back to the program).
+  const ov: AhOverrides = Object.fromEntries(Object.entries(c.overrides ?? {}).filter(([k]) => {
+    const until = c.overrideUntil?.[k as keyof AhOverrides];
+    return until === undefined || time < until;
+  }));
   const fanCmd = p.control && (ov.fan !== undefined ? ov.fan : phase === "starting" || phase === "running");
   const freezeMode = p.control && alarms.includes("LOWLIMIT");
 

@@ -3266,3 +3266,123 @@
     display: none;
   }
 }
+.toolSummary {
+  display: grid;
+  gap: 12px;
+}
+.toolCards {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+}
+.toolCard {
+  border: 1px solid #dde3ea;
+  border-radius: 10px;
+  background: #fff;
+  padding: 10px 12px;
+}
+.toolCard h3 {
+  margin: 0;
+  font-size: 12px;
+  color: #5a6878;
+  font-weight: 600;
+}
+.toolCard p {
+  margin: 4px 0;
+  font-size: 22px;
+  font-weight: 700;
+}
+.toolCard small {
+  color: #5a6878;
+}
+.toolCardBad {
+  border-color: #b3261e;
+}
+.toolCardBad p {
+  color: #b3261e;
+}
+.toolCardHeld {
+  border-color: #b4561a;
+}
+.toolCardHeld p {
+  color: #b4561a;
+}
+.toolLimit {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 12px;
+  color: #5a6878;
+}
+.toolLimit select {
+  font: inherit;
+  padding: 2px 4px;
+}
+.toolActions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0 0 10px;
+  font-size: 12px;
+  color: #5a6878;
+}
+.toolActions button {
+  border: 1px solid #24364c;
+  border-radius: 8px;
+  background: #24364c;
+  color: #fff;
+  padding: 6px 12px;
+  cursor: pointer;
+}
+.toolActions button:disabled {
+  opacity: 0.45;
+}
+@media (max-width: 640px) {
+  .toolCards {
+    grid-template-columns: 1fr;
+  }
+}
+/* the controller's lights on the panel picture */
+.ucLeds {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+.ucLed {
+  position: absolute;
+  width: 0.55%;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  transform: translate(-50%, -50%);
+}
+.ucLedAmber {
+  background: #ffc23d;
+  box-shadow: 0 0 6px 2px rgb(255 190 60 / 0.75);
+}
+.ucLedGreen {
+  background: #5dff7a;
+  box-shadow: 0 0 6px 2px rgb(90 255 120 / 0.7);
+}
+.ucLedRedBlink {
+  background: #ff3b30;
+  box-shadow: 0 0 6px 2px rgb(255 60 50 / 0.75);
+  animation: ucBlink 1s steps(1, end) infinite;
+}
+.ucLedBlink {
+  animation: ucBlink 0.7s steps(1, end) infinite;
+}
+.ucLedBlink2 {
+  animation: ucBlink 0.9s steps(1, end) infinite 0.3s;
+}
+@keyframes ucBlink {
+  50% {
+    opacity: 0.12;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ucLedRedBlink,
+  .ucLedBlink,
+  .ucLedBlink2 {
+    animation: none;
+  }
+}

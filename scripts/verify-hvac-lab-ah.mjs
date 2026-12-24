@@ -12,7 +12,7 @@ import { AH_DIAGNOSES, AH_FAULTS, AH_SECTIONS, MILD, SUMMER, WINTER, ahDayContro
 import { AH_EVIDENCE, AH_HINT_TESTS, AH_LOOKS, AH_UNIT, ahSight, displayWords, keypadWords } from "@/shared/lib/hvac-lab/ah/lab";
 import * as C from "@/shared/lib/hvac-lab/ah/customer";
 import { AH_POINTS, AH_VIEWS } from "@/shared/lib/hvac-lab/ah/points";
-import { ahServiceAlarms, ahServiceRows } from "@/shared/lib/hvac-lab/ah/service";
+import { ahServiceAlarms, ahServiceRows, ahServiceSummary } from "@/shared/lib/hvac-lab/ah/service";
 
 let passed = 0;
 let failed = 0;
@@ -201,6 +201,26 @@ check("a clamp spot on the fan motor", AH_POINTS.some((p) => p.spot.kind === "cl
   check("an open discharge air sensor reads failed on the tool", row(sat, "dat").fault === true);
   const fz = at("ah-freezestat", 30);
   check("a tripped freezestat shows on UI13 and in the alarms", row(fz, "lowLimit").value === "Alarm" && ahServiceAlarms(fz).some((a) => a.code === "LOWLIMIT"));
+  // an override with a time limit: held, then back to the program when it runs out
+  const lim = { ...base, overrides: { chw: 100 }, overrideUntil: { chw: 120 } };
+  const s5 = run(good, 100, lim);
+  const s6 = run(good, 400, lim);
+  check("a 2-minute override holds, then lapses back to the program", s5.chwCmd === 100 && s6.chwCmd < 100 && !row(s6, "chw").overridden && ahServiceSummary(s6).overrides.length === 0);
+  // the tool's alarm reset: a freezestat still tripped raises its alarm again on the same scan; a fan failure whose
+  // cause is fixed stays cleared
+  const fzF = AH_FAULTS.find((x) => x.id === "ah-freezestat");
+  const fzParts = ahPartsFor(fzF);
+  let s7 = U.startAh(fzParts, ahDayControls(fzF));
+  for (let i = 0; i < 300; i += 1) s7 = U.stepAh(s7, fzParts, ahDayControls(fzF), 0.1);
+  const s8 = U.stepAh(s7, fzParts, { ...ahDayControls(fzF), alarmResets: 1 }, 0.1);
+  const tube = { ...good, proofTubeOff: true };
+  let s9 = U.startAh(tube, base);
+  for (let i = 0; i < 1500; i += 1) s9 = U.stepAh(s9, tube, base, 0.1);
+  let s10 = U.stepAh(s9, good, { ...base, alarmResets: 1 }, 0.1);
+  for (let i = 0; i < 50; i += 1) s10 = U.stepAh(s10, good, { ...base, alarmResets: 1 }, 0.1);
+  check("the tool's alarm reset: a tripped freezestat re-raises; a fixed fan failure stays cleared",
+    s7.alarms.includes("LOWLIMIT") && s8.alarms.includes("LOWLIMIT") && s9.alarms.includes("FANFAIL") && !s10.alarms.includes("FANFAIL"));
+  check("the summary compares each command with its result", ahServiceSummary(s4).compare.find((c) => c.name === "Chilled water valve").cmd === "100 %");
 }
 
 console.log(`${passed}/${passed + failed} checks passed`);
