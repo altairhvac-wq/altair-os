@@ -20,6 +20,8 @@ type Props = {
   readonly danger: boolean;
   readonly tools: readonly Tool[];
   readonly setMode: (mode: string) => void;
+  /** Told when the dial lands on a position this unit has nothing to read at (microamps on an air handler). */
+  readonly onIdle?: (idle: boolean) => void;
 };
 
 const POSITIONS = ["Off", "AC volts, 100 A", "AC volts, 600 A", "DC volts", "Hertz", "DC microamps", "Phase rotation", "Temperature", "Capacitance", "Non-contact voltage", "Ohms", "Watts"] as const;
@@ -46,7 +48,7 @@ function fourDigits(v: number, decimals: readonly number[]): string {
   return "OL";
 }
 
-export function FieldpieceMeter({ mode, value, danger, tools, setMode }: Props) {
+export function FieldpieceMeter({ mode, value, danger, tools, setMode, onIdle }: Props) {
   const has = (m: string | null) => m !== null && tools.some((t) => t.mode === m);
   const [pos, setPos] = useState(() => HOME[mode] ?? 1);
   const [sel, setSel] = useState(() => (mode === "amps" ? 1 : 0));
@@ -84,6 +86,7 @@ export function FieldpieceMeter({ mode, value, danger, tools, setMode }: Props) 
     setHmm("");
     const m = modeAt(p, 0);
     if (m && has(m) && m !== mode) setMode(m);
+    onIdle?.(!(m && has(m)));
   };
   const select = () => {
     const n = SELECTS[pos];
