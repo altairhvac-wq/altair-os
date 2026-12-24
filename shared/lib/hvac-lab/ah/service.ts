@@ -28,10 +28,19 @@ export type ServiceRow = {
 const f1 = (x: number) => (Math.round(x * 10) / 10).toFixed(1);
 const volts = (pct: number) => 2 + (8 * pct) / 100;
 
+/** The overrides in force now (a lapsed time limit no longer counts). */
+export function activeOverrides(s: AhState): AhOverrides {
+  const until = s.ctl.overrideUntil ?? {};
+  return Object.fromEntries(Object.entries(s.ctl.overrides ?? {}).filter(([k]) => {
+    const u = until[k as keyof AhOverrides];
+    return u === undefined || s.time < u;
+  }));
+}
+
 export function ahServiceRows(s: AhState): { readonly inputs: readonly ServiceRow[]; readonly outputs: readonly ServiceRow[]; readonly values: readonly ServiceRow[] } {
   const oatTrue = s.ctl.oatF ?? 92;
   const r = sensed(s, oatTrue);
-  const ov = s.ctl.overrides ?? {};
+  const ov = activeOverrides(s);
   const on = s.control;
   const temp = (x: number) => (x < -30 || x > 250 || !Number.isFinite(x) ? { value: "Fail (open)", fault: true } : { value: `${f1(x)} \u00b0F`, fault: false });
   const staticSensed = s.parts.staticPegged ? 5 : s.parts.staticTubeOff ? 0 : s.static;
@@ -78,4 +87,36 @@ export function ahServiceAlarms(s: AhState): readonly { readonly code: string; r
   if (s.driveFault) rows.push({ code: `DRIVE ${s.driveFault}`, text: DRIVE_FAULT_TEXT[s.driveFault], active: true, kind: "alarm" });
   for (const c of s.history) if (!s.alarms.includes(c) && !s.alerts.includes(c)) rows.push({ code: c, text: CODE_TEXT[c], active: false, kind: "alarm" });
   return rows;
+}
+
+/** The first page when the tool connects: the unit's mode and status, what is wrong, what is held by hand, and the
+ * pairs a tech compares (each command against what came back). */
+export function ahServiceSummary(s: AhState) {
+  const r = sensed(s, s.ctl.oatF ?? 92);
+  const ov = activeOverrides(s);
+  const until = s.ctl.overrideUntil ?? {};
+  const rows = ahServiceRows(s);
+  const named = new Map(rows.outputs.map((o) => [o.override, o]));
+  const overrides = (Object.keys(ov) as (keyof AhOverrides)[]).map((k) => {
+    const o = named.get(k);
+    const left = until[k] !== undefined ? Math.max(0, (until[k] as number) - s.time) : null;
+    return { key: k, terminal: o?.terminal ?? "", name: o?.name ?? k, value: o?.value ?? "", left };
+  });
+  const active = ahServiceAlarms(s).filter((a) => a.active);
+  const dat = r.sat < -30 ? null : r.sat;
+  const staticSensed = s.parts.staticPegged ? 5 : s.parts.staticTubeOff ? 0 : s.static;
+  return {
+    mode: s.ctl.run ? "Occupied" : "Unoccupied",
+    status: rows.values.find((v) => v.id === "status")?.value ?? "",
+    alarms: active,
+    overrides,
+    compare: [
+      { name: "Supply fan", cmd: s.fanCmd ? "On" : "Off", fb: s.proven ? "On" : "Off", what: "BO1 start / UI8 status" },
+      { name: "Discharge air", cmd: `${SAT_SP.toFixed(1)} \u00b0F`, fb: dat === null ? "Fail" : `${f1(dat)} \u00b0F`, what: "setpoint / UI1" },
+      { name: "Duct static", cmd: `${STATIC_SP.toFixed(2)} in.`, fb: `${(Math.round(staticSensed * 100) / 100).toFixed(2)} in.`, what: "setpoint / UI4" },
+      { name: "Chilled water valve", cmd: `${Math.round(s.chwCmd)} %`, fb: `${Math.round(s.chwPos)} %`, what: "AO2 / UI5" },
+      { name: "Hot water valve", cmd: `${Math.round(s.hwCmd)} %`, fb: `${Math.round(s.hwPos)} %`, what: "AO3 / UI6" },
+      { name: "Outdoor air damper", cmd: `${Math.round(s.oaCmd)} %`, fb: `${Math.round(s.oaPos)} %`, what: "AO4 / UI7" },
+    ],
+  };
 }

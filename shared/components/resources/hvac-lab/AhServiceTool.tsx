@@ -7,7 +7,7 @@
  * the meter agrees with what the tool says. Our own layout, in the spirit of the makers' service tools.
  */
 import { useState } from "react";
-import { type ServiceRow, ahServiceAlarms, ahServiceRows } from "@/shared/lib/hvac-lab/ah/service";
+import { type ServiceRow, activeOverrides, ahServiceAlarms, ahServiceRows, ahServiceSummary } from "@/shared/lib/hvac-lab/ah/service";
 import { type AhControls, type AhOverrides, type AhState, SAT_SP, sensed } from "@/shared/lib/hvac-lab/ah/unit";
 import styles from "./lab.module.css";
 
@@ -22,11 +22,12 @@ type Sample = { readonly t: number; readonly dat: number; readonly mat: number; 
 const TREND_SECONDS = 600;
 
 export function AhServiceTool({ s, controls, setControls, onClose }: Props) {
-  const [tab, setTab] = useState<"points" | "alarms" | "trends">("points");
+  const [tab, setTab] = useState<"summary" | "points" | "alarms" | "trends">("summary");
   const [trend, setTrend] = useState<readonly Sample[]>([]);
   const rows = ahServiceRows(s);
   const alarms = ahServiceAlarms(s);
-  const ov = controls.overrides ?? {};
+  const ov = activeOverrides(s);
+  const summary = ahServiceSummary(s);
   const powered = s.control;
 
   // Trends: a sample every two seconds of the unit's own time, the last ten minutes (kept as the unit runs: state
@@ -42,13 +43,36 @@ export function AhServiceTool({ s, controls, setControls, onClose }: Props) {
     }
   }
 
-  const setOverride = (key: keyof AhOverrides, value: AhOverrides[typeof key] | undefined) => {
+  // An override written at the operator's priority (8), held until released or for a time limit.
+  const setOverride = (key: keyof AhOverrides, value: AhOverrides[typeof key] | undefined, minutes?: number | null) => {
     const next: Record<string, unknown> = { ...(controls.overrides ?? {}) };
-    if (value === undefined) delete next[key];
-    else next[key] = value;
-    setControls({ ...controls, overrides: Object.keys(next).length ? (next as AhOverrides) : undefined });
+    const until: Record<string, number> = { ...(controls.overrideUntil ?? {}) };
+    if (value === undefined) { delete next[key]; delete until[key]; }
+    else {
+      next[key] = value;
+      if (minutes === null) delete until[key];
+      else if (minutes !== undefined) until[key] = s.time + minutes * 60;
+    }
+    setControls({ ...controls, overrides: Object.keys(next).length ? (next as AhOverrides) : undefined, overrideUntil: Object.keys(until).length ? until : undefined });
   };
-  const releaseAll = () => setControls({ ...controls, overrides: undefined });
+  const releaseAll = () => setControls({ ...controls, overrides: undefined, overrideUntil: undefined });
+  const alarmReset = () => setControls({ ...controls, alarmResets: (controls.alarmResets ?? 0) + 1 });
+  const limitOf = (k: keyof AhOverrides) => {
+    const u = controls.overrideUntil?.[k];
+    return u === undefined ? "none" : String(Math.round((u - s.time) / 60) > 60 ? 480 : Math.round((u - s.time) / 60) > 15 ? 60 : 15);
+  };
+  const limitControl = (k: keyof AhOverrides, name: string) =>
+    ov[k] !== undefined ? (
+      <label className={styles.toolLimit}>
+        <span>Priority 8, until</span>
+        <select value={limitOf(k)} aria-label={`${name}: how long the override holds`} onChange={(e) => setOverride(k, ov[k], e.target.value === "none" ? null : Number(e.target.value))}>
+          <option value="none">released</option>
+          <option value="15">15 min</option>
+          <option value="60">1 hour</option>
+          <option value="480">8 hours</option>
+        </select>
+      </label>
+    ) : null;
   const held = Object.keys(ov).length;
 
   const valueCell = (r: ServiceRow) => <td className={`${styles.toolValue} ${r.fault ? styles.toolFault : ""} ${r.overridden ? styles.toolHeld : ""}`}>{powered ? r.value : "\u2014"}</td>;
@@ -64,9 +88,9 @@ export function AhServiceTool({ s, controls, setControls, onClose }: Props) {
           <button type="button" onClick={onClose} className={styles.toolClose}>Unplug</button>
         </header>
         <nav className={styles.toolTabs} aria-label="Service tool">
-          {(["points", "alarms", "trends"] as const).map((t) => (
+          {(["summary", "points", "alarms", "trends"] as const).map((t) => (
             <button key={t} type="button" aria-pressed={tab === t} onClick={() => setTab(t)}>
-              {t === "points" ? "Points" : t === "alarms" ? `Alarms${alarms.some((a) => a.active) ? ` (${alarms.filter((a) => a.active).length})` : ""}` : "Trends"}
+              {t === "summary" ? "Summary" : t === "points" ? "Points" : t === "alarms" ? `Alarms${alarms.some((a) => a.active) ? ` (${alarms.filter((a) => a.active).length})` : ""}` : "Trends"}
             </button>
           ))}
           {held ? (
@@ -76,7 +100,41 @@ export function AhServiceTool({ s, controls, setControls, onClose }: Props) {
           ) : null}
         </nav>
         <div className={styles.toolBody}>
-          {tab === "points" ? (
+          {tab === "summary" ? (
+            <div className={styles.toolSummary}>
+              <div className={styles.toolCards}>
+                <section className={styles.toolCard}>
+                  <h3>Mode</h3>
+                  <p>{powered ? summary.mode : "\u2014"}</p>
+                  <small>{powered ? summary.status : "No power at the controller"}</small>
+                </section>
+                <section className={`${styles.toolCard} ${summary.alarms.length ? styles.toolCardBad : ""}`}>
+                  <h3>Active alarms</h3>
+                  <p>{powered ? summary.alarms.length : "\u2014"}</p>
+                  <small>{summary.alarms[0] ? summary.alarms[0].text : "None"}</small>
+                </section>
+                <section className={`${styles.toolCard} ${summary.overrides.length ? styles.toolCardHeld : ""}`}>
+                  <h3>Overrides in force</h3>
+                  <p>{summary.overrides.length}</p>
+                  <small>{summary.overrides.length ? summary.overrides.map((o) => `${o.terminal} ${o.value}${o.left !== null ? ` (${Math.ceil(o.left / 60)} min left)` : ""}`).join(", ") : "All outputs in auto"}</small>
+                </section>
+              </div>
+              <table className={styles.toolTable}>
+                <caption>Command and result</caption>
+                <thead><tr><th>What</th><th>Commanded / setpoint</th><th>Actual</th><th>Points</th></tr></thead>
+                <tbody>
+                  {summary.compare.map((c) => (
+                    <tr key={c.name}>
+                      <td>{c.name}</td>
+                      <td className={styles.toolValue}>{powered ? c.cmd : "\u2014"}</td>
+                      <td className={styles.toolValue}>{powered ? c.fb : "\u2014"}</td>
+                      <td className={styles.toolSignal}>{c.what}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          ) : tab === "points" ? (
             <>
               <table className={styles.toolTable}>
                 <caption>Outputs</caption>
@@ -94,6 +152,7 @@ export function AhServiceTool({ s, controls, setControls, onClose }: Props) {
                             <button type="button" aria-pressed={ov.fan === undefined} onClick={() => setOverride("fan", undefined)}>Auto</button>
                             <button type="button" aria-pressed={ov.fan === true} disabled={!powered} onClick={() => setOverride("fan", true)}>On</button>
                             <button type="button" aria-pressed={ov.fan === false} disabled={!powered} onClick={() => setOverride("fan", false)}>Off</button>
+                            {limitControl("fan", r.name)}
                           </span>
                         ) : r.override ? (
                           <span className={styles.toolSeg}>
@@ -105,6 +164,7 @@ export function AhServiceTool({ s, controls, setControls, onClose }: Props) {
                                 onChange={(e) => setOverride(r.override!, Number(e.target.value))}
                               />
                             ) : null}
+                            {limitControl(r.override, r.name)}
                           </span>
                         ) : null}
                       </td>
@@ -141,6 +201,11 @@ export function AhServiceTool({ s, controls, setControls, onClose }: Props) {
               </table>
             </>
           ) : tab === "alarms" ? (
+            <>
+            <p className={styles.toolActions}>
+              <button type="button" disabled={!powered} onClick={alarmReset}>Alarm reset</button>
+              <span>Clears the controller&apos;s latched alarms. A freezestat still tripped or a drive still faulted raises its alarm again.</span>
+            </p>
             <table className={styles.toolTable}>
               <thead><tr><th>State</th><th>Code</th><th>Alarm</th></tr></thead>
               <tbody>
@@ -157,6 +222,7 @@ export function AhServiceTool({ s, controls, setControls, onClose }: Props) {
                 )}
               </tbody>
             </table>
+            </>
           ) : (
             <Trends samples={trend} />
           )}

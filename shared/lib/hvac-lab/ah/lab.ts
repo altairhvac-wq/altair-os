@@ -200,7 +200,7 @@ export const AH_UNIT: LabUnit<AhState, AhParts, AhControls, AhTest, AhSight, AhF
   readKey: () => null,
   same: sameAhReading,
   isLook: (t) => t.tool === "look",
-  controlsKey: (c) => JSON.stringify([c.disconnect, c.run, c.reset, [...c.lifted].sort(), c.oatF, c.load, c.startZoneF, c.overrides ?? null]),
+  controlsKey: (c) => JSON.stringify([c.disconnect, c.run, c.reset, [...c.lifted].sort(), c.oatF, c.load, c.startZoneF, c.overrides ?? null, c.overrideUntil ?? null, c.alarmResets ?? 0]),
   scenarios: (controls) => {
     const on: AhControls = { ...controls, disconnect: true };
     if (controls.disconnect) return [{ first: controls, seconds: RUN_SECONDS, noteFirst: true }];
