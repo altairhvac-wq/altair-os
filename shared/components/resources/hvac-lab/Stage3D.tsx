@@ -498,7 +498,12 @@ export function Stage3D({ model, view, mode, red, black, glow, marked, over, onO
           });
           // Baked light (bake_ah.py): a part with a lightmap shows the film render's light, shadows and bounce, its own
           // colour times that light. glTF layouts read an image top row first, so the lightmap is not flipped.
-          const base = model.url.slice(0, model.url.lastIndexOf("/") + 1);
+          // The model's version (its URL's ?v=) goes on its lightmaps too: the site keeps these files a day and serves
+          // them stale for a week, so a re-bake under the same names would otherwise reach browsers days late.
+          const q = model.url.indexOf("?");
+          const path = q < 0 ? model.url : model.url.slice(0, q);
+          const ver = q < 0 ? "" : model.url.slice(q);
+          const base = path.slice(0, path.lastIndexOf("/") + 1);
           const maps = new Map<string, InstanceType<typeof THREE.Texture>>();
           const lit = new Map<string, InstanceType<typeof THREE.MeshStandardMaterial>>();
           let baked = false;
@@ -510,7 +515,7 @@ export function Stage3D({ model, view, mode, red, black, glow, marked, over, onO
             baked = true;
             let tex = maps.get(ud.lightmap);
             if (!tex) {
-              tex = new THREE.TextureLoader().load(base + ud.lightmap);
+              tex = new THREE.TextureLoader().load(base + ud.lightmap + ver);
               tex.flipY = false;
               tex.colorSpace = THREE.SRGBColorSpace;
               tex.channel = 0;

@@ -40,6 +40,10 @@ it, ship it, and walk the list again.
    - Do the wires and leads look like real wires (no wires merged into one port, nothing ending in mid-air)?
    - Move a lead along a wire to another part.
    - Scroll over a marker in 3D: it should come closer, not scroll the page.
+   - Do it all again **while walking**, starting from the whole-unit view, the way the owner did on 2026-12-24 ("the
+     leads didn't stick"). Click each of two neighbouring marks (the fuse block's line and load ends) and check that
+     the lead lands on the one you clicked. In a script, read each `[data-spot]` button's `data-hit`: no two visible
+     marks may have hit circles that overlap. Crowded marks show as dots; clicking one should walk you up to it.
 6. **The meter**
    - Turn the dial through every position.
    - Use SELECT, HOLD and the backlight.
@@ -58,6 +62,12 @@ it, ship it, and walk the list again.
    - Name the fault, read the report, make the repair, and watch it run.
 10. **Phone width**
     - Repeat steps 1, 5 and 7 at phone size.
+
+## After a new picture, model or bake goes live
+
+- The site caches pictures, the 3D model and its lightmaps for a day (and serves them stale for a week). Pictures
+  carry `PICTURE_REV` in their names; the model URL carries `?v=` (`units.tsx`), which its lightmaps inherit. Bump
+  both on every re-render or re-export, then check on the live site that the new file is what loads.
 
 ## Other units
 
