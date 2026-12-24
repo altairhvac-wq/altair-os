@@ -27,6 +27,9 @@ it, ship it, and walk the list again.
    - Can every test point there be reached?
 3. **Pull things**
    - Click and drag the filters in every track, the three fuses and the drive cover.
+   - Grab each one from where the section tab puts you, without zooming first. A small part (a 10 mm fuse) must still
+     take the grab; when a drag turns the view instead, the part is too small to hit or a marker covers it.
+     In a script, hover with a few `pointermove`s and read the canvas cursor: `grab` over each pullable part.
    - Can you see where each one went? Put each back.
    - Does a dirty-filter call (call 8) look dirty and a clean one clean?
 4. **Walk**
@@ -36,13 +39,18 @@ it, ship it, and walk the list again.
    - Put both leads on crowded terminals (controller rows, drive terminals, TB1). Is it obvious which terminal each lead is on?
    - Do the wires and leads look like real wires (no wires merged into one port, nothing ending in mid-air)?
    - Move a lead along a wire to another part.
+   - Scroll over a marker in 3D: it should come closer, not scroll the page.
 6. **The meter**
    - Turn the dial through every position.
    - Use SELECT, HOLD and the backlight.
-   - Does every reading make sense for where the leads are?
+   - Does every reading make sense for where the leads are? On a position the unit can't read, the caption should say
+     so, not keep explaining the last reading.
+   - Read straight across each fuse (its two caps), live and locked out.
 7. **Instructor (Ray)**
    - Get a hint, then do a full walkthrough of one call with "Put my leads there".
    - Are his words right, and does he point where he says?
+   - Does he answer every new reading, not just the first? Before "name it", does he have you confirm the cause on
+     the part itself?
 8. **Service laptop**
    - Click the laptop on the unit.
    - Override an output, watch the unit answer, release it, reset an alarm.

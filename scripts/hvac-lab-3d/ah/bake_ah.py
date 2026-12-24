@@ -98,7 +98,7 @@ picked = []
 for o in sc.objects:
     if o.type not in ("MESH", "CURVE") or o.hide_render or o.name.startswith("CP_") or o.name in FILTER_OBJS:
         continue
-    if o.get("group") or o.name.startswith("LAB_fuse_"):   # the drive's cover and the fuses: small, and they come off
+    if o.get("group") or o.get("fuse") or o.name.startswith("LAB_fuse_"):   # the drive's cover and the fuses: small, and they come off
         continue
     if any(k in o.name for k in INSIDE) and not o.get("door"):
         continue
@@ -148,8 +148,11 @@ def chunked(objs, tag):
 for o in picked:
     o.hide_viewport = False
     o.hide_set(False)
-unit = chunked([o for o in picked if o.name.startswith(("AHU__", "LAB_", "VFD1"))], "unit")
-room = chunked([o for o in picked if not o.name.startswith(("AHU__", "LAB_", "VFD1"))], "room")
+# Split before any join: a join removes the merged objects, and reading their names afterward fails (MSI 2026-12-24).
+unit_objs = [o for o in picked if o.name.startswith(("AHU__", "LAB_", "VFD1"))]
+room_objs = [o for o in picked if not o.name.startswith(("AHU__", "LAB_", "VFD1"))]
+unit = chunked(unit_objs, "unit")
+room = chunked(room_objs, "room")
 picked = unit + room
 print("BAKE unit", len(unit), "room", len(room), flush=True)
 
