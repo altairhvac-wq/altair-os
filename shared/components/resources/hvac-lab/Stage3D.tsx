@@ -24,6 +24,11 @@ export type Model3D = {
   readonly views: Readonly<Record<string, { readonly camera: readonly number[]; readonly target: readonly number[]; readonly lens_mm: number }>>;
   /** The view to open on. */
   readonly home: string;
+  /** The room's own light: a 360-degree HDR panorama rendered in Cycles from the room (room_probe.py). The model is lit
+   * by it, so it carries the room's real light and colour instead of a plain studio's. */
+  readonly probe?: string;
+  /** Where the daylight comes from (the window wall), Blender coordinates: the shadow-casting light. */
+  readonly sun?: readonly number[];
 };
 
 type Props = {
@@ -78,6 +83,7 @@ export function Stage3D({ model, view, mode, red, black, glow, marked, over, onO
       const { DRACOLoader } = await import("three/examples/jsm/loaders/DRACOLoader.js");
       const { OrbitControls } = await import("three/examples/jsm/controls/OrbitControls.js");
       const { RoomEnvironment } = await import("three/examples/jsm/environments/RoomEnvironment.js");
+      const { HDRLoader } = await import("three/examples/jsm/loaders/HDRLoader.js");
       // Line-of-sight checks many times a second (is a point behind a door or the casing?) need a fast ray test.
       const BVH = await import("three-mesh-bvh");
       THREE.Mesh.prototype.raycast = BVH.acceleratedRaycast;
@@ -88,16 +94,35 @@ export function Stage3D({ model, view, mode, red, black, glow, marked, over, onO
       renderer.outputColorSpace = THREE.SRGBColorSpace;
       // Khronos PBR Neutral: keeps a painted colour its own colour (ACES bleached the light-coloured surfaces to white).
       renderer.toneMapping = THREE.NeutralToneMapping;
-      renderer.toneMappingExposure = 0.78;
+      renderer.toneMappingExposure = model.probe ? 1.0 : 0.78;
+      // Shadows: the parts shade each other (pipes on the casing, the unit on the floor), the depth a flat-lit model lacks.
+      renderer.shadowMap.enabled = true;
+      renderer.shadowMap.type = THREE.PCFSoftShadowMap;
       const scene = new THREE.Scene();
       scene.background = new THREE.Color(0x1b1d1a);
       const pmrem = new THREE.PMREMGenerator(renderer);
       scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
       scene.environmentIntensity = 0.55;
-      scene.add(new THREE.HemisphereLight(0xfff4e0, 0x3a342a, 0.6));
+      const fill = new THREE.HemisphereLight(0xfff4e0, 0x3a342a, model.probe ? 0.12 : 0.6);
+      scene.add(fill);
+      if (model.probe) {
+        new HDRLoader().load(model.probe, (hdr) => {
+          if (stop) return;
+          hdr.mapping = THREE.EquirectangularReflectionMapping;
+          scene.environment = pmrem.fromEquirectangular(hdr).texture;
+          scene.environmentIntensity = 1.0;
+          hdr.dispose();
+        });
+      }
       // Daylight through the window wall (+x in the room) and the high-bays overhead.
-      const sun = new THREE.DirectionalLight(0xfff1dd, 1.5);
-      sun.position.set(8, 6, 2);
+      const sun = new THREE.DirectionalLight(0xfff1dd, model.probe ? 1.6 : 1.5);
+      if (model.sun) sun.position.set(...toThree(model.sun)); else sun.position.set(8, 6, 2);
+      sun.castShadow = true;
+      sun.shadow.mapSize.set(coarse ? 1024 : 2048, coarse ? 1024 : 2048);
+      Object.assign(sun.shadow.camera, { left: -7, right: 7, top: 7, bottom: -7, near: 0.5, far: 30 });
+      sun.shadow.bias = -0.0004;
+      sun.shadow.normalBias = 0.02;
+      sun.shadow.radius = 4;
       scene.add(sun);
       const bay = new THREE.DirectionalLight(0xffffff, 0.6);
       bay.position.set(-2, 8, -1);
@@ -281,6 +306,12 @@ export function Stage3D({ model, view, mode, red, black, glow, marked, over, onO
           gltf.scene.traverse((o) => {
             const m = (o as { material?: { transparent?: boolean; opacity?: number; depthWrite?: boolean } }).material;
             if (m && m.opacity !== undefined && m.opacity < 1) { m.transparent = true; m.depthWrite = false; }
+            const mesh = o as { castShadow?: boolean; receiveShadow?: boolean; isMesh?: boolean };
+            if (mesh.isMesh) {
+              mesh.receiveShadow = true;
+              // The room's shell (walls, ceiling, floor, beams) would shade the whole room from a light above it.
+              mesh.castShadow = !(m && m.transparent) && !/cmu|ceiling|slab|floor|mortar|window|beam|wainscot|wall/i.test(o.name);
+            }
           });
           gltf.scene.updateMatrixWorld(true);
           const hinged: InstanceType<typeof THREE.Object3D>[] = [];
