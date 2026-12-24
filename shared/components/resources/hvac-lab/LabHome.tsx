@@ -1,6 +1,6 @@
 "use client";
 
-import { ArrowRight, BatteryCharging, CircuitBoard, Fan, Flame, Fuel, Gauge, GraduationCap, Lightbulb, Play, Plug, Radio, ShieldCheck, Shuffle, Snowflake, Sparkles, Thermometer, ToggleRight, Wind, Wrench, Zap } from "lucide-react";
+import { ArrowRight, BatteryCharging, CircuitBoard, ClipboardList, Fan, Flame, Fuel, Gauge, GraduationCap, Lightbulb, Play, Plug, Radio, ShieldCheck, Shuffle, Snowflake, Sparkles, Thermometer, ToggleRight, Wind, Wrench, Zap } from "lucide-react";
 import dynamic from "next/dynamic";
 import { useCallback, useEffect, useState, useSyncExternalStore } from "react";
 import { createPortal } from "react-dom";
@@ -18,6 +18,9 @@ import { AH_KIT } from "@/shared/lib/hvac-lab/kits/ah";
 import { FURNACE_KIT } from "@/shared/lib/hvac-lab/kits/furnace";
 
 type Section = string;
+import { callOfTheDay, careerOf, dayNumber, dueCalls, liveStreak } from "@/shared/lib/hvac-lab/game";
+import { type Sheet, type SheetCall, type Work, NO_WORK, callId, passed, readSheet, readWork, saveName, saveTry } from "@/shared/lib/hvac-lab/classSheet";
+import { ClassBuilder, ClassView } from "./ClassSheet";
 import { emptyProgress, pickCall, readProgress, sectionProgress, subscribe } from "@/shared/lib/hvac-lab/progress";
 import type { LabMode } from "./LabBench";
 
@@ -36,7 +39,7 @@ const LabBench = dynamic(() => import("./LabBench").then((m) => m.LabBench), {
   ),
 });
 
-type Open = { readonly mode: LabMode; readonly fault: string | null; readonly n: number; readonly unit: string };
+type Open = { readonly mode: LabMode; readonly fault: string | null; readonly n: number; readonly unit: string; readonly daily?: boolean; readonly sheetCall?: SheetCall };
 
 /**
  * The two ways in (owner 2026-12-22: the old "how do you want to take this call" choice confused people; it should
@@ -99,13 +102,13 @@ export function LabHome() {
   const [open, setOpen] = useState<Open | null>(null);
 
   const start = useCallback(
-    (next: LabMode, avoid: string | null = null, assigned: string | null = null, inSection?: Section | null, unit: string = kit.id) => {
+    (next: LabMode, avoid: string | null = null, assigned: string | null = null, inSection?: Section | null, unit: string = kit.id, daily = false, sheetCall?: SheetCall) => {
       const k = KITS[unit] ?? FURNACE_KIT;
       // The tour is the furnace's; every other mode takes a call from the chosen unit.
       const fault = next === "tour" ? null : (assigned ?? pickCall(readProgress(), inSection === undefined ? section : inSection, avoid, Math.random, k.faults));
       setOpen((was) => {
         if (!was) window.history.pushState({ lab: true }, "");
-        return { mode: next, fault, n: (was?.n ?? 0) + 1, unit: next === "tour" ? "furnace" : unit };
+        return { mode: next, fault, n: (was?.n ?? 0) + 1, unit: next === "tour" ? "furnace" : unit, daily, sheetCall };
       });
     },
     [kit.id, section],
@@ -138,11 +141,43 @@ export function LabHome() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
+  // A class sheet, from its link; or the instructor's builder (?class=new).
+  const [sheet, setSheet] = useState<Sheet | "new" | null>(null);
+  const [work, setWork] = useState<Work>(NO_WORK);
+  useEffect(() => {
+    const id = window.setTimeout(() => {
+      const query = new URLSearchParams(window.location.search);
+      const s = query.get("class") === "new" ? "new" : readSheet(query, (u, n) => KITS[u] !== undefined && KITS[u].faultForCall(n) !== undefined);
+      if (!s) return;
+      setSheet(s);
+      if (s !== "new") setWork(readWork(s));
+    }, 0);
+    return () => window.clearTimeout(id);
+  }, []);
+  const startSheetCall = (s: Sheet, c: SheetCall) => {
+    const f = KITS[c.unit]?.faultForCall(c.call);
+    if (f) start(s.hints ? "help" : "solo", null, f.id, undefined, c.unit, false, c);
+  };
+  const leaveSheet = () => {
+    window.history.replaceState(null, "", window.location.pathname);
+    setSheet(null);
+  };
+
   const proven = Object.values(progress.solved).filter(Boolean).length;
+  const game = <GameStrip progress={progress} onStart={(unit, id, daily) => { setUnitId(unit); setSection(null); start(sim, null, id, undefined, unit, daily); }} />;
+  const forClass = (
+    <button type="button" onClick={() => { setSheet("new"); window.scrollTo({ top: 0 }); }} data-cta="hvac-lab-class" className={`inline-flex min-h-[3rem] items-center justify-center gap-2 rounded-xl border border-[rgba(230,227,220,0.24)] px-4 text-[15px] font-semibold text-[#fff9ea] hover:border-[#c2a05a] ${ring}`}>
+      <ClipboardList aria-hidden="true" className="h-5 w-5 text-[#c2a05a]" /> Teachers: make a class sheet
+    </button>
+  );
   return (
     <>
+      {sheet === "new" ? <ClassBuilder kits={KITS} units={UNITS.filter((u) => u.ready)} onClose={leaveSheet} /> : null}
+      {sheet && sheet !== "new" ? <ClassView sheet={sheet} work={work} kits={KITS} units={UNITS} onName={(n) => setWork(saveName(sheet, n))} onStart={(c) => startSheetCall(sheet, c)} onLeave={leaveSheet} /> : null}
+      {sheet ? null : <>
       {/* PHONES (owner 2026-12-20): every kind of troubleshooting is on the first screen, and a tap starts that call. */}
       <div className="grid grid-cols-[minmax(0,1fr)] gap-3 sm:hidden">
+        {game}
         <Units unit={unitId} testing={testing} onPick={(u) => { setUnitId(u); setSection(null); }} />
         <Ways unit={kit.id} hints={hints} onHints={setHints} onWatch={() => { setSection(null); start("watch", null, null, null); }} onSim={() => { setSection(null); start(sim, null, null, null); }} />
         <h2 className="mt-1 text-[17px] font-semibold text-[#fff9ea]">Or practice one part</h2>
@@ -191,9 +226,11 @@ export function LabHome() {
         >
           <GraduationCap aria-hidden="true" className="h-5 w-5 text-[#c2a05a]" /> New to this? See how it works first
         </button>
+        {forClass}
       </div>
 
       <div className="grid gap-4 max-sm:hidden sm:gap-5">
+        {game}
         <Units unit={unitId} testing={testing} onPick={(u) => { setUnitId(u); setSection(null); }} />
         <div className="rounded-xl bg-[#f8f3e8] px-5 py-3 text-[14.5px] text-[#3b3527]">
           {kit.id === "ip" ? (
@@ -262,6 +299,9 @@ export function LabHome() {
           <button type="button" onClick={() => start("live")} data-cta="hvac-lab-live" className={`inline-flex items-center gap-1.5 underline-offset-4 hover:text-[#fff9ea] hover:underline max-lg:hidden ${ring}`}>
             <Radio aria-hidden="true" className="h-4 w-4 text-[#c2a05a]" /> Live stream view
           </button>
+          <button type="button" onClick={() => { setSheet("new"); window.scrollTo({ top: 0 }); }} data-cta="hvac-lab-class" className={`inline-flex items-center gap-1.5 underline-offset-4 hover:text-[#fff9ea] hover:underline ${ring}`}>
+            <ClipboardList aria-hidden="true" className="h-4 w-4 text-[#c2a05a]" /> Teachers: make a class sheet
+          </button>
         </p>
       </div>
 
@@ -311,6 +351,7 @@ export function LabHome() {
           })}
         </ul>
       </section>
+      </>}
 
       {open ? createPortal(
         <LabBench
@@ -318,8 +359,22 @@ export function LabHome() {
           mode={open.mode}
           kit={KITS[open.unit] ?? FURNACE_KIT}
           fault={open.fault ? ((KITS[open.unit] ?? FURNACE_KIT).faultById(open.fault) ?? null) : null}
+          daily={open.daily === true}
+          onFinished={open.sheetCall && sheet && sheet !== "new" ? (t) => setWork(saveTry(sheet, open.sheetCall as SheetCall, t)) : undefined}
           onClose={() => window.history.back()}
-          onAnother={() => start(open.mode === "tour" ? "help" : open.mode, open.fault, null, undefined, open.unit)}
+          onAnother={() => {
+            // On a class sheet: the next call not passed yet, or back to the sheet when that was the last.
+            if (open.sheetCall && sheet && sheet !== "new") {
+              const now = open.sheetCall;
+              const at = sheet.calls.findIndex((c) => callId(c) === callId(now));
+              const order = [...sheet.calls.slice(at + 1), ...sheet.calls.slice(0, at)];
+              const next = order.find((c) => !passed(sheet, readWork(sheet), c));
+              if (next) startSheetCall(sheet, next);
+              else window.history.back();
+              return;
+            }
+            start(open.mode === "tour" ? "help" : open.mode, open.fault, null, undefined, open.unit);
+          }}
           onTry={() => start("help", open.fault, null, open.fault ? ((KITS[open.unit] ?? FURNACE_KIT).faultById(open.fault)?.section ?? null) : null, open.unit)}
         />,
         document.body,
@@ -393,6 +448,66 @@ function Units({ unit, testing, onPick }: { readonly unit: string; readonly test
           );
         })}
       </ul>
+    </section>
+  );
+}
+
+const UNIT_NAMES: Readonly<Record<string, string>> = Object.fromEntries(UNITS.map((u) => [u.id, u.name]));
+
+/**
+ * The game strip (2026-12-21): your rank, today's Call of the Day with your streak, and the calls back for another try.
+ * Three compact buttons side by side on a phone (owner 2026-12-20: side by side, not stacked).
+ */
+function GameStrip({ progress, onStart }: { readonly progress: ReturnType<typeof readProgress>; readonly onStart: (unit: string, id: string, daily: boolean) => void }) {
+  // The day is read on the client only (server and browser can disagree near midnight).
+  const [day, setDay] = useState<number | null>(null);
+  useEffect(() => {
+    const id = window.setTimeout(() => setDay(dayNumber()), 0);
+    return () => window.clearTimeout(id);
+  }, []);
+  if (day === null) return <div className="h-[86px]" aria-hidden="true" />;
+  const career = careerOf(progress.solved);
+  const today = callOfTheDay(day);
+  const doneToday = progress.streak.last === day;
+  const streak = liveStreak(progress.streak, day);
+  const due = dueCalls(progress.review, day);
+  const waiting = Object.keys(progress.review).length;
+  const next = career.next;
+  // What the next rank still needs, in the order a player can do something about it.
+  const need = !next ? "" : career.proven < next.proven ? `${next.proven - career.proven} more to ${next.title}` : career.units < next.units ? `Try another unit for ${next.title}` : `${next.hard - career.hard} harder calls to ${next.title}`;
+  const cell = `flex min-h-[86px] min-w-0 flex-col justify-center overflow-hidden rounded-xl border px-2.5 py-2 text-left sm:px-3.5 ${ring}`;
+  const head = "text-[12px] font-semibold leading-tight sm:text-[13px]";
+  const big = "text-[14.5px] font-semibold leading-tight text-[#fff9ea] sm:text-base";
+  const small = "mt-1 text-[12px] leading-tight text-[#c9bfae] sm:text-[13px]";
+  return (
+    <section aria-label="Your game" className="grid grid-cols-3 gap-2 sm:gap-3">
+      <div className={`${cell} border-[rgba(230,227,220,0.14)]`}>
+        <span className={`${head} text-[#a89c88]`}>Your rank</span>
+        <span className={big}>{career.rank.title}</span>
+        {next ? (
+          <>
+            <span className="mt-1.5 h-1.5 overflow-hidden rounded-full bg-[rgba(230,227,220,0.12)]" aria-hidden="true">
+              <span className="block h-full rounded-full bg-[#c2a05a]" style={{ width: `${Math.round(career.toNext * 100)}%` }} />
+            </span>
+            <span className={small}>{need}</span>
+          </>
+        ) : (
+          <span className={`${small} text-[#8fd3b0]`}>Every rank earned</span>
+        )}
+      </div>
+      <button type="button" onClick={() => onStart(today.unit, today.id, true)} data-cta="hvac-lab-daily" className={`${cell} border-[#c2a05a] bg-[#c2a05a]/15 hover:bg-[#c2a05a]/25`}>
+        <span className={`${head} text-[#e2c27e]`}>Call of the Day</span>
+        <span className={big}>{UNIT_NAMES[today.unit] ?? today.unit}</span>
+        <span className={small}>
+          {doneToday ? "Proven today" : ["", "Easier", "Medium", "Harder"][today.level] ?? "Harder"}
+          {streak > 1 ? ` \u00b7 ${streak} days` : ""}
+        </span>
+      </button>
+      <button type="button" disabled={due.length === 0} onClick={() => due[0] && onStart(due[0].unit, due[0].id, false)} data-cta="hvac-lab-missed" className={`${cell} border-[rgba(230,227,220,0.14)] enabled:hover:border-[#c2a05a]/60`}>
+        <span className={`${head} text-[#a89c88]`}>Missed calls</span>
+        <span className={big}>{due.length ? `${due.length} ready` : waiting ? `${waiting} waiting` : "None"}</span>
+        <span className={small}>{due.length ? UNIT_NAMES[due[0].unit] : waiting ? "Back in a few days" : "Miss one, it comes back"}</span>
+      </button>
     </section>
   );
 }

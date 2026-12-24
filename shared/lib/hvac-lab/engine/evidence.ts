@@ -125,7 +125,7 @@ export type Grade<Test, Controls, Sight, Fault, Diagnosis> = {
   readonly afterSymptoms: number;
   readonly suspects: readonly Fault[];
   readonly cases: readonly Case<Fault & Problem<Diagnosis>>[];
-  readonly steps: readonly { readonly reading: Reading<Test, Controls, Sight>; readonly ruledOut: number }[];
+  readonly steps: readonly { readonly reading: Reading<Test, Controls, Sight>; readonly ruledOut: number; /** The problems this reading ruled out. */ readonly out: readonly Fault[] }[];
   readonly taken: readonly Reading<Test, Controls, Sight>[];
   readonly proven: boolean;
   readonly measured: boolean;
@@ -315,9 +315,10 @@ export function evidenceFor<State, Parts, Controls, Test extends { readonly tool
     const afterSymptoms = problemsIn(left).length;
     const steps = readings.map((reading) => {
       const next = left.filter((f) => couldRead(f, reading));
-      const ruledOut = problemsIn(left).length - problemsIn(next).length;
+      const stay = new Set(problemsIn(next));
+      const out = problemsIn(left).filter((f) => !stay.has(f));
       left = next;
-      return { reading, ruledOut };
+      return { reading, ruledOut: out.length, out };
     });
     const answers = [...new Set(left.map((f) => f.answer))];
     const measured = steps.some((s) => s.ruledOut > 0 || isAbnormal(s.reading));

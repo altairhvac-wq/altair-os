@@ -1,6 +1,6 @@
 "use client";
 
-import { ArrowLeft, ArrowRight, Check, ChevronRight, Fan, List, MessageCircle, RotateCcw, Undo2, Volume2, VolumeX, X } from "lucide-react";
+import { ArrowLeft, ArrowRight, Check, ChevronRight, Fan, Flame, List, MessageCircle, RotateCcw, Undo2, Volume2, VolumeX, X } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { trackEngagement } from "@/shared/lib/analytics/client";
 import { LAB_RETURN_LABEL, type LabStage, labLabels, labLeftLabel } from "@/shared/lib/hvac-lab/analytics";
@@ -8,11 +8,14 @@ import type { Grade as AnyGrade } from "@/shared/lib/hvac-lab/engine/evidence";
 import { SECTIONS } from "@/shared/lib/hvac-lab/faults";
 import type { AnyKit, BaseFault, Hand, NodeId, Point } from "@/shared/lib/hvac-lab/kit";
 import { FURNACE_KIT } from "@/shared/lib/hvac-lab/kits/furnace";
-import { markBest, markSolved, markToured } from "@/shared/lib/hvac-lab/progress";
+import type { PathStep, Try } from "@/shared/lib/hvac-lab/classSheet";
+import { type Rank, careerOf, dayNumber, gameCall, liveStreak } from "@/shared/lib/hvac-lab/game";
+import { markBest, markGame, markSolved, markToured, readProgress } from "@/shared/lib/hvac-lab/progress";
 import { type CallScore, scoreCall } from "@/shared/lib/hvac-lab/score";
 import { TOUR } from "@/shared/lib/hvac-lab/tour";
 import { type Focus, WatchSolved } from "./WatchSolved";
 import { FieldpieceMeter, isMeterMode } from "./FieldpieceMeter";
+import { formatValue } from "./formatValue";
 import { Instructor } from "./Instructor";
 import { pointsOfTest } from "@/shared/lib/hvac-lab/engine/bench";
 import styles from "./lab.module.css";
@@ -21,7 +24,7 @@ import { fits, nearest, nodeOf, type Over, pointOf, wireWords } from "./link";
 import { makeSound, type Sound } from "./sound";
 import { Stage } from "./Stage";
 import { hintMode, twoLead } from "@/shared/lib/hvac-lab/engine/bench";
-import { type LogEntry, type MeterMode, type Screen, type Hint, useBench } from "./useBench";
+import { type LogEntry, type Screen, type Hint, useBench } from "./useBench";
 import { DIAGRAM_SIZE, type Note, WiringDiagram } from "./WiringDiagram";
 import { ZoomBox } from "./ZoomBox";
 import { AcWiringDiagram, AC_DIAGRAM_SIZE } from "./AcWiringDiagram";
@@ -52,20 +55,6 @@ const LAB_DAY_KEY = "altair_lab_day_v1";
 
 type Sheet = "none" | "answer" | "result" | "arrive" | "again" | "tell" | "report";
 type PhoneTab = "picture" | "wiring" | "readings";
-
-export function formatValue(mode: MeterMode, v: number | string | null): string {
-  if (v === null) return "– –";
-  if (typeof v === "string") return v;
-  if (v === Infinity) return "OL";
-  if (mode === "ohms") return v >= 1e6 ? `${(v / 1e6).toFixed(2)}M` : v >= 1000 ? `${(v / 1000).toFixed(2)}k` : v.toFixed(1);
-  if (mode === "temperature") return v.toFixed(0);
-  if (mode === "volts") return (v < 0.05 ? 0 : v).toFixed(1);
-  if (mode === "vdc") return (Math.abs(v) < 0.05 ? 0 : v).toFixed(1);
-  if (mode === "pressure" && Math.abs(v) >= 20) return v.toFixed(0);
-  if (mode === "microfarads") return v.toFixed(1);
-  if (mode === "rh") return v.toFixed(0);
-  return (Math.abs(v) < 0.005 ? 0 : v).toFixed(2);
-}
 
 const wordsOnly = (tool: string) => tool === "look" || tool === "code";
 const entryValue = (e: LogEntry) => (wordsOnly(e.test.tool) ? "" : `${formatValue(e.test.tool, e.value)}${e.value === Infinity ? "" : ` ${e.unit}`}`);
@@ -114,7 +103,7 @@ const LINE_VOLTS: Readonly<Record<string, string | null>> = {
 /** What a unit with a fault isn't doing: "Something else is keeping this boiler from heating." */
 const doing = (missing: string) => (missing === "heat" ? "heating" : missing === "air" ? "moving air" : /cool|cold/.test(missing) ? "cooling" : "working right");
 
-export function LabBench(props: { readonly kit?: AnyKit; readonly fault: Fault | null; readonly mode: LabMode; readonly onClose: () => void; readonly onAnother: () => void; readonly onTry?: () => void }) {
+export function LabBench(props: { readonly kit?: AnyKit; readonly fault: Fault | null; readonly mode: LabMode; readonly onClose: () => void; readonly onAnother: () => void; readonly onTry?: () => void; /** This is the Call of the Day. */ readonly daily?: boolean; /** A class sheet is waiting for this call's result. */ readonly onFinished?: (t: Try) => void }) {
   const kit = props.kit ?? FURNACE_KIT;
   return (
     <KitContext.Provider value={kit}>
@@ -123,7 +112,7 @@ export function LabBench(props: { readonly kit?: AnyKit; readonly fault: Fault |
   );
 }
 
-function Bench({ kit, fault, mode, onClose, onAnother, onTry }: { readonly kit: AnyKit; readonly fault: Fault | null; readonly mode: LabMode; readonly onClose: () => void; readonly onAnother: () => void; readonly onTry?: () => void }) {
+function Bench({ kit, fault, mode, onClose, onAnother, onTry, daily = false, onFinished }: { readonly kit: AnyKit; readonly fault: Fault | null; readonly mode: LabMode; readonly onClose: () => void; readonly onAnother: () => void; readonly onTry?: () => void; /** This is the Call of the Day. */ readonly daily?: boolean; /** A class sheet is waiting for this call's result. */ readonly onFinished?: (t: Try) => void }) {
   const furnace = kit.id === "furnace";
   const spec = useMemo(
     () => (furnace ? furnaceStage(WiringDiagram, DIAGRAM_SIZE) : kit.id === "hp" ? hpStage(HpWiringDiagram, HP_DIAGRAM_SIZE) : kit.id === "ms" ? msStage(MsWiringDiagram, MS_DIAGRAM_SIZE) : kit.id === "gp" ? gpStage(GpWiringDiagram, GP_DIAGRAM_SIZE) : kit.id === "bo" ? boStage(BoWiringDiagram, BO_DIAGRAM_SIZE) : kit.id === "rt" ? rtStage(RtWiringDiagram, RT_DIAGRAM_SIZE) : kit.id === "wi" ? wiStage(WiWiringDiagram, WI_DIAGRAM_SIZE) : kit.id === "ip" ? ipStage(IpWiringDiagram, IP_DIAGRAM_SIZE) : kit.id === "ch" ? chStage(ChWiringDiagram, CH_DIAGRAM_SIZE) : kit.id === "ah" ? ahStage(AhWiringDiagram, AH_DIAGRAM_SIZE) : acStage(AcWiringDiagram, AC_DIAGRAM_SIZE)),
@@ -204,19 +193,37 @@ function Bench({ kit, fault, mode, onClose, onAnother, onTry }: { readonly kit: 
   // ------------------------------------------------------------------- the call report
   // Kept in refs: nothing on screen changes while they count.
   const [opened] = useState(() => Date.now());
+  const labelOf = (d: string) => (kit.diagnoses as Record<string, { label: string } | undefined>)[d]?.label;
   const wrongs = useRef<Diagnosis[]>([]);
   const hintsUsed = useRef(0);
   const hinted = useRef(new Set<string>());
   const peeked = useRef(false);
   const solved = useRef<{ readonly seconds: number; readonly proven: boolean; readonly readings: number } | null>(null);
-  const [report, setReport] = useState<{ readonly score: CallScore; readonly best: number | null; readonly readings: number; readonly wrong: number; readonly hints: number } | null>(null);
+  const [report, setReport] = useState<{ readonly score: CallScore; readonly best: number | null; readonly readings: number; readonly wrong: number; readonly hints: number; readonly daily?: { readonly streak: number }; readonly rankUp: Rank | null } | null>(null);
+  // The rank when the call came in: the report celebrates a step up made on this call.
+  const [rankBefore] = useState(() => careerOf(readProgress().solved).rank.id);
+  const path = useRef<readonly PathStep[]>([]);
+  const scoreNow = () => {
+    const s = solved.current ?? { seconds: (Date.now() - opened) / 1000, proven: false, readings: 0 };
+    return { s, score: scoreCall({ wrong: wrongs.current, labelOf, hints: hintsUsed.current, proven: s.proven, unsafe: screen.unsafe, shown: peeked.current, seconds: s.seconds }) };
+  };
+  // A class sheet keeps the try the moment it's settled (right, or looked up), once per call: it used to wait for
+  // "Make the repair", so a proven call was lost when the student went straight to the next one.
+  const handedIn = useRef(false);
+  const handIn = () => {
+    if (!onFinished || handedIn.current || !fault) return;
+    handedIn.current = true;
+    const { s, score } = scoreNow();
+    onFinished({ at: Date.now(), points: score.points, proven: s.proven, seconds: Math.round(s.seconds), hints: hintsUsed.current, unsafe: screen.unsafe, wrong: wrongs.current.map((d) => labelOf(d) ?? d), found: fault.name, path: path.current });
+  };
   const openReport = () => {
     if (!fault) return;
     if (!report) {
-      const s = solved.current ?? { seconds: (Date.now() - opened) / 1000, proven: false, readings: 0 };
-      const score = scoreCall({ wrong: wrongs.current, labelOf: (d) => (kit.diagnoses as Record<string, { label: string } | undefined>)[d]?.label, hints: hintsUsed.current, proven: s.proven, unsafe: screen.unsafe, shown: peeked.current, seconds: s.seconds });
+      const { s, score } = scoreNow();
       const best = score.points === null ? null : markBest(fault.id, score.points);
-      setReport({ score, best, readings: s.readings, wrong: wrongs.current.length, hints: hintsUsed.current });
+      const { rank } = careerOf(readProgress().solved);
+      const proved = daily && s.proven && !peeked.current ? { streak: liveStreak(readProgress().streak, dayNumber()) } : undefined;
+      setReport({ score, best, readings: s.readings, wrong: wrongs.current.length, hints: hintsUsed.current, daily: proved, rankUp: rank.id === rankBefore ? null : rank });
     }
     if (sheet !== "report" && counted) sendLab("report", kit.id, callNo);
     setSheet("report");
@@ -418,9 +425,21 @@ function Bench({ kit, fault, mode, onClose, onAnother, onTry }: { readonly kit: 
     const g = grade();
     setResult(g);
     setShown(false);
-    if (fault && pick === fault.answer) markSolved(fault.id, g.proven);
+    // Looking at the answer and then naming it proves nothing: no progress, no rank, and it comes back for another try.
+    const proved = pick === fault?.answer && g.proven && !peeked.current;
+    if (fault && pick === fault.answer) markSolved(fault.id, proved);
+    // A call not proven comes back in 2 days; the Call of the Day's streak counts proofs only (2026-12-21). Only calls on
+    // the public Lab play the game.
+    if (fault && mode !== "tour" && mode !== "watch" && gameCall(fault.id)) markGame(fault.id, proved, dayNumber(), daily);
+    path.current = g.steps
+      .filter((x) => !(x.reading as LogEntry).quiet)
+      .map((x) => {
+        const e = x.reading as LogEntry;
+        return { label: e.label, value: entryValue(e) || String(e.value), out: x.out.map((o) => (o as Fault).name), showed: kit.evidence.isAbnormal(x.reading as never) };
+      });
     if (fault && pick && pick !== fault.answer) wrongs.current = [...wrongs.current, pick];
     if (fault && pick === fault.answer) solved.current = { seconds: (Date.now() - opened) / 1000, proven: g.proven, readings: g.steps.filter((x) => !(x.reading as LogEntry).quiet).length };
+    if (fault && pick === fault.answer) handIn();
     if (fault) trackEngagement("calculator_used", pick === fault.answer ? (g.proven ? "lab-right-proven" : "lab-right-unproven") : "lab-wrong", { repeat: true });
     if (counted && pick === fault?.answer) sendLab("solved", kit.id, callNo, { proven: g.proven, seconds: (Date.now() - opened) / 1000, readings: solved.current?.readings ?? 0 });
     else if (counted && pick) sendLab("wrong", kit.id, callNo, { answer: pick });
@@ -806,6 +825,7 @@ function Bench({ kit, fault, mode, onClose, onAnother, onTry }: { readonly kit: 
           onShow={() => {
             if (!peeked.current && counted) sendLab("giveup", kit.id, callNo);
             peeked.current = true;
+            handIn();
             setShown(true);
           }}
           onBack={backToWork}
@@ -822,13 +842,14 @@ function Bench({ kit, fault, mode, onClose, onAnother, onTry }: { readonly kit: 
           }}
           onAnother={onAnother}
           guess={guess}
+          daily={daily}
         />
       ) : null}
       {fault && (sheet === "arrive" || sheet === "again" || sheet === "tell") ? (
         <CallChat key={sheet} fault={fault as never} part={sheet} guess={guess} told={told} repaired={kit.customer.repaired(f)} onGuess={setGuess} onTold={(words) => { setTold(words); if (counted) sendLab("told", kit.id, callNo); }} onClose={close} onAnother={onAnother} onReport={mode === "tour" ? undefined : openReport} quiet={quiet} />
       ) : null}
       {sheet === "report" && fault && report ? (
-        <CallReport fault={fault as never} call={kit.callNumber(fault.id)} score={report.score} best={report.best} readings={report.readings} wrong={report.wrong} hints={report.hints} onAnother={() => { if (counted) sendLab("next", kit.id, callNo); onAnother(); }} onBack={close} />
+        <CallReport onSheet={onFinished !== undefined} fault={fault as never} call={kit.callNumber(fault.id)} score={report.score} best={report.best} readings={report.readings} wrong={report.wrong} hints={report.hints} daily={report.daily} rankUp={report.rankUp} path={path.current} onAnother={() => { if (counted) sendLab("next", kit.id, callNo); onAnother(); }} onBack={close} />
       ) : null}
       {toolOpen && spec.serviceTool ? <spec.serviceTool s={screen.s} controls={screen.controls} setControls={actions.setControls} onClose={() => setToolOpen(false)} /> : null}
     </div>
@@ -1105,8 +1126,9 @@ function AnswerSheet({ pick, onPick, onSubmit, onBack, readings }: { readonly pi
 }
 
 function ResultSheet({
-  fault, pick, grade, shown, unsafe, guess, onShow, onBack, onRepair, onAnother,
+  fault, pick, grade, shown, unsafe, guess, onShow, onBack, onRepair, onAnother, daily,
 }: {
+  readonly daily: boolean;
   readonly guess: string;
   readonly fault: Fault;
   readonly pick: Diagnosis;
@@ -1136,6 +1158,11 @@ function ResultSheet({
     <div className={styles.sheet} role="group" aria-label="Your result" aria-live="polite">
       <div className={styles.inner}>
         <h1>{title}</h1>
+        {daily && right && !shown && grade.proven ? (
+          <p className={styles.daily}>
+            <Flame aria-hidden="true" size={18} /> Call of the Day proven.{liveStreak(readProgress().streak, dayNumber()) > 1 ? ` ${liveStreak(readProgress().streak, dayNumber())} days in a row.` : " There\u2019s a new one tomorrow."}
+          </p>
+        ) : null}
         {reveal ? (
           <p className={styles.lede}>
             <b>{fault.name}.</b> {fault.why}

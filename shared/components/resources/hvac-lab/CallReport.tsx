@@ -1,12 +1,15 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { ArrowRight, Check, Clock, Copy, PlayCircle, Share2, Star } from "lucide-react";
+import { ArrowRight, Award, Check, Clock, Copy, Flame, PlayCircle, Share2, Star } from "lucide-react";
 import { trackEngagement } from "@/shared/lib/analytics/client";
 import type { CallScore } from "@/shared/lib/hvac-lab/score";
 import type { BaseFault } from "@/shared/lib/hvac-lab/kit";
 import { useKit } from "./kitContext";
 import { HVAC_LAB_PATH } from "@/shared/lib/site/hvac-lab-path";
+import type { PathStep } from "@/shared/lib/hvac-lab/classSheet";
+import type { Rank } from "@/shared/lib/hvac-lab/game";
+import { CallReplay } from "./CallReplay";
 import { cardLines, drawShareCard } from "./shareCard";
 import styles from "./lab.module.css";
 
@@ -16,8 +19,13 @@ import styles from "./lab.module.css";
  * to beat it on the same call (without giving the fault away).
  */
 export function CallReport({
-  fault, call, score, best, readings, wrong, hints, onAnother, onBack,
+  fault, call, score, best, readings, wrong, hints, onAnother, onBack, onSheet = false, daily, rankUp, path,
 }: {
+  /** The Call of the Day, proven: the streak it made. */
+  readonly daily?: { readonly streak: number };
+  /** The rank this call earned, if it earned one. */
+  readonly rankUp: Rank | null;
+  readonly path: readonly PathStep[];
   readonly fault: BaseFault;
   readonly call: number;
   readonly score: CallScore;
@@ -27,6 +35,8 @@ export function CallReport({
   readonly wrong: number;
   readonly hints: number;
   readonly onAnother: () => void;
+  /** The call is on a class sheet: the buttons lead along the sheet. */
+  readonly onSheet?: boolean;
   readonly onBack: () => void;
 }) {
   const [card, setCard] = useState<{ readonly blob: Blob; readonly url: string } | null>(null);
@@ -36,14 +46,16 @@ export function CallReport({
   // A furnace call is just ?call=N; any other unit says which one.
   const link = `${window.location.origin}${HVAC_LAB_PATH}?${kit.id === "furnace" ? "" : `unit=${kit.id}&`}call=${call}`;
   const unit = { id: kit.id, name: kit.name, missing: kit.missing };
-  const facts = { call, unit, score, readings, wrong, hints };
-  const text = score.points === null ? `I worked call ${call} in the Altair HVAC Lab. Can you find it?` : `I scored ${score.points}/100 on call ${call} in the Altair HVAC Lab (${score.time}). Can you beat it?`;
+  const facts = { call, unit, score, readings, wrong, hints, daily };
+  const text = daily
+    ? `I proved today\u2019s Call of the Day in the Altair HVAC Lab${daily.streak > 1 ? `, ${daily.streak} days in a row` : ""}. Can you?`
+    : score.points === null ? `I worked call ${call} in the Altair HVAC Lab. Can you find it?` : `I scored ${score.points}/100 on call ${call} in the Altair HVAC Lab (${score.time}). Can you beat it?`;
 
   useEffect(() => {
     trackEngagement("calculator_used", "lab-report", { repeat: true });
     let url = "";
     let live = true;
-    void drawShareCard({ call, unit: { id: kit.id, name: kit.name, missing: kit.missing }, score, readings, wrong, hints }).then((blob) => {
+    void drawShareCard({ call, unit: { id: kit.id, name: kit.name, missing: kit.missing }, score, readings, wrong, hints, daily }).then((blob) => {
       if (!blob || !live) return;
       url = URL.createObjectURL(blob);
       setCard({ blob, url });
@@ -52,7 +64,7 @@ export function CallReport({
       live = false;
       if (url) URL.revokeObjectURL(url);
     };
-  }, [call, score, readings, wrong, hints, kit.id, kit.name, kit.missing]);
+  }, [call, score, readings, wrong, hints, daily, kit.id, kit.name, kit.missing]);
 
   const share = async () => {
     const file = card ? new File([card.blob], `altair-hvac-lab-call-${call}.png`, { type: "image/png" }) : null;
@@ -91,18 +103,32 @@ export function CallReport({
             <p className={styles.kicker}>Call {call} report</p>
             <div className={styles.scoreRow}>
               <p className={styles.score}>
-                {score.points === null ? "No score" : score.points}
+                {score.points === null ? "No score" : <CountUp to={score.points} />}
                 {score.points === null ? null : <small>/100</small>}
               </p>
               {score.points === null ? null : (
                 <p className={styles.stars} aria-label={`${score.stars} of 3 stars`}>
                   {[0, 1, 2].map((i) => (
-                    <Star key={i} aria-hidden="true" size={30} className={i < score.stars ? styles.starOn : undefined} />
+                    <Star key={i} aria-hidden="true" size={30} className={i < score.stars ? styles.starOn : undefined} style={i < score.stars ? { animationDelay: `${650 + i * 220}ms` } : undefined} />
                   ))}
                 </p>
               )}
             </div>
             <h1>{score.verdict}</h1>
+            {rankUp ? (
+              <p className={styles.rankUp}>
+                <Award aria-hidden="true" size={26} />
+                <span>
+                  <small>New rank</small>
+                  <b>{rankUp.title}</b>
+                </span>
+              </p>
+            ) : null}
+            {daily ? (
+              <p className={styles.daily}>
+                <Flame aria-hidden="true" size={18} /> Call of the Day proven.{daily.streak > 1 ? ` ${daily.streak} days in a row.` : " There\u2019s a new one tomorrow."}
+              </p>
+            ) : null}
             <p className={styles.lede}>
               <b>{fault.name}.</b> {fault.why}
             </p>
@@ -118,6 +144,8 @@ export function CallReport({
                 <Copy aria-hidden="true" size={16} /> Copy link
               </button>
             </div>
+
+            <CallReplay fault={fault} path={path} hints={hints} proven={score.lines.some((l) => l.name === "Proof" && l.ok) && score.points !== null} />
 
             <div className={styles.results}>
               <section>
@@ -174,13 +202,41 @@ export function CallReport({
 
         <div className={styles.foot}>
           <button type="button" className={styles.gold} onClick={onAnother}>
-            <Check aria-hidden="true" size={17} /> Take another call
+            <Check aria-hidden="true" size={17} /> {onSheet ? "Next on the sheet" : "Take another call"}
           </button>
           <button type="button" className={styles.plain} onClick={onBack}>
-            Back to the {kit.noun}
+            Back to the {onSheet ? "class sheet" : kit.noun}
           </button>
         </div>
       </div>
     </div>
+  );
+}
+
+/** The score counts up once, then stays: a small moment, and none of it for someone who asked for less motion. */
+function CountUp({ to }: { readonly to: number }) {
+  const [n, setN] = useState(() => (window.matchMedia("(prefers-reduced-motion: reduce)").matches ? to : 0));
+  useEffect(() => {
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    const start = performance.now();
+    let id = 0;
+    const tick = (now: number) => {
+      const k = Math.min(1, (now - start) / 700);
+      setN(Math.round(to * (1 - (1 - k) ** 3)));
+      if (k < 1) id = requestAnimationFrame(tick);
+    };
+    id = requestAnimationFrame(tick);
+    // A page in the background gets no frames: the real score still shows.
+    const sure = window.setTimeout(() => setN(to), 900);
+    return () => {
+      cancelAnimationFrame(id);
+      window.clearTimeout(sure);
+    };
+  }, [to]);
+  return (
+    <>
+      <span aria-hidden="true">{n}</span>
+      <span className="sr-only">{to}</span>
+    </>
   );
 }

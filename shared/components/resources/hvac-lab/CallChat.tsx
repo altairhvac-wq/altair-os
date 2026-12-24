@@ -1,7 +1,7 @@
 "use client";
 
 import { ArrowUp, Check, Mouse, Phone, X } from "lucide-react";
-import { type FormEvent, type ReactNode, useEffect, useRef, useState } from "react";
+import { type FormEvent, type ReactNode, useEffect, useMemo, useRef, useState } from "react";
 import type { BaseFault } from "@/shared/lib/hvac-lab/kit";
 import { clipFor } from "@/shared/lib/hvac-lab/voices";
 import { useKit } from "./kitContext";
@@ -36,6 +36,13 @@ export function CallChat({ fault, part, guess, told, repaired, onGuess, onTold, 
   const customer = kit.customer;
   const caller = customer.caller(fault as never);
   const total = caller.lines.length + 1;
+  // Three ways to tell the customer (2026-12-24: it took typing on a phone keyboard to finish a call). One says it well;
+  // the others are the two ways techs get it wrong: shop talk, and saying nothing. The order changes from call to call.
+  const ways = useMemo(() => {
+    const all = [customer.say(fault as never) as string, `${fault.name}. ${fault.fix}`, "You\u2019re all set. It\u2019s running now."].filter(Boolean);
+    const turn = (kit.callNumber(fault.id) as number) % all.length;
+    return [...all.slice(turn), ...all.slice(0, turn)];
+  }, [customer, fault, kit]);
   const [shown, setShown] = useState(part === "arrive" && !guess ? 1 : total);
   const [words, setWords] = useState("");
   const end = useRef<HTMLDivElement>(null);
@@ -97,7 +104,8 @@ export function CallChat({ fault, part, guess, told, repaired, onGuess, onTold, 
   useEffect(() => {
     if (quiet) voice.current?.pause();
   }, [quiet]);
-  const asking = part === "arrive" ? !guess && shown >= total : part === "tell" && !told;
+  // The first guesses come up with the second line, so nobody waits out the whole call to start (it took 15 seconds).
+  const asking = part === "arrive" ? !guess && shown >= Math.min(2, total) : part === "tell" && !told;
   useEffect(() => {
     end.current?.scrollIntoView({ block: "end" });
     // On a phone this would throw the keyboard over the message.
@@ -107,13 +115,17 @@ export function CallChat({ fault, part, guess, told, repaired, onGuess, onTold, 
     else if (part !== "tell" || told) go.current?.focus({ preventScroll: true });
   }, [asking, guess, part, shown, told]);
 
+  const pickGuess = (text: string) => {
+    setShown(total);
+    onGuess(text);
+  };
   const send = (e: FormEvent) => {
     e.preventDefault();
     const text = words.trim();
     if (!text) return;
     setWords("");
     if (part === "tell") onTold(text);
-    else onGuess(text);
+    else pickGuess(text);
   };
   const back = told ? customer.readBack(told, fault as never) : null;
 
@@ -210,21 +222,29 @@ export function CallChat({ fault, part, guess, told, repaired, onGuess, onTold, 
             {part === "arrive" ? (
               <div className={styles.quick}>
                 {customer.quick.map((q) => (
-                  <button key={q} type="button" onClick={() => onGuess(q)}>
+                  <button key={q} type="button" onClick={() => pickGuess(q)}>
                     {q}
                   </button>
                 ))}
               </div>
-            ) : null}
+            ) : (
+              <div className={styles.ways} role="group" aria-label="Pick what you would say">
+                {ways.map((w) => (
+                  <button key={w} type="button" onClick={() => onTold(w)}>
+                    {w}
+                  </button>
+                ))}
+              </div>
+            )}
             <div className={styles.write}>
               {part === "tell" ? (
                 <textarea
                   ref={field}
-                  rows={3}
+                  rows={1}
                   value={words}
                   maxLength={600}
                   aria-label="What you tell the customer"
-                  placeholder="What was wrong, what you did, and what happens next. In plain words."
+                  placeholder="Or say it your own way"
                   onChange={(e) => setWords(e.target.value)}
                   onKeyDown={(e) => {
                     if (e.key === "Enter" && !e.shiftKey) send(e);
