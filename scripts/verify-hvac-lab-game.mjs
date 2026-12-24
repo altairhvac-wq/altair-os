@@ -41,6 +41,19 @@ const service = { ...solve((c) => c.unit === "furnace" && c.level < 3, 18), ...s
 check("20 proven, 2 units, 2 hard: Service tech", G.careerOf(service).rank.id === "service", JSON.stringify(G.careerOf(service)));
 check("everything proven: Master tech, nothing next", G.careerOf(solve(() => true, 999)).rank.id === "master" && G.careerOf(solve(() => true, 999)).next === null);
 check("the bar grows with each proven call and stays short of full until the rank", G.careerOf({}).toNext < G.careerOf(solve(() => true, 2)).toNext && G.careerOf(solve(() => true, 2)).toNext < G.careerOf(solve(() => true, 4)).toNext && G.careerOf(solve(() => true, 4)).toNext < 1);
+check("the bar says what the words under it say: nothing proven is empty, 1 of 5 is a fifth", G.careerOf({}).toNext === 0 && Math.abs(G.careerOf(solve(() => true, 1)).toNext - 0.2) < 1e-9);
+check("all the calls but not the hard ones: nearly there, not full", (() => { const t = G.careerOf(solve((c) => c.unit === "furnace" && c.level < 3, 20)).toNext; return t > 0.8 && t < 1; })());
+{
+  // Every call in the Lab, one at a time: the bar only drops when a rank is earned, and is never full or below empty.
+  let bad = 0, before = G.careerOf({});
+  for (let n = 1; n <= G.ALL_CALLS.length; n += 1) {
+    const now = G.careerOf(solve(() => true, n));
+    if (now.next && (now.toNext < 0 || now.toNext >= 1)) bad += 1;
+    if (now.rank.id === before.rank.id && now.toNext < before.toNext) bad += 1;
+    before = now;
+  }
+  check("the bar never slips back inside a rank", bad === 0, bad);
+}
 check("there are enough hard calls for Master tech", G.ALL_CALLS.filter((c) => c.level >= 3).length >= G.RANKS.at(-1).hard, G.ALL_CALLS.filter((c) => c.level >= 3).length);
 
 // 3. missed calls come back
