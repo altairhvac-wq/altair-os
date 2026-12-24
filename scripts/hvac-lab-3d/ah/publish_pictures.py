@@ -25,12 +25,26 @@ for src in sys.argv[1:]:
     base["views"].update(wld["views"]); base["points"].update(wld["points"])
 json.dump(data["points"], open(os.path.join(DATA, "points-ah.json"), "w"), indent=1)
 json.dump(data["world"], open(os.path.join(DATA, "world-ah.json"), "w"), indent=1)
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from points_spec import PICTURE_REV  # noqa: E402
 for name, path in sorted(pngs.items()):
     im = Image.open(path).convert("RGB")
-    im.resize((3520, 3200), Image.LANCZOS).save(f"{OUT}/{name}-3520.webp", quality=80, method=6)
-    im.resize((1760, 1600), Image.LANCZOS).save(f"{OUT}/{name}.webp", quality=82, method=6)
+    # under the revision's name (what points.ts points to), and the plain name for anything older that still uses it
+    for nm in (f"{name}-{PICTURE_REV}", name):
+        im.resize((3520, 3200), Image.LANCZOS).save(f"{OUT}/{nm}-3520.webp", quality=80, method=6)
+        im.resize((1760, 1600), Image.LANCZOS).save(f"{OUT}/{nm}.webp", quality=82, method=6)
     if "-" not in name: im.resize((176, 160), Image.LANCZOS).save(f"{OUT}/{name}-thumb.webp", quality=80, method=6)
     print("picture", name)
+# Every view under this revision's name: the ones not re-rendered this time are copied from what is published.
+for f in sorted(os.listdir(OUT)):
+    for suffix in (".webp", "-3520.webp"):
+        if f.endswith(suffix) and "-r" not in f and "thumb" not in f:
+            base = f[: -len(suffix)]
+            if base.endswith("-3520"):
+                continue
+            target = f"{OUT}/{base}-{PICTURE_REV}{suffix}"
+            if not os.path.exists(target):
+                shutil.copyfile(f"{OUT}/{f}", target)
 # The Lab home's card comes from the unit picture; a batch without it leaves the card as it is.
 if "unit" in pngs:
     u = Image.open(pngs["unit"]).convert("RGB")

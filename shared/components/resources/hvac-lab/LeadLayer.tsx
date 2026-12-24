@@ -275,7 +275,7 @@ export function LeadLayer({ bench, mode, red, black, view, onOver, onDrop, onVie
         <div className={styles.loupe} style={{ transform: `translate(${loupe.x - 84}px, ${loupe.below ? loupe.y + 44 : loupe.y - 200}px)` }} aria-hidden="true">
           <i
             style={{
-              backgroundImage: `url(/marketing/hvac-lab/${loupe.picture}-3520.webp)`,
+              backgroundImage: `url(${loupe.picture.startsWith("/") ? loupe.picture : `/marketing/hvac-lab/${loupe.picture}`}-3520.webp)`,
               backgroundSize: `${loupe.size}px ${loupe.tall}px`,
               backgroundPosition: `${84 - loupe.left * loupe.size}px ${70 - loupe.top * loupe.tall}px`,
             }}
