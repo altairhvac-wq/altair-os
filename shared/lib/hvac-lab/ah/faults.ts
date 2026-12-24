@@ -80,7 +80,7 @@ export const AH_FAULTS: readonly AhFault[] = [
 
   // Fan and airflow
   { id: "ah-belt", name: "The fan belt has broken", section: "fan", answer: "belt", level: 1, day: SUMMER(), parts: { beltBroken: true },
-    fix: "Replace the belts (as a set) and check the sheaves' alignment.", why: "The drive runs the motor, but the fan never proves and the controller shuts it down. The motor draws a quarter of its amps: it is turning nothing. The belts are lying in the bottom of the fan section." },
+    fix: "Replace the belts (as a set) and check the sheaves' alignment.", why: "The drive runs the motor, but the fan never proves and the controller shuts it down. The motor draws only its no-load amps, about a third of its nameplate at any speed: it is turning nothing. The belts are lying in the bottom of the fan section." },
   { id: "ah-filters", name: "The filters are loaded", section: "fan", answer: "filters", level: 1, day: SUMMER(), parts: { filters: 0.35 },
     fix: "Change the filters.", why: "Filter dirty, and the fan runs flat out without making its static. The gauge across the filters reads far past the 1 inch they should be changed at." },
   { id: "ah-proof-tube", name: "The fan-proving switch's tube came off", section: "fan", answer: "proofTube", level: 2, day: SUMMER(), parts: { proofTubeOff: true },

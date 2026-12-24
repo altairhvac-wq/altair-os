@@ -22,7 +22,7 @@ POINTS = [
     ("probeOat", "intake", "Air", "Outdoor air (in the intake duct)", ("probe", "oat")),
     ("probeRat", "intake", "Air", "Return air", ("probe", "rat")),
     ("lkOatSensor", "intake", "Look", "Outdoor air sensor", ("look", "oatSensor")),
-    ("oatT1", "intake", "Outdoor air sensor", "T1", ("terminal", "OA")),
+    ("oatT1", "intake", "Outdoor air sensor", "T1", ("terminal", "OAS")),  # the sensor side of its splice
     ("oatT2", "intake", "Outdoor air sensor", "T2 (common)", ("terminal", "AC")),
     # the control panel
     ("display", "panel", "Controller", "Screen", ("readout", "display")),

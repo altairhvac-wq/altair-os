@@ -13,6 +13,8 @@ import { AH_EVIDENCE, AH_HINT_TESTS, AH_LOOKS, AH_UNIT, ahSight, displayWords, k
 import * as C from "@/shared/lib/hvac-lab/ah/customer";
 import { AH_POINTS, AH_VIEWS } from "@/shared/lib/hvac-lab/ah/points";
 import { ahServiceAlarms, ahServiceRows, ahServiceSummary } from "@/shared/lib/hvac-lab/ah/service";
+import { AH_KIT } from "@/shared/lib/hvac-lab/kits/ah";
+import { pressSpot } from "@/shared/lib/hvac-lab/kit";
 
 let passed = 0;
 let failed = 0;
@@ -75,14 +77,21 @@ check("a lost 24 V: the springs close the outdoor air and the cooling valve and 
   check("the static transducer: 2 V per inch", near(readAhDcVolts(s, "SP", "AC"), 2 * s.static, 0.01));
   check("a motor winding pair reads a couple of ohms", near(readAhOhms(dead, "T1", "T2"), 2.4, 0.05), readAhOhms(dead, "T1", "T2"));
   check("the supply air thermistor reads its table", near(readAhOhms(dead, "SA", "AC"), U.ntcOhms(s.sat), 5), readAhOhms(dead, "SA", "AC"));
-  check("the fan motor draws its amps, under its 14 A full load", readAhAmps(s, "fanMotor") > 6 && readAhAmps(s, "fanMotor") < U.FLA);
+  check("the fan motor draws its amps, under its 14 A full load", readAhAmps(s, "fanMotor") > 6 && readAhAmps(s, "fanMotor") < U.FLA, readAhAmps(s, "fanMotor"));
 }
 check("the 24 V breaker: 480 on its primary, nothing on its secondary", (() => { const s = at("ah-24v", 30); return near(readAhVolts(s, "H1", "H2"), 480, 3) && readAhVolts(s, "X1", "X2") === 0; })());
-check("a blown drive fuse: the line side live on L3, its load side dead", (() => { const s = at("ah-phase", 30); return near(readAhVolts(s, "ML1", "ML3"), 480, 3) && readAhVolts(s, "DL1", "DL3") === 0 && near(readAhVolts(s, "DL1", "DL2"), 480, 3); })());
+check("a blown drive fuse: about 416 V across it (its load side fed back through the drive), a good fuse 0", (() => {
+  const s = at("ah-phase", 30);
+  return near(readAhVolts(s, "ML1", "ML3"), 480, 3) && near(readAhVolts(s, "ML3", "DL3"), 416, 4) && readAhVolts(s, "ML1", "DL1") < 0.5 && near(readAhVolts(s, "DL1", "DL2"), 480, 3);
+})());
 check("a broken speed lead: the controller sends, the drive's AI1 reads nothing", (() => { const s = at("ah-speed-lead", 30); return readAhDcVolts(s, "AO1", "AC") >= 2 && readAhDcVolts(s, "AI1", "AGND") === 0; })());
 check("the smoke detector in alarm: 24 V across its contact", (() => { const s = at("ah-smoke", 30); return near(readAhDcVolts(s, "SD1", "SD2"), 24, 0.1) && readAhDcVolts(s, "FZ1", "FZ2") === 0; })());
 check("a failed freezestat: 24 V across its contact, the controller's input sees it", (() => { const s = at("ah-freezestat", 30); return near(readAhDcVolts(s, "FZ1", "FZ2"), 24, 0.1) && near(readAhVolts(s, "BI3", "X2"), 24, 0.5); })());
-check("a broken belt: the motor runs at a fraction of its amps", (() => { const s = at("ah-belt", 8); return s.driveRun && readAhAmps(s, "fanMotor") < 3.5; })());
+check("a broken belt: the motor draws its no-load amps (about a third of nameplate), below a healthy fan at full speed", (() => {
+  const s = at("ah-belt", 8);
+  const a = readAhAmps(s, "fanMotor");
+  return s.driveRun && a > 0.25 * U.FLA && a < 0.4 * U.FLA;
+})());
 check("a dead cooling valve actuator: 10 V command, 2 V feedback, 24 V power", (() => { const s = at("ah-chw-actuator", 900); return near(readAhDcVolts(s, "AO2", "AC"), 10, 0.1) && near(readAhDcVolts(s, "FB2", "AC"), 2, 0.1) && near(readAhVolts(s, "X1", "X2"), 24, 0.5); })());
 check("a pegged transducer: 10 V with the duct well under an inch", (() => { const s = at("ah-static-xducer", 600); return readAhDcVolts(s, "SP", "AC") === 10 && s.static < 0.5; })());
 check("the drive's keypad names its fault", keypadWords(at("ah-phase", 30)).includes("3130") && keypadWords(at("ah-speed-lead", 5)).includes("80A0"));
@@ -223,5 +232,27 @@ check("a clamp spot on the fan motor", AH_POINTS.some((p) => p.spot.kind === "cl
   check("the summary compares each command with its result", ahServiceSummary(s4).compare.find((c) => c.name === "Chilled water valve").cmd === "100 %");
 }
 
+
+// ------------------------------------------------------------------ the audit's fixes (2026-12-23)
+{
+  const hot = at("ah-filters", 1500);
+  check("an actuator's command reads at the actuator itself (wire 3 to wire 1) the same as at the controller", near(readAhDcVolts(hot, "AO2", "X2"), readAhDcVolts(hot, "AO2", "AC"), 0.01) && readAhDcVolts(hot, "AO2", "X2") >= 2, readAhDcVolts(hot, "AO2", "X2"));
+  check("the drive's +24 V reads 24 V DC to ground", near(readAhDcVolts(hot, "D24", "G"), 24, 0.01));
+  const oat = at("ah-oat-sensor", 60);
+  const head = readAhOhms(oat, "OAS", "AC");
+  const ui3 = readAhOhms(oat, "OA", "AC");
+  check("the outdoor air sensor's splice: the head reads the thermistor alone, UI3 reads it plus the splice", near(head, U.ntcOhms(oat.ctl.oatF ?? 92), 30) && near(ui3 - head, 12000, 50), `${head} ${ui3}`);
+  const fz = at("ah-freezestat", 30);
+  const fz1 = AH_POINTS.find((p) => p.spot.kind === "terminal" && p.spot.node === "FZ1");
+  const fz2 = AH_POINTS.find((p) => p.spot.kind === "terminal" && p.spot.node === "FZ2");
+  check("the meaning of 24 V DC across the freezestat's contact: it is open", /open/.test(AH_KIT.meaning("vdc", readAhDcVolts(fz, "FZ1", "FZ2"), { red: fz1, black: fz2 })));
+  check("AC volts on DC terminals says to turn the dial to V=", /V=/.test(AH_KIT.meaning("volts", 0, { red: fz1, black: fz2 })));
+  const panelAo2 = AH_POINTS.find((p) => p.spot.kind === "terminal" && p.spot.node === "AO2" && p.view === "panel");
+  const actAo2 = AH_POINTS.find((p) => p.spot.kind === "terminal" && p.spot.node === "AO2" && p.view !== "panel");
+  const moved = pressSpot({ red: panelAo2, black: null }, actAo2, "red");
+  check("moving the red lead along a wire to another part moves it (it isn't taken off)", moved.red?.id === actAo2.id);
+  const hintWords = AH_KIT.describeTest({ tool: "vdc", a: "AO2", b: "AC" });
+  check("a hint names the panel's common, not the outdoor air sensor's", !/Outdoor air sensor/.test(hintWords), hintWords);
+}
 console.log(`${passed}/${passed + failed} checks passed`);
 if (failed) process.exit(1);

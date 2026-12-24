@@ -48,7 +48,9 @@ export function ahPots(s: AhState): ReadonlyMap<NodeId, Complex> {
   put("ML1", a); put("ML2", b); put("ML3", cc);
   if (!s.ctl.disconnect) return m;
   put("DL1", a); put("DL2", b);
-  if (!parts.phaseLost) put("DL3", cc);
+  // A blown fuse: its load side is fed back through the drive's input from the other two phases (the middle of L1 and
+  // L2), so the meter reads about 416 V across the fuse, where a good fuse reads 0.
+  put("DL3", parts.phaseLost ? polar(PHASE / 2, -60) : cc);
   put("H1", a); put("H2", b);
   // The drive's output: volts per hertz.
   if (s.driveRun) {
@@ -84,7 +86,9 @@ export function readAhVolts(s: AhState, a: NodeId, b: NodeId): number {
 export function ahDc(s: AhState): Readonly<Record<string, number>> {
   const parts = s.parts;
   const p = powerOf(parts, s.ctl);
-  const out: Record<string, number> = { DCOM: 0, AGND: 0, AC: 0 };
+  // The commons are one point: the drive's DCOM and AGND, the controller's analog common and the 24 V AC common X2,
+  // grounded at the transformer (so the actuators' wire 1, on X2, is a good DC common for their signals).
+  const out: Record<string, number> = { DCOM: 0, AGND: 0, AC: 0, X2: 0, G: 0 };
   if (s.line) {
     const d24 = 24;
     out.D24 = d24; out.BOC = d24; out.FZ1 = d24;
@@ -140,8 +144,10 @@ function ohmsEdges(s: AhState): Edge[] {
   const sat = parts.satOpen ? Infinity : ntcOhms(s.sat);
   const matRaw = ntcOhms(s.mat);
   const mat = Number.isFinite(parts.matLeakOhms) ? (matRaw * parts.matLeakOhms) / (matRaw + parts.matLeakOhms) : matRaw;
-  const oat = ntcOhms(s.ctl.oatF ?? 92) + parts.oatSeriesOhms;
-  addE("SA", "AC", sat); addE("MA", "AC", mat); addE("OA", "AC", oat);
+  // The outdoor air sensor's head (OAS) reaches the controller's UI3 through a splice in its box: a corroded splice
+  // sits between them, so the head reads the thermistor alone and UI3 reads it plus the splice (halve the run).
+  addE("SA", "AC", sat); addE("MA", "AC", mat);
+  addE("OAS", "AC", ntcOhms(s.ctl.oatF ?? 92)); addE("OAS", "OA", 0.2 + parts.oatSeriesOhms);
   return e;
 }
 

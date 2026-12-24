@@ -21,7 +21,7 @@ export const AH_POINTS: readonly Point[] = [
   { id: "probeOat", view: "intake", group: "Air", label: "Outdoor air (in the intake duct)", x: 0.2441, y: 0.5035, spot: { kind: "probe", probe: "oat" }, world: [1.575, -2.850, 2.300] },
   { id: "probeRat", view: "intake", group: "Air", label: "Return air", x: 0.7014, y: 0.5441, spot: { kind: "probe", probe: "rat" }, world: [1.650, -3.950, 2.200] },
   { id: "lkOatSensor", view: "intake", group: "Look", label: "Outdoor air sensor", x: 0.3332, y: 0.4765, spot: { kind: "look", item: "oatSensor" }, world: [1.540, -3.070, 2.360] },
-  { id: "oatT1", view: "intake", group: "Outdoor air sensor", label: "T1", x: 0.3189, y: 0.4939, spot: { kind: "terminal", node: "OA" }, world: [1.538, -3.037, 2.324] },
+  { id: "oatT1", view: "intake", group: "Outdoor air sensor", label: "T1", x: 0.3189, y: 0.4939, spot: { kind: "terminal", node: "OAS" }, world: [1.538, -3.037, 2.324] },
   { id: "oatT2", view: "intake", group: "Outdoor air sensor", label: "T2 (common)", x: 0.3303, y: 0.4939, spot: { kind: "terminal", node: "AC" }, world: [1.538, -3.063, 2.324] },
   { id: "display", view: "panel", group: "Controller", label: "Screen", x: 0.3126, y: 0.3017, spot: { kind: "readout", item: "display" }, world: [1.340, -3.888, 0.805] },
   { id: "h1", view: "panel", group: "24 V transformer", label: "Gray lead (480 V)", x: 0.2379, y: 0.8633, spot: { kind: "terminal", node: "H1" }, world: [1.362, -3.817, 0.376] },

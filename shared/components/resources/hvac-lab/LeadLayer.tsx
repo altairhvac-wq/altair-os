@@ -51,6 +51,7 @@ export function LeadLayer({ bench, mode, red, black, view, onOver, onDrop, onVie
   const probes = useRef<Record<Lead, SVGGElement | null>>({ red: null, black: null });
   const cables = useRef<Record<Lead, SVGPathElement | null>>({ red: null, black: null });
   const shadows = useRef<Record<Lead, SVGPathElement | null>>({ red: null, black: null });
+  const shines = useRef<Record<Lead, SVGPathElement | null>>({ red: null, black: null });
   const sheet = useRef<SVGSVGElement | null>(null);
 
   // Without this a phone takes the first move for a scroll and drops the lead.
@@ -97,7 +98,9 @@ export function LeadLayer({ bench, mode, red, black, view, onOver, onDrop, onVie
           key = `carry${held.snap ?? ""}`;
           lean = out;
         } else if (point) {
-          const spot = at(root.querySelector(`[data-spot="${point.id}"]`));
+          const spotEl = root.querySelector<HTMLElement>(`[data-spot="${point.id}"]`);
+          // A point the 3D view has hidden (behind a door, behind the camera) holds its lead off the picture.
+          const spot = spotEl && spotEl.style.visibility !== "hidden" ? at(spotEl) : null;
           const inside = spot && stage && spot.x > stage.left - home.left - 4 && spot.x < stage.right - home.left + 4 && spot.y > stage.top - home.top - 4 && spot.y < stage.bottom - home.top + 4;
           lean = out;
           if (spot && inside) {
@@ -117,6 +120,7 @@ export function LeadLayer({ bench, mode, red, black, view, onOver, onDrop, onVie
         if (!goal && holster) goal = { x: holster.x, y: holster.top + 8 };
         const gone = !goal || !jack || (lead === "black" && !two) || (mode === "look" && !held);
         probe.style.display = cable.style.display = shadow.style.display = gone ? "none" : "";
+        if (shines.current[lead]) (shines.current[lead] as SVGPathElement).style.display = gone ? "none" : "";
         if (gone || !goal || !jack) {
           tips.current[lead] = null;
           continue;
@@ -137,10 +141,19 @@ export function LeadLayer({ bench, mode, red, black, view, onOver, onDrop, onVie
         const tail = { x: tip.x - Math.sin(angle) * 96 * size, y: tip.y + Math.cos(angle) * 96 * size };
         probe.setAttribute("transform", `translate(${tip.x.toFixed(1)} ${tip.y.toFixed(1)}) rotate(${lean}) scale(${size})`);
         probe.style.opacity = away ? "0.85" : "1";
-        const reach = Math.max(34, Math.min(170, Math.hypot(tail.x - jack.x, tail.y - jack.y) * 0.5));
-        const d = `M${tail.x.toFixed(1)} ${tail.y.toFixed(1)}C${(tail.x - Math.sin(angle) * reach).toFixed(1)} ${(tail.y + Math.cos(angle) * reach).toFixed(1)} ${jack.x.toFixed(1)} ${(jack.y - reach * 0.55).toFixed(1)} ${jack.x.toFixed(1)} ${jack.y.toFixed(1)}`;
+        // A test lead hangs: out of the handle's end and down, sagging below both ends with its weight, and up into
+        // the meter's jack from below (owner 2026-12-23: "the wires need to look good").
+        const span = Math.hypot(tail.x - jack.x, tail.y - jack.y);
+        const floor = root.clientHeight - 4;
+        const low = Math.min(floor, Math.max(tail.y, jack.y) + Math.max(26, Math.min(110, span * 0.2)));
+        const c1x = tail.x - Math.sin(angle) * 18 + (jack.x - tail.x) * 0.12;
+        const c1y = tail.y + (low - tail.y) * 1.28;
+        const c2x = jack.x + (tail.x - jack.x) * 0.1;
+        const c2y = jack.y + (low - jack.y) * 1.28;
+        const d = `M${tail.x.toFixed(1)} ${tail.y.toFixed(1)}C${c1x.toFixed(1)} ${c1y.toFixed(1)} ${c2x.toFixed(1)} ${c2y.toFixed(1)} ${jack.x.toFixed(1)} ${jack.y.toFixed(1)}`;
         cable.setAttribute("d", d);
         shadow.setAttribute("d", d);
+        shines.current[lead]?.setAttribute("d", d);
       }
 
     };
@@ -245,6 +258,8 @@ export function LeadLayer({ bench, mode, red, black, view, onOver, onDrop, onVie
             <g key={lead}>
               <path ref={(el) => { shadows.current[lead] = el; }} className={styles.cableShadow} />
               <path ref={(el) => { cables.current[lead] = el; }} className={styles.cable} stroke={lead === "black" ? "#0c0c0c" : paint.cable} strokeWidth={mode === "pressure" ? 7 : 5} />
+              {/* the silicone jacket's sheen along the top of the cable */}
+              <path ref={(el) => { shines.current[lead] = el; }} className={styles.cable} stroke="#fff" strokeOpacity={lead === "black" ? 0.16 : 0.3} strokeWidth={1.3} transform="translate(-0.9 -1.2)" style={{ pointerEvents: "none" }} />
               <g ref={(el) => { probes.current[lead] = el; }} className={styles.probe} onPointerDown={grab(lead)} data-probe={lead}>
                 <Tip mode={mode} />
                 <path d="M-5.5 30h11l2 10v48q0 8 -7.5 8t-7.5 -8v-48z" fill={body} stroke={lead === "black" ? "#6d6d68" : "#5e140b"} strokeOpacity={lead === "black" ? 1 : 0.55} strokeWidth={1.2} />

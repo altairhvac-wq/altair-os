@@ -150,7 +150,7 @@ export type LabKit<State, Parts, Controls extends { readonly lifted: readonly st
   /** What the unit is doing, in a few words, for the readings log ("Igniter warm-up"). */
   readonly phaseWords: (state: State, controls: Controls) => string;
   /** A meter reading's meaning without giving the answer away ("240 volts between them"). */
-  readonly meaning: (mode: string, value: Value | null) => string;
+  readonly meaning: (mode: string, value: Value | null, leads?: { readonly red: Point | null; readonly black: Point | null }) => string;
 
   readonly controls: Controls;
   readonly toggles: readonly ControlToggle<Controls>[];
@@ -218,9 +218,11 @@ export const pointName = (p: Point) => (p.group === p.label ? p.label : `${p.gro
 export type Hand = "red" | "black" | "finger";
 export type Leads = { readonly red: Point | null; readonly black: Point | null };
 
-/** Two marks for the same terminal, like a board pin and the plug on it, count as one spot. */
-const sameSpot = (a: Point | null, b: Point) =>
-  a !== null && (a.id === b.id || (a.spot.kind === "terminal" && b.spot.kind === "terminal" && a.spot.node === b.spot.node));
+/** Two marks for the same terminal, like a board pin and the plug on it, count as one spot: the same node, side by side
+ * on one picture. The same node on another part (a common landed on the transformer, the relay and three actuators) is
+ * another place to put the lead: moving it there moves it, the way a tech halves a circuit. */
+export const sameSpot = (a: Point | null, b: Point) =>
+  a !== null && (a.id === b.id || (a.spot.kind === "terminal" && b.spot.kind === "terminal" && a.spot.node === b.spot.node && a.view === b.view && Math.hypot(a.x - b.x, a.y - b.y) < 0.025));
 
 /**
  * Where the two leads are after one press on a spot. Each mouse button has its own lead. A finger sets the red, then
