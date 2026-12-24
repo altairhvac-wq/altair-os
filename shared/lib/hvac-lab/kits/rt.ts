@@ -11,7 +11,7 @@ import { RT_DIAGNOSES, RT_FAULTS, RT_SECTIONS, type RtDiagnosis, type RtFault, r
 import { type RtSight, type RtTest, RT_CASES, RT_EVIDENCE, RT_HINT_TESTS, RT_UNIT, modeWords, takeRtReading } from "@/shared/lib/hvac-lab/rt/lab";
 import { RT_POINTS, RT_VIEWS } from "@/shared/lib/hvac-lab/rt/points";
 import { type RtControls, type RtParts, type RtState, GOOD_RT, RT_CONTROLS } from "@/shared/lib/hvac-lab/rt/unit";
-import { type ControlToggle, type LabKit, type Point, pointName, type Tool } from "@/shared/lib/hvac-lab/kit";
+import { type ControlToggle, type LabKit, type Point, pointName, type Tool, inSentence } from "@/shared/lib/hvac-lab/kit";
 
 const TOOLS: readonly Tool[] = [
   { mode: "volts", mark: "V", name: "Volts", title: "AC volts", unit: "V AC", spot: "terminal", twoLead: true, deadOnly: false },
@@ -40,7 +40,9 @@ function testFor(mode: string, red: Point | null, black: Point | null): RtTest |
 }
 
 const named = (node: string) => RT_POINTS.find((p) => p.spot.kind === "terminal" && p.spot.node === node);
-const label = (pred: (p: Point) => boolean, fallback: string) => RT_POINTS.find(pred)?.label.toLowerCase() ?? fallback;
+const label = (pred: (p: Point) => boolean, fallback: string) => inSentence(RT_POINTS.find(pred)?.label ?? fallback);
+/** "the supply fan belt", but "compressor 1's contactor": a numbered part takes no "the". */
+const the = (words: string) => (/^(compressor|condenser fan) \d/.test(words) ? words : `the ${words}`);
 function describeTest(t: RtTest): string {
   switch (t.tool) {
     case "volts":
@@ -52,7 +54,7 @@ function describeTest(t: RtTest): string {
       return a && b ? `${what}: ${pointName(a)} to ${pointName(b)}` : what;
     }
     case "amps":
-      return `Clamp the ${label((p) => p.spot.kind === "clamp" && p.spot.wire === t.wire, "wire")}`;
+      return `Clamp ${the(label((p) => p.spot.kind === "clamp" && p.spot.wire === t.wire, "wire"))}`;
     case "pressure":
       return t.port === "suction" ? "Gauge on the suction port" : "Gauge on the discharge port";
     case "static":
@@ -60,9 +62,9 @@ function describeTest(t: RtTest): string {
     case "temperature":
       return `Temperature: ${label((p) => p.spot.kind === "probe" && p.spot.probe === t.probe, "the line")}`;
     case "code":
-      return `Read the ${label((p) => p.spot.kind === "readout" && p.spot.item === t.item, "screen")}`;
+      return `Read ${the(label((p) => p.spot.kind === "readout" && p.spot.item === t.item, "screen"))}`;
     case "look":
-      return `Look at the ${label((p) => p.spot.kind === "look" && p.spot.item === t.item, "part")}`;
+      return `Look at ${the(label((p) => p.spot.kind === "look" && p.spot.item === t.item, "part"))}`;
   }
 }
 

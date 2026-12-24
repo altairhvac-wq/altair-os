@@ -10,7 +10,7 @@ import { GP_SAY, GP_SYMPTOM, GP_THANKS_ASK, GP_THANKS_DONE, type GpSymptom, gpCa
 import { GP_DIAGNOSES, GP_FAULTS, GP_SECTIONS, type GpDiagnosis, type GpFault, gpCallNumber, gpFaultById } from "@/shared/lib/hvac-lab/gp/faults";
 import { GP_POINTS, GP_VIEWS } from "@/shared/lib/hvac-lab/gp/points";
 import { GOOD_GP, GP_CONTROLS, type GpControls, type GpParts, type GpState, readProbe } from "@/shared/lib/hvac-lab/gp/unit";
-import { type ControlToggle, type LabKit, type Point, pointName, type Tool } from "@/shared/lib/hvac-lab/kit";
+import { type ControlToggle, type LabKit, type Point, pointName, type Tool, inSentence } from "@/shared/lib/hvac-lab/kit";
 
 const TOOLS: readonly Tool[] = [
   { mode: "volts", mark: "V", name: "Volts", title: "AC volts", unit: "V AC", spot: "terminal", twoLead: true, deadOnly: false },
@@ -41,7 +41,7 @@ function testFor(mode: string, red: Point | null, black: Point | null): GpTest |
 }
 
 const named = (node: string) => GP_POINTS.find((p) => p.spot.kind === "terminal" && p.spot.node === node);
-const label = (pred: (p: Point) => boolean, fallback: string) => GP_POINTS.find(pred)?.label.toLowerCase() ?? fallback;
+const label = (pred: (p: Point) => boolean, fallback: string) => inSentence(GP_POINTS.find(pred)?.label ?? fallback);
 function describeTest(t: GpTest): string {
   switch (t.tool) {
     case "volts":

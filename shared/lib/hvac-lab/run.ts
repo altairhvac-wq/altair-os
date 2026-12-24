@@ -1,3 +1,4 @@
+import { inSentence } from "@/shared/lib/hvac-lab/kit";
 import { isLiveAt, type NodeId, WIRES, type WireId, solveCircuit } from "@/shared/lib/hvac-lab/circuit";
 import {
   type Advice, type Grade, type Reading, type Scene, type SceneSeen, type Test,
@@ -82,7 +83,7 @@ export function testFor(mode: MeterMode, red: Point | null, black: Point | null)
 export const pointName = (p: Point) => (p.group === p.label ? p.label : `${p.group}, ${p.label}`);
 
 function labelFor(red: Point, black: Point | null): string {
-  if (!black) return red.spot.kind === "clamp" ? `${red.label} wire, clamp` : red.spot.kind === "look" ? `Look: ${red.label.toLowerCase()}` : pointName(red);
+  if (!black) return red.spot.kind === "clamp" ? `${red.label}${/\b(wire|lead)\b/i.test(red.label) ? "" : " wire"}, clamp` : red.spot.kind === "look" ? `Look: ${inSentence(red.label)}` : pointName(red);
   return red.group === black.group ? `${red.group}, ${red.label} to ${black.label}` : `${pointName(red)} to ${pointName(black)}`;
 }
 
@@ -118,7 +119,7 @@ export function describeTest(test: Test): string {
       return a && b ? `${test.tool === "volts" ? "Volts" : "Ohms"}: ${labelFor(a, b)}` : "Check the voltage again";
     }
     case "amps":
-      return `Clamp the ${POINTS.find((p) => p.spot.kind === "clamp" && p.spot.wire === test.wire)?.label.toLowerCase() ?? "wire"} wire`;
+      return `Clamp the ${inSentence(POINTS.find((p) => p.spot.kind === "clamp" && p.spot.wire === test.wire)?.label ?? "wire")} wire`;
     case "microamps":
       return "Read the flame signal while it is burning";
     case "pressure": {
@@ -131,7 +132,7 @@ export function describeTest(test: Test): string {
       if (test.item === "thermostatWires") return "Look at the wires on the thermostat";
       if (test.item === "fuse") return "Look at the fuse on the board";
       if (test.item === "valveSwitch") return "Look at the switch on the gas valve";
-      return `Look at the ${POINTS.find((x) => x.spot.kind === "look" && x.spot.item === test.item)?.label.toLowerCase() ?? "part"}`;
+      return `Look at the ${inSentence(POINTS.find((x) => x.spot.kind === "look" && x.spot.item === test.item)?.label ?? "part")}`;
   }
 }
 

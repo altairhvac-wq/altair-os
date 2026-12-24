@@ -1240,9 +1240,19 @@
     grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
     gap: 18px 14px;
   }
+  /* Side by side, not stacked (owner 2026-12-20), on a solid strip: the list behind showed through the dimmed button. */
+  .foot {
+    gap: 8px;
+    padding: 18px 0 12px;
+    background: linear-gradient(180deg, transparent, #090b08 14px);
+  }
   .foot .gold,
   .foot .plain {
-    flex: 1 1 100%;
+    flex: 1 1 calc(50% - 4px);
+    min-height: 48px;
+    padding: 4px 10px;
+    white-space: normal;
+    line-height: 1.2;
   }
 }
 
@@ -2696,7 +2706,7 @@
   .resetMore { display: none; }
   /* Even one line covered the lower third of a busy picture (the rooftop's control panel): on a phone only the reset
      button shows, in the bottom-right corner; the words stay for screen readers. */
-  .resetBar { left: auto; right: 8px; transform: none; width: auto; padding: 0; background: transparent; box-shadow: none; pointer-events: none; }
+  .resetBar { top: auto; left: auto; right: 8px; transform: none; width: auto; padding: 0; background: transparent; box-shadow: none; pointer-events: none; }
   .resetBar > span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
   .resetBar button { pointer-events: auto; box-shadow: 0 10px 24px rgba(0, 0, 0, 0.55); }
 }
@@ -3844,6 +3854,107 @@
    (on a desktop the hint is at the bottom and both show). */
 @media (max-width: 600px) {
   .stageWrap:has(.nudge) .tip3d {
+    display: none;
+  }
+}
+
+/* ------------------------------------------------------------------ phone header and instructor (2026-12-24) */
+.chip small,
+.phoneSound {
+  display: none;
+}
+/* The instructor's panel hangs off the top bar, so it stayed on top of "What's wrong with it?" with its close button dead. */
+.top[inert] .coachPanel {
+  display: none;
+}
+@media (max-width: 1020px) {
+  .chip small {
+    display: inline;
+    margin-left: 4px;
+    font-size: 12px;
+  }
+  .phoneTabs {
+    grid-auto-flow: row;
+    grid-template-columns: repeat(3, minmax(0, 1fr)) 46px;
+  }
+  .phoneTabs .phoneSound {
+    display: grid;
+    place-items: center;
+    background: transparent;
+    color: var(--body);
+  }
+  .phoneTabs .phoneSound[aria-pressed="false"] {
+    background: rgba(224, 162, 51, 0.22);
+    color: #f0c873;
+  }
+}
+@media (max-width: 600px) {
+  /* "I found it" was off the edge of the screen (the count, the instructor and the name together were wider than a
+     phone): the name goes, every button keeps its size. */
+  .brand {
+    display: none;
+  }
+  .leave,
+  .callKey {
+    flex: none;
+  }
+  .acts .gold {
+    padding: 0 14px;
+  }
+  .coachButton {
+    gap: 6px;
+    min-height: 42px;
+    padding: 3px 11px 3px 4px;
+  }
+  .coachFace {
+    width: 32px;
+    height: 32px;
+  }
+  /* His panel covered the meter, so nobody could take a reading while he talked. It sits over the section tabs now (he
+     turns to the right section himself), with the picture and the meter in the clear. */
+  .coachPanel {
+    top: calc(var(--safe-area-top) + 54px);
+    bottom: auto;
+    left: 8px;
+    right: 8px;
+    max-height: 46vh;
+    overflow-y: auto;
+  }
+  .coachPanel header {
+    padding: 5px 6px 5px 10px;
+  }
+  .coachPanel header .coachFace {
+    width: 28px;
+    height: 28px;
+  }
+  .coachPanel header p b {
+    margin-right: 6px;
+  }
+  .coachPanel header small {
+    display: inline;
+  }
+  .coachSay {
+    padding: 8px 12px 2px;
+    font-size: 14px;
+    line-height: 1.38;
+  }
+  .coachSay p {
+    margin: 0 0 6px;
+  }
+  .coachRead {
+    padding: 5px 8px;
+  }
+  .coachActions {
+    flex-wrap: nowrap;
+    padding: 4px 12px 10px;
+  }
+  .coachActions button {
+    flex: 1 1 auto;
+    padding: 0 8px;
+    font-size: 13.5px;
+    line-height: 1.15;
+  }
+  .top:has(.coachPanel) ~ .columns .nudge {
     display: none;
   }
 }

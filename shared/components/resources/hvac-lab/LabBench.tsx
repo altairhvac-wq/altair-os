@@ -107,6 +107,13 @@ function notesFrom(kit: AnyKit, log: readonly LogEntry[]): readonly Note[] {
 
 const noPick = () => {};
 
+/** The schematic key's line voltage, as each unit is really fed (null: nothing on the drawing is over 24 volts). */
+const LINE_VOLTS: Readonly<Record<string, string | null>> = {
+  furnace: "120 V", bo: "120 V", ac: "240 / 120 V", hp: "240 / 120 V", ms: "240 / 120 V", gp: "240 / 120 V", rt: "208 / 120 V", wi: "208 / 120 V", ch: "480 / 277 / 120 V", ah: "480 / 277 V", ip: null,
+};
+/** What a unit with a fault isn't doing: "Something else is keeping this boiler from heating." */
+const doing = (missing: string) => (missing === "heat" ? "heating" : missing === "air" ? "moving air" : /cool|cold/.test(missing) ? "cooling" : "working right");
+
 export function LabBench(props: { readonly kit?: AnyKit; readonly fault: Fault | null; readonly mode: LabMode; readonly onClose: () => void; readonly onAnother: () => void; readonly onTry?: () => void }) {
   const kit = props.kit ?? FURNACE_KIT;
   return (
@@ -199,6 +206,7 @@ function Bench({ kit, fault, mode, onClose, onAnother, onTry }: { readonly kit: 
   const [opened] = useState(() => Date.now());
   const wrongs = useRef<Diagnosis[]>([]);
   const hintsUsed = useRef(0);
+  const hinted = useRef(new Set<string>());
   const peeked = useRef(false);
   const solved = useRef<{ readonly seconds: number; readonly proven: boolean; readonly readings: number } | null>(null);
   const [report, setReport] = useState<{ readonly score: CallScore; readonly best: number | null; readonly readings: number; readonly wrong: number; readonly hints: number } | null>(null);
@@ -354,9 +362,15 @@ function Bench({ kit, fault, mode, onClose, onAnother, onTry }: { readonly kit: 
 
   /** Says what to test next, turns to the picture that shows it and lights up the points. */
   const askHint = (byInstructor = false): Hint => {
-    hintsUsed.current += 1;
     if (counted) sendLab("hint", kit.id, callNo);
     const next = hint();
+    // Each new test he points to costs once: asking again, or "you have enough", is free (2026-12-24: being walked
+    // through a two-reading call counted as four hints).
+    const key = JSON.stringify(next.test);
+    if (!next.free && !hinted.current.has(key)) {
+      hinted.current.add(key);
+      hintsUsed.current += 1;
+    }
     // The instructor says it himself; the banner is for the plain hint button.
     setTip(byInstructor ? null : next);
     // The tool the test uses comes to hand, so its places show and it reads what the hint is about.
@@ -449,6 +463,14 @@ function Bench({ kit, fault, mode, onClose, onAnother, onTry }: { readonly kit: 
   const toolViews = useMemo(() => new Set((kit.points as readonly Point[]).filter((p) => fits(kit, p, screen.mode)).map((p) => p.view)), [kit, screen.mode]);
   const side = mode === "live" || mode === "tour" || showLog;
   const finding = (screen.mode === "look" || screen.mode === "code") && screen.red && typeof screen.value === "string" ? { point: screen.red, words: screen.value } : null;
+  // A repaired chiller or air handler takes minutes to prove itself: if it isn't there after a few seconds, the wait
+  // runs faster (33 seconds of nothing to do on the chiller, 2026-12-24), then back to a watchable speed.
+  useEffect(() => {
+    if (!screen.fixed || watch) return;
+    if (done) return actions.setSpeed(4);
+    const id = window.setTimeout(() => actions.setSpeed(60), 4000);
+    return () => window.clearTimeout(id);
+  }, [screen.fixed, done, watch, actions]);
   // The heat is back on: the customer wants to know what it was.
   const asked = useRef(false);
   useEffect(() => {
@@ -520,7 +542,8 @@ function Bench({ kit, fault, mode, onClose, onAnother, onTry }: { readonly kit: 
               </button>
             )}
             <button type="button" className={styles.gold} onClick={onAnother}>
-              Take another call
+              <span className={styles.long}>Take another call</span>
+              <span className={styles.short}>Next call</span>
             </button>
           </div>
         ) : null}
@@ -529,6 +552,7 @@ function Bench({ kit, fault, mode, onClose, onAnother, onTry }: { readonly kit: 
             {showSuspects && suspects ? (
               <p className={styles.chip} aria-live="polite">
                 <b>{suspects.left}</b> <span>{suspects.left === 1 ? "possible cause" : "possible causes"}</span>
+                <small>{suspects.left === 1 ? "cause" : "causes"}</small>
                 {suspects.cut > 0 ? <em>{suspects.cut} ruled out</em> : null}
               </p>
             ) : null}
@@ -551,6 +575,9 @@ function Bench({ kit, fault, mode, onClose, onAnother, onTry }: { readonly kit: 
             {t === "picture" ? (furnace ? "Furnace" : "Unit") : t === "wiring" ? "Wiring" : mode === "tour" ? "Lesson" : "Readings"}
           </button>
         ))}
+        <button type="button" className={styles.phoneSound} aria-pressed={!quiet} aria-label={quiet ? "Turn the sound on" : "Turn the sound off"} onClick={() => setQuiet(!quiet)}>
+          {quiet ? <VolumeX aria-hidden="true" size={18} /> : <Volume2 aria-hidden="true" size={18} />}
+        </button>
       </nav>
 
       <div className={`${styles.columns} ${side ? styles.withSide : ""}`} inert={sheet !== "none"}>
@@ -719,7 +746,7 @@ function Bench({ kit, fault, mode, onClose, onAnother, onTry }: { readonly kit: 
           </ZoomBox>
           {showPower ? (
             <p className={styles.key}>
-              <i className={styles.keyHot} /> {furnace ? "120 V" : "240 / 120 V"} <i className={styles.keyLow} /> 24 V <i className={styles.keyWeak} /> partial <i className={styles.keyDead} /> none
+              {LINE_VOLTS[kit.id] === null ? null : <><i className={styles.keyHot} /> {LINE_VOLTS[kit.id] ?? "240 / 120 V"}</>} <i className={styles.keyLow} /> 24 V <i className={styles.keyWeak} /> partial <i className={styles.keyDead} /> none
             </p>
           ) : null}
           <Finder over={over} view={view} />
@@ -1114,7 +1141,7 @@ function ResultSheet({
             <b>{fault.name}.</b> {fault.why}
           </p>
         ) : (
-          <p className={styles.lede}>{fuse ? "A new fuse would blow the moment you turned it on. Something in the 24 volt wiring is shorted. Find it." : `Something else is keeping this ${kit.noun} from ${kit.missing === "heat" ? "heating" : "cooling"}. Find the last thing that worked, then measure what should have happened next.`}</p>
+          <p className={styles.lede}>{fuse ? "A new fuse would blow the moment you turned it on. Something in the 24 volt wiring is shorted. Find it." : `Something else is keeping this ${kit.noun} from ${doing(kit.missing)}. Find the last thing that worked, then measure what should have happened next.`}</p>
         )}
         <div className={styles.results}>
           <section>

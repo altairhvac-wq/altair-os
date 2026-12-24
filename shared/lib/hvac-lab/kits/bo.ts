@@ -10,7 +10,7 @@ import { BO_DIAGNOSES, BO_FAULTS, BO_SECTIONS, type BoDiagnosis, type BoFault, b
 import { type BoSight, type BoTest, BO_CASES, BO_EVIDENCE, BO_HINT_TESTS, BO_UNIT, takeBoReading } from "@/shared/lib/hvac-lab/bo/lab";
 import { BO_POINTS, BO_VIEWS } from "@/shared/lib/hvac-lab/bo/points";
 import { BO_CONTROLS, type BoControls, type BoParts, type BoState, GOOD_BO } from "@/shared/lib/hvac-lab/bo/unit";
-import { type ControlToggle, type LabKit, type Point, pointName, type Tool } from "@/shared/lib/hvac-lab/kit";
+import { type ControlToggle, type LabKit, type Point, pointName, type Tool, inSentence } from "@/shared/lib/hvac-lab/kit";
 
 const TOOLS: readonly Tool[] = [
   { mode: "volts", mark: "V", name: "Volts", title: "AC volts", unit: "V AC", spot: "terminal", twoLead: true, deadOnly: false },
@@ -39,7 +39,7 @@ function testFor(mode: string, red: Point | null, black: Point | null): BoTest |
 }
 
 const named = (node: string) => BO_POINTS.find((p) => p.spot.kind === "terminal" && p.spot.node === node);
-const label = (pred: (p: Point) => boolean, fallback: string) => BO_POINTS.find(pred)?.label.toLowerCase() ?? fallback;
+const label = (pred: (p: Point) => boolean, fallback: string) => inSentence(BO_POINTS.find(pred)?.label ?? fallback);
 function describeTest(t: BoTest): string {
   switch (t.tool) {
     case "volts":

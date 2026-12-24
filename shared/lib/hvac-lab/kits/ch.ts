@@ -12,7 +12,7 @@ import { type ChSight, type ChTest, CH_CASES, CH_EVIDENCE, CH_HINT_TESTS, CH_UNI
 import { CH_POINTS, CH_VIEWS } from "@/shared/lib/hvac-lab/ch/points";
 import { satF } from "@/shared/lib/hvac-lab/ch/r134a";
 import { type ChControls, type ChParts, type ChState, CH_CONTROLS, GOOD_CH, SETPOINT } from "@/shared/lib/hvac-lab/ch/unit";
-import { type ControlToggle, type LabKit, type Point, pointName, type Tool } from "@/shared/lib/hvac-lab/kit";
+import { type ControlToggle, type LabKit, type Point, pointName, type Tool, inSentence } from "@/shared/lib/hvac-lab/kit";
 
 const TOOLS: readonly Tool[] = [
   { mode: "volts", mark: "V", name: "Volts", title: "AC volts", unit: "V AC", spot: "terminal", twoLead: true, deadOnly: false },
@@ -39,7 +39,7 @@ function testFor(mode: string, red: Point | null, black: Point | null): ChTest |
 }
 
 const named = (node: string) => CH_POINTS.find((p) => p.spot.kind === "terminal" && p.spot.node === node);
-const label = (pred: (p: Point) => boolean, fallback: string) => CH_POINTS.find(pred)?.label.toLowerCase() ?? fallback;
+const label = (pred: (p: Point) => boolean, fallback: string) => inSentence(CH_POINTS.find(pred)?.label ?? fallback);
 const PORT_WORDS: Readonly<Record<string, string>> = {
   evap: "Gauge on the evaporator", cond: "Gauge on the condenser", oil: "Oil pressure (net, over the sump)",
   evapWater: "Pressure drop across the evaporator (water)", condWater: "Pressure drop across the condenser (water)",

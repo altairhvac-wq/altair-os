@@ -2,15 +2,15 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
-  type BenchRun, type BenchScreen, type LogEntry, TICK, advanceBench, beginBench, gradeBench, modeForSpot, pointsOfTest, recordBench, reliftBench, sceneOfBench, screenOfBench,
+  type BenchRun, type BenchScreen, type LogEntry, TICK, advanceBench, beginBench, gradeBench, modeForSpot, pointsOfTest, recordBench, reliftBench, sceneOfBench, screenOfBench, powerOffWords,
 } from "@/shared/lib/hvac-lab/engine/bench";
-import { type AnyKit, type BaseFault, type BaseTest, callControls, type Hand, type Point, pressSpot } from "@/shared/lib/hvac-lab/kit";
+import { type AnyKit, type BaseFault, type BaseTest, callControls, type Hand, inSentence, type Point, pressSpot } from "@/shared/lib/hvac-lab/kit";
 
 export type { LogEntry };
 export type Screen = BenchScreen;
 export type MeterMode = string;
 /** A suggestion, the points on the pictures it talks about, and its test (so the bench can put the right tool in hand). */
-export type Hint = { readonly text: string; readonly points: readonly Point[]; readonly test: BaseTest | null };
+export type Hint = { readonly text: string; readonly points: readonly Point[]; readonly test: BaseTest | null; /** Nothing given away (it is already proven, or there is nothing to test yet): it costs no points. */ readonly free: boolean };
 export { pointName } from "@/shared/lib/hvac-lab/kit";
 
 /**
@@ -180,13 +180,10 @@ export function useBench(kit: AnyKit, initial: BaseFault | null, initialSpeed = 
     const test = advice.kind === "done" ? confirm : (advice.test as BaseTest | null);
     const points = test ? pointsOfTest(kit, test as BaseTest & Record<string, unknown>) : [];
     const name = test ? kit.describeTest(test) : "";
-    const call = kit.call.short.toLowerCase();
     // What restarts it: the unit's own restart (a reset button is pressed, a switch is cycled), not always the call.
     const again = kit.restartToggle(r.s);
-    const restart = again.id === "reset" ? `press ${again.short}` : `turn the ${again.short.toLowerCase()} off and back on`;
-    // What takes the call away for a dead test: a thermostat where there is one, else the unit's own call switch.
-    const callOff = /call|thermostat/i.test(kit.call.short) ? "turn the thermostat off" : `turn ${kit.call.short === "Occupied" ? "the unit unoccupied" : `the ${call} off`}`;
-    const say = (): Omit<Hint, "test"> => {
+    const restart = again.id === "reset" ? `press ${again.short}` : `turn ${/^\d/.test(again.short) ? "" : "the "}${inSentence(again.short)} off and back on`;
+    const say = (): Omit<Hint, "test" | "free"> => {
       switch (advice.kind) {
         case "test":
           return { text: `${name}.`, points };
@@ -205,14 +202,14 @@ export function useBench(kit: AnyKit, initial: BaseFault | null, initialSpeed = 
               : "Nothing you can measure right now would narrow it down. Let it run to its next step, then ask again.",
           };
         case "dead":
-          return { points, text: `Pull the disconnect and ${callOff}${test?.tool === "ohms" ? ", lift the wires off the part" : ""}, then: ${name}.` };
+          return { points, text: `${powerOffWords(kit)}${test?.tool === "ohms" ? ", lift the wires off the part" : ""}, then: ${name}.` };
         case "done":
           return confirm
             ? { text: `It points to one thing now. Before you call it, see it for yourself: ${name}.`, points }
             : { text: "You have enough to name the part. Tap \u201cI found it.\u201d", points };
       }
     };
-    return { ...say(), test };
+    return { ...say(), test, free: advice.kind === "done" || !test };
   }, [kit]);
 
   /** Works out the other problems a little at a time, so the first grade is instant. */

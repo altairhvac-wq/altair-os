@@ -11,7 +11,7 @@ import { type WiSight, type WiTest, WI_CASES, WI_EVIDENCE, WI_HINT_TESTS, WI_UNI
 import { WI_POINTS, WI_VIEWS } from "@/shared/lib/hvac-lab/wi/points";
 import { bubbleF, dewF } from "@/shared/lib/hvac-lab/wi/r404a";
 import { type WiControls, type WiParts, type WiState, GOOD_WI, WI_CONTROLS, bubblePsigOf } from "@/shared/lib/hvac-lab/wi/unit";
-import { type ControlToggle, type LabKit, type Point, pointName, type Tool } from "@/shared/lib/hvac-lab/kit";
+import { type ControlToggle, type LabKit, type Point, pointName, type Tool, inSentence } from "@/shared/lib/hvac-lab/kit";
 
 const TOOLS: readonly Tool[] = [
   { mode: "volts", mark: "V", name: "Volts", title: "AC volts", unit: "V AC", spot: "terminal", twoLead: true, deadOnly: false },
@@ -37,7 +37,7 @@ function testFor(mode: string, red: Point | null, black: Point | null): WiTest |
 }
 
 const named = (node: string) => WI_POINTS.find((p) => p.spot.kind === "terminal" && p.spot.node === node);
-const label = (pred: (p: Point) => boolean, fallback: string) => WI_POINTS.find(pred)?.label.toLowerCase() ?? fallback;
+const label = (pred: (p: Point) => boolean, fallback: string) => inSentence(WI_POINTS.find(pred)?.label ?? fallback);
 function describeTest(t: WiTest): string {
   switch (t.tool) {
     case "volts":

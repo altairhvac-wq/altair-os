@@ -10,7 +10,7 @@ import { IP_DIAGNOSES, IP_FAULTS, IP_SECTIONS, type IpDiagnosis, type IpFault, i
 import { type IpSight, type IpTest, IP_CASES, IP_EVIDENCE, IP_HINT_TESTS, IP_UNIT, modeWords, takeIpReading } from "@/shared/lib/hvac-lab/ip/lab";
 import { IP_POINTS, IP_VIEWS } from "@/shared/lib/hvac-lab/ip/points";
 import { type IpControls, type IpParts, type IpState, GOOD_IP, IP_CONTROLS, circuitOf } from "@/shared/lib/hvac-lab/ip/unit";
-import { type ControlToggle, type LabKit, type Point, pointName, type Tool } from "@/shared/lib/hvac-lab/kit";
+import { type ControlToggle, type LabKit, type Point, pointName, type Tool, inSentence } from "@/shared/lib/hvac-lab/kit";
 
 const TOOLS: readonly Tool[] = [
   { mode: "vdc", mark: "V=", name: "DC volts", title: "DC volts", unit: "V DC", spot: "terminal", twoLead: true, deadOnly: false },
@@ -50,9 +50,9 @@ function describeTest(t: IpTest): string {
     case "rh":
       return `Hygrometer in the ${t.probe === "outdoor" ? "outdoor" : "return"} air`;
     case "code":
-      return `TD7: ${label((p) => p.spot.kind === "readout" && p.spot.item === t.item, "the screen").toLowerCase()}`;
+      return `TD7: ${inSentence(label((p) => p.spot.kind === "readout" && p.spot.item === t.item, "the screen"))}`;
     case "look":
-      return `Look at ${label((p) => p.spot.kind === "look" && p.spot.item === t.item, "the part").toLowerCase().replace(/^the /, "the ")}`;
+      return `Look at ${inSentence(label((p) => p.spot.kind === "look" && p.spot.item === t.item, "the part"))}`;
   }
 }
 

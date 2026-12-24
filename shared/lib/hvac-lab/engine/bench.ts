@@ -7,7 +7,7 @@
  */
 import { type Reading, type Scene, type Span, beginSpan, extendSpan, settled } from "@/shared/lib/hvac-lab/engine/evidence";
 import type { AnyKit, BaseFault, BaseTest, NodeId, Point, Spot } from "@/shared/lib/hvac-lab/kit";
-import { callControls, pointName } from "@/shared/lib/hvac-lab/kit";
+import { callControls, pointName, inSentence } from "@/shared/lib/hvac-lab/kit";
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any -- a unit's own state, parts and controls; each kit types them
 type Any = any;
@@ -79,6 +79,30 @@ export function hintMode(kit: AnyKit, test: BaseTest, now: string): string {
   return toolOf(kit, now)?.spot === "terminal" ? now : "volts";
 }
 
+/**
+ * How a tech kills the power for an ohms or capacitance test, in this unit's own words (2026-12-24: every unit said "pull
+ * the disconnect and turn the thermostat off", also the ones with neither).
+ */
+export function powerOffWords(kit: AnyKit): string {
+  const toggles = kit.toggles as readonly { id: string; short: string }[];
+  const power = ["disconnect", "power", "serviceSwitch", "breaker"].map((id) => toggles.find((t) => t.id === id)).find(Boolean);
+  const off = !power
+    ? "Kill the power"
+    : power.id === "disconnect" && power.short === "Disconnect"
+      ? "Pull the disconnect"
+      : power.id === "disconnect"
+        ? `Open the ${inSentence(power.short)}`
+        : power.id === "power" && power.short === "Power"
+          ? "Turn the power switch off"
+          : /^\d/.test(power.short)
+            ? `Turn ${power.short} off`
+            : `Turn the ${inSentence(power.short)} off`;
+  if (kit.call.id === power?.id) return off;
+  const call = kit.call.short as string;
+  const rest = /call|thermostat/i.test(call) ? "turn the thermostat off" : call === "Occupied" ? "set it to unoccupied" : call === "Run" ? "stop it at the controls" : `turn the ${inSentence(call)} off`;
+  return rest === "turn the thermostat off" && /^Turn .* off$/.test(off) ? `${off.replace(/ off$/, "")} and the thermostat off` : `${off} and ${rest}`;
+}
+
 /** The tool a spot calls for: a terminal keeps ohms or microfarads if that's in hand, else volts. */
 export function modeForSpot(kit: AnyKit, spot: Spot, now: string): string {
   if (spot.kind === "terminal") return toolOf(kit, now)?.spot === "terminal" ? now : "volts";
@@ -106,7 +130,7 @@ export function pointsOfTest(kit: AnyKit, test: BaseTest & Record<string, unknow
 }
 
 function labelFor(red: Point, black: Point | null): string {
-  if (!black) return red.spot.kind === "clamp" ? `${red.label} wire, clamp` : red.spot.kind === "look" ? `Look: ${red.label.toLowerCase()}` : red.spot.kind === "readout" ? `Read: ${red.label.toLowerCase()}` : pointName(red);
+  if (!black) return red.spot.kind === "clamp" ? `${red.label}${/\b(wire|lead)\b/i.test(red.label) ? "" : " wire"}, clamp` : red.spot.kind === "look" ? `Look: ${inSentence(red.label)}` : red.spot.kind === "readout" ? `Read: ${inSentence(red.label)}` : pointName(red);
   return red.group === black.group ? `${red.group}, ${red.label} to ${black.label}` : `${pointName(red)} to ${pointName(black)}`;
 }
 

@@ -65,6 +65,25 @@ for (const [id, kit] of Object.entries(KITS)) {
     check(`${id}: the score report names its own wrong answers`, text.toLowerCase().includes(first), text.slice(0, 120));
   }
 }
+// Words (2026-12-24): hints said "the rhpx's terminals", "boiler line wire wire" and "pull the disconnect" on units with
+// none; the IntelliPak's solved calls were thrown away on reload; asking the instructor twice cost points twice.
+{
+  const fs = await import("node:fs");
+  const ACRONYM = /\b(txv|rhpx|llid|chw|hw|cw|td7|vfd|led|dip|rib|6kf20|6xp100|t1|t2|t3|l1|l2|c wire|u lead)\b/;
+  for (const [id, kit] of Object.entries(KITS)) {
+    const words = [...kit.hintTests, ...(kit.unit.deadTests ?? [])].map((t) => kit.describeTest(t));
+    const bad = words.filter((w) => ACRONYM.test(w) || /\b([a-z]+) \1\b/i.test(w) || /undefined|NaN|the (compressor|condenser fan) \d/.test(w));
+    check(`${id}: hints keep names like TXV and CHW, and repeat no word`, bad.length === 0, bad.slice(0, 3).join("; "));
+    const off = B.powerOffWords(kit);
+    const has = (n) => kit.toggles.some((t) => t.id === n);
+    check(`${id}: "kill the power" names a switch this unit has`, (!/disconnect/.test(off) || has("disconnect")) && (!/thermostat/.test(off) || /call|thermostat/i.test(kit.call.short)), off);
+  }
+  const progress = fs.readFileSync("shared/lib/hvac-lab/progress.ts", "utf8");
+  for (const id of Object.keys(KITS)) check(`${id}: its solved calls survive a reload`, progress.includes(id === "furnace" ? "[...FAULTS" : `...${id.toUpperCase()}_FAULTS`));
+  const bench = fs.readFileSync("shared/components/resources/hvac-lab/LabBench.tsx", "utf8");
+  check("a hint costs points once, and only when it gives something away", /if \(!next\.free && !hinted\.current\.has\(key\)\)/.test(bench) && (bench.match(/hintsUsed\.current \+= 1/g) ?? []).length === 1);
+  for (const id of Object.keys(KITS)) check(`${id}: the schematic key names its line voltage`, new RegExp(`LINE_VOLTS[^;]*\\b${id}: `).test(bench));
+}
 for (const f of failures) console.log(`  FAIL  ${f}`);
 console.log(`${passed}/${passed + failures.length} checks passed`);
 process.exitCode = failures.length ? 1 : 0;
