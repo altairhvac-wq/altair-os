@@ -74,6 +74,8 @@ export const AH_POINTS: readonly Point[] = [
   { id: "hv5", view: "coils", group: "HW valve actuator", label: "5 (feedback)", x: 0.6298, y: 0.4802, spot: { kind: "terminal", node: "FB3" }, world: [1.318, -1.557, 1.152] },
   { id: "fz1", view: "coils", group: "Freezestat", label: "LINE 2 (from the drive's +24 V)", x: 0.6006, y: 0.5948, spot: { kind: "terminal", node: "FZ1" }, world: [1.356, -1.474, 0.786] },
   { id: "fz2", view: "coils", group: "Freezestat", label: "M2 (opens when cold, to the smoke detector)", x: 0.6001, y: 0.6078, spot: { kind: "terminal", node: "FZ2" }, world: [1.356, -1.474, 0.744] },
+  { id: "fz3", view: "coils", group: "Freezestat", label: "LINE 1 (alarm pole, 24 VAC in)", x: 0.6162, y: 0.5971, spot: { kind: "terminal", node: "X1" }, world: [1.356, -1.526, 0.786] },
+  { id: "fz4", view: "coils", group: "Freezestat", label: "M1 (alarm pole, closes when cold, to UI13)", x: 0.6156, y: 0.6102, spot: { kind: "terminal", node: "BI3" }, world: [1.356, -1.526, 0.744] },
   { id: "lkChwActuator", view: "coils", group: "Look", label: "CHW valve actuator", x: 0.5042, y: 0.3821, spot: { kind: "look", item: "chwActuator" }, world: [1.060, -1.240, 1.420] },
   { id: "lkChwValve", view: "coils", group: "Look", label: "CHW valve (listen)", x: 0.5110, y: 0.5013, spot: { kind: "look", item: "chwValve" }, world: [1.050, -1.265, 1.120] },
   { id: "lkHwActuator", view: "coils", group: "Look", label: "HW valve actuator", x: 0.7058, y: 0.1610, spot: { kind: "look", item: "hwActuator" }, world: [0.900, -1.725, 1.800] },

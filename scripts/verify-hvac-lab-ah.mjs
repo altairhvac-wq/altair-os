@@ -247,6 +247,15 @@ check("a clamp spot on the fan motor", AH_POINTS.some((p) => p.spot.kind === "cl
   const fz2 = AH_POINTS.find((p) => p.spot.kind === "terminal" && p.spot.node === "FZ2");
   check("the meaning of 24 V DC across the freezestat's contact: it is open", /open/.test(AH_KIT.meaning("vdc", readAhDcVolts(fz, "FZ1", "FZ2"), { red: fz1, black: fz2 })));
   check("AC volts on DC terminals says to turn the dial to V=", /V=/.test(AH_KIT.meaning("volts", 0, { red: fz1, black: fz2 })));
+  // The freezestat's alarm pole (LINE 1 - M1, QA 2026-12-24): open (24 VAC across it) while normal, closed when tripped.
+  const fz3 = AH_POINTS.find((p) => p.id === "fz3");
+  const fz4 = AH_POINTS.find((p) => p.id === "fz4");
+  const fzOk = at("ah-belt", 30);
+  check("the freezestat's alarm pole terminals are points in the Coils view", fz3?.view === "coils" && fz4?.view === "coils" && fz3.spot.node === "X1" && fz4.spot.node === "BI3");
+  check("the alarm pole: 24 VAC across it while normal, 0 when tripped, and UI13 sees 24 V when tripped", near(readAhVolts(fzOk, "X1", "BI3"), 24, 0.5) && readAhVolts(fz, "X1", "BI3") < 0.5 && near(readAhVolts(fz, "BI3", "X2"), 24, 0.5));
+  check("the meaning of 24 VAC across the alarm pole names it as open", /alarm pole/.test(AH_KIT.meaning("volts", readAhVolts(fzOk, "X1", "BI3"), { red: fz3, black: fz4 })) && /open/.test(AH_KIT.meaning("volts", readAhVolts(fzOk, "X1", "BI3"), { red: fz3, black: fz4 })));
+  const fzDead = { ...fz, ctl: { ...fz.ctl, disconnect: false } };
+  check("locked out: the tripped freezestat's alarm pole ohms closed, its safety pole open", readAhOhms(fzDead, "X1", "BI3") < 0.5 && readAhOhms(fzDead, "FZ1", "FZ2") === Infinity, `${readAhOhms(fzDead, "X1", "BI3")} ${readAhOhms(fzDead, "FZ1", "FZ2")}`);
   // The fuses' own end caps (QA 2026-12-24): read straight across a fuse, live or locked out.
   const blown = at("ah-phase", 30);
   const ft3 = AH_POINTS.find((p) => p.id === "ft3");
