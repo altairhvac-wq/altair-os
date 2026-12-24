@@ -86,14 +86,15 @@ export function Stage3D({ model, view, mode, red, black, glow, marked, over, onO
       const renderer = new THREE.WebGLRenderer({ canvas: canvas.current, antialias: true, powerPreference: "high-performance" });
       renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
       renderer.outputColorSpace = THREE.SRGBColorSpace;
-      renderer.toneMapping = THREE.ACESFilmicToneMapping;
-      renderer.toneMappingExposure = 0.82;
+      // Khronos PBR Neutral: keeps a painted colour its own colour (ACES bleached the light-coloured surfaces to white).
+      renderer.toneMapping = THREE.NeutralToneMapping;
+      renderer.toneMappingExposure = 0.78;
       const scene = new THREE.Scene();
       scene.background = new THREE.Color(0x1b1d1a);
       const pmrem = new THREE.PMREMGenerator(renderer);
       scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
       scene.environmentIntensity = 0.55;
-      scene.add(new THREE.HemisphereLight(0xfff4e0, 0x3a342a, 0.75));
+      scene.add(new THREE.HemisphereLight(0xfff4e0, 0x3a342a, 0.6));
       // Daylight through the window wall (+x in the room) and the high-bays overhead.
       const sun = new THREE.DirectionalLight(0xfff1dd, 1.5);
       sun.position.set(8, 6, 2);
