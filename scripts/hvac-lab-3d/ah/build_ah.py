@@ -566,7 +566,7 @@ fz = Vector((1.384, -1.5, 0.75))
 # the freezestat: a Honeywell L482A from the parts library, its cover off (LINE 2 - M2 the fan's safety, opening when cold)
 from parts import freezestat as FZL  # noqa: E402
 fzp = FZL.build(PL.Frame((fz.x, fz.y, fz.z - 0.06), right=(0, -1, 0), up=(0, 0, 1)), pid="FZ1", collection=L.coll("LAB_AH_FIELD"), wired=True, setpoint=38)
-for pid, term in (("fz1", "LINE2"), ("fz2", "M2")):
+for pid, term in (("fz1", "LINE2"), ("fz2", "M2"), ("fz3", "LINE1"), ("fz4", "M1")):
     t = fzp.terms[term]
     mark(pid, (t.x - 0.006, t.y, t.z))
 mark("lkFreezestat", tuple(fzp.terms["RESET"] - Vector((0.008, 0, 0))))

@@ -83,6 +83,8 @@ POINTS = [
     ("hv5", "coils", "HW valve actuator", "5 (feedback)", ("terminal", "FB3")),
     ("fz1", "coils", "Freezestat", "LINE 2 (from the drive's +24 V)", ("terminal", "FZ1")),
     ("fz2", "coils", "Freezestat", "M2 (opens when cold, to the smoke detector)", ("terminal", "FZ2")),
+    ("fz3", "coils", "Freezestat", "LINE 1 (alarm pole, 24 VAC in)", ("terminal", "X1")),
+    ("fz4", "coils", "Freezestat", "M1 (alarm pole, closes when cold, to UI13)", ("terminal", "BI3")),
     ("lkChwActuator", "coils", "Look", "CHW valve actuator", ("look", "chwActuator")),
     ("lkChwValve", "coils", "Look", "CHW valve (listen)", ("look", "chwValve")),
     ("lkHwActuator", "coils", "Look", "HW valve actuator", ("look", "hwActuator")),

@@ -143,6 +143,8 @@ function ohmsEdges(s: AhState): Edge[] {
   addE("T1", "TN", OHMS.winding); addE("T2", "TN", OHMS.winding); addE("T3", "TN", OHMS.winding);
   // The safeties' contacts, as they sit.
   addE("FZ1", "FZ2", s.freezeTripped ? Infinity : OHMS.contact);
+  // Its alarm pole (LINE 1 from X1, M1 out to UI13): closes when it trips.
+  addE("X1", "BI3", s.freezeTripped ? OHMS.contact : Infinity);
   addE("SD1", "SD2", parts.smoke ? Infinity : OHMS.contact);
   addE("FP1", "FP2", s.proven ? OHMS.contact : Infinity);
   // The thermistors, read at the controller's terminals with its input plug pulled (lead and sensor together).
