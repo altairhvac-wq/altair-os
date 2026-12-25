@@ -278,6 +278,7 @@ export default function UtahPracticeExamPage() {
             { href: UTAH_HVAC_LICENSE_PATH, title: "Utah HVAC license (H100)", text: "Experience, gas certificate, exams and the S350 change." },
             { href: UTAH_CONTRACTOR_LICENSE_PATH, title: "Utah contractor license", text: "The courses, insurance, qualifier and renewal." },
             { href: SCHOOL_PATH, title: "Free HVAC School", text: "3D lessons on how the equipment works." },
+            { href: "/tools?for=start", title: "HVAC tools: what to buy first", text: "A short list for your work, in the order to buy it, and what to skip." },
           ]}
         />
       </GuideLayout>

@@ -9,7 +9,7 @@ import { AnalyticsPanel, BarList, DataTable, EmptyState, Kpi, KpiGrid } from "./
  */
 export function StoreTab({ store }: { store: StoreSummary | null }) {
   if (!store) return <EmptyState title="Not measured yet" description="The store's counts come from the engagement counts (migration 209)." />;
-  if (!store.visitors && !store.opened && !store.clicks && !store.fromLab) {
+  if (!store.visitors && !store.opened && !store.clicks && !store.fromLab && !store.jobs.length && !store.wants.length) {
     return <EmptyState title="No store visits in this period" description="Visits, tools opened and shop clicks show here once people find /tools." />;
   }
   const pct = (n: number, of: number) => (of > 0 ? `${Math.round((100 * n) / of)}%` : "\u2014");
@@ -30,6 +30,12 @@ export function StoreTab({ store }: { store: StoreSummary | null }) {
         <Kpi label="Came back another day" value={String(store.returning)} counted="People who had been to the store on an earlier day, in the same browser." />
       </KpiGrid>
       <div className="grid gap-3 lg:grid-cols-2">
+        <AnalyticsPanel title="What work they picked" counted="People who tapped a kind of work on the store's front page.">
+          <BarList rows={store.jobs.map((j) => ({ label: j.label, value: j.people }))} valueLabel="People" emptyTitle="Nobody has picked yet." />
+        </AnalyticsPanel>
+        <AnalyticsPanel title="What they wish we had" counted="People who tapped a tool we don't carry. This is the list to look at before buying stock.">
+          <BarList rows={store.wants.map((w) => ({ label: w.label, value: w.people }))} valueLabel="People" emptyTitle="No requests yet." />
+        </AnalyticsPanel>
         <AnalyticsPanel title="Where visits came from" counted="The page or site just before the store.">
           <BarList rows={store.sources.map((s) => ({ label: STORE_SOURCES[s.source], value: s.visitors }))} valueLabel="People" emptyTitle="No visits yet." />
         </AnalyticsPanel>
@@ -43,10 +49,10 @@ export function StoreTab({ store }: { store: StoreSummary | null }) {
           <BarList rows={store.retailers.map((r) => ({ label: isRetailerId(r.retailer) ? RETAILERS[r.retailer].label : "The maker's own site", value: r.clicks }))} valueLabel="Clicks" emptyTitle="No shop clicks yet." />
         </AnalyticsPanel>
       </div>
-      <AnalyticsPanel title="By tool" counted="Opened: different people who opened the tool's page. Clicks: presses on its shop button from any page. From the Lab: presses on it in a finished call's report.">
+      <AnalyticsPanel title="By tool" counted="Opened: different people who opened the tool's page. Clicks: presses on its shop button from any page. From the Lab: presses on it in a finished call's report. Own it: people who tapped &quot;I have it&quot;.">
         <DataTable
-          headers={[{ label: "Tool" }, { label: "Opened", align: "right" }, { label: "Clicks to a shop", align: "right" }, { label: "People who clicked", align: "right" }, { label: "Share of store visits", align: "right" }, { label: "From the Lab", align: "right" }]}
-          rows={store.tools.map((t) => ({ key: t.slug, cells: [name(t.slug), t.opened, t.clicks, t.clickers, pct(t.clickers, store.visitors), t.fromLab] }))}
+          headers={[{ label: "Tool" }, { label: "Opened", align: "right" }, { label: "Clicks to a shop", align: "right" }, { label: "People who clicked", align: "right" }, { label: "Share of store visits", align: "right" }, { label: "From the Lab", align: "right" }, { label: "Own it", align: "right" }]}
+          rows={store.tools.map((t) => ({ key: t.slug, cells: [name(t.slug), t.opened, t.clicks, t.clickers, pct(t.clickers, store.visitors), t.fromLab, t.have] }))}
           emptyTitle="No tools opened yet."
         />
       </AnalyticsPanel>

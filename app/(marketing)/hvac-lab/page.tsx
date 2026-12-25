@@ -201,8 +201,8 @@ export default function HvacLabPage() {
         >
           <GuideSection id="how" n={1} title="How a call works">
             <p>
-              The lab breaks one thing on the furnace and doesn{"’"}t tell you what. You watch where the sequence stops, then test your way to the cause with the same
-              tools you carry.
+              The lab breaks one thing on the furnace and doesn{"’"}t tell you what. You watch where the sequence stops, then test your way to the cause with the same{" "}
+              <Link href="/tools" data-track="lab-tool-store" className="font-semibold text-[#77591B] underline-offset-4 hover:underline">tools you carry</Link>.
             </p>
             <BulletList
               items={[

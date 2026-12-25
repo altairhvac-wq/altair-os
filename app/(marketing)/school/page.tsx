@@ -216,7 +216,11 @@ export default function SchoolPage() {
                   .{" "}
                 </>
               ) : null}
-              Running a shop? Pricing, pay and profit are in the{" "}
+              Buying your first tools? See{" "}
+              <Link href="/tools?for=school" data-track="school-tool-store" className={`font-medium text-[#77591B] underline-offset-4 hover:underline ${focusRing}`}>
+                what to buy first, and what to skip
+              </Link>
+              . Running a shop? Pricing, pay and profit are in the{" "}
               <Link href={RESOURCES_LIBRARY_PATH} className={`font-medium text-[#77591B] underline-offset-4 hover:underline ${focusRing}`}>
                 business videos and articles
               </Link>

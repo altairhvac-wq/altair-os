@@ -8,7 +8,7 @@ import { toolBySlug } from "@/shared/lib/store/catalog";
 import { cleanRetailerUrl, isAmazonTag } from "@/shared/lib/store/links";
 import { makerBuying } from "@/shared/lib/store/makers";
 import { STORE_ADMIN_PATH, TOOLS_PATH } from "@/shared/lib/store/paths";
-import { isRetailerId, RETAILERS, TOOL_CATEGORIES, type ToolCategory } from "@/shared/lib/store/types";
+import { isRetailerId, RETAILERS, MOVABLE_CATEGORIES, type ToolCategory } from "@/shared/lib/store/types";
 
 /**
  * The owner's side of the tool store: the Amazon tracking ID, the shop links, and which tools show.
@@ -80,7 +80,7 @@ export async function saveStoreListingAction(input: { slug: string; enabled: boo
   if (!tool) return { error: "That tool is not in the store." };
   const words = typeof input.bestFor === "string" ? input.bestFor.replace(/\s+/g, " ").trim() : "";
   if (words.length > 160) return { error: "Keep the line to 160 characters." };
-  const category = TOOL_CATEGORIES.some((c) => c.id === input.category) ? (input.category as ToolCategory) : null;
+  const category = MOVABLE_CATEGORIES.some((c) => c.id === input.category) ? (input.category as ToolCategory) : null;
   return answer(
     await saveListing({ slug: tool.slug, enabled: input.enabled === true, best_for: words && words !== tool.bestFor ? words : null, category: category === tool.category ? null : category }, userId),
     input.enabled ? `Saved the ${tool.model}.` : `The ${tool.model} is hidden from the store.`,

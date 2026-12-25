@@ -4,7 +4,8 @@ import { notFound } from "next/navigation";
 import { ArrowRight } from "lucide-react";
 import { loadStore } from "@/lib/store/overrides";
 import { ResourceChrome, ResourceMain } from "@/shared/components/resources/ResourcePageShell";
-import { ProductCard, StoreDisclosure, storeRing, toCard } from "@/shared/components/resources/store/StoreParts";
+import { BagLink } from "@/shared/components/resources/store/StoreBag";
+import { ProductCard, StoreDisclosure, storeDisplay, storeRing, toCards } from "@/shared/components/resources/store/StoreParts";
 import { StoreVisit } from "@/shared/components/resources/store/StoreVisit";
 import { JsonLdScript } from "@/shared/components/site/JsonLdScript";
 import { PUBLIC_SITE_NAME, PUBLIC_SITE_ORIGIN, buildPublicSocialMetadata } from "@/shared/lib/site/public-site";
@@ -36,6 +37,7 @@ export default async function ToolGuidePage({ params }: Props) {
     const item = store.find((t) => t.slug === p.slug);
     return item ? [{ item, why: p.why }] : [];
   });
+  const cards = toCards(picks.map((p) => p.item));
   return (
     <ResourceChrome>
       <ResourceMain width="wide">
@@ -51,14 +53,17 @@ export default async function ToolGuidePage({ params }: Props) {
             publisher: { "@type": "Organization", name: PUBLIC_SITE_NAME, url: PUBLIC_SITE_ORIGIN },
           }}
         />
-        <nav aria-label="Breadcrumb" className="mb-4 text-[13px] text-stone-600">
-          <Link href={TOOLS_PATH} className={`rounded-sm font-medium hover:text-[#77591B] ${storeRing}`}>HVAC tools</Link> <span aria-hidden="true">/</span> <span aria-current="page">{guide.short}</span>
-        </nav>
+        <div className="mb-3 flex items-center justify-between gap-4">
+          <nav aria-label="Breadcrumb" className="min-w-0 truncate text-[14px] text-stone-600">
+            <Link href={TOOLS_PATH} className={`rounded-sm font-medium hover:text-[#77591B] ${storeRing}`}>HVAC tools</Link> <span aria-hidden="true">/</span> <span aria-current="page">{guide.short}</span>
+          </nav>
+          <BagLink />
+        </div>
         <header className="max-w-3xl">
-          <h1 className="text-[1.85rem] font-semibold leading-tight tracking-tight text-[#0A0A0A] sm:text-[2.5rem]">{guide.title}</h1>
+          <h1 className={`${storeDisplay} text-[2.2rem] leading-[1.06] sm:text-[3.2rem]`}>{guide.title}</h1>
           <p className="mt-3 text-[16.5px] leading-relaxed text-stone-700">{guide.intro}</p>
         </header>
-        <div className="mt-5 max-w-3xl rounded-2xl border border-[#C2A05A]/45 bg-[#FBF6EA] px-4 py-4 sm:px-6">
+        <div className="mt-6 max-w-3xl rounded-2xl border border-stone-200 bg-white px-5 py-5 sm:px-7">
           <p className="text-[12.5px] font-semibold uppercase tracking-[0.12em] text-[#77591B]">The short answer</p>
           {guide.answer.map((a) => <p key={a} className="mt-1.5 text-[16px] leading-relaxed text-stone-900">{a}</p>)}
         </div>
@@ -67,7 +72,7 @@ export default async function ToolGuidePage({ params }: Props) {
           <h2 id="picks" className={H2}>{guide.picksTitle}</h2>
           <StoreDisclosure money={storeMoney(picks.map((p) => p.item))} className="mt-1.5 max-w-3xl" />
           <ol className="mt-4 grid gap-3.5 sm:grid-cols-2 lg:grid-cols-3">
-            {picks.map(({ item, why }) => <li key={item.slug}><ProductCard item={toCard(item)} place="guide" note={why} /></li>)}
+            {picks.map(({ item, why }, i) => <li key={item.slug}><ProductCard item={cards[i]} place="guide" note={why} /></li>)}
           </ol>
         </section>
 
@@ -89,7 +94,7 @@ export default async function ToolGuidePage({ params }: Props) {
             <ul className="mt-3 grid gap-3 sm:grid-cols-2">
               {guide.next.map((n) => (
                 <li key={n.href}>
-                  <Link href={n.href} data-track={`next-tools-${guide.slug.slice(0, 40)}`} className={`flex h-full flex-col rounded-2xl border border-stone-200 bg-white px-4 py-3.5 shadow-sm hover:border-[#c2a05a] ${storeRing}`}>
+                  <Link href={n.href} data-track={`next-tools-${guide.slug.slice(0, 40)}`} className={`flex h-full flex-col rounded-2xl border border-stone-200 bg-white px-5 py-4 hover:border-stone-900 ${storeRing}`}>
                     <span className="inline-flex items-center gap-1.5 text-[16px] font-semibold text-[#77591B]">{n.label} <ArrowRight aria-hidden="true" className="h-4 w-4" /></span>
                     <span className="mt-0.5 text-[14.5px] leading-snug text-stone-600">{n.text}</span>
                   </Link>

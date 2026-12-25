@@ -277,6 +277,7 @@ export default function Epa608PracticePage() {
           links={[
             { href: RESOURCES_LEAK_RATE_PATH, title: "Refrigerant leak rate calculator", text: "Both EPA methods, the rate that applies, and every step shown." },
             { href: RESOURCES_SUPERHEAT_PATH, title: "Superheat and subcooling calculator", text: "R-410A, R-454B and R-32, from your gauge and clamp readings." },
+            { href: "/tools?for=school", title: "Tools for HVAC students", text: "What to bring to class, what to buy after you pass, and what to skip." },
             { href: "/resources/forms/refrigerant-recovery-log", title: "Refrigerant recovery log", text: "The monthly record of refrigerant recovered from equipment you remove." },
           ]}
         />

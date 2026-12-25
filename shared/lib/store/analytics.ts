@@ -1,3 +1,4 @@
+import { STORE_WANTS, TOOL_JOBS } from "./jobs";
 import { RETAILERS } from "./types";
 
 /**
@@ -5,7 +6,9 @@ import { RETAILERS } from "./types";
  * event with slugs built here, so it needed no database change, carries nothing a visitor typed, and respects the same
  * opt-outs. A click is a click: nothing here knows whether anybody bought anything. Only the retailer's own report does.
  *
- * Labels: store-visit-<source>, store-back, store-open-<tool>, store-lab-<tool>, store-go-<place>-<tool>-<retailer>.
+ * Labels: store-visit-<source>, store-back, store-open-<tool>, store-lab-<tool>, store-go-<place>-<tool>-<retailer>,
+ * and what people tell us with a tap: store-job-<job>, store-have-<tool>, store-want-<thing>. Those three are the
+ * market research: what work brings people here, what they already own, and what they came for and didn't find.
  *
  * Pure module.
  */
@@ -24,7 +27,7 @@ export const STORE_SOURCES = {
 } as const;
 export type StoreSource = keyof typeof STORE_SOURCES;
 
-export const STORE_PLACES = { shelf: "The shelf", tool: "The tool's own page", guide: "A buying guide" } as const;
+export const STORE_PLACES = { pick: "The \"what to buy\" list", bag: "My bag", shelf: "The shelf", tool: "The tool's own page", guide: "A buying guide" } as const;
 export type StorePlace = keyof typeof STORE_PLACES;
 
 export const storeVisitLabel = (s: StoreSource) => `${STORE_PREFIX}visit-${s}`;
@@ -32,6 +35,10 @@ export const STORE_BACK_LABEL = `${STORE_PREFIX}back`;
 export const storeOpenLabel = (slug: string) => `${STORE_PREFIX}open-${slug}`;
 export const storeLabLabel = (slug: string) => `${STORE_PREFIX}lab-${slug}`;
 export const storeGoLabel = (place: StorePlace, slug: string, retailer: string) => `${STORE_PREFIX}go-${place}-${slug}-${retailer}`;
+
+export const storeJobLabel = (job: string) => `${STORE_PREFIX}job-${job}`;
+export const storeHaveLabel = (slug: string) => `${STORE_PREFIX}have-${slug}`;
+export const storeWantLabel = (want: string) => `${STORE_PREFIX}want-${want}`;
 
 const host = (h: string, ...names: string[]) => names.some((n) => h === n || h.endsWith(`.${n}`));
 
@@ -58,7 +65,7 @@ export function storeSource(input: { readonly from: string | null; readonly utm:
 }
 
 type Row = { readonly label: string; readonly events: number; readonly visitors: number };
-export type StoreToolCount = { readonly slug: string; readonly opened: number; readonly clicks: number; readonly clickers: number; readonly fromLab: number };
+export type StoreToolCount = { readonly slug: string; readonly opened: number; readonly clicks: number; readonly clickers: number; readonly fromLab: number; readonly have: number };
 export type StoreSummary = {
   /** People, added up across sources: somebody who came twice from two places counts twice. */
   readonly visitors: number;
@@ -71,6 +78,10 @@ export type StoreSummary = {
   readonly tools: readonly StoreToolCount[];
   readonly places: readonly { readonly place: StorePlace; readonly clicks: number }[];
   readonly retailers: readonly { readonly retailer: string; readonly clicks: number }[];
+  /** People who picked each kind of work. */
+  readonly jobs: readonly { readonly label: string; readonly people: number }[];
+  /** People who asked for something we don't have. */
+  readonly wants: readonly { readonly label: string; readonly people: number }[];
 };
 
 const isSource = (s: string): s is StoreSource => Object.hasOwn(STORE_SOURCES, s);
@@ -78,15 +89,17 @@ const isPlace = (s: string): s is StorePlace => Object.hasOwn(STORE_PLACES, s);
 const isRetailer = (s: string) => s === "maker" || Object.hasOwn(RETAILERS, s);
 
 export function summarizeStore(rows: readonly Row[]): StoreSummary {
-  const tools = new Map<string, { opened: number; clicks: number; clickers: number; fromLab: number }>();
+  const tools = new Map<string, { opened: number; clicks: number; clickers: number; fromLab: number; have: number }>();
   const tool = (slug: string) => {
     let t = tools.get(slug);
-    if (!t) tools.set(slug, (t = { opened: 0, clicks: 0, clickers: 0, fromLab: 0 }));
+    if (!t) tools.set(slug, (t = { opened: 0, clicks: 0, clickers: 0, fromLab: 0, have: 0 }));
     return t;
   };
   const sources = new Map<StoreSource, number>();
   const places = new Map<StorePlace, number>();
   const retailers = new Map<string, number>();
+  const jobs = new Map<string, number>();
+  const wants = new Map<string, number>();
   const bump = <K,>(m: Map<K, number>, k: K, n: number) => m.set(k, (m.get(k) ?? 0) + n);
   let returning = 0;
   for (const { label, events, visitors } of rows) {
@@ -99,6 +112,9 @@ export function summarizeStore(rows: readonly Row[]): StoreSummary {
     if (step === "visit" && rest.length === 1 && isSource(rest[0])) bump(sources, rest[0], visitors);
     else if (step === "open" && rest.length) tool(rest.join("-")).opened += visitors;
     else if (step === "lab" && rest.length) tool(rest.join("-")).fromLab += events;
+    else if (step === "have" && rest.length) tool(rest.join("-")).have += visitors;
+    else if (step === "job" && rest.length) bump(jobs, rest.join("-"), visitors);
+    else if (step === "want" && rest.length) bump(wants, rest.join("-"), visitors);
     else if (step === "go" && rest.length >= 3 && isPlace(rest[0]) && isRetailer(rest[rest.length - 1])) {
       const t = tool(rest.slice(1, -1).join("-"));
       t.clicks += events;
@@ -109,7 +125,11 @@ export function summarizeStore(rows: readonly Row[]): StoreSummary {
   }
   const list = [...tools].map(([slug, t]) => ({ slug, ...t })).sort((a, b) => b.clicks - a.clicks || b.opened - a.opened || a.slug.localeCompare(b.slug));
   const sum = (k: "opened" | "clicks" | "clickers" | "fromLab") => list.reduce((n, t) => n + t[k], 0);
+  const named = (m: Map<string, number>, names: readonly { readonly id: string; readonly label: string }[]) =>
+    names.flatMap(({ id, label }) => (m.get(id) ? [{ label, people: m.get(id) ?? 0 }] : [])).sort((a, b) => b.people - a.people);
   return {
+    jobs: named(jobs, TOOL_JOBS),
+    wants: named(wants, STORE_WANTS),
     visitors: [...sources.values()].reduce((a, b) => a + b, 0),
     returning,
     opened: sum("opened"),

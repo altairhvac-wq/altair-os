@@ -249,6 +249,7 @@ export default async function PtChartPage({ params }: { params: Promise<{ refrig
             links={[
               { href: RESOURCES_SUPERHEAT_PATH, title: "Superheat and subcooling calculator", text: "R-410A, R-454B and R-32 in one calculator." },
               { href: RESOURCES_LEAK_RATE_PATH, title: "Refrigerant leak rate calculator", text: "Both EPA methods, the rate that applies, and every step shown." },
+              { href: "/tools?for=refrigerant", title: "Refrigerant tools: what to buy first", text: "Gauges, a micron gauge and a scale, in the order to buy them, and when to skip each one." },
               { href: "/resources/forms/refrigerant-service-record", title: "Refrigerant service record", text: "The record to hand the owner after adding or removing refrigerant." },
             ]}
           />

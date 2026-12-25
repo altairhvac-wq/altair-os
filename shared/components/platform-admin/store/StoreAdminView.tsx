@@ -9,7 +9,7 @@ import { TOOL_CATALOG, toolName } from "@/shared/lib/store/catalog";
 import { amazonSearchUrl, buyLinks } from "@/shared/lib/store/links";
 import { makerBuying } from "@/shared/lib/store/makers";
 import { TOOLS_PATH, toolPath } from "@/shared/lib/store/paths";
-import { type RetailerId, RETAILERS, TOOL_CATEGORIES, type ToolProduct } from "@/shared/lib/store/types";
+import { type RetailerId, RETAILERS, MOVABLE_CATEGORIES, TOOL_CATEGORIES, type ToolProduct } from "@/shared/lib/store/types";
 
 /**
  * The owner's screen for the tool store. One box for the Amazon tracking ID (it goes on every Amazon link at once), then
@@ -178,7 +178,7 @@ function ToolRow({ tool, data }: { readonly tool: ToolProduct; readonly data: St
               <textarea value={bestFor} onChange={(e) => setBestFor(e.target.value)} maxLength={160} rows={2} className={`${input} mt-1`} />
             </label>
             <label className={label}>Shelf
-              <select value={category} onChange={(e) => setCategory(e.target.value)} className={`${input} mt-1`}>{TOOL_CATEGORIES.map((c) => <option key={c.id} value={c.id}>{c.label}</option>)}</select>
+              <select value={category} onChange={(e) => setCategory(e.target.value)} className={`${input} mt-1`}>{(tool.category === "books" ? TOOL_CATEGORIES.filter((c) => c.id === "books") : MOVABLE_CATEGORIES).map((c) => <option key={c.id} value={c.id}>{c.label}</option>)}</select>
             </label>
             <div className="flex flex-wrap gap-2">
               <button type="button" disabled={pending} className={primary} onClick={() => listing(shown)}>Save</button>

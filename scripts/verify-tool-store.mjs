@@ -12,8 +12,11 @@ import { amazonSearchUrl, buildStore, buyRel, cleanRetailerUrl, isAmazonTag, sto
 import { AMAZON_PAGES } from "@/shared/lib/store/amazon-pages.ts";
 import { TOOL_PHOTOS, toolPhotoSrc } from "@/shared/lib/store/photos.ts";
 import { MAKER_BUYING, makerBuying } from "@/shared/lib/store/makers.ts";
-import { NO_OVERRIDES, RETAILERS, TOOL_CATEGORIES } from "@/shared/lib/store/types.ts";
-import { STORE_BACK_LABEL, STORE_PLACES, STORE_SOURCES, storeGoLabel, storeLabLabel, storeOpenLabel, storeSource, storeVisitLabel, summarizeStore } from "@/shared/lib/store/analytics.ts";
+import { MOVABLE_CATEGORIES, NO_OVERRIDES, RETAILERS, TOOL_CATEGORIES } from "@/shared/lib/store/types.ts";
+import { VERDICTS } from "@/shared/lib/store/verdicts.ts";
+import { DEFAULT_JOB, STORE_WANTS, TOOL_JOBS, jobById } from "@/shared/lib/store/jobs.ts";
+import { TOOL_BAG_PATH, TOOL_GUIDES_PATH, toolPath } from "@/shared/lib/store/paths.ts";
+import { STORE_BACK_LABEL, STORE_PLACES, STORE_SOURCES, storeGoLabel, storeHaveLabel, storeJobLabel, storeLabLabel, storeWantLabel, storeOpenLabel, storeSource, storeVisitLabel, summarizeStore } from "@/shared/lib/store/analytics.ts";
 import { openLessons } from "@/shared/lib/resources/school.ts";
 
 let passed = 0;
@@ -40,7 +43,29 @@ for (const t of TOOL_CATALOG) {
   ok(`${at} lessons are open`, t.lessons.every((s) => lessons.has(s)), t.lessons.filter((s) => !lessons.has(s)).join());
   ok(`${at} lab units are public`, t.lab.every((l) => UNITS.includes(l.unit)), t.lab.map((l) => l.unit).join());
   ok(`${at} line fits`, t.bestFor.length <= 160);
+  ok(`${at} is not a page of the store`, ![TOOL_BAG_PATH, TOOL_GUIDES_PATH].includes(toolPath(at)));
+  if (t.added) ok(`${at} went on the shelf on a real day`, /^20\d\d-\d\d-\d\d$/.test(t.added) && !Number.isNaN(Date.parse(t.added)));
+  if (t.category === "books") ok(`${at} is found by its ISBN and has its title`, /^97[89]\d{10}$/.test(t.search) && t.name === t.model && t.specs.some(([label]) => label === "ISBN"));
+  else ok(`${at} has no title of its own`, t.name === undefined);
+
+  // ---- buy it if, skip it if
+  const v = VERDICTS[at];
+  ok(`${at} says when to buy it and when to skip it`, Boolean(v) && v.buy.length >= 15 && v.skip.length >= 15 && v.buy.length <= 110 && v.skip.length <= 110 && v.buy !== v.skip, v ? `${v.buy.length}/${v.skip.length}` : "missing");
+  ok(`${at} verdict ends its sentences`, Boolean(v) && /[.]$/.test(v.buy) && /[.]$/.test(v.skip));
+  for (const o of v?.instead ?? []) ok(`${at} "instead" is another tool here`, o.slug !== at && Boolean(toolBySlug(o.slug)) && o.text.length <= 110, o.slug);
 }
+ok("no verdict for a tool that isn't here", Object.keys(VERDICTS).every((s) => toolBySlug(s)), Object.keys(VERDICTS).filter((s) => !toolBySlug(s)).join());
+
+// ---- "what do you need tools for?"
+ok("job ids are unique and countable", dup(TOOL_JOBS.map((j) => j.id)).length === 0 && TOOL_JOBS.every((j) => /^[a-z]{3,16}$/.test(j.id)));
+ok("the page opens on a real job", Boolean(jobById(DEFAULT_JOB)));
+for (const j of TOOL_JOBS) {
+  ok(`job ${j.id} is a short list of real tools`, j.picks.length >= 3 && j.picks.length <= 6 && j.picks.every((s) => toolBySlug(s)) && dup(j.picks).length === 0, j.picks.filter((s) => !toolBySlug(s)).join());
+  ok(`job ${j.id} button and answer fit`, j.label.length <= 22 && j.answer.length >= 80 && j.answer.length <= 240, `${j.label.length}/${j.answer.length}`);
+  if (j.more) ok(`job ${j.id} goes on to a real page`, existsSync(`app/(marketing)${j.more.href}/page.tsx`) || TOOL_GUIDES.some((g) => `${TOOL_GUIDES_PATH}/${g.slug}` === j.more.href), j.more.href);
+}
+ok("wish ids are unique and countable", dup(STORE_WANTS.map((w) => w.id)).length === 0 && STORE_WANTS.every((w) => /^[a-z]{2,16}$/.test(w.id) && w.label.length <= 28));
+ok("a wish is for something we don't have", STORE_WANTS.every((w) => !TOOL_CATALOG.some((t) => t.kind.toLowerCase() === w.label.toLowerCase())));
 
 // ---- photos: only ones we may use, each with a file, its credit and where the permission can be read
 for (const [slug, p] of Object.entries(TOOL_PHOTOS)) {
@@ -53,7 +78,7 @@ ok("no photo file without its permission written down", !existsSync("public/stor
 ok("the drawings are gone", !existsSync("shared/components/resources/store/ToolArt.tsx"));
 
 // ---- what the words may not do: prices and ratings go stale and Amazon forbids them; the house style has no em dash
-const words = JSON.stringify([TOOL_CATALOG, TOOL_GUIDES, MAKER_BUYING]);
+const words = JSON.stringify([TOOL_CATALOG, TOOL_GUIDES, MAKER_BUYING, VERDICTS, TOOL_JOBS, STORE_WANTS]);
 ok("no prices", !/\$\s?\d/.test(words), /.{30}\$\s?\d.{10}/.exec(words)?.[0]);
 ok("no star ratings", !/\b\d(\.\d)? ?(stars?|out of 5)\b/i.test(words));
 ok("no em dash", !words.includes("\u2014"), /.{30}\u2014.{20}/.exec(words)?.[0]);
@@ -102,7 +127,7 @@ for (const [v, want] of [["altair-20", true], ["a-b-c-20", true], ["altair", fal
 
 // ---- the database agrees with the code
 const sql = read("supabase/migrations/234_tool_store.sql");
-ok("the database knows every shelf", TOOL_CATEGORIES.every((c) => sql.includes(`'${c.id}'`)));
+ok("the database knows every shelf a tool can be moved to", MOVABLE_CATEGORIES.every((c) => sql.includes(`'${c.id}'`)) && MOVABLE_CATEGORIES.length === TOOL_CATEGORIES.length - 1);
 ok("nothing real is filled in", !/insert into/i.test(sql) && !/[a-z0-9]-20'/i.test(sql.replace("{1,60}-20$'", "")));
 ok("every shop's id fits the table", Object.keys(RETAILERS).every((r) => /^[a-z0-9]{2,24}$/.test(r)));
 
@@ -144,15 +169,17 @@ ok("a class sheet never shows the list", report.includes("tools.length && !onShe
 ok("the Lab links to our page, never to a shop", !/amazon|BuyButton|buyLinks/i.test(report + read("shared/lib/store/lab-tools.ts").replace(/\/\*[\s\S]*?\*\//g, "")));
 
 // ---- counting
-const labels = [STORE_BACK_LABEL, ...Object.keys(STORE_SOURCES).map(storeVisitLabel), ...TOOL_CATALOG.flatMap((t) => [storeOpenLabel(t.slug), storeLabLabel(t.slug), ...Object.keys(STORE_PLACES).flatMap((p) => [...Object.keys(RETAILERS), "maker"].map((r) => storeGoLabel(p, t.slug, r)))])];
+const labels = [...TOOL_JOBS.map((j) => storeJobLabel(j.id)), ...STORE_WANTS.map((w) => storeWantLabel(w.id)), ...TOOL_CATALOG.map((t) => storeHaveLabel(t.slug)), STORE_BACK_LABEL, ...Object.keys(STORE_SOURCES).map(storeVisitLabel), ...TOOL_CATALOG.flatMap((t) => [storeOpenLabel(t.slug), storeLabLabel(t.slug), ...Object.keys(STORE_PLACES).flatMap((p) => [...Object.keys(RETAILERS), "maker"].map((r) => storeGoLabel(p, t.slug, r)))])];
 ok("every label is one the counter takes", labels.every((l) => LABEL.test(l)), labels.find((l) => !LABEL.test(l)));
 ok("labels are unique", dup(labels).length === 0);
 const s = summarizeStore([
   { label: storeVisitLabel("lab"), events: 5, visitors: 4 }, { label: storeVisitLabel("youtube"), events: 2, visitors: 2 }, { label: STORE_BACK_LABEL, events: 1, visitors: 1 },
   { label: storeOpenLabel("fluke-902-fc"), events: 3, visitors: 3 }, { label: storeGoLabel("guide", "fluke-902-fc", "amazon"), events: 4, visitors: 2 }, { label: storeGoLabel("shelf", "appion-mgavct", "maker"), events: 1, visitors: 1 },
-  { label: storeLabLabel("testo-550s"), events: 2, visitors: 2 }, { label: "store-go-nowhere-x-amazon", events: 9, visitors: 9 }, { label: "lab-home", events: 9, visitors: 9 },
+  { label: storeLabLabel("testo-550s"), events: 2, visitors: 2 }, { label: storeJobLabel("school"), events: 5, visitors: 4 }, { label: storeJobLabel("start"), events: 9, visitors: 7 }, { label: storeWantLabel("torch"), events: 3, visitors: 3 },
+  { label: storeHaveLabel("fluke-902-fc"), events: 2, visitors: 2 }, { label: storeGoLabel("pick", "klein-cl320kit", "amazon"), events: 1, visitors: 1 }, { label: "store-job-nothing", events: 4, visitors: 4 }, { label: "store-go-nowhere-x-amazon", events: 9, visitors: 9 }, { label: "lab-home", events: 9, visitors: 9 },
 ]);
-ok("the summary adds up", s.visitors === 6 && s.returning === 1 && s.opened === 3 && s.clicks === 5 && s.clickers === 3 && s.fromLab === 2 && s.tools[0].slug === "fluke-902-fc" && s.places.length === 2, JSON.stringify(s));
+ok("the summary adds up", s.visitors === 6 && s.returning === 1 && s.opened === 3 && s.clicks === 6 && s.clickers === 4 && s.fromLab === 2 && s.tools[0].slug === "fluke-902-fc" && s.places.length === 3, JSON.stringify(s));
+ok("what people picked, own and wish for is counted", s.jobs.length === 2 && s.jobs[0].label === "Starting work" && s.jobs[0].people === 7 && s.wants.length === 1 && s.wants[0].label === "Torch kit" && s.tools.find((t) => t.slug === "fluke-902-fc").have === 2, JSON.stringify([s.jobs, s.wants]));
 const O = "https://altair-op.com";
 for (const [input, want] of [
   [{ from: "/hvac-lab", utm: null, referrer: "" }, "lab"], [{ from: "/school/superheat-subcooling", utm: null, referrer: "" }, "school"], [{ from: null, utm: null, referrer: `${O}/hvac-lab?unit=ac` }, "lab"], [{ from: null, utm: "youtube", referrer: "" }, "youtube"],
@@ -162,6 +189,8 @@ for (const [input, want] of [
 // ---- wired in
 ok("visitors reach it signed out", read("lib/supabase/middleware.ts").includes("pathname === TOOLS_PATH"));
 ok("crawlers may read it", read("app/robots.ts").includes("TOOLS_PATH"));
+ok("the bag is kept out of search and the sitemap", read("app/(marketing)/tools/bag/page.tsx").includes("index: false") && !read("app/sitemap.ts").includes("TOOL_BAG_PATH"));
+ok("nothing on the store pops up", !/role="dialog"|createPortal|setTimeout/.test(["StoreHelper", "StoreShelf", "StoreWants", "StoreBag", "StoreParts", "BuyButton"].map((f) => read(`shared/components/resources/store/${f}.tsx`)).join("")));
 ok("it is in the sitemap", read("app/sitemap.ts").includes("toolGuidePath(g.slug)") && read("app/sitemap.ts").includes("toolPath(t.slug)"));
 const action = read("app/actions/platform-store.ts");
 ok("every action checks who is asking", (action.match(/export async function/g) ?? []).length === (action.match(/await admin\(\)/g) ?? []).length);
