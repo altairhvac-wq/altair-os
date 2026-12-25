@@ -26,4 +26,11 @@ export const AMAZON_PAGES: Readonly<Record<string, string>> = {
   "fieldpiece-sc680": "B0839M1W9X",
   "fieldpiece-sdmn6": "B00IJI0T6U",
   "fieldpiece-mg44": "B099F3CNQW",
+  // Added 2026-12-25, same rule. Left on search: Klein 11055, MM420 and 935R (only reseller or unconfirmed listings
+  // turned up) and Channellock 430 (its page was reported unavailable). Books search by ISBN.
+  "klein-56064": "B08V5KZCM6",
+  "klein-et05": "B071JRZB49",
+  "klein-70591": "B0002RI8RS",
+  "klein-1202s": "B07D5HLBRQ",
+  "klein-69410": "B0G25TW68Y",
 };

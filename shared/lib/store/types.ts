@@ -24,9 +24,12 @@ export const TOOL_CATEGORIES = [
   { id: "hand", label: "Hand tools", text: "What is in your hand on every call." },
   { id: "install", label: "Install tools", text: "Cut, flare, torque and fasten." },
   { id: "bags", label: "Bags", text: "Keep it dry, together and findable." },
+  { id: "books", label: "Books", text: "For class, and for the nights between calls." },
 ] as const;
 
 export type ToolCategory = (typeof TOOL_CATEGORIES)[number]["id"];
+/** The shelves a tool can be moved to at Platform > Tool store. A book is always a book, and the database's list (migration 234) has no shelf for them. */
+export const MOVABLE_CATEGORIES = TOOL_CATEGORIES.filter((c) => c.id !== "books");
 
 /** When a working tech usually needs it. */
 export const TOOL_STAGES = {
@@ -40,6 +43,8 @@ export type ToolFact = readonly [label: string, value: string];
 
 export type ToolProduct = {
   readonly slug: string;
+  /** The whole name, where "maker model" reads wrong (a book's title). */
+  readonly name?: string;
   readonly maker: string;
   /** The model as it is printed on the box. */
   readonly model: string;
@@ -73,6 +78,8 @@ export type ToolProduct = {
   readonly source: { readonly label: string; readonly url: string };
   /** What to type into a retailer's search to land on this model. */
   readonly search: string;
+  /** The day it went on the shelf (YYYY-MM-DD). It shows as "New" for six weeks. */
+  readonly added?: string;
 };
 
 export const RETAILERS = {
@@ -137,3 +144,6 @@ export const NO_OVERRIDES: StoreOverrides = { amazonTag: null, listings: [], lin
 
 /** A product with the owner's changes applied and its links worked out: what every page renders. */
 export type StoreItem = ToolProduct & { readonly buy: readonly BuyLink[] };
+
+/** What a tool is called on the page. */
+export const toolName = (t: Pick<ToolProduct, "maker" | "model" | "name">): string => t.name ?? `${t.maker} ${t.model}`;

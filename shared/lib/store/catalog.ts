@@ -1,4 +1,5 @@
-import type { ToolProduct } from "./types";
+import { type ToolProduct, toolName } from "./types";
+import { BOOKS, STARTER_TOOLS } from "./catalog-starter";
 import { MORE_TOOLS } from "./catalog-more";
 
 /**
@@ -509,7 +510,7 @@ const CORE_TOOLS: readonly ToolProduct[] = [
   },
 ];
 
-export const TOOL_CATALOG: readonly ToolProduct[] = [...CORE_TOOLS, ...MORE_TOOLS];
+export const TOOL_CATALOG: readonly ToolProduct[] = [...CORE_TOOLS, ...MORE_TOOLS, ...STARTER_TOOLS, ...BOOKS];
 
 export const toolBySlug = (slug: string): ToolProduct | undefined => TOOL_CATALOG.find((t) => t.slug === slug);
-export const toolName = (t: Pick<ToolProduct, "maker" | "model">): string => `${t.maker} ${t.model}`;
+export { toolName };

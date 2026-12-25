@@ -208,6 +208,7 @@ export default function SuperheatSubcoolingPage() {
               title: "HVAC invoicing app",
               text: "Bill this call from your phone: the finished job drafts the invoice and the customer pays from a link.",
             },
+            { href: "/tools?for=refrigerant", title: "Refrigerant tools: what to buy first", text: "Gauges, a micron gauge and a scale, in the order to buy them, and when to skip each one." },
             { href: ptChartPath("r-454b"), title: "R-454B PT chart", text: "Liquid and vapor pressures from -40 to 150 °F, printable." },
             { href: RESOURCES_LEAK_RATE_PATH, title: "Refrigerant leak rate calculator", text: "Both EPA methods, the rate that applies, and every step shown." },
             { href: RESOURCES_SEER2_PATH, title: "SEER to SEER2 calculator", text: "The Department of Energy's own pairs, and the minimum for your state." },

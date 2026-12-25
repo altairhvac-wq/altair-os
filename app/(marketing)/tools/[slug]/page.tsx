@@ -5,7 +5,8 @@ import { ArrowRight, Check, FlaskConical, Minus, PlayCircle } from "lucide-react
 import { loadStore } from "@/lib/store/overrides";
 import { ResourceChrome, ResourceMain } from "@/shared/components/resources/ResourcePageShell";
 import { BuyButton } from "@/shared/components/resources/store/BuyButton";
-import { ProductCard, StageBadge, StoreDisclosure, storeRing, toCard, ToolPicture } from "@/shared/components/resources/store/StoreParts";
+import { BagLink, HaveButton, StickyBuy } from "@/shared/components/resources/store/StoreBag";
+import { BuySkip, ProductCard, StageBadge, StoreDisclosure, storeDisplay, storeRing, toCards, ToolPicture } from "@/shared/components/resources/store/StoreParts";
 import { StoreVisit } from "@/shared/components/resources/store/StoreVisit";
 import { JsonLdScript } from "@/shared/components/site/JsonLdScript";
 import { openLessons, schoolLessonPath } from "@/shared/lib/resources/school";
@@ -17,6 +18,7 @@ import { storeMoney } from "@/shared/lib/store/links";
 import { makerBuying } from "@/shared/lib/store/makers";
 import { TOOL_PHOTOS } from "@/shared/lib/store/photos";
 import { TOOLS_PATH, toolGuidePath, toolPath } from "@/shared/lib/store/paths";
+import { VERDICTS } from "@/shared/lib/store/verdicts";
 
 /** One tool: what it's for, how it's used, what it won't do, and where to buy it. A hidden or unknown tool is a 404. */
 export const revalidate = 3600;
@@ -27,12 +29,14 @@ type Props = { readonly params: Promise<{ slug: string }> };
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const tool = toolBySlug((await params).slug);
   if (!tool) return {};
-  const title = `${toolName(tool)}: Uses and Limits`;
-  const description = `${tool.kind}. ${tool.bestFor} How it's used, and what it won't do.`;
+  const name = toolName(tool);
+  const title = name.length > 38 ? name : `${name}: Is It Worth Buying?`;
+  const v = VERDICTS[tool.slug];
+  const description = `${tool.kind}. Buy it if: ${v.buy} Skip it if: ${v.skip}`;
   return { title, description, ...buildPublicSocialMetadata({ path: toolPath(tool.slug), title, description }) };
 }
 
-const H2 = "text-[1.25rem] font-semibold tracking-tight text-[#0A0A0A] sm:text-[1.4rem]";
+const H2 = "text-[1.3rem] font-semibold tracking-tight text-[#0A0A0A] sm:text-[1.45rem]";
 
 export default async function ToolPage({ params }: Props) {
   const { slug } = await params;
@@ -44,6 +48,11 @@ export default async function ToolPage({ params }: Props) {
   const photo = TOOL_PHOTOS[item.slug];
   const lessons = openLessons().filter((l) => item.lessons.includes(l.slug));
   const guides = guidesWith(item.slug);
+  const verdict = VERDICTS[item.slug];
+  const others = (verdict.instead ?? []).flatMap((o) => {
+    const other = store.find((t) => t.slug === o.slug);
+    return other ? [{ item: other, text: o.text }] : [];
+  });
   const mates = item.goesWith.flatMap((s) => store.find((t) => t.slug === s) ?? []);
   return (
     <ResourceChrome>
@@ -59,9 +68,12 @@ export default async function ToolPage({ params }: Props) {
             ],
           }}
         />
-        <nav aria-label="Breadcrumb" className="mb-4 text-[13px] text-stone-600">
-          <Link href={TOOLS_PATH} className={`rounded-sm font-medium hover:text-[#77591B] ${storeRing}`}>HVAC tools</Link> <span aria-hidden="true">/</span> <span aria-current="page">{name}</span>
-        </nav>
+        <div className="mb-3 flex items-center justify-between gap-4">
+          <nav aria-label="Breadcrumb" className="min-w-0 truncate text-[14px] text-stone-600">
+            <Link href={TOOLS_PATH} className={`rounded-sm font-medium hover:text-[#77591B] ${storeRing}`}>HVAC tools</Link> <span aria-hidden="true">/</span> <span aria-current="page">{name}</span>
+          </nav>
+          <BagLink />
+        </div>
 
         <div className={photo ? "grid gap-5 md:grid-cols-[minmax(0,5fr)_minmax(0,6fr)] md:gap-9" : "max-w-3xl"}>
           {photo ? (
@@ -72,14 +84,16 @@ export default async function ToolPage({ params }: Props) {
           ) : null}
           <div className="min-w-0">
             <StageBadge stage={item.stage} />
-            <h1 className="mt-1.5 text-[1.75rem] font-semibold leading-tight tracking-tight text-[#0A0A0A] sm:text-[2.2rem]">{name}</h1>
-            <p className="text-[16px] text-stone-600">{item.kind}</p>
-            <p className="mt-2.5 text-[16.5px] font-medium leading-snug text-stone-900">{item.bestFor}</p>
-            <p className="mt-2.5 text-[15px] leading-relaxed text-stone-700">{item.teaches}</p>
-            <div className="mt-4 flex flex-wrap gap-2">
+            <h1 className={`${storeDisplay} mt-1.5 ${name.length > 30 ? "text-[2rem] sm:text-[2.6rem]" : "text-[2.5rem] sm:text-[3.4rem]"} leading-[1.05]`}>{name}</h1>
+            <p className="mt-2 text-[17.5px] text-stone-700">{item.kind}</p>
+            <div className="mt-5 rounded-2xl border border-stone-200 bg-white px-5 py-4">
+              <BuySkip verdict={verdict} size="page" />
+            </div>
+            <div id="buy" className="mt-4 flex flex-wrap gap-2">
               {item.buy.map((link, i) => (
                 <BuyButton key={link.retailer} link={link} slug={item.slug} name={name} place="tool" look={i ? "plain" : "solid"} />
               ))}
+              <HaveButton slug={item.slug} name={name} />
             </div>
             {item.buy.some((l) => l.relationship === "sponsored") ? <p className="mt-2 text-[12.5px] font-semibold text-stone-700">Paid placement</p> : null}
             {maker.note ? (
@@ -92,9 +106,26 @@ export default async function ToolPage({ params }: Props) {
           </div>
         </div>
 
-        <div className="mt-10 grid gap-9 md:grid-cols-2 md:gap-x-10">
+        {others.length ? (
+          <section aria-labelledby="instead" className="mt-9 max-w-3xl">
+            <h2 id="instead" className={H2}>Or this instead</h2>
+            <ul className="mt-2 divide-y divide-stone-200 overflow-hidden rounded-2xl border border-stone-200 bg-white">
+              {others.map(({ item: o, text }) => (
+                <li key={o.slug}>
+                  <Link href={toolPath(o.slug)} className={`group flex items-center justify-between gap-3 px-4 py-3 ${storeRing}`}>
+                    <span className="min-w-0"><b className="block text-[16px] font-semibold text-[#0A0A0A] group-hover:text-[#77591B]">{toolName(o)}</b><span className="block text-[14.5px] leading-snug text-stone-700">{text}</span></span>
+                    <ArrowRight aria-hidden="true" className="h-4 w-4 shrink-0 text-[#77591B]" />
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </section>
+        ) : null}
+
+        <div className="mt-12 grid gap-10 border-t border-stone-200 pt-10 md:grid-cols-2 md:gap-x-12">
           <section aria-labelledby="why">
-            <h2 id="why" className={H2}>Why this one</h2>
+            <h2 id="why" className={H2}>What it&rsquo;s for</h2>
+            <p className="mt-2 text-[15.5px] leading-relaxed text-stone-700">{item.teaches}</p>
             <p className="mt-2 text-[15.5px] leading-relaxed text-stone-700">{item.why}</p>
           </section>
           <section aria-labelledby="use">
@@ -117,7 +148,7 @@ export default async function ToolPage({ params }: Props) {
           </section>
         </div>
 
-        <section aria-labelledby="specs" className="mt-10">
+        <section aria-labelledby="specs" className="mt-12">
           <h2 id="specs" className={H2}>Key specifications</h2>
           <dl className="mt-3 divide-y divide-stone-200 overflow-hidden rounded-2xl border border-stone-200 bg-white">
             {item.specs.map(([label, value]) => (
@@ -133,7 +164,7 @@ export default async function ToolPage({ params }: Props) {
         </section>
 
         {item.lab.length || lessons.length ? (
-          <section aria-labelledby="practice" className="mt-10 rounded-2xl border border-[#C2A05A]/45 bg-[#FBF6EA] px-4 py-5 sm:px-6">
+          <section aria-labelledby="practice" className="mt-12 rounded-2xl border border-stone-200 bg-white px-5 py-6 sm:px-7">
             <h2 id="practice" className={H2}>Practice it first, free</h2>
             <ul className="mt-3 grid gap-2.5 sm:grid-cols-2">
               {item.lab.map((l) => (
@@ -175,10 +206,13 @@ export default async function ToolPage({ params }: Props) {
           <section aria-labelledby="mates" className="mt-10">
             <h2 id="mates" className={H2}>Goes with</h2>
             <ul className="mt-3.5 grid gap-3.5 sm:grid-cols-2 lg:grid-cols-3">
-              {mates.map((m) => <li key={m.slug}><ProductCard item={toCard(m)} place="tool" /></li>)}
+              {toCards(mates).map((m) => <li key={m.slug}><ProductCard item={m} place="tool" /></li>)}
             </ul>
           </section>
         ) : null}
+        <StickyBuy watch="buy">
+          <BuyButton link={item.buy[0]} slug={item.slug} name={name} place="tool" />
+        </StickyBuy>
       </ResourceMain>
     </ResourceChrome>
   );

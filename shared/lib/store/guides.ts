@@ -54,6 +54,9 @@ export const TOOL_GUIDES: readonly ToolGuide[] = [
       { slug: "yellow-jacket-60613", why: "Turns valve stems without ruining them." },
       { slug: "master-lock-1457e410ka", why: "Your lock, your key, your hands." },
       { slug: "klein-tradesman-tote", why: "Small, open and hard-bottomed." },
+      { slug: "klein-11055", why: "Strips thermostat wire without nicking it." },
+      { slug: "klein-60159", why: "On before the panel comes off." },
+      { slug: "klein-56064", why: "Both hands in the cabinet, and you can still see." },
     ],
     sections: [
       {
@@ -97,6 +100,74 @@ export const TOOL_GUIDES: readonly ToolGuide[] = [
     ],
     next: [
       { href: "/school", label: "HVAC School", text: "Free lessons in order, from heat and volts up." },
+      { href: "/resources/epa-608-practice-test", label: "EPA 608 practice test", text: "Core and all three types, with the rule under each answer." },
+    ],
+  },
+  {
+    slug: "hvac-school-tool-list",
+    short: "Tools for HVAC school",
+    title: "HVAC school tool list: what to bring to class, and what to leave in the store",
+    metaTitle: "HVAC School Tool List: What Students Need",
+    description: "The tools an HVAC student needs for class, what the school usually keeps in the lab, and what to wait on until you have a job. With a reason for each.",
+    intro: "Your school's own list comes first. If it doesn't have one, or the list is long and you're paying for it yourself, this is what earns its place in the first term.",
+    answer: [
+      "Buy safety glasses, a multimeter that reads capacitors, a voltage tester, a multi-bit driver, a wire stripper, and the textbook your class uses.",
+      "Leave gauges, a vacuum pump and anything with a battery pack in the store until a job tells you what it supplies.",
+    ],
+    picksTitle: "The class kit",
+    picks: [
+      { slug: "klein-60159", why: "On in every lab, before any panel comes off." },
+      { slug: "klein-mm420", why: "Volts, ohms, capacitors and temperature: the readings a first class practices." },
+      { slug: "klein-ncvt3p", why: "A warning before you touch. It finds 24 volts as well as line voltage." },
+      { slug: "klein-32527", why: "Opens the panel and changes a valve core." },
+      { slug: "klein-11055", why: "Strips the control wire in every wiring lab." },
+      { slug: "klein-et05", why: "Supply and return air, for very little." },
+      { slug: "refrigeration-ac-technology-book", why: "If your program assigns it. Ask which edition first." },
+    ],
+    sections: [
+      {
+        title: "Ask the school three things first",
+        text: ["Schools differ more than employers do. Before you spend anything, ask:"],
+        list: [
+          "Is there a required tool list, and is any of it included in tuition or sold as a kit?",
+          "Which textbook does the class use, which edition, and can it be rented?",
+          "Which tools stay in the lab? Gauges, pumps, recovery machines and torches usually do.",
+        ],
+      },
+      {
+        title: "A meter for class, or a meter for work?",
+        text: [
+          "A plain multimeter teaches volts, ohms and capacitors as well as anything. What it can't do is read amps without opening the circuit, and running amps is one of the first things you check on a real call.",
+          "If money is tight and you have a year of school ahead, the plain meter is enough. If you start work in a few months, buy the clamp meter once.",
+        ],
+        table: {
+          head: ["", "Klein MM420", "Klein CL320 kit"],
+          rows: [
+            ["Reads amps", "Through the leads, 10 A at most", "With the clamp, to 400 A"],
+            ["Capacitors", "To 400 \u00b5F", "To 4,000 \u00b5F"],
+            ["Flame signal", "Not listed on Klein's page", "To 200 microamps"],
+            ["In the box", "Leads and a temperature probe", "A voltage tester and a thermometer too"],
+          ],
+        },
+      },
+      {
+        title: "What to wait on",
+        text: [],
+        list: [
+          "Gauges and anything that touches refrigerant. You need your EPA 608 card first, and the lab has sets.",
+          "A vacuum pump, a recovery machine and a scale. Shops usually supply them.",
+          "Cordless tools. Wait, and buy the battery brand your crew already charges.",
+          "A big bag. You will fill it, and then you carry it.",
+        ],
+      },
+    ],
+    questions: [
+      { q: "Do I need my own tools for HVAC school?", a: "It depends on the school. Some include a starter kit in tuition, some hand you a list, and some keep everything in the lab. Ask before the first day. Whatever the answer, own safety glasses and a meter: you learn a meter by using the same one every time." },
+      { q: "Can I use the school's meter instead of buying one?", a: "In class, yes. But readings only become automatic with practice, and a meter at home lets you test batteries, cords and old capacitors on your own time. You can also practice what to measure next, free, in the HVAC Lab." },
+      { q: "Should I buy the textbook new?", a: "Only if you have to. Ask which edition the class uses, then look at renting it or buying a used copy of that edition. If your class uses the publisher's online homework, that access is sold separately." },
+    ],
+    next: [
+      { href: "/school", label: "HVAC School", text: "Free lessons, in the order a class teaches them." },
       { href: "/resources/epa-608-practice-test", label: "EPA 608 practice test", text: "Core and all three types, with the rule under each answer." },
     ],
   },
