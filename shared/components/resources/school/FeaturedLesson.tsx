@@ -9,6 +9,7 @@ import { trackEngagement } from "@/shared/lib/analytics/client";
  * here, no click into another page first. Until then it is only the cover
  * picture, so a visitor who never presses play never downloads YouTube's
  * player. Before this script loads, the cover is a plain link to the video.
+ * It sits on the dark first screen, so it has a thin gold edge and a warm glow.
  */
 
 const focusRing = "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#C2A05A]/60 focus-visible:ring-offset-2";
@@ -18,7 +19,7 @@ export function FeaturedLesson({ slug, title, youtubeId, seconds }: { readonly s
   const [playing, setPlaying] = useState(false);
 
   return (
-    <div className="relative aspect-video overflow-hidden rounded-2xl bg-[#0d0f0c] shadow-[0_18px_40px_-18px_rgba(13,15,12,0.55)]">
+    <div className="relative aspect-video overflow-hidden rounded-2xl bg-[#0d0f0c] ring-1 ring-[rgba(194,160,90,0.38)] shadow-[0_30px_80px_-36px_rgba(194,160,90,0.5)]">
       {playing ? (
         <iframe
           className="absolute inset-0 h-full w-full"

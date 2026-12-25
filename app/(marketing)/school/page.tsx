@@ -1,7 +1,8 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { ArrowRight, BookOpen, ClipboardCheck, FlaskConical, Gauge, GraduationCap, Play } from "lucide-react";
-import { ResourceChrome, ResourceMain } from "@/shared/components/resources/ResourcePageShell";
+import { HomepageNav } from "@/shared/components/homepage/HomepageNav";
+import { MarketingFooter } from "@/shared/components/marketing/MarketingFooter";
 import { HookQuestion } from "@/shared/components/resources/school/HookQuestion";
 import { ContinueBar, LessonTick } from "@/shared/components/resources/school/SchoolProgress";
 import { CourseRail } from "@/shared/components/resources/school/CourseRail";
@@ -24,6 +25,7 @@ import {
 } from "@/shared/lib/resources/school";
 import { YOUTUBE_CHANNELS } from "@/shared/lib/resources/youtube-feed";
 import { PUBLIC_SITE_NAME, PUBLIC_SITE_ORIGIN, buildPublicSocialMetadata } from "@/shared/lib/site/public-site";
+import { BAND, TONE } from "@/shared/lib/site/bands";
 import { HVAC_LAB_PATH } from "@/shared/lib/site/hvac-lab-path";
 import { UTAH_PRACTICE_EXAM_PATH } from "@/shared/lib/site/utah-pages";
 
@@ -39,6 +41,12 @@ import { UTAH_PRACTICE_EXAM_PATH } from "@/shared/lib/site/utah-pages";
  * Lessons that are not ready are named in one "Coming" card at the end of
  * their row, never shown as empty covers.
  *
+ * ============ THE LOOK (owner, 2026-12-25: "Yes, School next") ============
+ * The site's own bands (shared/lib/site/bands.ts), after the home page and the
+ * tool store: a dark first screen with the video in the band's warm light,
+ * warm cream for the seven rows of lessons, and dark olive for practice. The
+ * headline uses the landing page's serif and sizes. No words changed.
+ *
  * Fully static: the curriculum is in shared/lib/resources/school.ts. What a
  * visitor has finished is kept in their own browser.
  */
@@ -53,7 +61,11 @@ export const metadata: Metadata = {
   ...buildPublicSocialMetadata({ path: SCHOOL_PATH, title: TITLE, description: DESCRIPTION }),
 };
 
-const focusRing = "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#C2A05A]/60 focus-visible:ring-offset-2";
+const lightRing = "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#a4823a]/60 focus-visible:ring-offset-2 focus-visible:ring-offset-[#f5efe3]";
+const darkRing = "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#c2a05a]/70 focus-visible:ring-offset-2 focus-visible:ring-offset-[#080907]";
+const eyebrow = "text-[11px] font-semibold uppercase tracking-[0.18em]";
+/** Every band's inner column. The lesson rows bleed out to its edges, so the padding lives here. */
+const column = "mx-auto max-w-6xl px-4 sm:px-8";
 const school = YOUTUBE_CHANNELS.find((channel) => channel.key === "hvac-exploration");
 
 const STRAND_TONE: Record<SchoolStrand, string> = {
@@ -114,122 +126,133 @@ export default function SchoolPage() {
   const featuredLevel = SCHOOL_LEVELS.findIndex((level) => level.lessons.some((slot) => slot.slug === featured.slug)) + 1;
 
   return (
-    <ResourceChrome>
-      <ResourceMain width="app">
+    <div className="mc-homepage relative min-h-dvh overflow-x-clip bg-[#080907] text-[#f3ebdd]">
+      <HomepageNav />
+      <main className="relative">
         <JsonLdScript data={structuredData(lessons)} />
 
         {/* First screen: one line of what this is, then a lesson you can play right here. */}
-        <header className="flex flex-col gap-1.5 sm:flex-row sm:items-end sm:justify-between sm:gap-6">
-          <div className="min-w-0">
-            <h1 className="text-[1.9rem] font-semibold leading-tight tracking-tight text-[#0A0A0A] sm:text-[2.6rem]">HVAC School</h1>
-            <p className="mt-1 text-[15.5px] leading-snug text-stone-700 sm:text-[17px]">
-              3D video lessons in seven levels, from how heat moves to whole chiller plants.
-            </p>
-          </div>
-          <p className="shrink-0 text-[13.5px] font-medium text-stone-600 sm:pb-1">
-            {videos.length} videos · {lessons.length - videos.length} written lessons · questions in every one
-          </p>
-        </header>
+        <section className={BAND.hero}>
+          <div className={`${column} pb-10 pt-24 sm:pb-14 sm:pt-28`}>
+            <header className="flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between sm:gap-6">
+              <div className="min-w-0">
+                <h1 className="ah-hero-display text-[2.2rem] font-normal leading-[1.12] tracking-[-0.015em] text-[#fff9ea] sm:text-[3rem] sm:leading-[1.08]">HVAC School</h1>
+                <p className={`mt-1.5 text-[15px] leading-relaxed sm:text-base ${TONE.dark.body}`}>
+                  3D video lessons in seven levels, from how heat moves to whole chiller plants.
+                </p>
+              </div>
+              <p className="shrink-0 text-[13px] font-medium text-[#e8d9ac] sm:pb-1">
+                {videos.length} videos · {lessons.length - videos.length} written lessons · questions in every one
+              </p>
+            </header>
 
-        <div className="mt-5 grid gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(0,21rem)] lg:gap-8">
-          <FeaturedLesson slug={featured.slug} title={featured.title} youtubeId={featured.video.youtubeId} seconds={featured.video.seconds} />
+            <div className="mt-5 grid gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(0,21rem)] lg:gap-8">
+              <FeaturedLesson slug={featured.slug} title={featured.title} youtubeId={featured.video.youtubeId} seconds={featured.video.seconds} />
 
-          <div className="flex min-w-0 flex-col">
-            <p className="text-[12.5px] font-semibold uppercase tracking-[0.12em] text-[#77591B]">Start here · Level {featuredLevel}</p>
-            <h2 className="mt-1.5 text-xl font-semibold leading-snug tracking-tight text-[#0A0A0A] sm:text-2xl">{featured.title}</h2>
-            <p className="mt-1.5 text-[15px] leading-relaxed text-stone-600">{featured.learn}</p>
-            <Link href={schoolLessonPath(featured.slug)} data-track="school-featured-lesson" className={`mt-2 inline-flex min-h-10 items-center gap-1.5 self-start text-[14.5px] font-semibold text-[#77591B] underline-offset-4 hover:underline ${focusRing}`}>
-              Open the full lesson, with questions <ArrowRight aria-hidden="true" className="h-4 w-4" />
-            </Link>
-            <div className="mt-4 border-t border-stone-200 pt-4 lg:mt-auto">
-              <StartLinks firstHref={schoolLessonPath(first.slug)} />
-            </div>
-          </div>
-        </div>
-
-        <ContinueBar lessons={lessons.map((lesson) => ({ slug: lesson.slug, title: lesson.title, href: schoolLessonPath(lesson.slug) }))} />
-
-        {/* Every level is one sideways row, in order. */}
-        <div className="mt-10 space-y-9 sm:mt-12 sm:space-y-11">
-          {SCHOOL_LEVELS.map((level, index) => {
-            const open = level.lessons.filter(isOpen);
-            const waiting = level.lessons.filter((slot) => !isOpen(slot));
-            const heading = `Level ${index + 1}: ${level.title}`;
-            return (
-              <section key={level.id} id={level.id} aria-labelledby={`${level.id}-title`} className="scroll-mt-24">
-                <div className="flex min-h-10 items-end gap-3 pr-0 md:pr-28">
-                  <div className="min-w-0">
-                    <h2 id={`${level.id}-title`} className="text-[1.2rem] font-semibold leading-snug tracking-tight text-[#0A0A0A] sm:text-[1.4rem]">
-                      <span className="text-[#77591B]">{index + 1}</span> <span className="text-stone-300">/</span> {level.title}
-                    </h2>
-                    <p className="mt-0.5 hidden text-[14px] leading-snug text-stone-600 sm:block">{level.goal}</p>
-                  </div>
+              <div className="flex min-w-0 flex-col">
+                <p className={`${eyebrow} ${TONE.dark.eyebrow}`}>Start here · Level {featuredLevel}</p>
+                <h2 className={`mt-2 text-xl font-semibold leading-snug tracking-tight sm:text-[1.4rem] ${TONE.dark.heading}`}>{featured.title}</h2>
+                <p className={`mt-1.5 text-[15px] leading-relaxed ${TONE.dark.body}`}>{featured.learn}</p>
+                <Link href={schoolLessonPath(featured.slug)} data-track="school-featured-lesson" className={`mt-2 inline-flex min-h-10 items-center gap-1.5 self-start rounded-sm text-[14.5px] ${TONE.dark.link} ${darkRing}`}>
+                  Open the full lesson, with questions <ArrowRight aria-hidden="true" className="h-4 w-4" />
+                </Link>
+                <div className={`mt-4 border-t pt-4 lg:mt-auto ${TONE.dark.divider}`}>
+                  <StartLinks firstHref={schoolLessonPath(first.slug)} />
                 </div>
-                {open.length ? (
-                  <div className="mt-3">
-                    <CourseRail label={heading}>
-                      {open.map((lesson) => (
-                        <LessonCard key={lesson.slug} lesson={lesson} />
-                      ))}
-                      {waiting.length ? <ComingCard titles={waiting.map((slot) => slot.title)} /> : null}
-                    </CourseRail>
-                  </div>
-                ) : (
-                  <p className="mt-3 rounded-xl border border-dashed border-stone-300 px-4 py-3 text-[14px] leading-relaxed text-stone-600">
-                    <span className="font-semibold text-stone-800">Being made now:</span> {waiting.slice(0, 4).map((slot) => slot.title).join(", ")}
-                    {waiting.length > 4 ? `, and ${waiting.length - 4} more` : ""}.
-                  </p>
-                )}
-              </section>
-            );
-          })}
-        </div>
+              </div>
+            </div>
 
-        <section aria-labelledby="practice" className="mt-14 grid gap-6 lg:grid-cols-[minmax(0,26rem)_minmax(0,1fr)] lg:gap-10">
-          <div className="rounded-2xl border border-[#C2A05A]/60 bg-white p-5 shadow-sm sm:p-6">
-            <HookQuestion item={{ q: hook.q, ...checkChoices(hook), why: hook.why }} lessonHref={schoolLessonPath("sensible-latent-heat")} />
-          </div>
-          <div className="min-w-0">
-            <h2 id="practice" className="text-[1.2rem] font-semibold tracking-tight text-[#0A0A0A] sm:text-[1.4rem]">Practice what you learned</h2>
-            <ul className="mt-3 grid gap-3 sm:grid-cols-2">
-              {PRACTICE.map(({ href, title, text, track, Icon }) => (
-                <li key={href}>
-                  <Link href={href} data-track={track} className={`group flex h-full items-start gap-3.5 rounded-2xl border border-stone-200 bg-white p-4 shadow-sm hover:border-[#C2A05A] ${focusRing}`}>
-                    <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#0d0f0c] text-[#e8d9ac]">
-                      <Icon aria-hidden="true" className="h-5 w-5" />
-                    </span>
-                    <span className="min-w-0">
-                      <span className="block font-semibold text-[#0A0A0A] group-hover:text-[#77591B]">{title}</span>
-                      <span className="mt-0.5 block text-[14px] leading-relaxed text-stone-600">{text}</span>
-                    </span>
-                  </Link>
-                </li>
-              ))}
-            </ul>
-            <p className="mt-5 text-[14.5px] leading-relaxed text-stone-600">
-              {school ? (
-                <>
-                  New lessons also go up on{" "}
-                  <a href={school.url} target="_blank" rel="noopener noreferrer" className={`font-medium text-[#77591B] underline-offset-4 hover:underline ${focusRing}`}>
-                    our YouTube channel
-                  </a>
-                  .{" "}
-                </>
-              ) : null}
-              Buying your first tools? See{" "}
-              <Link href="/tools?for=school" data-track="school-tool-store" className={`font-medium text-[#77591B] underline-offset-4 hover:underline ${focusRing}`}>
-                what to buy first, and what to skip
-              </Link>
-              . Running a shop? Pricing, pay and profit are in the{" "}
-              <Link href={RESOURCES_LIBRARY_PATH} className={`font-medium text-[#77591B] underline-offset-4 hover:underline ${focusRing}`}>
-                business videos and articles
-              </Link>
-              .
-            </p>
+            <ContinueBar lessons={lessons.map((lesson) => ({ slug: lesson.slug, title: lesson.title, href: schoolLessonPath(lesson.slug) }))} />
           </div>
         </section>
-      </ResourceMain>
-    </ResourceChrome>
+
+        {/* Every level is one sideways row, in order. */}
+        <section aria-label="The seven levels" className={BAND.light}>
+          <div className={`${column} space-y-9 py-11 sm:space-y-11 sm:py-14`}>
+            {SCHOOL_LEVELS.map((level, index) => {
+              const open = level.lessons.filter(isOpen);
+              const waiting = level.lessons.filter((slot) => !isOpen(slot));
+              const heading = `Level ${index + 1}: ${level.title}`;
+              return (
+                <section key={level.id} id={level.id} aria-labelledby={`${level.id}-title`} className="scroll-mt-24">
+                  <div className="flex min-h-10 items-end gap-3 pr-0 md:pr-28">
+                    <div className="min-w-0">
+                      <h2 id={`${level.id}-title`} className="text-[1.2rem] font-semibold leading-snug tracking-tight text-[#14120e] sm:text-[1.4rem]">
+                        <span className="text-[#a4823a]">{index + 1}</span> <span className="text-[#d6c8ab]">/</span> {level.title}
+                      </h2>
+                      <p className="mt-0.5 hidden text-[14px] leading-snug text-stone-600 sm:block">{level.goal}</p>
+                    </div>
+                  </div>
+                  {open.length ? (
+                    <div className="mt-3">
+                      <CourseRail label={heading}>
+                        {open.map((lesson) => (
+                          <LessonCard key={lesson.slug} lesson={lesson} />
+                        ))}
+                        {waiting.length ? <ComingCard titles={waiting.map((slot) => slot.title)} /> : null}
+                      </CourseRail>
+                    </div>
+                  ) : (
+                    <p className="mt-3 rounded-xl border border-dashed border-[#d6c8ab] px-4 py-3 text-[14px] leading-relaxed text-stone-600">
+                      <span className="font-semibold text-stone-800">Being made now:</span> {waiting.slice(0, 4).map((slot) => slot.title).join(", ")}
+                      {waiting.length > 4 ? `, and ${waiting.length - 4} more` : ""}.
+                    </p>
+                  )}
+                </section>
+              );
+            })}
+          </div>
+        </section>
+
+        <section aria-labelledby="practice" className={BAND.olive}>
+          <div className={`${column} grid gap-6 py-11 sm:py-14 lg:grid-cols-[minmax(0,26rem)_minmax(0,1fr)] lg:gap-10`}>
+            {/* The question keeps its white card: it is the one thing on this band to press. */}
+            <div className="rounded-2xl border border-[#c2a05a]/60 bg-white p-5 text-[#14120e] shadow-[0_24px_60px_-34px_rgba(194,160,90,0.55)] [color-scheme:light] sm:p-6 lg:self-start">
+              <HookQuestion item={{ q: hook.q, ...checkChoices(hook), why: hook.why }} lessonHref={schoolLessonPath("sensible-latent-heat")} />
+            </div>
+            <div className="min-w-0">
+              <h2 id="practice" className={`ah-hero-display text-[1.7rem] font-normal leading-[1.12] tracking-[-0.01em] sm:text-[2.1rem] ${TONE.dark.heading}`}>Practice what you learned</h2>
+              <ul className="mt-4 grid gap-3 sm:grid-cols-2">
+                {PRACTICE.map(({ href, title, text, track, Icon }) => (
+                  <li key={href}>
+                    <Link href={href} data-track={track} className={`group flex h-full items-start gap-3.5 p-4 transition-colors ${TONE.dark.card} ${TONE.dark.cardHover} ${darkRing}`}>
+                      <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[rgba(194,160,90,0.14)] text-[#e8d9ac]">
+                        <Icon aria-hidden="true" className="h-5 w-5" />
+                      </span>
+                      <span className="min-w-0">
+                        <span className={`block font-semibold group-hover:text-[#e8d9ac] ${TONE.dark.heading}`}>{title}</span>
+                        <span className={`mt-0.5 block text-[14px] leading-relaxed ${TONE.dark.body}`}>{text}</span>
+                      </span>
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+              <p className={`mt-5 text-[14.5px] leading-relaxed ${TONE.dark.body}`}>
+                {school ? (
+                  <>
+                    New lessons also go up on{" "}
+                    <a href={school.url} target="_blank" rel="noopener noreferrer" className={`rounded-sm ${TONE.dark.link} ${darkRing}`}>
+                      our YouTube channel
+                    </a>
+                    .{" "}
+                  </>
+                ) : null}
+                Buying your first tools? See{" "}
+                <Link href="/tools?for=school" data-track="school-tool-store" className={`rounded-sm ${TONE.dark.link} ${darkRing}`}>
+                  what to buy first, and what to skip
+                </Link>
+                . Running a shop? Pricing, pay and profit are in the{" "}
+                <Link href={RESOURCES_LIBRARY_PATH} className={`rounded-sm ${TONE.dark.link} ${darkRing}`}>
+                  business videos and articles
+                </Link>
+                .
+              </p>
+            </div>
+          </div>
+        </section>
+      </main>
+      <MarketingFooter />
+    </div>
   );
 }
 
@@ -240,7 +263,7 @@ function LessonCard({ lesson }: { readonly lesson: OpenLesson }) {
   const stills = SCHOOL_STILLS[lesson.slug];
   return (
     <li className={cardWidth}>
-      <Link href={schoolLessonPath(lesson.slug)} data-track={`school-open-${lesson.slug}`.slice(0, 64)} className={`group block rounded-xl ${focusRing}`}>
+      <Link href={schoolLessonPath(lesson.slug)} data-track={`school-open-${lesson.slug}`.slice(0, 64)} className={`group block rounded-xl ${lightRing}`}>
         <span className="relative block aspect-video overflow-hidden rounded-xl bg-[#0d0f0c] ring-1 ring-black/5">
           {lesson.video ? (
             // eslint-disable-next-line @next/next/no-img-element -- YouTube's own cover, already sized and cached
@@ -272,7 +295,7 @@ function LessonCard({ lesson }: { readonly lesson: OpenLesson }) {
           ) : null}
           <span className="absolute bottom-2 right-2 rounded-md bg-black/80 px-1.5 py-0.5 text-[11.5px] font-semibold tabular-nums text-white">{lessonLength(lesson)}</span>
         </span>
-        <span className="mt-2.5 block text-[15px] font-semibold leading-snug text-[#0A0A0A] [display:-webkit-box] [-webkit-box-orient:vertical] [-webkit-line-clamp:2] overflow-hidden group-hover:text-[#77591B]">{lesson.title}</span>
+        <span className="mt-2.5 block text-[15px] font-semibold leading-snug text-[#14120e] [display:-webkit-box] [-webkit-box-orient:vertical] [-webkit-line-clamp:2] overflow-hidden group-hover:text-[#77591B]">{lesson.title}</span>
         <span className="mt-1.5 flex flex-wrap items-center gap-2 text-[12px]">
           <span className={`rounded-full px-2 py-0.5 font-medium ${STRAND_TONE[lesson.strand]}`}>{STRAND_LABEL[lesson.strand]}</span>
           <LessonTick slug={lesson.slug} />
@@ -286,14 +309,14 @@ function LessonCard({ lesson }: { readonly lesson: OpenLesson }) {
 function ComingCard({ titles }: { readonly titles: readonly string[] }) {
   return (
     <li className={cardWidth}>
-      <div className="flex h-full min-h-[7rem] flex-col rounded-xl border border-dashed border-stone-300 bg-stone-50 px-3.5 py-3">
-        <span className="text-[11.5px] font-semibold uppercase tracking-[0.12em] text-stone-500">Coming to this level</span>
+      <div className="flex h-full min-h-[7rem] flex-col rounded-xl border border-dashed border-[#d6c8ab] bg-white/55 px-3.5 py-3">
+        <span className="text-[11.5px] font-semibold uppercase tracking-[0.12em] text-[#77591B]">Coming to this level</span>
         <ul className="mt-2 space-y-1.5 text-[13.5px] leading-snug text-stone-700">
           {titles.slice(0, 3).map((title) => (
             <li key={title}>{title}</li>
           ))}
         </ul>
-        {titles.length > 3 ? <span className="mt-2 text-[12.5px] text-stone-500">and {titles.length - 3} more</span> : null}
+        {titles.length > 3 ? <span className="mt-2 text-[12.5px] text-stone-600">and {titles.length - 3} more</span> : null}
       </div>
     </li>
   );
@@ -307,17 +330,17 @@ function StartLinks({ firstHref }: { readonly firstHref: string }) {
   ];
   return (
     <nav aria-label="Where to start">
-      <p className="text-[14px] font-semibold text-stone-900">Or pick where you are starting</p>
+      <p className="text-[14px] font-semibold text-[#fff9ea]">Or pick where you are starting</p>
       <ul className="mt-2 grid gap-1.5">
         {starts.map((start) => {
-          const look = `group flex min-h-12 items-center justify-between gap-3 rounded-xl border border-stone-300 bg-white px-3.5 py-2 hover:border-[#C2A05A] ${focusRing}`;
+          const look = `group flex min-h-12 items-center justify-between gap-3 rounded-xl border border-[rgba(230,227,220,0.18)] bg-[rgba(14,17,13,0.6)] px-3.5 py-2 transition-colors hover:border-[#c2a05a]/60 ${darkRing}`;
           const body = (
             <>
               <span className="min-w-0">
-                <span className="block text-[14.5px] font-semibold leading-snug text-[#0A0A0A]">{start.title}</span>
-                <span className="block text-[12.5px] leading-snug text-stone-600">{start.text}</span>
+                <span className="block text-[14.5px] font-semibold leading-snug text-[#fff9ea]">{start.title}</span>
+                <span className="block text-[12.5px] leading-snug text-[#c9bfae]">{start.text}</span>
               </span>
-              <ArrowRight aria-hidden="true" className="h-4 w-4 shrink-0 text-[#77591B] transition-transform group-hover:translate-x-0.5" />
+              <ArrowRight aria-hidden="true" className="h-4 w-4 shrink-0 text-[#c2a05a] transition-transform group-hover:translate-x-0.5 motion-reduce:transition-none" />
             </>
           );
           return (
