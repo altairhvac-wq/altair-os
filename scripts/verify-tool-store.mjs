@@ -86,6 +86,8 @@ for (const [slug, asin] of Object.entries(AMAZON_PAGES)) {
 }
 ok("no two tools share a page", new Set(Object.values(AMAZON_PAGES)).size === Object.keys(AMAZON_PAGES).length);
 ok("a second shop shows beside it", exact.buy.length === 2 && storeMoney([exact]).otherShops);
+// A tool Amazon may not sell still shows tools that earn under "goes with", so the line has to count every card on the page.
+ok("a tool page counts its other tools in the earnings line", /storeMoney\(\[item, \.\.\.mates\]\)/.test(read("app/(marketing)/tools/[slug]/page.tsx")));
 ok("a hidden tool is left out", buildStore([toolBySlug("klein-cl320kit")], { ...NO_OVERRIDES, listings: [{ slug: "klein-cl320kit", enabled: false, best_for: null, category: null }] }).length === 0);
 const sponsored = buildStore([toolBySlug("klein-cl320kit")], { ...NO_OVERRIDES, links: [row("klein-cl320kit", "amazon", "https://www.amazon.com/dp/B000000000", { relationship: "sponsored" })] });
 ok("a paid spot is said, without claiming Amazon pays us", storeMoney(sponsored).anySponsored && !storeMoney(sponsored).amazon);
