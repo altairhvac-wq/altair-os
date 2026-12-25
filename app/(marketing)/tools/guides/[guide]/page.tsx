@@ -3,17 +3,22 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ArrowRight } from "lucide-react";
 import { loadStore } from "@/lib/store/overrides";
-import { ResourceChrome, ResourceMain } from "@/shared/components/resources/ResourcePageShell";
 import { BagLink } from "@/shared/components/resources/store/StoreBag";
-import { ProductCard, StoreDisclosure, storeDisplay, storeRing, toCards } from "@/shared/components/resources/store/StoreParts";
+import { ProductCard, StoreBand, StoreChrome, StoreDisclosure, storeCard, storeEyebrow, storeHeadline, storeInk, storeRing, toCards } from "@/shared/components/resources/store/StoreParts";
 import { StoreVisit } from "@/shared/components/resources/store/StoreVisit";
 import { JsonLdScript } from "@/shared/components/site/JsonLdScript";
+import { TONE } from "@/shared/lib/site/bands";
 import { PUBLIC_SITE_NAME, PUBLIC_SITE_ORIGIN, buildPublicSocialMetadata } from "@/shared/lib/site/public-site";
 import { guideBySlug, type GuideSection, TOOL_GUIDES } from "@/shared/lib/store/guides";
 import { storeMoney } from "@/shared/lib/store/links";
 import { TOOLS_PATH, toolGuidePath } from "@/shared/lib/store/paths";
 
-/** One buying guide: the answer first, then the tools, then the reasoning. */
+/**
+ * One buying guide: the answer first, then the tools, then the reasoning.
+ *
+ * Three bands (shared/components/site/altair-look.ts): the dark first screen holds the question and the short answer,
+ * warm cream holds the tools and the reading, dark olive holds where to go next.
+ */
 export const revalidate = 3600;
 export const dynamicParams = false;
 export const generateStaticParams = () => TOOL_GUIDES.map((g) => ({ guide: g.slug }));
@@ -26,8 +31,9 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   return { title: guide.metaTitle, description: guide.description, ...buildPublicSocialMetadata({ path: toolGuidePath(guide.slug), title: guide.metaTitle, description: guide.description }) };
 }
 
-const H2 = "text-[1.35rem] font-semibold leading-snug tracking-tight text-[#0A0A0A] sm:text-[1.6rem]";
-const body = "text-[16px] leading-relaxed text-stone-700";
+const H2 = "text-[1.3rem] font-semibold leading-snug tracking-tight text-[#14120e] sm:text-[1.5rem]";
+const body = "text-[15.5px] leading-relaxed text-stone-700";
+const dark = storeInk.dark;
 
 export default async function ToolGuidePage({ params }: Props) {
   const guide = guideBySlug((await params).guide);
@@ -39,39 +45,41 @@ export default async function ToolGuidePage({ params }: Props) {
   });
   const cards = toCards(picks.map((p) => p.item));
   return (
-    <ResourceChrome>
-      <ResourceMain width="wide">
-        <StoreVisit />
-        <JsonLdScript
-          data={{
-            "@context": "https://schema.org",
-            "@type": "Article",
-            headline: guide.title,
-            description: guide.description,
-            url: `${PUBLIC_SITE_ORIGIN}${toolGuidePath(guide.slug)}`,
-            author: { "@type": "Organization", name: PUBLIC_SITE_NAME, url: PUBLIC_SITE_ORIGIN },
-            publisher: { "@type": "Organization", name: PUBLIC_SITE_NAME, url: PUBLIC_SITE_ORIGIN },
-          }}
-        />
+    <StoreChrome>
+      <StoreVisit />
+      <JsonLdScript
+        data={{
+          "@context": "https://schema.org",
+          "@type": "Article",
+          headline: guide.title,
+          description: guide.description,
+          url: `${PUBLIC_SITE_ORIGIN}${toolGuidePath(guide.slug)}`,
+          author: { "@type": "Organization", name: PUBLIC_SITE_NAME, url: PUBLIC_SITE_ORIGIN },
+          publisher: { "@type": "Organization", name: PUBLIC_SITE_NAME, url: PUBLIC_SITE_ORIGIN },
+        }}
+      />
+      <StoreBand kind="hero">
         <div className="mb-3 flex items-center justify-between gap-4">
-          <nav aria-label="Breadcrumb" className="min-w-0 truncate text-[14px] text-stone-600">
-            <Link href={TOOLS_PATH} className={`rounded-sm font-medium hover:text-[#77591B] ${storeRing}`}>HVAC tools</Link> <span aria-hidden="true">/</span> <span aria-current="page">{guide.short}</span>
+          <nav aria-label="Breadcrumb" className={`min-w-0 truncate text-[14px] ${dark.body}`}>
+            <Link href={TOOLS_PATH} className={`rounded-sm font-medium hover:text-[#e8d9ac] ${storeRing.dark}`}>HVAC tools</Link> <span aria-hidden="true">/</span> <span aria-current="page">{guide.short}</span>
           </nav>
           <BagLink />
         </div>
         <header className="max-w-3xl">
-          <h1 className={`${storeDisplay} text-[2.2rem] leading-[1.06] sm:text-[3.2rem]`}>{guide.title}</h1>
-          <p className="mt-3 text-[16.5px] leading-relaxed text-stone-700">{guide.intro}</p>
+          <h1 className={`${storeHeadline} ${dark.head}`}>{guide.title}</h1>
+          <p className={`mt-3 text-[15.5px] leading-relaxed sm:text-base ${dark.body}`}>{guide.intro}</p>
         </header>
-        <div className="mt-6 max-w-3xl rounded-2xl border border-stone-200 bg-white px-5 py-5 sm:px-7">
-          <p className="text-[12.5px] font-semibold uppercase tracking-[0.12em] text-[#77591B]">The short answer</p>
-          {guide.answer.map((a) => <p key={a} className="mt-1.5 text-[16px] leading-relaxed text-stone-900">{a}</p>)}
+        <div className={`mt-6 max-w-3xl px-5 py-5 sm:px-7 ${TONE.dark.cardLit}`}>
+          <p className={`${storeEyebrow} ${dark.accent}`}>The short answer</p>
+          {guide.answer.map((a) => <p key={a} className={`mt-1.5 text-[15.5px] leading-relaxed ${dark.strong}`}>{a}</p>)}
         </div>
+      </StoreBand>
 
-        <section aria-labelledby="picks" className="mt-9">
+      <StoreBand kind="light">
+        <section aria-labelledby="picks">
           <h2 id="picks" className={H2}>{guide.picksTitle}</h2>
           <StoreDisclosure money={storeMoney(picks.map((p) => p.item))} className="mt-1.5 max-w-3xl" />
-          <ol className="mt-4 grid gap-3.5 sm:grid-cols-2 lg:grid-cols-3">
+          <ol className="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
             {picks.map(({ item, why }, i) => <li key={item.slug}><ProductCard item={cards[i]} place="guide" note={why} /></li>)}
           </ol>
         </section>
@@ -83,28 +91,31 @@ export default async function ToolGuidePage({ params }: Props) {
             <dl className="mt-3 space-y-5">
               {guide.questions.map((q) => (
                 <div key={q.q}>
-                  <dt className="text-[16.5px] font-semibold text-stone-900">{q.q}</dt>
+                  <dt className="text-[16px] font-semibold text-[#14120e]">{q.q}</dt>
                   <dd className={`mt-1 ${body}`}>{q.a}</dd>
                 </div>
               ))}
             </dl>
           </section>
-          <section aria-labelledby="next">
-            <h2 id="next" className={H2}>Next</h2>
-            <ul className="mt-3 grid gap-3 sm:grid-cols-2">
-              {guide.next.map((n) => (
-                <li key={n.href}>
-                  <Link href={n.href} data-track={`next-tools-${guide.slug.slice(0, 40)}`} className={`flex h-full flex-col rounded-2xl border border-stone-200 bg-white px-5 py-4 hover:border-stone-900 ${storeRing}`}>
-                    <span className="inline-flex items-center gap-1.5 text-[16px] font-semibold text-[#77591B]">{n.label} <ArrowRight aria-hidden="true" className="h-4 w-4" /></span>
-                    <span className="mt-0.5 text-[14.5px] leading-snug text-stone-600">{n.text}</span>
-                  </Link>
-                </li>
-              ))}
-            </ul>
-          </section>
         </div>
-      </ResourceMain>
-    </ResourceChrome>
+      </StoreBand>
+
+      <StoreBand kind="olive">
+        <section aria-labelledby="next">
+          <h2 id="next" className={`text-[1.3rem] font-semibold leading-snug tracking-tight sm:text-[1.5rem] ${dark.head}`}>Next</h2>
+          <ul className="mt-3.5 grid gap-3 sm:grid-cols-2">
+            {guide.next.map((n) => (
+              <li key={n.href}>
+                <Link href={n.href} data-track={`next-tools-${guide.slug.slice(0, 40)}`} className={`flex h-full flex-col px-5 py-4 ${storeCard.dark} ${TONE.dark.cardHover} ${storeRing.dark}`}>
+                  <span className="inline-flex items-center gap-1.5 text-[16px] font-semibold text-[#c2a05a]">{n.label} <ArrowRight aria-hidden="true" className="h-4 w-4" /></span>
+                  <span className={`mt-0.5 text-[14.5px] leading-snug ${dark.body}`}>{n.text}</span>
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </section>
+      </StoreBand>
+    </StoreChrome>
   );
 }
 
@@ -117,15 +128,15 @@ function Section({ section }: { readonly section: GuideSection }) {
         <ul className={`mt-2.5 list-disc space-y-1.5 pl-5 marker:text-[#A4823A] ${body}`}>{section.list.map((l) => <li key={l}>{l}</li>)}</ul>
       ) : null}
       {section.table ? (
-        <div className="mt-3.5 overflow-x-auto rounded-2xl border border-stone-200 bg-white" tabIndex={0} role="region" aria-label={section.title}>
+        <div className={`mt-3.5 overflow-x-auto ${storeCard.light}`} tabIndex={0} role="region" aria-label={section.title}>
           <table className="w-full text-left text-[14.5px]">
-            <thead className="bg-stone-100 text-[13px] text-stone-700">
+            <thead className="bg-[#f4ecdc] text-[13px] text-stone-700">
               <tr>{section.table.head.map((h, i) => <th key={h || i} scope="col" className="px-3.5 py-2.5 font-semibold">{h || <span className="sr-only">Function</span>}</th>)}</tr>
             </thead>
-            <tbody className="divide-y divide-stone-200 text-stone-800">
+            <tbody className="divide-y divide-[#e4d9c4] text-stone-800">
               {section.table.rows.map((row) => (
                 <tr key={row.join("|")}>
-                  {row.map((cell, i) => (i === 0 ? <th key={i} scope="row" className="px-3.5 py-2.5 align-top font-semibold text-stone-900">{cell}</th> : <td key={i} className="px-3.5 py-2.5 align-top">{cell}</td>))}
+                  {row.map((cell, i) => (i === 0 ? <th key={i} scope="row" className="px-3.5 py-2.5 align-top font-semibold text-[#14120e]">{cell}</th> : <td key={i} className="px-3.5 py-2.5 align-top">{cell}</td>))}
                 </tr>
               ))}
             </tbody>

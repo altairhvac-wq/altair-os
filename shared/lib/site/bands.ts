@@ -77,6 +77,8 @@ export const GOLD_SURFACE =
 const goldButtonBase =
   "inline-flex items-center justify-center gap-2 rounded-lg bg-[linear-gradient(180deg,#dcbd6f_0%,#c0a052_48%,#a4823a_100%)] font-semibold text-[#14120e] ring-1 ring-inset ring-[#7a5b1e]/40 shadow-[inset_0_1px_0_rgba(255,248,230,0.55),0_1px_2px_rgba(20,18,14,0.3),0_12px_26px_-14px_rgba(164,130,58,0.9)] transition-[transform,box-shadow,filter] duration-200 hover:-translate-y-px hover:brightness-[1.06] hover:shadow-[inset_0_1px_0_rgba(255,248,230,0.6),0_2px_4px_rgba(20,18,14,0.3),0_16px_30px_-14px_rgba(164,130,58,1)] active:translate-y-0 motion-reduce:transition-none motion-reduce:hover:translate-y-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#c2a05a]/70 focus-visible:ring-offset-2";
 
+/** The gold fill with no size, for a button that sets its own height and padding (the tool store's shop buttons). */
+export const GOLD_PRIMARY_BUTTON_FILL = goldButtonBase;
 export const GOLD_PRIMARY_BUTTON = `${goldButtonBase} min-h-12 px-7 py-3.5 text-sm`;
 export const GOLD_PRIMARY_BUTTON_SMALL = `${goldButtonBase} min-h-10 px-4 py-2.5 text-[13px]`;
 
