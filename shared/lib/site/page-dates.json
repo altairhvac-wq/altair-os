@@ -1,6 +1,6 @@
 {
-  "/": "2026-12-20",
-  "/about": "2026-12-17",
+  "/": "2026-12-25",
+  "/about": "2026-12-25",
   "/affiliates": "2026-11-23",
   "/contact": "2026-12-05",
   "/directory": "2026-12-19",
@@ -127,15 +127,17 @@
   "/school/*": "2026-12-25",
   "/servicetitan-alternative": "2026-12-17",
   "/signup": "2026-12-12",
+  "/software": "2026-12-25",
   "/switch": "2026-12-05",
   "/talk": "2026-12-17",
   "/terms": "2026-11-12",
   "/tools": "2026-12-25",
   "/tools/bag": "2026-12-25",
+  "/utah": "2026-12-25",
   "/utah/contractor-license": "2026-12-17",
   "/utah/hvac-labor-rates": "2026-12-17",
   "/utah/hvac-license": "2026-12-17",
   "/utah/practice-exam": "2026-12-25",
   "/utah/practice-exam/*": "2026-12-25",
-  "/welcome": "2026-12-05"
+  "/welcome": "2026-12-25"
 }
