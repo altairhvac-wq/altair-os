@@ -54,6 +54,36 @@ export const labLeftLabel = (stage: LabStage, unit: string, call: number) => `${
 /** Once a day, from a browser that played the Lab on an earlier day. */
 export const LAB_RETURN_LABEL = `${LAB_PREFIX}return`;
 
+// ------------------------------------------------------------------ the installed Lab app
+/**
+ * The HVAC Lab can be installed as its own app (owner, 2026-12-25: "will we be able to track what people are doing on
+ * the app too? like if they are actually using it"). Everything above is sent from the app exactly as from a browser.
+ * These labels are sent as well, only from the app, so the same steps can be read for app users alone:
+ *   lab-app-launch          the app was opened
+ *   lab-app-press-<place>   an Install button was pressed, and where
+ *   lab-app-installed       the browser reported the install (Chrome and Edge; an iPhone never tells us)
+ *   lab-app-<step>          a step of a call, taken inside the app (open, read1, solved, repaired, ...)
+ */
+export const LAB_APP_PREFIX = `${LAB_PREFIX}app-`;
+export const LAB_APP_LAUNCH_LABEL = `${LAB_APP_PREFIX}launch`;
+export const LAB_APP_INSTALLED_LABEL = `${LAB_APP_PREFIX}installed`;
+export const labAppStepLabel = (step: LabStep) => `${LAB_APP_PREFIX}${step}`;
+
+export type LabAppSummary = {
+  /** Times an Install button was pressed where the browser could install in one press. */
+  readonly presses: number;
+  /** Installs the browser reported. */
+  readonly installs: number;
+  /** Times the app was opened, and by how many different people. */
+  readonly launches: number;
+  readonly people: number;
+  /** Different people at each step, inside the app. */
+  readonly opened: number;
+  readonly firstReading: number;
+  readonly solved: number;
+  readonly repaired: number;
+};
+
 // ------------------------------------------------------------------ the summary
 export type LabCountRow = { readonly label: string; readonly events: number; readonly visitors: number };
 
@@ -96,6 +126,8 @@ export type LabSummary = {
   readonly left: readonly { readonly stage: LabStage; readonly times: number }[];
   readonly firstReading: readonly { readonly bucket: string; readonly times: number }[];
   readonly solveTime: readonly { readonly bucket: string; readonly times: number }[];
+  /** The installed Lab app on its own. */
+  readonly app: LabAppSummary;
 };
 
 /** Groups the Lab's engagement counts into what the page shows. Rows that aren't the Lab's are ignored. */
@@ -107,6 +139,7 @@ export function summarizeLab(rows: readonly LabCountRow[]): LabSummary {
   const solveTime = new Map<string, number>();
   let returning = 0;
   let players = 0;
+  const app = { presses: 0, installs: 0, launches: 0, people: 0, opened: 0, firstReading: 0, solved: 0, repaired: 0 };
   const unit = (u: string) => {
     let x = units.get(u);
     if (!x) { x = { opened: 0, firstReading: 0, solved: 0, told: 0, report: 0, wrong: 0, hints: 0, gaveUp: 0 }; units.set(u, x); }
@@ -123,6 +156,17 @@ export function summarizeLab(rows: readonly LabCountRow[]): LabSummary {
     const parts = r.label.slice(LAB_PREFIX.length).split("-");
     const [step] = parts;
     if (r.label === LAB_RETURN_LABEL) { returning += r.visitors; continue; }
+    if (step === "app") {
+      const [, what] = parts;
+      if (what === "launch") { app.launches += r.events; app.people += r.visitors; }
+      else if (what === "press") app.presses += r.events;
+      else if (what === "installed") app.installs += r.events;
+      else if (what === "open") app.opened += r.visitors;
+      else if (what === "read1") app.firstReading += r.visitors;
+      else if (what === "solved") app.solved += r.visitors;
+      else if (what === "repaired") app.repaired += r.visitors;
+      continue;
+    }
     if (step === "u") {
       // lab-u-<step>-<unit>: people, exact per unit.
       const [, s, u] = parts;
@@ -186,5 +230,6 @@ export function summarizeLab(rows: readonly LabCountRow[]): LabSummary {
     left: (Object.keys(LAB_STAGES) as LabStage[]).map((stage) => ({ stage, times: left.get(stage) ?? 0 })),
     firstReading: order.map((bucket) => ({ bucket, times: firstReading.get(bucket) ?? 0 })),
     solveTime: order.map((bucket) => ({ bucket, times: solveTime.get(bucket) ?? 0 })),
+    app,
   };
 }

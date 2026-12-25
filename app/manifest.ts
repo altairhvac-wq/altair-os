@@ -15,8 +15,9 @@ export default function manifest(): MetadataRoute.Manifest {
     id: "/",
     // Opening the installed app is marked, so Platform > Analytics can tell app visits from browser visits
     // (owner, 2026-12-25: "will we still be able to track how much people use it if they are using it from the
-    // desktop?"). It shows there as the sender "app".
-    start_url: "/?utm_source=app&utm_medium=installed",
+    // desktop?"). It shows there as the sender "software-app". The HVAC Lab is a second app with its own manifest
+    // (app/hvac-lab.webmanifest/route.ts) and the sender "lab-app".
+    start_url: "/?utm_source=software-app&utm_medium=installed",
     scope: "/",
     display: "standalone",
     background_color: APP_SHELL_BACKGROUND,

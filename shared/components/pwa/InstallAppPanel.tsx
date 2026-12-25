@@ -4,11 +4,12 @@ import Link from "next/link";
 import { ArrowDown, Check, Download } from "lucide-react";
 import { useSyncExternalStore } from "react";
 import { BAND, GOLD_PRIMARY_BUTTON, TONE } from "@/shared/lib/site/bands";
-import { installApp, installDevice, type InstallDevice, isDesktopFirefox, useInstallState } from "./install-app-store";
+import type { DeviceSteps, InstallDevice } from "@/shared/lib/site/install-steps";
+import { type AltairApp, installApp, installDevice, isDesktopFirefox, useInstallState } from "./install-app-store";
 
 /**
- * The parts of /app that depend on the visitor's own browser: the one button at the top, and which device's steps
- * come first. The server sends every device's steps in one fixed order, so the page reads the same with scripts off
+ * The parts of an install page (/app for the software, /hvac-lab/app for the Lab) that depend on the visitor's own
+ * browser: the one button at the top, and which device's steps come first. The server sends every device's steps in one fixed order, so the page reads the same with scripts off
  * and for a search engine; after it loads, the visitor's own device moves to the front and is marked.
  */
 
@@ -23,22 +24,22 @@ const useFirefox = (): boolean => useSyncExternalStore(noWatch, isDesktopFirefox
 
 export const INSTALL_STEPS_ID = "steps";
 
-/** The first screen's button. One press where the browser allows it; otherwise it points down at the steps. */
-export function InstallAppAction() {
-  const state = useInstallState();
+/** One app's button. One press where the browser allows it; otherwise it points down at the steps. `name` is what the button installs, in words. */
+export function InstallAppAction({ app, name }: { readonly app: AltairApp; readonly name: string }) {
+  const state = useInstallState(app);
   const firefox = useFirefox();
   if (state === "installed") {
     return (
       <p className={`inline-flex min-h-12 items-center gap-2.5 rounded-lg border border-emerald-400/50 bg-emerald-400/10 px-5 text-[15px] font-semibold text-emerald-100`}>
-        <Check aria-hidden="true" className="h-4 w-4 shrink-0" /> Altair is installed on this device.
+        <Check aria-hidden="true" className="h-4 w-4 shrink-0" /> {name} is installed on this device.
       </p>
     );
   }
   if (state === "ready") {
     return (
       <div>
-        <button type="button" onClick={() => void installApp("page")} className={`${GOLD_PRIMARY_BUTTON} ${darkRing}`}>
-          <Download aria-hidden="true" className="h-4 w-4 shrink-0" /> Install Altair
+        <button type="button" onClick={() => void installApp(app, "page")} className={`${GOLD_PRIMARY_BUTTON} ${darkRing}`}>
+          <Download aria-hidden="true" className="h-4 w-4 shrink-0" /> Install {name}
         </button>
         <p className={`mt-3 text-[13.5px] leading-relaxed ${TONE.dark.body}`}>One press, then Install in the box your browser shows. Nothing else to download.</p>
       </div>
@@ -46,7 +47,7 @@ export function InstallAppAction() {
   }
   return (
     <div>
-      <a href={`#${INSTALL_STEPS_ID}`} data-track="install-app-steps" className={`${GOLD_PRIMARY_BUTTON} ${darkRing}`}>
+      <a href={`#${INSTALL_STEPS_ID}`} data-track={`install-${app}-steps`} className={`${GOLD_PRIMARY_BUTTON} ${darkRing}`}>
         See the steps for your device <ArrowDown aria-hidden="true" className="h-4 w-4 shrink-0" />
       </a>
       <p className={`mt-3 max-w-xl text-[13.5px] leading-relaxed ${TONE.dark.body}`}>
@@ -56,16 +57,14 @@ export function InstallAppAction() {
   );
 }
 
-export type DeviceSteps = { readonly id: InstallDevice; readonly title: string; readonly needs: string; readonly steps: readonly string[]; readonly note?: string; readonly link?: { readonly href: string; readonly label: string } };
-
 /** Every device's steps as cards on the warm-cream band. The visitor's own device comes first, with a gold edge. */
-export function InstallAppSteps({ devices }: { readonly devices: readonly DeviceSteps[] }) {
+export function InstallAppSteps({ devices, title = "Pick your device." }: { readonly devices: readonly DeviceSteps[]; readonly title?: string }) {
   const mine = useDevice();
   return (
     <section id={INSTALL_STEPS_ID} aria-labelledby="steps-title" className={`${BAND.light} scroll-mt-20 px-5 py-12 sm:px-8 sm:py-16`}>
       <div className="mx-auto max-w-5xl">
         <p className={`${eyebrow} ${TONE.light.eyebrow}`}>How to install it</p>
-        <h2 id="steps-title" className={`ah-hero-display mt-2 text-[1.7rem] font-normal leading-[1.12] tracking-[-0.01em] sm:text-[2.1rem] ${TONE.light.heading}`}>Pick your device.</h2>
+        <h2 id="steps-title" className={`ah-hero-display mt-2 text-[1.7rem] font-normal leading-[1.12] tracking-[-0.01em] sm:text-[2.1rem] ${TONE.light.heading}`}>{title}</h2>
         <ul className="mt-6 grid gap-4 sm:grid-cols-2">
           {devices.map((device) => {
             const here = device.id === mine;

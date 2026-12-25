@@ -39,6 +39,18 @@ export function LabTab({ lab }: { lab: LabSummary | null }) {
         <Kpi label="Came back another day" value={String(lab.returning)} counted="People who had played the Lab on an earlier day and came back in this period." />
       </KpiGrid>
 
+      <AnalyticsPanel
+        title="The installed Lab app"
+        counted="Only people using the HVAC Lab as its own installed app (counting started 2026-12-25). Every number above already includes them. Installs are the ones the browser reports: Chrome and Edge do, an iPhone never does, so real installs are higher."
+      >
+        <KpiGrid columns={4}>
+          <Kpi label="Times the app was opened" value={String(lab.app.launches)} hint={`${lab.app.people} ${lab.app.people === 1 ? "person" : "people"}`} counted="Once each time the app window is opened." />
+          <Kpi label="Installs reported" value={String(lab.app.installs)} hint={`${lab.app.presses} one-press installs started`} counted="The browser telling us the app was installed, and the presses on an Install button that opened the browser's install box." />
+          <Kpi label="Opened a call in the app" value={String(lab.app.opened)} hint={`${lab.app.firstReading} took a reading`} counted="Different people, inside the app." />
+          <Kpi label="Solved a call in the app" value={String(lab.app.solved)} hint={`${pct(lab.app.solved, lab.app.opened)} of those who opened one \u00b7 ${lab.app.repaired} repaired`} counted="Different people, inside the app." />
+        </KpiGrid>
+      </AnalyticsPanel>
+
       <AnalyticsPanel title="How far people get" counted="Different people at each step, all units together. The step that loses the most is where people stall.">
         <Funnel steps={funnel.steps} bottleneckKey={funnel.bottleneck?.key ?? null} />
       </AnalyticsPanel>

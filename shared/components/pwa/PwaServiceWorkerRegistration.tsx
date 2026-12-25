@@ -2,23 +2,25 @@
 
 import { useEffect } from "react";
 import { trackEngagement } from "@/shared/lib/analytics/client";
-import { isStandaloneDisplayMode } from "./pwa-utils";
+import { appOpenLabel, runningApp } from "./running-app";
 
 const APP_OPEN_KEY = "altair_app_open_counted";
 
 export function PwaServiceWorkerRegistration() {
-  // Each time the installed app is opened, count it once ("app-open"), so app use can be read apart from browser
-  // use at Platform > Analytics. The manifest's start address marks the visit's sender as "app" as well; this count
-  // also catches an app opened while a browser visit was still going.
+  // Each time one of the two installed apps is opened, count it once (the Lab app as "lab-app-launch", the business
+  // software's as "app-open-software"), so app use can be read apart from browser use at Platform > Analytics. Each
+  // manifest's start address marks the visit's sender as well ("lab-app", "software-app"); this count also catches an
+  // app opened while a browser visit was still going.
   useEffect(() => {
-    if (!isStandaloneDisplayMode()) return;
+    const app = runningApp();
+    if (!app) return;
     try {
       if (window.sessionStorage.getItem(APP_OPEN_KEY)) return;
       window.sessionStorage.setItem(APP_OPEN_KEY, "1");
     } catch {
       // No storage: count it anyway; the tracker sends one per page view at most.
     }
-    trackEngagement("calculator_used", "app-open");
+    trackEngagement("calculator_used", appOpenLabel(app));
   }, []);
 
   useEffect(() => {

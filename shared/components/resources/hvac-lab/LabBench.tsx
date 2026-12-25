@@ -3,7 +3,8 @@
 import { ArrowLeft, ArrowRight, Check, ChevronRight, Fan, Flame, List, Lock, MessageCircle, RotateCcw, Undo2, Volume2, VolumeX, X } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { trackEngagement } from "@/shared/lib/analytics/client";
-import { LAB_RETURN_LABEL, type LabStage, labLabels, labLeftLabel } from "@/shared/lib/hvac-lab/analytics";
+import { LAB_RETURN_LABEL, type LabStage, labLabels, labLeftLabel, labAppStepLabel } from "@/shared/lib/hvac-lab/analytics";
+import { runningApp } from "@/shared/components/pwa/running-app";
 import type { Grade as AnyGrade } from "@/shared/lib/hvac-lab/engine/evidence";
 import { SECTIONS } from "@/shared/lib/hvac-lab/faults";
 import type { AnyKit, BaseFault, Hand, NodeId, Point } from "@/shared/lib/hvac-lab/kit";
@@ -256,6 +257,8 @@ function Bench({ kit, fault, mode, onClose, onAnother, onTry, daily = false, onF
   const sendLab = useCallback(
     (...args: Parameters<typeof labLabels>) => {
       for (const label of labLabels(...args)) trackEngagement("calculator_used", label, { repeat: true });
+      // Inside the installed Lab app, the step is counted once more under the app's own name (lab-app-<step>).
+      if (runningApp() === "lab") trackEngagement("calculator_used", labAppStepLabel(args[0]), { repeat: true });
     },
     [],
   );

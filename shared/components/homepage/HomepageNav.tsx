@@ -45,7 +45,7 @@ const focusRing =
 /** The pages with a dark first screen under the bar, where the bar starts clear: the home page and the software page. */
 function isHomepagePath(pathname: string) {
   // The tool store's pages and the School's front page open on a dark band too (2026-12-25). Lessons do not yet.
-  return pathname === "/" || pathname === "/welcome" || pathname === "/software" || pathname === "/utah" || pathname === "/app" || pathname === "/school" || pathname === "/tools" || pathname.startsWith("/tools/");
+  return pathname === "/" || pathname === "/welcome" || pathname === "/software" || pathname === "/utah" || pathname === "/app" || pathname === "/hvac-lab/app" || pathname === "/school" || pathname === "/tools" || pathname.startsWith("/tools/");
 }
 
 /** Links in menu order, gathered under their job heading; one untitled set when a group has none. */

@@ -98,7 +98,7 @@ const FOOTER_COLUMNS: readonly { readonly title: string; readonly links: readonl
       { href: "/directory", label: "Contractor Directory" },
       { href: "/directory/list", label: "List Your Business" },
       { href: "/affiliates", label: "Affiliates" },
-      { href: "/app", label: "Get the App" },
+      { href: "/app", label: "Get the Apps" },
       { href: "/privacy", label: "Privacy" },
       { href: "/terms", label: "Terms" },
       { href: "/login", label: "Sign In" },

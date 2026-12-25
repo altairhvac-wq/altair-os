@@ -5,7 +5,7 @@
  *   node --experimental-strip-types --import ./scripts/lib/ts-alias-loader-register.mjs scripts/verify-hvac-lab-analytics.mjs
  */
 import { isValidEngagementLabel } from "@/shared/lib/analytics/engagement";
-import { LAB_RETURN_LABEL, labLabels, labLeftLabel, summarizeLab } from "@/shared/lib/hvac-lab/analytics";
+import { LAB_APP_INSTALLED_LABEL, LAB_APP_LAUNCH_LABEL, LAB_APP_PREFIX, LAB_RETURN_LABEL, labAppStepLabel, labLabels, labLeftLabel, summarizeLab } from "@/shared/lib/hvac-lab/analytics";
 import { labAnswerLabel, labCallName, labUnitName } from "@/shared/lib/hvac-lab/analytics-catalog";
 
 let passed = 0;
@@ -61,6 +61,26 @@ check("call 25: left during the customer's call once", c25?.left === 1 && s.left
 check("the most stuck call is first", s.calls[0].unit === "ms" && s.calls[0].call === 25);
 check("time to the first reading in buckets", s.firstReading.find((x) => x.bucket === "t1")?.times === 1 && s.firstReading.find((x) => x.bucket === "t3")?.times === 1, JSON.stringify(s.firstReading));
 check("time to solve in buckets", s.solveTime.find((x) => x.bucket === "t1")?.times === 1 && s.solveTime.find((x) => x.bucket === "t3")?.times === 1, JSON.stringify(s.solveTime));
+// The installed Lab app (2026-12-25): its own labels are valid, are counted on their own, and change nothing above.
+const steps = ["open", "read1", "hint", "giveup", "wrong", "solved", "repaired", "told", "report", "next"];
+const appLabels = [LAB_APP_LAUNCH_LABEL, LAB_APP_INSTALLED_LABEL, `${LAB_APP_PREFIX}press-lab`, `${LAB_APP_PREFIX}press-page`, ...steps.map(labAppStepLabel)];
+const badApp = appLabels.filter((l) => !isValidEngagementLabel(l));
+check("every Lab app label is a valid engagement label", badApp.length === 0, badApp.join(", "));
+const appRows = [
+  { label: LAB_APP_LAUNCH_LABEL, events: 9, visitors: 3 },
+  { label: `${LAB_APP_PREFIX}press-lab`, events: 2, visitors: 2 },
+  { label: `${LAB_APP_PREFIX}press-page`, events: 1, visitors: 1 },
+  { label: LAB_APP_INSTALLED_LABEL, events: 2, visitors: 2 },
+  { label: labAppStepLabel("open"), events: 7, visitors: 3 },
+  { label: labAppStepLabel("read1"), events: 6, visitors: 2 },
+  { label: labAppStepLabel("solved"), events: 4, visitors: 2 },
+  { label: labAppStepLabel("repaired"), events: 3, visitors: 1 },
+  { label: labAppStepLabel("hint"), events: 5, visitors: 2 },
+];
+const withApp = summarizeLab([...rows, ...appRows]);
+check("the app's counts", JSON.stringify(withApp.app) === JSON.stringify({ presses: 3, installs: 2, launches: 9, people: 3, opened: 3, firstReading: 2, solved: 2, repaired: 1 }), JSON.stringify(withApp.app));
+check("the app's labels change nothing else", JSON.stringify({ ...withApp, app: null }) === JSON.stringify({ ...s, app: null }));
+check("no app use reads as zeros", Object.values(s.app).every((n) => n === 0), JSON.stringify(s.app));
 // Names for the page.
 check("unit names", labUnitName("ms") === "Mini split" && labUnitName("wi") === "Walk-in");
 check("call names", labCallName("ms", 25).length > 5 && labCallName("furnace", 1).length > 5, labCallName("ms", 25));

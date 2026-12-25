@@ -65,7 +65,7 @@ export const metadata: Metadata = {
 const lightRing = "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#a4823a]/60 focus-visible:ring-offset-2 focus-visible:ring-offset-[#f5efe3]";
 const darkRing = "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#c2a05a]/70 focus-visible:ring-offset-2 focus-visible:ring-offset-[#080907]";
 const eyebrow = "text-[11px] font-semibold uppercase tracking-[0.18em]";
-/** The quiet "Install app" button on the dark first screen. */
+/** The quiet "Get the Lab app" button on the dark first screen. The School has no app of its own; the Lab does. */
 const installChip = "inline-flex min-h-10 items-center gap-2 rounded-lg border border-[rgba(230,227,220,0.22)] bg-[rgba(14,17,13,0.6)] px-3.5 text-[13.5px] font-semibold text-[#f3ebdd] transition-colors hover:border-[#c2a05a]/60";
 /** Every band's inner column. The lesson rows bleed out to its edges, so the padding lives here. */
 const column = "mx-auto max-w-6xl px-4 sm:px-8";
@@ -148,7 +148,7 @@ export default function SchoolPage() {
                 <p className="text-[13px] font-medium text-[#e8d9ac]">
                   {videos.length} videos · {lessons.length - videos.length} written lessons · questions in every one
                 </p>
-                <InstallAppButton place="school" className={`${installChip} ${darkRing}`} />
+                <InstallAppButton app="lab" place="school" className={`${installChip} ${darkRing}`}>Get the Lab app</InstallAppButton>
               </div>
             </header>
 

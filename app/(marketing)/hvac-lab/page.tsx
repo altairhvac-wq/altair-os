@@ -15,6 +15,7 @@ import { TOUR } from "@/shared/lib/hvac-lab/tour";
 import { SCHOOL_PATH } from "@/shared/lib/resources/school";
 import { ARTICLE_AUTHOR } from "@/shared/lib/site/about";
 import { HVAC_LAB_PATH } from "@/shared/lib/site/hvac-lab-path";
+import { LAB_APP_METADATA } from "@/shared/lib/site/lab-app";
 import { PRICE_THE_CALL_PATH } from "@/shared/lib/site/price-the-call-path";
 import { buildPublicSocialMetadata, PUBLIC_SITE_NAME, PUBLIC_SITE_ORIGIN } from "@/shared/lib/site/public-site";
 
@@ -35,6 +36,8 @@ export const metadata: Metadata = {
   title: TITLE,
   description: DESCRIPTION,
   ...buildPublicSocialMetadata({ path: HVAC_LAB_PATH, title: TITLE, description: DESCRIPTION }),
+  // This page offers the HVAC Lab app, not the business software's (shared/lib/site/lab-app.ts).
+  ...LAB_APP_METADATA,
 };
 
 const UNITS = { volts: "volts", ohms: "ohms", microamps: "microamps", amps: "amps", pressure: "in. w.c.", temperature: "°F", look: "" } as const;
@@ -188,9 +191,12 @@ export default function HvacLabPage() {
             {/* Under the units, so it never pushes them down the first screen. Not shown inside the installed app. */}
             <div className="mt-6 min-w-0 lg:col-start-1">
               <InstallAppButton
+                app="lab"
                 place="lab"
                 className="inline-flex min-h-10 items-center gap-2 rounded-lg border border-[rgba(230,227,220,0.22)] bg-[rgba(14,17,13,0.6)] px-3.5 text-[13.5px] font-semibold text-[#f3ebdd] transition-colors hover:border-[#c2a05a]/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#c2a05a]/70 focus-visible:ring-offset-2 focus-visible:ring-offset-[#080907]"
-              />
+              >
+                Install the Lab app
+              </InstallAppButton>
             </div>
           </div>
         </header>
