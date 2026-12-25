@@ -583,10 +583,12 @@ const catalog = await loadPureModule(FILES.catalog, "res-cat");
         : `app/(marketing)${path}/page.tsx`;
     check(`${path} has a page`, existsSync(file), file);
   }
-  // Since 2026-11-21 the top bar's "Free tools" menu (shared/lib/site/site-menu.ts) ends with "All free tools",
+  // Since 2026-12-25 the owner's tools sit in the "Run your shop" menu and the technician's in "Tools" (the site audit
+  // that day: one "Free tools" menu mixed the two). "Run your shop" still ends with "All free tools",
   // and the footer keeps "All Free Tools".
   const menu = read("shared/lib/site/site-menu.ts");
-  check("public menu has a Free tools group", /id: "tools",\s*label: "Free tools"/.test(menu));
+  check("public menu has a Run your shop group for the owner's tools", /id: "shop",\s*label: "Run your shop"/.test(menu));
+  check("public menu has a Tools group for the technician's tools", /id: "tools",\s*label: "Tools"/.test(menu));
   check("public menu links the hub as All free tools", /href: "\/resources", label: "All free tools"/.test(menu));
   check("top bar renders the site menu", /SITE_MENU/.test(read(FILES.nav)));
   check("footer links the hub", /href: "\/resources", label: "All Free Tools"/.test(read(FILES.footer)));

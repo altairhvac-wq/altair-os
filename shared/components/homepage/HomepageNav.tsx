@@ -42,8 +42,9 @@ import {
 const focusRing =
   "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#c2a05a]/55 focus-visible:ring-offset-2 focus-visible:ring-offset-[#0c0f0b]";
 
+/** The pages with a dark first screen under the bar, where the bar starts clear: the home page and the software page. */
 function isHomepagePath(pathname: string) {
-  return pathname === "/" || pathname === "/welcome";
+  return pathname === "/" || pathname === "/welcome" || pathname === "/software" || pathname === "/utah";
 }
 
 /** Links in menu order, gathered under their job heading; one untitled set when a group has none. */
@@ -278,8 +279,8 @@ export function HomepageNav() {
                 />
               </button>
             );
-            // Pricing sits after Learn, before Company.
-            if (index === 3) {
+            // Pricing sits after Software, before Company.
+            if (index === SITE_MENU.length - 1) {
               return [
                 <Link
                   key="pricing"

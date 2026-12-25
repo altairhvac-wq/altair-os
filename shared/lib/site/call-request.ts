@@ -25,8 +25,8 @@ export const CALL_SOURCES = {
 
 export type CallSource = keyof typeof CALL_SOURCES;
 
-/** Where the home page's form is, for "request a call" links on other pages. */
-export const CALL_FORM_HREF = "/#call";
+/** Where the software page's form is, for "request a call" links on other pages. It moved with that page from `/` to /software on 2026-12-25. */
+export const CALL_FORM_HREF = "/software#call";
 
 export type CallTime = {
   readonly value: string;

@@ -12,23 +12,12 @@ import { type Verdict, VERDICTS } from "@/shared/lib/store/verdicts";
 import { BuyButton } from "./BuyButton";
 
 /**
- * ============ THE STORE'S LOOK (owner, 2026-12-25: "luxury with simplicity") ============
- * Drawn from what the calm, expensive stores do and the crowded tool stores don't:
- *  - one ground, one ink, one accent (brass). Green and amber only mean "buy" and "skip";
- *  - hairlines, never shadows; one card radius; every button is a pill;
- *  - the serif display face for the one big line of a page or a section, the sans for everything else;
- *  - with few photos, the model name is the picture: maker small above it, model large;
- *  - one filled button on a card. Everything else is an outline or a link;
- *  - nothing pops up, slides in or counts down.
+ * The store's look: the rules and the class strings live in
+ * shared/components/site/altair-look.ts. They are re-exported here so the store's files read as they did.
  */
-export const storeRing = "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#C2A05A]/60 focus-visible:ring-offset-2";
-export const storeDisplay = "font-[family-name:var(--font-altair-display)] font-normal tracking-[-0.01em] text-[#0A0A0A]";
-export const storeTitle = `${storeDisplay} text-[2rem] leading-[1.08] sm:text-[2.6rem]`;
-export const storeEyebrow = "text-[11.5px] font-semibold uppercase tracking-[0.14em]";
-export const storeCard = "rounded-2xl border border-stone-200 bg-white";
-export const storePill = "inline-flex min-h-11 items-center justify-center gap-1.5 rounded-full px-3.5 text-[14px] font-semibold transition-colors sm:px-4";
-export const storeOutline = "border border-stone-300 bg-white text-stone-900 hover:border-stone-900";
-export const storeLink = "rounded-sm font-semibold text-[#77591B] underline-offset-4 hover:underline";
+import { storeCard, storeDisplay, storeEyebrow, storeLink, storeOutline, storePill, storeRing, storeTitle } from "@/shared/components/site/altair-look";
+
+export { storeCard, storeDisplay, storeEyebrow, storeLink, storeOutline, storePill, storeRing, storeTitle };
 
 /**
  * What we earn, said plainly beside the links and never tucked away. The words follow the links on the page: with no
