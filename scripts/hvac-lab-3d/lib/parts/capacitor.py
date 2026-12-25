@@ -1,9 +1,11 @@
 """
 Dual run capacitor, 40 + 5 uF, 440 / 370 VAC, round: the capacitor beside the contactor in every condensing unit and
-heat pump. Built to the Packard Titan PRO TRCFD405: 2.36 in diameter x 3.54 in tall, plus 1/2 in for the terminals
-[REFERENCES S15 p.9]. Three terminal posts on the moulded top, C, FAN and HERM, each a riveted post carrying four 1/4 in
-quick-connect blades (0.250 x 0.031 in, 4 per terminal [S16 p.10-11]); an aluminium can with its rolled top seam, the
-crimp groove under it and the rolled bottom; the printed label round the can.
+heat pump. Built to the Bluefin CPDRR1-405 whose label it wears: 1.965 in across the rolled rim x 3.930 in from the
+bottom to the rim, terminals above that [REFERENCES S14 p.2 drawing and table]. Three terminal posts through the plain
+metal lid, C, FAN and HERM, each in its moulded cup [S14 p.1 photo] with four 1/4 in quick-connect blades (0.250 x
+0.031 in, 4 per terminal [S16 p.10-11]); an aluminium can with its rolled top seam, the crimp groove under it and the
+rolled bottom; the printed label round the can. (Until 2026-12-24 it had the Packard TRCFD405's size, 2.36 x 3.54 in,
+under the Bluefin label.)
 
 Terminals (meter spots): C, FAN, HERM (the top of each post's front blade).
 
@@ -17,8 +19,8 @@ from . import kit
 from .kit import mat
 
 IN = 25.4
-R = 2.36 * IN / 2          # 30.0 mm
-HC = 3.54 * IN             # 89.9 mm, the can
+R = 1.965 * IN / 2 - 0.55  # 24.4 mm, the body; the rolled seam is 0.55 proud: 1.965 in over the rim
+HC = 3.930 * IN            # 99.8 mm, the can
 
 
 def build(frame, pid="CAP1", wired=False, collection=None, uf=(40, 5), volts="440/370"):
@@ -32,10 +34,10 @@ def build(frame, pid="CAP1", wired=False, collection=None, uf=(40, 5), volts="44
     p.cyl("can_seam", (0, HC - 2.2, 0), "v", R + 0.55, 2.2, can, segments=64, chamfer=0.7)
     # ---------------------------------------------------------------- the moulded top (terminal insulator)
     top_v = HC
-    p.cyl("top_insulator", (0, top_v - 1.6, 0), "v", R - 1.2, 3.2, mat("abs_charcoal"), segments=64, r2=R - 2.4)
-    p.cyl("top_insulator_dome", (0, top_v + 1.6, 0), "v", R - 2.4, 1.0, mat("abs_charcoal"), segments=64, r2=R - 6.0)
+    p.cyl("top_insulator", (0, top_v - 1.6, 0), "v", R - 1.2, 3.2, mat("tin"), segments=64, r2=R - 2.4)
+    p.cyl("top_insulator_dome", (0, top_v + 1.6, 0), "v", R - 2.4, 1.0, mat("tin"), segments=64, r2=R - 6.0)
     # the three posts in a triangle: C at the back, HERM left, FAN right (as the label reads)
-    posts = {"C": (0.0, -11.5), "HERM": (-13.0, 6.5), "FAN": (13.0, 6.5)}
+    posts = {"C": (0.0, -10.0), "HERM": (-10.6, 5.4), "FAN": (10.6, 5.4)}
     tips = {}
     for name, (u, w) in posts.items():
         base_v = top_v + 2.4
@@ -55,11 +57,11 @@ def build(frame, pid="CAP1", wired=False, collection=None, uf=(40, 5), volts="44
         lab_at = (u + (0 if name == "C" else (-0.5 if u < 0 else 0.5)), top_v + 2.56, w + (8.6 if name != "C" else -8.2))
         if name == "C":
             lab_at = (u + 9.0, top_v + 2.56, w)
-        p.text(f"lbl_{name}", name, lab_at, 3.0 if name == "C" else 2.6, mat("ink_white"), extrude=0.05, font=kit.font("bold"), face="v")
+        p.text(f"lbl_{name}", name, lab_at, 3.0 if name == "C" else 2.6, mat("ink_black"), extrude=0.05, font=kit.font("bold"), face="v")
     # ---------------------------------------------------------------- the label: printed on the bare can, a blue-bordered panel
     A, SPAN = -30.0, 118.0
-    p.wrapped_panel("label_border", 16.0, 74.0, R, A, SPAN, mat("print_blue"), thick=0.06)
-    p.wrapped_panel("label_field", 18.0, 72.0, R + 0.06, A, SPAN - 7.0, mat("label_white"), thick=0.04)
+    p.wrapped_panel("label_border", 21.0, 79.0, R, A, SPAN, mat("print_blue"), thick=0.06)
+    p.wrapped_panel("label_field", 23.0, 77.0, R + 0.06, A, SPAN - 7.0, mat("label_white"), thick=0.04)
     rr = R + 0.12
     rows = (
         ("Bluefin", 4.6, "bold", 64.5, "print_blue"),
@@ -75,7 +77,7 @@ def build(frame, pid="CAP1", wired=False, collection=None, uf=(40, 5), volts="44
         ("CE    c UL us    Made in China", 1.4, "regular", 20.8, "ink_black"),
     )
     for k, (body, sz, f, vv, ink) in enumerate(rows):
-        p.text_wrapped(f"lbl_row_{k}", body, vv, rr, sz, mat(ink), angle_deg=A, font=kit.font(f))
+        p.text_wrapped(f"lbl_row_{k}", body, vv + 5.0, rr, sz * 0.84, mat(ink), angle_deg=A, font=kit.font(f))
     # ---------------------------------------------------------------- demo conductors on insulated disconnects
     if wired:
         for name, colour, sleeve, g, out in (("C", "black", "blue", 2.4, (0.1, 0.3, -1.0)), ("HERM", "red", "blue", 2.4, (-1.0, 0.25, 0.2)),
