@@ -11,11 +11,44 @@ was chosen and why.
 
 | Piece | Where | What it does |
 | --- | --- | --- |
-| Web app manifest | `app/manifest.ts` | name, icons, `display: standalone`, `start_url: /` — makes the app installable |
+| Web app manifest | `app/manifest.ts` | name, icons, `display: standalone`, `id: /`, a start address of `/` with a sender mark — makes the app installable. The HVAC Lab has a second one (see "Two installable apps") |
 | Service worker | `public/sw.js` | 15 lines. `skipWaiting`, `clients.claim`, and a `fetch` handler that does `respondWith(fetch(event.request))` |
 | Registration | `shared/components/pwa/PwaServiceWorkerRegistration.tsx` | registers the worker |
 | Connectivity signal | `shared/hooks/useConnectivityStatus.ts` | reflects `navigator.onLine`, plus a brief `justReconnected` flag |
 | Field banner | `shared/components/technician/TechnicianConnectivityBanner.tsx` | tells a technician they are offline |
+
+## Two installable apps (2026-12-25)
+
+The owner asked for a download button, then for "two different types of install.
+One for the business software and one for the HVAC Lab". Both are the same
+website and the same service worker; they differ only in the manifest a page
+links.
+
+| App | Manifest | Identity (`id`) | Reach (`scope`) | Opens on | Icon |
+| --- | --- | --- | --- | --- | --- |
+| Altair Operating System (the business software) | `app/manifest.ts`, served at `/manifest.webmanifest` | `/` | `/` | `/` (the dashboard when signed in) | dark ground, `public/icons/icon.svg` |
+| Altair HVAC Lab | `app/hvac-lab.webmanifest/route.ts` | `/hvac-lab` | `/hvac-lab` | `/hvac-lab` | gold ground, `public/icons/lab-icon.svg` |
+
+- A browser offers the app whose manifest the page links. Pages under
+  `/hvac-lab` spread `LAB_APP_METADATA` (`shared/lib/site/lab-app.ts`) into
+  their metadata, which replaces the site's manifest link, Home Screen title and
+  touch icon. Every other page links the site's manifest.
+- So the Lab app installs from a Lab page (`/hvac-lab`, `/hvac-lab/app`) and the
+  software's from anywhere else (`/app`, `/install`). `InstallAppButton`
+  (`shared/components/pwa/`) installs in place only when the page offers that
+  app; otherwise it is a link to that app's install page.
+- Do not change either `id`. It is what makes an installed copy the same app
+  after an update.
+- Counting (Platform > Analytics): each start address carries a sender
+  (`lab-app`, `software-app`). The Lab app also sends `lab-app-launch`,
+  `lab-app-press-<place>`, `lab-app-installed` and `lab-app-<step>`, shown on
+  the HVAC Lab tab; the software's sends `app-open-software`,
+  `install-software-<place>` and `install-software-done`.
+- `install-app-store.ts` takes over the browser's install offer and is imported
+  by public pages only. `running-app.ts` (which app this window is) is safe on
+  every page.
+- Not verified on real devices as of 2026-12-25: the tests stand in for the
+  browser's own install box.
 
 ## What does not exist
 

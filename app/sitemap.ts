@@ -12,7 +12,7 @@ import { RESOURCE_STATIC_PATHS, RESOURCES_PATH } from "@/shared/lib/resources/ca
 import { COMPANY_PAGE_PATHS } from "@/shared/lib/site/about";
 import { UTAH_PAGE_PATHS } from "@/shared/lib/site/utah-pages";
 import { SCHOOL_PATH, schoolLessonPath } from "@/shared/lib/resources/school";
-import { HVAC_LAB_PATH } from "@/shared/lib/site/hvac-lab-path";
+import { HVAC_LAB_APP_PATH, HVAC_LAB_PATH } from "@/shared/lib/site/hvac-lab-path";
 import { PRICE_THE_CALL_PATH } from "@/shared/lib/site/price-the-call-path";
 import { TOOL_CATALOG } from "@/shared/lib/store/catalog";
 import { TOOL_GUIDES } from "@/shared/lib/store/guides";
@@ -119,6 +119,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     // The HVAC School: one page, its curriculum changes as lessons are published.
     { url: `${origin}${SCHOOL_PATH}`, changeFrequency: "weekly", priority: 0.7 },
     { url: `${origin}${HVAC_LAB_PATH}`, changeFrequency: "monthly", priority: 0.8 },
+    { url: `${origin}${HVAC_LAB_APP_PATH}`, changeFrequency: "monthly", priority: 0.5 },
     { url: `${origin}${PRICE_THE_CALL_PATH}`, changeFrequency: "monthly", priority: 0.8 },
     // The tool store: the shelf, the buying guides, and a page per tool.
     { url: `${origin}${TOOLS_PATH}`, changeFrequency: "weekly", priority: 0.7 },

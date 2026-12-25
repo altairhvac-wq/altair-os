@@ -3,6 +3,7 @@ import Link from "next/link";
 import { ArrowRight, BookOpen, ClipboardCheck, FlaskConical, Gauge, GraduationCap, Play } from "lucide-react";
 import { HomepageNav } from "@/shared/components/homepage/HomepageNav";
 import { MarketingFooter } from "@/shared/components/marketing/MarketingFooter";
+import { InstallAppButton } from "@/shared/components/pwa/InstallAppButton";
 import { HookQuestion } from "@/shared/components/resources/school/HookQuestion";
 import { ContinueBar, LessonTick } from "@/shared/components/resources/school/SchoolProgress";
 import { CourseRail } from "@/shared/components/resources/school/CourseRail";
@@ -64,6 +65,8 @@ export const metadata: Metadata = {
 const lightRing = "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#a4823a]/60 focus-visible:ring-offset-2 focus-visible:ring-offset-[#f5efe3]";
 const darkRing = "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#c2a05a]/70 focus-visible:ring-offset-2 focus-visible:ring-offset-[#080907]";
 const eyebrow = "text-[11px] font-semibold uppercase tracking-[0.18em]";
+/** The quiet "Get the Lab app" button on the dark first screen. The School has no app of its own; the Lab does. */
+const installChip = "inline-flex min-h-10 items-center gap-2 rounded-lg border border-[rgba(230,227,220,0.22)] bg-[rgba(14,17,13,0.6)] px-3.5 text-[13.5px] font-semibold text-[#f3ebdd] transition-colors hover:border-[#c2a05a]/60";
 /** Every band's inner column. The lesson rows bleed out to its edges, so the padding lives here. */
 const column = "mx-auto max-w-6xl px-4 sm:px-8";
 const school = YOUTUBE_CHANNELS.find((channel) => channel.key === "hvac-exploration");
@@ -141,9 +144,12 @@ export default function SchoolPage() {
                   3D video lessons in seven levels, from how heat moves to whole chiller plants.
                 </p>
               </div>
-              <p className="shrink-0 text-[13px] font-medium text-[#e8d9ac] sm:pb-1">
-                {videos.length} videos · {lessons.length - videos.length} written lessons · questions in every one
-              </p>
+              <div className="flex shrink-0 flex-wrap items-center gap-x-4 gap-y-2 sm:flex-col sm:items-end sm:gap-y-2">
+                <p className="text-[13px] font-medium text-[#e8d9ac]">
+                  {videos.length} videos · {lessons.length - videos.length} written lessons · questions in every one
+                </p>
+                <InstallAppButton app="lab" place="school" className={`${installChip} ${darkRing}`}>Get the Lab app</InstallAppButton>
+              </div>
             </header>
 
             <div className="mt-5 grid gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(0,21rem)] lg:gap-8">

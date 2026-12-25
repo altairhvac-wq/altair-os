@@ -14,7 +14,7 @@ import { PUBLIC_SITE_ORIGIN } from "@/shared/lib/site/public-site";
 import { COMPANY_PAGE_PATHS } from "@/shared/lib/site/about";
 import { UTAH_PAGE_PATHS, UTAH_PRACTICE_EXAM_PATH } from "@/shared/lib/site/utah-pages";
 import { SCHOOL_PATH } from "@/shared/lib/resources/school";
-import { HVAC_LAB_PATH } from "@/shared/lib/site/hvac-lab-path";
+import { HVAC_LAB_APP_PATH, HVAC_LAB_MANIFEST_PATH, HVAC_LAB_PATH } from "@/shared/lib/site/hvac-lab-path";
 import { PRICE_THE_CALL_PATH } from "@/shared/lib/site/price-the-call-path";
 import { TOOLS_PATH } from "@/shared/lib/store/paths";
 import { isHowToPath } from "@/shared/lib/help/paths";
@@ -166,6 +166,8 @@ const PUBLIC_WEB_ASSET_ROUTES = [
   // The IndexNow key file Bing fetches to confirm our URL submissions (shared/lib/site/indexnow.ts).
   INDEXNOW_KEY_PATH,
   "/manifest.webmanifest",
+  // The HVAC Lab app's own manifest: a browser fetches it before anyone has signed in, like the one above.
+  HVAC_LAB_MANIFEST_PATH,
   "/sw.js",
   "/opengraph-image",
   "/apple-touch-icon.png",
@@ -383,7 +385,7 @@ function isSchoolRoute(pathname: string) {
   // Price the Call (shared/lib/resources/price-the-call.ts) is one static page; the game runs in the visitor's browser.
   // The tool store (shared/lib/store): the shelf, one page per tool and the buying guides; unknown ones 404 in the page.
   if (pathname === TOOLS_PATH || pathname.startsWith(`${TOOLS_PATH}/`)) return true;
-  return pathname === SCHOOL_ROUTE || pathname.startsWith(`${SCHOOL_ROUTE}/`) || pathname === HVAC_LAB_PATH || pathname === PRICE_THE_CALL_PATH;
+  return pathname === SCHOOL_ROUTE || pathname.startsWith(`${SCHOOL_ROUTE}/`) || pathname === HVAC_LAB_PATH || pathname === HVAC_LAB_APP_PATH || pathname === PRICE_THE_CALL_PATH;
 }
 
 function isLandingRoute(pathname: string) {
