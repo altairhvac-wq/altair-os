@@ -94,7 +94,7 @@ export function StoreBag({ items }: { readonly items: readonly StoreCard[] }) {
                 <>
                   <p className="mt-4 text-[15px] leading-snug text-stone-800">
                     <span className="text-stone-600">Next:</span>{" "}
-                    <Link href={toolPath(next.slug)} className={`rounded-sm font-semibold text-[#0A0A0A] underline-offset-4 hover:underline ${storeRing}`}>{next.name}</Link>, {next.kind.toLowerCase()}.
+                    <Link href={toolPath(next.slug)} className={`rounded-sm font-semibold text-[#0A0A0A] underline-offset-4 hover:underline ${storeRing}`}>{next.name}</Link>, {next.kind.toLowerCase().replace(/\.$/, "")}.
                   </p>
                   <div className="mt-auto flex items-center gap-2 pt-4">
                     <BuyButton link={next.buy[0]} slug={next.slug} name={next.name} place="bag" />
