@@ -10,32 +10,41 @@ const focusRing =
 type FooterLink = { readonly href: string; readonly label: string; readonly accent?: boolean };
 
 /**
- * The footer, in four columns.
+ * The footer, in five columns that match the site menu (shared/lib/site/site-menu.ts): Learn, Tools, Run your shop,
+ * Software, Company. Regrouped 2026-12-25 with the menu; until then it had four, and one "Free tools" column mixed
+ * an owner's calculators with a technician's PT charts.
  *
- * The dispatch, estimating and invoicing pages were once linked only from
- * each other, so a visitor (and a crawler) on any other page had no path to
- * them; they stay here. The "Free tools" column (2026-11-20) names each tool
- * the way owners search for it, so every page on the site links to the two
- * workspaces and the calculators people use most.
+ * The dispatch, estimating and invoicing pages were once linked only from each other, so a visitor (and a crawler)
+ * on any other page had no path to them; they stay here. Each tool is named the way people search for it, so every
+ * page on the site links to the two workspaces and the calculators people use most.
  */
 const FOOTER_COLUMNS: readonly { readonly title: string; readonly links: readonly FooterLink[] }[] = [
   {
-    title: "Software",
+    title: "Learn",
     links: [
-      { href: "/hvac-software", label: "HVAC Software" },
-      { href: "/hvac-dispatch-software", label: "HVAC Dispatch Software" },
-      { href: "/hvac-estimating-software", label: "HVAC Estimating Software" },
-      { href: "/hvac-invoicing-software", label: "HVAC Invoicing App" },
-      { href: "/hvac-quickbooks-integration", label: "QuickBooks Online Integration" },
-      { href: "/how-it-works", label: "How It Works" },
-      { href: "/pricing", label: "Pricing" },
-      { href: "/servicetitan-alternative", label: "vs ServiceTitan" },
-      { href: "/jobber-housecall-pro-alternatives", label: "vs Jobber & Housecall Pro" },
-      { href: "/switch", label: "Switch From Another App" },
+      { href: "/school", label: "HVAC School" },
+      { href: "/hvac-lab", label: "HVAC Lab" },
+      { href: "/resources/epa-608-practice-test", label: "EPA 608 Practice Test" },
+      { href: "/utah/practice-exam", label: "Utah Practice Exam" },
+      { href: "/utah/hvac-license", label: "Utah HVAC License" },
+      { href: "/utah/contractor-license", label: "Utah Contractor License" },
+      { href: "/utah", label: "Everything for Utah" },
     ],
   },
   {
-    title: "Free tools",
+    title: "Tools",
+    links: [
+      { href: "/resources/superheat-subcooling-calculator", label: "Superheat and Subcooling Calculator" },
+      { href: "/resources/pt-chart/r-454b", label: "R-454B PT Chart" },
+      { href: "/resources/pt-chart/r-32", label: "R-32 PT Chart" },
+      { href: "/resources/pt-chart/r-410a", label: "R-410A PT Chart" },
+      { href: "/resources/refrigerant-leak-rate-calculator", label: "Refrigerant Leak Rate Calculator" },
+      { href: "/resources/seer-to-seer2-calculator", label: "SEER to SEER2 Calculator" },
+      { href: "/tools", label: "HVAC Tool Store" },
+    ],
+  },
+  {
+    title: "Run your shop",
     links: [
       { href: "/price-the-call", label: "Price the Call" },
       { href: "/insights/how-to-calculate-hvac-labor-rate", label: "Labor Rate Calculator" },
@@ -53,34 +62,32 @@ const FOOTER_COLUMNS: readonly { readonly title: string; readonly links: readonl
       { href: "/resources/calculators/markup-margin", label: "Markup vs Margin Calculator" },
       { href: "/resources/good-better-best-proposal", label: "Proposal Builder" },
       { href: "/resources/hvac-business-plan", label: "Business Plan Template" },
-      { href: "/resources/refrigerant-leak-rate-calculator", label: "Refrigerant Leak Rate Calculator" },
-      { href: "/resources/seer-to-seer2-calculator", label: "SEER to SEER2 Calculator" },
-      { href: "/resources/epa-608-practice-test", label: "EPA 608 Practice Test" },
-      { href: "/resources/superheat-subcooling-calculator", label: "Superheat and Subcooling Calculator" },
-      { href: "/resources/pt-chart/r-454b", label: "R-454B PT Chart" },
-      { href: "/resources/pt-chart/r-32", label: "R-32 PT Chart" },
-      { href: "/resources/pt-chart/r-410a", label: "R-410A PT Chart" },
       { href: "/resources/templates", label: "Templates" },
       { href: "/resources/forms", label: "Printable Forms" },
       { href: "/resources/embed", label: "Embed a Calculator" },
+      { href: "/insights", label: "Guides" },
+      { href: "/resources/guides", label: "Build Your Business" },
+      { href: "/resources/library", label: "Videos and Articles" },
+      { href: "/utah/hvac-labor-rates", label: "Utah HVAC Labor Rates" },
       { href: "/resources", label: "All Free Tools" },
     ],
   },
   {
-    title: "Learn",
+    title: "Software",
     links: [
-      { href: "/insights", label: "Guides" },
-      { href: "/resources/guides", label: "Build Your Business" },
-      { href: "/school", label: "HVAC School" },
-      { href: "/hvac-lab", label: "HVAC Lab" },
-      { href: "/tools", label: "HVAC Tool Store" },
-      { href: "/resources/library", label: "Videos and Articles" },
-      { href: "/utah/hvac-labor-rates", label: "Utah HVAC Labor Rates" },
-      { href: "/utah/hvac-license", label: "Utah HVAC License" },
-      { href: "/utah/contractor-license", label: "Utah Contractor License" },
-      { href: "/utah/practice-exam", label: "Utah Practice Exam" },
+      { href: "/software", label: "Altair Operating System" },
+      { href: "/hvac-software", label: "HVAC Software" },
+      { href: "/hvac-dispatch-software", label: "HVAC Dispatch Software" },
+      { href: "/hvac-estimating-software", label: "HVAC Estimating Software" },
+      { href: "/hvac-invoicing-software", label: "HVAC Invoicing App" },
+      { href: "/hvac-quickbooks-integration", label: "QuickBooks Online Integration" },
+      { href: "/how-it-works", label: "How It Works" },
       { href: "/for-techs", label: "For Technicians" },
       { href: "/how-to", label: "Product How-To" },
+      { href: "/pricing", label: "Pricing" },
+      { href: "/servicetitan-alternative", label: "vs ServiceTitan" },
+      { href: "/jobber-housecall-pro-alternatives", label: "vs Jobber & Housecall Pro" },
+      { href: "/switch", label: "Switch From Another App" },
     ],
   },
   {
@@ -143,7 +150,7 @@ export function MarketingFooter() {
 
         {/* On a phone each column folds into a tap-to-open row (owner, 2026-11-23: the
             footer alone was over a screen long). The links stay in the page either way. */}
-        <nav aria-label="Footer" className="grid grid-cols-1 border-t border-white/10 sm:grid-cols-2 sm:gap-x-6 sm:gap-y-8 sm:border-t-0 md:grid-cols-4">
+        <nav aria-label="Footer" className="grid grid-cols-1 border-t border-white/10 sm:grid-cols-2 sm:gap-x-6 sm:gap-y-8 sm:border-t-0 md:grid-cols-3 xl:grid-cols-5">
           {FOOTER_COLUMNS.map((column) => (
             <FooterColumn key={column.title} title={column.title}>
               <ul className="sm:mt-2">
