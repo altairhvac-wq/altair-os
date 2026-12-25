@@ -315,6 +315,13 @@ function DesktopInstallCard() {
         Copy the install link below and send it to the phone you want to install
         Altair on.
       </p>
+      <p className="mt-3 text-sm leading-relaxed text-stone-700">
+        Want it on this computer?{" "}
+        <Link href="/app" className={`font-semibold text-[#77591B] underline-offset-4 hover:underline ${ctaFocusClass} rounded-sm`}>
+          Install Altair on Windows or Mac
+        </Link>
+        .
+      </p>
     </InstallCardShell>
   );
 }

@@ -160,6 +160,7 @@ export const SITE_MENU: readonly SiteMenuGroup[] = [
       { href: "/directory", label: "Contractor directory", text: "Find HVAC and trade companies near you." },
       { href: "/directory/list", label: "List your business free", text: "A link to your website. A person checks every listing." },
       { href: "/affiliates", label: "Affiliate program", text: "A share of what each shop you refer pays, for 12 months." },
+      { href: "/app", label: "Get the app", text: "Put Altair on your computer or phone. Free, no app store." },
     ],
   },
 ] as const;

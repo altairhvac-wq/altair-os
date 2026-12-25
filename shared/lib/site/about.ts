@@ -29,8 +29,11 @@ export const TALK_PATH = "/talk";
  */
 export const SOFTWARE_HOME_PATH = "/software";
 
+/** "Get the app": installing Altair on a computer or a phone (2026-12-25). */
+export const GET_APP_PATH = "/app";
+
 /** Public pages added with the About page; listed once for middleware, robots and the sitemap. */
-export const COMPANY_PAGE_PATHS: readonly string[] = [ABOUT_PATH, FOR_TECHS_PATH, AFFILIATES_PATH, TALK_PATH, SOFTWARE_HOME_PATH];
+export const COMPANY_PAGE_PATHS: readonly string[] = [ABOUT_PATH, FOR_TECHS_PATH, AFFILIATES_PATH, TALK_PATH, SOFTWARE_HOME_PATH, GET_APP_PATH];
 
 export const FOUNDER = {
   name: "Jeremiah Arn",

@@ -3,6 +3,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { HomepageNav } from "@/shared/components/homepage/HomepageNav";
 import { MarketingFooter } from "@/shared/components/marketing/MarketingFooter";
+import { InstallAppButton } from "@/shared/components/pwa/InstallAppButton";
 import { LabHome } from "@/shared/components/resources/hvac-lab/LabHome";
 import { BulletList, DataTable, FaqList, type FaqItem, GuideLayout, GuideSection, RelatedGrid, type Source, SourceList } from "@/shared/components/resources/tools/ToolGuide";
 import { JsonLdScript } from "@/shared/components/site/JsonLdScript";
@@ -183,6 +184,13 @@ export default function HvacLabPage() {
             />
             <div className="contents [&>div]:mt-5 sm:[&>div]:mt-7 [&>div]:min-w-0 lg:[&>div]:col-start-1">
               <LabHome />
+            </div>
+            {/* Under the units, so it never pushes them down the first screen. Not shown inside the installed app. */}
+            <div className="mt-6 min-w-0 lg:col-start-1">
+              <InstallAppButton
+                place="lab"
+                className="inline-flex min-h-10 items-center gap-2 rounded-lg border border-[rgba(230,227,220,0.22)] bg-[rgba(14,17,13,0.6)] px-3.5 text-[13.5px] font-semibold text-[#f3ebdd] transition-colors hover:border-[#c2a05a]/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#c2a05a]/70 focus-visible:ring-offset-2 focus-visible:ring-offset-[#080907]"
+              />
             </div>
           </div>
         </header>
