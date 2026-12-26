@@ -15,7 +15,7 @@ import { CallReplay } from "./CallReplay";
 import { cardLines, drawShareCard } from "./shareCard";
 import { type Dare, dareQuery, dareResult } from "@/shared/lib/hvac-lab/dare";
 import { readPlayer } from "@/shared/lib/hvac-lab/player";
-import { countAction, labLink } from "./LabShare";
+import { countAction, labLink } from "./labActions";
 import styles from "./lab.module.css";
 
 /**

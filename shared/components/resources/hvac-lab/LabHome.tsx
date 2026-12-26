@@ -23,12 +23,12 @@ import { type Sheet, type SheetCall, type Work, NO_WORK, callId, passed, readShe
 import { ClassBuilder, ClassView } from "./ClassSheet";
 import { emptyProgress, pickCall, readProgress, sectionProgress, subscribe } from "@/shared/lib/hvac-lab/progress";
 import type { LabMode } from "./LabBench";
-import { type AppBrief, LabAppShell, useInLabApp } from "./LabAppShell";
-import { usePlayer } from "./LabPlayerCard";
+import type { AppBrief } from "./LabAppShell";
+import { useInLabApp } from "./LabAppCover";
+import { usePlayer } from "./PlayerBadge";
 import { savePlayer } from "@/shared/lib/hvac-lab/player";
 import { type Dare, readDare } from "@/shared/lib/hvac-lab/dare";
-import { countAction } from "./LabShare";
-import { LabRoom } from "./LabRoom";
+import { countAction } from "./labActions";
 import { isHost, roomNow, startRoomCall, useRoom } from "./roomClient";
 
 /**
@@ -45,6 +45,13 @@ const LabBench = dynamic(() => import("./LabBench").then((m) => m.LabBench), {
     </div>
   ),
 });
+
+/**
+ * The installed app's own front and the room to play a call together in: loaded only for someone who is in the app
+ * (or came in by a room's link), so the web page never carries them. The app's cover is on screen while they load.
+ */
+const LabAppShell = dynamic(() => import("./LabAppShell").then((m) => m.LabAppShell), { ssr: false });
+const LabRoom = dynamic(() => import("./LabRoom").then((m) => m.LabRoom), { ssr: false });
 
 type Open = { readonly mode: LabMode; readonly fault: string | null; readonly n: number; readonly unit: string; readonly daily?: boolean; readonly sheetCall?: SheetCall };
 

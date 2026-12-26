@@ -5,7 +5,7 @@ import { useEffect, useRef, useState } from "react";
 import { type LogEntry, type SharedEntry, shareEntry } from "@/shared/lib/hvac-lab/engine/bench";
 import { COLORS, playerName } from "@/shared/lib/hvac-lab/player";
 import { READINGS_MAX, SAYINGS, pack, unpackEntry } from "@/shared/lib/hvac-lab/room";
-import { PlayerBadge } from "./LabPlayerCard";
+import { PlayerBadge } from "./PlayerBadge";
 import { onRoom, roomNote, roomNow, sendRoom, useRoom } from "./roomClient";
 
 /**

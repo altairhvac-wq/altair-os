@@ -28,6 +28,10 @@ Nothing here changes the Lab's web page at `/hvac-lab` in a browser tab. It stay
 - **Back** (a phone's, the mouse's) walks the screens: each is a step in `window.history`. A call opened from any
   screen closes back to that screen.
 - The bench, the calls, the rank and the saved progress are the Lab's own, unchanged.
+- **The web page does not carry the game.** The front and the room load on demand (`next/dynamic` in `LabHome`).
+  What every visitor loads is small and kept in its own files: `LabAppCover.tsx` (the cover, the title picture and
+  `useInLabApp`), `PlayerBadge.tsx` (the badge and `usePlayer`) and `labActions.ts` (`labLink`, `countAction`).
+  Keep it that way: importing a screen from one of those, or from `LabHome`, puts it back in the page.
 
 ## The player's card and score tracking
 
@@ -43,7 +47,8 @@ Nothing here changes the Lab's web page at `/hvac-lab` in a browser tab. It stay
 ## Sharing
 
 `LabShare.tsx` (`ShareRow`): the phone's share sheet, copy, text, email, and a code to scan (`react-qr-code`).
-Shared links always use the website's address (`labLink`), never the installed app's own, so they open for anyone.
+Shared links always use the website's address (`labLink` in `labActions.ts`), never the installed app's own, so they
+open for anyone.
 
 - **Player card picture**: `playerCard.ts`, drawn in the browser, never uploaded.
 - **Dares** (`shared/lib/hvac-lab/dare.ts`): a scored call's link carries `beat=<0-100>` and `by=<call sign>`. The

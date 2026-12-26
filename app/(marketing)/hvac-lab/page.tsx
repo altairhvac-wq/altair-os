@@ -4,7 +4,7 @@ import Link from "next/link";
 import { HomepageNav } from "@/shared/components/homepage/HomepageNav";
 import { MarketingFooter } from "@/shared/components/marketing/MarketingFooter";
 import { InstallAppButton } from "@/shared/components/pwa/InstallAppButton";
-import { LabAppCover } from "@/shared/components/resources/hvac-lab/LabAppShell";
+import { LabAppCover } from "@/shared/components/resources/hvac-lab/LabAppCover";
 import { LabHome } from "@/shared/components/resources/hvac-lab/LabHome";
 import { BulletList, DataTable, FaqList, type FaqItem, GuideLayout, GuideSection, RelatedGrid, type Source, SourceList } from "@/shared/components/resources/tools/ToolGuide";
 import { JsonLdScript } from "@/shared/components/site/JsonLdScript";

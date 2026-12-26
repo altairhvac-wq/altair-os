@@ -3,10 +3,8 @@
 import { Check, Copy, Mail, MessageSquare, QrCode, Share2 } from "lucide-react";
 import { useState } from "react";
 import QRCode from "react-qr-code";
-import { trackEngagement } from "@/shared/lib/analytics/client";
-import { type LabAction, labActionLabel } from "@/shared/lib/hvac-lab/analytics";
-import { HVAC_LAB_PATH } from "@/shared/lib/site/hvac-lab-path";
-import { isLabAppHost, mainSiteOriginFor } from "@/shared/lib/site/lab-app-host";
+import type { LabAction } from "@/shared/lib/hvac-lab/analytics";
+import { countAction } from "./labActions";
 
 /**
  * The ways to pass the Lab on (owner 2026-12-26: "a game with a lot of different ways to share it"): the phone's own
@@ -15,19 +13,6 @@ import { isLabAppHost, mainSiteOriginFor } from "@/shared/lib/site/lab-app-host"
  */
 
 const ring = "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#e8d9ac] focus-visible:ring-offset-2 focus-visible:ring-offset-[#080907]";
-
-/** A link to the Lab that works for anyone: the website's address, never the installed app's own. */
-export function labLink(query: Readonly<Record<string, string | number>> = {}): string {
-  const host = window.location.host;
-  const origin = isLabAppHost(host) ? mainSiteOriginFor(host) : window.location.origin;
-  const search = new URLSearchParams(Object.entries(query).map(([k, v]) => [k, String(v)])).toString();
-  return `${origin}${HVAC_LAB_PATH}${search ? `?${search}` : ""}`;
-}
-
-/** Counts a thing done around the calls (fixed names only). */
-export function countAction(action: LabAction, repeat = true) {
-  trackEngagement("calculator_used", labActionLabel(action), { repeat });
-}
 
 export function ShareRow({
   text,

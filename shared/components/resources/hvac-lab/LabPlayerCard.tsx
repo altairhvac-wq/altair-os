@@ -1,11 +1,13 @@
 "use client";
 
-import { Check, Fan, Flame, Gauge, Play, ShieldCheck, Snowflake, Wind, Wrench, Zap } from "lucide-react";
+import { Check, Play } from "lucide-react";
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { careerOf, dayNumber, liveStreak } from "@/shared/lib/hvac-lab/game";
-import { BADGES, BADGE_NAMES, type BadgeId, COLORS, COLOR_NAMES, type ColorId, NAME_MAX, type Player, careerStats, cleanName, nameAllowed, noLog, noPlayer, playerName, readLog, readPlayer, savePlayer, subscribePlayer } from "@/shared/lib/hvac-lab/player";
+import { BADGES, BADGE_NAMES, COLORS, COLOR_NAMES, type ColorId, NAME_MAX, careerStats, cleanName, nameAllowed, noLog, playerName, readLog, savePlayer, subscribePlayer } from "@/shared/lib/hvac-lab/player";
 import type { Progress } from "@/shared/lib/hvac-lab/progress";
-import { ShareRow, countAction, labLink } from "./LabShare";
+import { ShareRow } from "./LabShare";
+import { BADGE_ICON, PlayerBadge, usePlayer } from "./PlayerBadge";
+import { countAction, labLink } from "./labActions";
 import { drawPlayerCard } from "./playerCard";
 
 /**
@@ -14,21 +16,6 @@ import { drawPlayerCard } from "./playerCard";
  */
 
 const ring = "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#e8d9ac] focus-visible:ring-offset-2 focus-visible:ring-offset-[#080907]";
-const BADGE_ICON: Readonly<Record<BadgeId, typeof Wrench>> = { wrench: Wrench, flame: Flame, snow: Snowflake, bolt: Zap, gauge: Gauge, fan: Fan, shield: ShieldCheck, wind: Wind };
-
-export const usePlayer = (): Player => useSyncExternalStore(subscribePlayer, readPlayer, noPlayer);
-
-/** The player's badge in their color. */
-export function PlayerBadge({ player, size = 36 }: { readonly player: Pick<Player, "badge" | "color">; readonly size?: number }) {
-  const Icon = BADGE_ICON[player.badge];
-  const color = COLORS[player.color];
-  return (
-    <span aria-hidden="true" className="inline-grid shrink-0 place-items-center rounded-full border-2" style={{ width: size, height: size, borderColor: color, backgroundColor: `${color}29`, color }}>
-      <Icon style={{ width: size * 0.52, height: size * 0.52 }} strokeWidth={2.1} />
-    </span>
-  );
-}
-
 type UnitName = { readonly id: string; readonly name: string };
 
 export function LabPlayerCard({ progress, units, onReplay }: { readonly progress: Progress; readonly units: readonly UnitName[]; /** Plays one of the logged calls again. */ readonly onReplay: (unit: string, id: string) => void }) {

@@ -5,8 +5,9 @@ import { useEffect, useState } from "react";
 import type { AnyKit } from "@/shared/lib/hvac-lab/kit";
 import { playerName } from "@/shared/lib/hvac-lab/player";
 import { CREW_MAX, KEY_LENGTH, cleanRoomKey, isRoomKey, newRoomKey } from "@/shared/lib/hvac-lab/room";
-import { PlayerBadge, usePlayer } from "./LabPlayerCard";
-import { ShareRow, countAction, labLink } from "./LabShare";
+import { ShareRow } from "./LabShare";
+import { PlayerBadge, usePlayer } from "./PlayerBadge";
+import { countAction, labLink } from "./labActions";
 import { isHost, leaveRoom, openRoom, showMe, useRoom } from "./roomClient";
 
 /**
