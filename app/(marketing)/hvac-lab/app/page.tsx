@@ -8,6 +8,7 @@ import { JsonLdScript } from "@/shared/components/site/JsonLdScript";
 import { GET_APP_PATH } from "@/shared/lib/site/about";
 import { BAND, TONE } from "@/shared/lib/site/bands";
 import { HVAC_LAB_APP_PATH, HVAC_LAB_PATH } from "@/shared/lib/site/hvac-lab-path";
+import { LAB_APP_INSTALL_URL } from "@/shared/lib/site/lab-app-host";
 import { deviceSteps } from "@/shared/lib/site/install-steps";
 import { LAB_APP_METADATA } from "@/shared/lib/site/lab-app";
 import { PUBLIC_SITE_NAME, PUBLIC_SITE_ORIGIN, buildPublicSocialMetadata } from "@/shared/lib/site/public-site";
@@ -21,6 +22,12 @@ import { PUBLIC_SITE_NAME, PUBLIC_SITE_ORIGIN, buildPublicSocialMetadata } from 
  * Lab's. It sits under the Lab's own address so the browser offers the Lab app here (its own name, gold icon and
  * start page: app/hvac-lab.webmanifest/route.ts), not the business software's. The software's page is /app.
  *
+ * ============ ITS OWN ADDRESS (owner, 2026-12-26) ============
+ * A browser that already has the software's app will not offer a second app from the same address, so the Lab app
+ * installs from its own: lab.altair-op.com (shared/lib/site/lab-app-host.ts). This page is served there; asked for
+ * on the main site, it is forwarded (middleware.ts). That is why its canonical address is the Lab app's, and why it
+ * is not in the main site's sitemap.
+ *
  * ============ WHAT IT PROMISES, AND WHAT IT DOES NOT ============
  * It is the Lab in its own window with its own icon: free, no app store, always current. It is not an app-store
  * download and it needs an internet connection, and the page says both. On an iPhone the Home Screen app keeps its
@@ -31,10 +38,15 @@ const TITLE = "Get the HVAC Lab App: Windows, Mac, iPhone and Android";
 const H1 = "Put the HVAC Lab on your computer and your phone.";
 const DESCRIPTION = "Install the free HVAC Lab troubleshooting simulator as its own app on Windows, Mac, Chromebook, iPhone or Android. No app store and no account.";
 
+const SOCIAL = buildPublicSocialMetadata({ path: HVAC_LAB_APP_PATH, title: TITLE, description: DESCRIPTION });
+
 export const metadata: Metadata = {
   title: TITLE,
   description: DESCRIPTION,
-  ...buildPublicSocialMetadata({ path: HVAC_LAB_APP_PATH, title: TITLE, description: DESCRIPTION }),
+  ...SOCIAL,
+  // This page's one address is on the Lab app's own host, not the main site's.
+  alternates: { canonical: LAB_APP_INSTALL_URL },
+  openGraph: { ...SOCIAL.openGraph, url: LAB_APP_INSTALL_URL },
   ...LAB_APP_METADATA,
 };
 
@@ -61,7 +73,7 @@ export default function GetTheLabAppPage() {
             "@type": "WebPage",
             name: TITLE,
             description: DESCRIPTION,
-            url: `${PUBLIC_SITE_ORIGIN}${HVAC_LAB_APP_PATH}`,
+            url: LAB_APP_INSTALL_URL,
             isPartOf: { "@type": "WebSite", name: PUBLIC_SITE_NAME, url: PUBLIC_SITE_ORIGIN },
           }}
         />
@@ -107,7 +119,7 @@ export default function GetTheLabAppPage() {
             <div className={`mt-8 flex items-start gap-3 border-t pt-6 ${TONE.dark.divider}`}>
               <Wifi aria-hidden="true" className="mt-0.5 h-5 w-5 shrink-0 text-[#c2a05a]" />
               <p className={`max-w-3xl text-[14.5px] leading-relaxed ${TONE.dark.body}`}>
-                <b className={`font-semibold ${TONE.dark.strong}`}>Good to know.</b> It is the Lab from this website in its own window, not a download from an app store, so it takes almost no space and it needs an internet connection. A lesson or a tool you open from the Lab still opens; the window just shows its address while you are there. To remove it, uninstall it the way you would any other app.
+                <b className={`font-semibold ${TONE.dark.strong}`}>Good to know.</b> It is the Lab from our website in its own window, not a download from an app store, so it takes almost no space and it needs an internet connection. The app keeps its own progress: a rank you earned in the Lab on the website does not show here. A lesson or a tool you open from the Lab still opens; the window just shows its address while you are there. To remove it, uninstall it the way you would any other app.
               </p>
             </div>
             <Link href={HVAC_LAB_PATH} data-track="lab-app-open-lab" className={`mt-7 inline-flex min-h-12 items-center justify-center gap-2 rounded-lg border border-[rgba(230,227,220,0.25)] px-5 text-sm font-semibold text-[#f3ebdd] transition-colors hover:border-[#c2a05a] ${darkRing}`}>
