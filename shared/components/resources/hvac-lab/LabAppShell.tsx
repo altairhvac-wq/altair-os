@@ -112,8 +112,9 @@ export function LabAppShell({
     window.history.replaceState({ ...((window.history.state as object | null) ?? {}), labScreen: "title", lab: false }, "");
     const back = (e: PopStateEvent) => {
       const state = e.state as { labScreen?: Screen; lab?: boolean } | null;
-      if (state?.lab) return; // forward onto a call that has closed: stay where we are
-      setScreen(state?.labScreen ?? "title");
+      // Forward onto a call that has closed, or a step that doesn't say which screen it is: stay where we are.
+      if (state?.lab || !state?.labScreen) return;
+      setScreen(state.labScreen);
     };
     window.addEventListener("popstate", back);
     return () => window.removeEventListener("popstate", back);

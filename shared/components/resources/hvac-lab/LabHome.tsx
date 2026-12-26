@@ -200,7 +200,8 @@ export function LabHome() {
     if (f) start(s.hints ? "help" : "solo", null, f.id, undefined, c.unit, false, c);
   };
   const leaveSheet = () => {
-    window.history.replaceState(null, "", window.location.pathname);
+    // (Keeps what this step of the history already knows: in the app it says which screen this is.)
+    window.history.replaceState(window.history.state, "", window.location.pathname);
     setSheet(null);
   };
 
