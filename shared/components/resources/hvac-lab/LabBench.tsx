@@ -14,6 +14,7 @@ import { type Rank, careerOf, dayNumber, gameCall, liveStreak } from "@/shared/l
 import { markBest, markGame, markSolved, markToured, readProgress } from "@/shared/lib/hvac-lab/progress";
 import { addLog, readPlayer, savePlayer } from "@/shared/lib/hvac-lab/player";
 import { type Dare, dareLine } from "@/shared/lib/hvac-lab/dare";
+import { CrewPanel, CrewToast, useCrew } from "./LabCrew";
 import { type CallScore, scoreCall } from "@/shared/lib/hvac-lab/score";
 import { TOUR } from "@/shared/lib/hvac-lab/tour";
 import { type Focus, WatchSolved } from "./WatchSolved";
@@ -109,7 +110,7 @@ const LINE_VOLTS: Readonly<Record<string, string | null>> = {
 /** What a unit with a fault isn't doing: "Something else is keeping this boiler from heating." */
 const doing = (missing: string) => (missing === "heat" ? "heating" : missing === "air" ? "moving air" : /cool|cold/.test(missing) ? "cooling" : "working right");
 
-export function LabBench(props: { readonly kit?: AnyKit; readonly fault: Fault | null; readonly mode: LabMode; readonly onClose: () => void; readonly onAnother: () => void; readonly onTry?: () => void; /** This is the Call of the Day. */ readonly daily?: boolean; /** A class sheet is waiting for this call's result. */ readonly onFinished?: (t: Try) => void; /** The score a friend dared this player to beat on this call. */ readonly dare?: Dare }) {
+export function LabBench(props: { readonly kit?: AnyKit; readonly fault: Fault | null; readonly mode: LabMode; readonly onClose: () => void; readonly onAnother: () => void; readonly onTry?: () => void; /** This is the Call of the Day. */ readonly daily?: boolean; /** A class sheet is waiting for this call's result. */ readonly onFinished?: (t: Try) => void; /** The score a friend dared this player to beat on this call. */ readonly dare?: Dare; /** The call is being worked by a crew in a room: readings are shared. */ readonly crew?: boolean }) {
   const kit = props.kit ?? FURNACE_KIT;
   return (
     <KitContext.Provider value={kit}>
@@ -118,7 +119,7 @@ export function LabBench(props: { readonly kit?: AnyKit; readonly fault: Fault |
   );
 }
 
-function Bench({ kit, fault, mode, onClose, onAnother, onTry, daily = false, onFinished, dare }: { readonly kit: AnyKit; readonly fault: Fault | null; readonly mode: LabMode; readonly onClose: () => void; readonly onAnother: () => void; readonly onTry?: () => void; /** This is the Call of the Day. */ readonly daily?: boolean; /** A class sheet is waiting for this call's result. */ readonly onFinished?: (t: Try) => void; readonly dare?: Dare }) {
+function Bench({ kit, fault, mode, onClose, onAnother, onTry, daily = false, onFinished, dare, crew = false }: { readonly kit: AnyKit; readonly fault: Fault | null; readonly mode: LabMode; readonly onClose: () => void; readonly onAnother: () => void; readonly onTry?: () => void; /** This is the Call of the Day. */ readonly daily?: boolean; /** A class sheet is waiting for this call's result. */ readonly onFinished?: (t: Try) => void; readonly dare?: Dare; readonly crew?: boolean }) {
   const furnace = kit.id === "furnace";
   const spec = useMemo(
     () => (furnace ? furnaceStage(WiringDiagram, DIAGRAM_SIZE) : kit.id === "hp" ? hpStage(HpWiringDiagram, HP_DIAGRAM_SIZE) : kit.id === "ms" ? msStage(MsWiringDiagram, MS_DIAGRAM_SIZE) : kit.id === "gp" ? gpStage(GpWiringDiagram, GP_DIAGRAM_SIZE) : kit.id === "bo" ? boStage(BoWiringDiagram, BO_DIAGRAM_SIZE) : kit.id === "rt" ? rtStage(RtWiringDiagram, RT_DIAGRAM_SIZE) : kit.id === "wi" ? wiStage(WiWiringDiagram, WI_DIAGRAM_SIZE) : kit.id === "ip" ? ipStage(IpWiringDiagram, IP_DIAGRAM_SIZE) : kit.id === "ch" ? chStage(ChWiringDiagram, CH_DIAGRAM_SIZE) : kit.id === "ah" ? ahStage(AhWiringDiagram, AH_DIAGRAM_SIZE) : acStage(AcWiringDiagram, AC_DIAGRAM_SIZE)),
@@ -263,6 +264,9 @@ function Bench({ kit, fault, mode, onClose, onAnother, onTry, daily = false, onF
   // every step of a call also goes out with its unit and call number (shared/lib/hvac-lab/analytics.ts).
   const callNo = fault ? kit.callNumber(fault.id) : 0;
   const counted = Boolean(fault) && mode !== "tour" && mode !== "watch";
+  // A crew in a room works this call together: readings cross between them and count as proof for all (LabCrew.tsx).
+  const toolModes = useMemo(() => (kit.tools as readonly { readonly mode: string }[]).map((t) => t.mode), [kit]);
+  const mates = useCrew({ on: crew && counted, unit: kit.id, call: callNo, tools: toolModes, log: screen.log, adopt: actions.adopt });
   const sendLab = useCallback(
     (...args: Parameters<typeof labLabels>) => {
       for (const label of labLabels(...args)) trackEngagement("calculator_used", label, { repeat: true });
@@ -287,12 +291,14 @@ function Bench({ kit, fault, mode, onClose, onAnother, onTry, daily = false, onF
       }
     }
   }, [mode, fault, kit.id, callNo, sendLab]);
+  // (The player's own first reading: a crew mate's readings in the notebook don't count as this player taking one.)
+  const ownReadings = visible.filter((e) => !e.from).length;
   useEffect(() => {
-    if (firstReading.current || visible.length === 0 || mode === "tour") return;
+    if (firstReading.current || ownReadings === 0 || mode === "tour") return;
     firstReading.current = true;
     trackEngagement("calculator_used", `lab-first-reading-${mode}`, { repeat: true });
     if (counted) sendLab("read1", kit.id, callNo, { seconds: (Date.now() - opened) / 1000 });
-  }, [mode, visible.length, counted, kit.id, callNo, opened, sendLab]);
+  }, [mode, ownReadings, counted, kit.id, callNo, opened, sendLab]);
 
   // Where someone was when they closed the page in the middle of a call (once per call).
   const where = useRef<LabStage>("call");
@@ -433,7 +439,8 @@ function Bench({ kit, fault, mode, onClose, onAnother, onTry, daily = false, onF
     setTab("picture");
   };
   // The log is newest first (QA 2026-12-24: reading its last entry, the instructor only ever saw the first reading).
-  const lastRead = visible.length ? visible[0] : null;
+  // (The player's own last reading: the instructor talks about what they just measured, not what a crew mate did.)
+  const lastRead = visible.find((e) => !e.from) ?? null;
   const latest = useMemo(() => {
     const newest = lastRead;
     if (!newest) return null;
@@ -460,6 +467,7 @@ function Bench({ kit, fault, mode, onClose, onAnother, onTry, daily = false, onF
     const g = grade();
     setResult(g);
     setShown(false);
+    mates.announce(pick === fault?.answer, g.proven);
     // Looking at the answer and then naming it proves nothing: no progress, no rank, and it comes back for another try.
     const proved = pick === fault?.answer && g.proven && !peeked.current;
     if (fault && pick === fault.answer) markSolved(fault.id, proved);
@@ -653,7 +661,7 @@ function Bench({ kit, fault, mode, onClose, onAnother, onTry, daily = false, onF
             {mode === "help" ? <Instructor ask={() => askHint(true)} place={placeHint} latest={latest} /> : null}
             {mode !== "live" ? (
               <button type="button" className={`${styles.plain} ${styles.logKey}`} aria-pressed={showLog} onClick={() => setShowLog(!showLog)}>
-                <List aria-hidden="true" size={16} /> <span>Readings{visible.length ? ` ${visible.length}` : ""}</span>
+                <List aria-hidden="true" size={16} /> <span>{mates.live ? "Crew" : "Readings"}{visible.length ? ` ${visible.length}` : ""}</span>
               </button>
             ) : null}
             <button type="button" className={styles.gold} onClick={openAnswer}>
@@ -666,7 +674,7 @@ function Bench({ kit, fault, mode, onClose, onAnother, onTry, daily = false, onF
       <nav className={styles.phoneTabs} aria-label="Lab panels" inert={sheet !== "none"}>
         {(["picture", "wiring", "readings"] as const).map((t) => (
           <button key={t} type="button" aria-pressed={tab === t} onClick={() => setTab(t)}>
-            {t === "picture" ? (furnace ? "Furnace" : "Unit") : t === "wiring" ? "Wiring" : mode === "tour" ? "Lesson" : "Readings"}
+            {t === "picture" ? (furnace ? "Furnace" : "Unit") : t === "wiring" ? "Wiring" : mode === "tour" ? "Lesson" : mates.live ? "Crew" : "Readings"}
           </button>
         ))}
         <button type="button" className={styles.phoneSound} aria-pressed={!quiet} aria-label={quiet ? "Turn the sound on" : "Turn the sound off"} onClick={() => setQuiet(!quiet)}>
@@ -879,15 +887,24 @@ function Bench({ kit, fault, mode, onClose, onAnother, onTry, daily = false, onF
             />
           ) : (
             <>
+              {mates.live ? <CrewPanel /> : null}
               <div className={styles.log}>
                 <h2>
-                  Your readings <span>{visible.length || ""}</span>
+                  {mates.live ? "The crew\u2019s readings" : "Your readings"} <span>{visible.length || ""}</span>
                 </h2>
                 {visible.length ? null : <p>Every reading is kept here. Leave the leads on while the {kit.noun} runs and the lab keeps the low and the high, like MIN/MAX on your meter.</p>}
                 <ol>
                   {visible.slice(0, 60).map((e) => (
                     <li key={e.id}>
-                      <span>{e.label}</span>
+                      <span>
+                        {e.label}
+                        {e.from ? (
+                          <em className="not-italic" style={{ color: mates.tagOf(e.from)?.color }}>
+                            {" \u00b7 "}
+                            {mates.tagOf(e.from)?.name}
+                          </em>
+                        ) : null}
+                      </span>
                       <b>{entryValue(e)}</b>
                       <small>{e.test.tool === "look" ? String(e.value) : `${e.when}${entryRange(e) ? `, ${entryRange(e)}` : ""}${e.controls.lifted.length ? ", wires lifted" : ""}`}</small>
                     </li>
@@ -939,6 +956,7 @@ function Bench({ kit, fault, mode, onClose, onAnother, onTry, daily = false, onF
         <CallReport onSheet={onFinished !== undefined} fault={fault as never} call={kit.callNumber(fault.id)} score={report.score} best={report.best} readings={report.readings} wrong={report.wrong} hints={report.hints} daily={report.daily} rankUp={report.rankUp} path={path.current} tools={report.tools} dare={dare} onAnother={() => { if (counted) sendLab("next", kit.id, callNo); onAnother(); }} onBack={close} />
       ) : null}
       {toolOpen && spec.serviceTool ? <spec.serviceTool s={screen.s} controls={screen.controls} setControls={actions.setControls} onClose={() => setToolOpen(false)} /> : null}
+      {mates.live ? <CrewToast /> : null}
     </div>
   );
 }

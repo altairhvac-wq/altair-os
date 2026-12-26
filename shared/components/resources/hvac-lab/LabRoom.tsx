@@ -1,0 +1,187 @@
+"use client";
+
+import { DoorOpen, Play, Radio, Users } from "lucide-react";
+import { useEffect, useState } from "react";
+import type { AnyKit } from "@/shared/lib/hvac-lab/kit";
+import { playerName } from "@/shared/lib/hvac-lab/player";
+import { CREW_MAX, KEY_LENGTH, cleanRoomKey, isRoomKey, newRoomKey } from "@/shared/lib/hvac-lab/room";
+import { PlayerBadge, usePlayer } from "./LabPlayerCard";
+import { ShareRow, countAction, labLink } from "./LabShare";
+import { isHost, leaveRoom, openRoom, showMe, useRoom } from "./roomClient";
+
+/**
+ * The room (2026-12-26): make one and hand out its key, or type a key to join. The host picks the unit and starts the
+ * call; it opens for everyone in the room.
+ */
+
+const ring = "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#e8d9ac] focus-visible:ring-offset-2 focus-visible:ring-offset-[#080907]";
+type UnitName = { readonly id: string; readonly name: string; readonly image: string; readonly ready: boolean };
+
+export function LabRoom({ units, kits, hints, onHints, onStart, onCard }: {
+  readonly units: readonly UnitName[];
+  readonly kits: Readonly<Record<string, AnyKit>>;
+  readonly hints: boolean;
+  readonly onHints: (on: boolean) => void;
+  /** The host starts a call on this unit. */
+  readonly onStart: (unit: string) => void;
+  /** Opens the player's own card (to pick a call sign). */
+  readonly onCard: () => void;
+}) {
+  const room = useRoom();
+  const player = usePlayer();
+  const [typed, setTyped] = useState("");
+  const ready = units.filter((u) => u.ready);
+  const [unit, setUnit] = useState(() => (ready.some((u) => u.id === player.last) ? player.last : (ready[0]?.id ?? "furnace")));
+  // The crew sees a call sign or badge changed while in the room.
+  useEffect(() => {
+    showMe(player);
+  }, [player]);
+
+  const make = () => {
+    countAction("room-made");
+    void openRoom(newRoomKey());
+  };
+  const join = () => {
+    if (!isRoomKey(typed)) return;
+    countAction("room-joined");
+    void openRoom(typed);
+  };
+  const panel = "rounded-2xl border border-[rgba(230,227,220,0.14)] p-4 sm:p-5";
+  const gold = `inline-flex min-h-12 items-center justify-center gap-2 rounded-xl bg-gradient-to-b from-[#e2c27e] to-[#b8954a] px-5 text-[15.5px] font-semibold text-[#14120e] hover:brightness-110 disabled:opacity-50 ${ring}`;
+
+  if (!room.key) {
+    return (
+      <div className="mx-auto grid w-full max-w-3xl gap-4 px-3 pb-12 pt-4 sm:px-6 sm:pt-8">
+        <div className="text-center">
+          <h2 className="text-[1.5rem] font-semibold text-[#fff9ea] sm:text-[1.75rem]">Work a call together</h2>
+          <p className="mx-auto mt-1.5 max-w-xl text-[15px] leading-snug text-[#c9bfae]">Everyone gets the same unit with the same problem, each on their own screen. Every reading anyone takes lands in everyone{"\u2019"}s notebook, so you can split it up the way two techs would.</p>
+        </div>
+        <div className="grid gap-3 sm:grid-cols-2">
+          <section className={panel}>
+            <h3 className="flex items-center gap-2 text-[16px] font-semibold text-[#fff9ea]">
+              <Radio aria-hidden="true" className="h-5 w-5 text-[#c2a05a]" /> Make a room
+            </h3>
+            <p className="mb-3 mt-1 text-[14px] leading-snug text-[#c9bfae]">You get a key to hand out, and you pick the calls.</p>
+            <button type="button" onClick={make} data-cta="lab-room-make" className={`${gold} w-full`}>
+              Make a room
+            </button>
+          </section>
+          <section className={panel}>
+            <h3 className="flex items-center gap-2 text-[16px] font-semibold text-[#fff9ea]">
+              <DoorOpen aria-hidden="true" className="h-5 w-5 text-[#c2a05a]" /> Join with a key
+            </h3>
+            <label htmlFor="lab-room-key" className="mb-1.5 mt-1 block text-[14px] leading-snug text-[#c9bfae]">
+              Type the {KEY_LENGTH} letters someone gave you.
+            </label>
+            <form onSubmit={(e) => { e.preventDefault(); join(); }} className="grid grid-cols-[minmax(0,1fr)_auto] gap-2">
+              <input id="lab-room-key" value={typed} onChange={(e) => setTyped(cleanRoomKey(e.target.value))} inputMode="text" autoComplete="off" autoCapitalize="characters" spellCheck={false} maxLength={KEY_LENGTH + 3} placeholder="K7X9Q" className={`min-h-12 w-full rounded-xl border border-[rgba(230,227,220,0.22)] bg-[rgba(8,9,7,0.6)] px-3 text-center text-[20px] font-semibold tracking-[0.3em] text-[#fff9ea] placeholder:text-[#5f584c] ${ring}`} />
+              <button type="submit" disabled={!isRoomKey(typed)} data-cta="lab-room-join" className={gold}>
+                Join
+              </button>
+            </form>
+          </section>
+        </div>
+        <CallSign onCard={onCard} />
+      </div>
+    );
+  }
+
+  const host = isHost(room);
+  const hostMate = room.crew[0];
+  const kit = kits[unit];
+  return (
+    <div className="mx-auto grid w-full max-w-5xl items-start gap-4 px-3 pb-12 pt-4 sm:px-6 sm:pt-6 lg:grid-cols-2">
+      <section className={`${panel} text-center`}>
+        <p className="text-[12.5px] font-semibold uppercase tracking-[0.18em] text-[#a89c88]">Room key</p>
+        <p className="mt-1 select-all text-[2.9rem] font-semibold leading-none tracking-[0.2em] text-[#fff9ea]" aria-label={`Room key ${[...room.key].join(" ")}`}>
+          {room.key}
+        </p>
+        <p className="mb-3 mt-2 text-[14px] leading-snug text-[#c9bfae]" role="status">
+          {room.status === "joining" ? "Opening the room\u2026" : room.status === "failed" ? "Couldn\u2019t reach the room. Check your connection and try again." : room.crew.length < 2 ? "Nobody else is here yet. Give someone the key or the link." : `${room.crew.length} of ${CREW_MAX} in the room.`}
+        </p>
+        {room.status === "failed" ? (
+          <button type="button" onClick={() => void openRoom(room.key as string)} className={`${gold} mb-3`}>
+            Try again
+          </button>
+        ) : null}
+        <div className="text-left">
+          <ShareRow action="room-made" url={labLink({ join: room.key })} subject="Work a call with me in the Altair HVAC Lab" text={`Work a service call with me in the Altair HVAC Lab. Room key ${room.key}.`} />
+        </div>
+        <button type="button" onClick={() => void leaveRoom()} data-cta="lab-room-leave" className={`mt-1 inline-flex min-h-11 items-center gap-2 rounded-xl px-3 text-[14px] font-semibold text-[#e8d9ac] hover:text-[#fff9ea] ${ring}`}>
+          <DoorOpen aria-hidden="true" className="h-[18px] w-[18px]" /> Leave the room
+        </button>
+      </section>
+
+      <div className="grid gap-4">
+        <section className={panel} aria-labelledby="lab-room-crew">
+          <h3 id="lab-room-crew" className="flex items-center gap-2 text-[16px] font-semibold text-[#fff9ea]">
+            <Users aria-hidden="true" className="h-5 w-5 text-[#c2a05a]" /> The crew
+          </h3>
+          <ul className="mt-2.5 grid gap-2">
+            {room.crew.map((m, i) => (
+              <li key={m.id} className="flex items-center gap-3">
+                <PlayerBadge player={m} size={38} />
+                <span className="min-w-0 flex-1 truncate text-[15.5px] font-semibold text-[#fff9ea]">
+                  {playerName(m)}
+                  {m.id === room.me?.id ? <span className="font-medium text-[#a89c88]"> (you)</span> : null}
+                </span>
+                {i === 0 ? <span className="rounded-full bg-[#c2a05a]/20 px-2.5 py-0.5 text-[12px] font-bold text-[#e2c27e]">Picks the call</span> : null}
+              </li>
+            ))}
+            {room.crew.length === 0 ? <li className="text-[14px] text-[#a89c88]">{"\u2026"}</li> : null}
+          </ul>
+        </section>
+
+        {room.status !== "open" ? null : host ? (
+          <section className={panel} aria-labelledby="lab-room-start">
+            <h3 id="lab-room-start" className="text-[16px] font-semibold text-[#fff9ea]">
+              Pick the unit and start
+            </h3>
+            <ul role="radiogroup" aria-label="Unit" className="mt-2.5 grid grid-cols-2 gap-1.5 sm:grid-cols-3">
+              {ready.map((u) => (
+                <li key={u.id}>
+                  <button type="button" role="radio" aria-checked={unit === u.id} onClick={() => setUnit(u.id)} className={`min-h-11 w-full rounded-lg border px-2 text-[13.5px] font-semibold leading-tight ${ring} ${unit === u.id ? "border-[#c2a05a] bg-[#c2a05a]/15 text-[#fff9ea]" : "border-[rgba(230,227,220,0.16)] text-[#c9bfae] hover:border-[rgba(230,227,220,0.4)]"}`}>
+                    {u.name}
+                  </button>
+                </li>
+              ))}
+            </ul>
+            <div className="mt-3 flex flex-wrap items-center justify-between gap-3">
+              <button type="button" role="switch" aria-checked={hints} onClick={() => onHints(!hints)} className={`inline-flex min-h-10 items-center gap-2 rounded-lg px-1 text-[13.5px] text-[#c9bfae] ${ring}`}>
+                Hints for the crew
+                <span className={`relative h-5 w-9 rounded-full transition-colors ${hints ? "bg-[#c2a05a]" : "bg-[rgba(230,227,220,0.22)]"}`}>
+                  <span className={`absolute top-0.5 h-4 w-4 rounded-full bg-[#14120e] transition-[left] ${hints ? "left-[18px]" : "left-0.5"}`} />
+                </span>
+                <span className="w-6 text-left font-semibold text-[#fff9ea]">{hints ? "On" : "Off"}</span>
+              </button>
+              <button type="button" onClick={() => onStart(unit)} disabled={!kit} data-cta="lab-room-start" className={gold}>
+                <Play aria-hidden="true" className="h-5 w-5 fill-current" /> {room.call ? "Start another call" : "Start the call"}
+              </button>
+            </div>
+            <p className="mt-2 text-[13px] leading-snug text-[#a89c88]">{room.crew.length < 2 ? "You can start now; anyone who joins drops into the same call." : "It opens for everyone in the room."}</p>
+          </section>
+        ) : (
+          <section className={panel}>
+            <h3 className="text-[16px] font-semibold text-[#fff9ea]">{hostMate ? `${playerName(hostMate)} picks the call` : "Waiting for the host"}</h3>
+            <p className="mt-1 text-[14px] leading-snug text-[#c9bfae]">It opens here the moment they start it. Nothing for you to do but be ready.</p>
+          </section>
+        )}
+        <CallSign onCard={onCard} />
+      </div>
+    </div>
+  );
+}
+
+/** A nudge to pick a call sign, for a player the crew would only see as "Tech". */
+function CallSign({ onCard }: { readonly onCard: () => void }) {
+  const player = usePlayer();
+  if (player.name) return null;
+  return (
+    <p className="text-center text-[14px] text-[#c9bfae]">
+      The crew will see you as {"\u201c"}Tech{"\u201d"}.{" "}
+      <button type="button" onClick={onCard} className={`font-semibold text-[#e2c27e] underline-offset-4 hover:underline ${ring}`}>
+        Pick a call sign
+      </button>
+    </p>
+  );
+}

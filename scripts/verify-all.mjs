@@ -216,6 +216,7 @@ steps.push(
   { name: "hvac-lab-kits", script: "scripts/verify-hvac-lab-kits.mjs", typescript: true },
   { name: "hvac-lab-game", script: "scripts/verify-hvac-lab-game.mjs", typescript: true },
   { name: "hvac-lab-player", script: "scripts/verify-hvac-lab-player.mjs", typescript: true },
+  { name: "hvac-lab-room", script: "scripts/verify-hvac-lab-room.mjs", typescript: true },
   { name: "tool-store", script: "scripts/verify-tool-store.mjs", typescript: true },
   { name: "hvac-lab-lockout", script: "scripts/verify-hvac-lab-lockout.mjs", typescript: true },
   { name: "hvac-lab-class", script: "scripts/verify-hvac-lab-class.mjs", typescript: true },

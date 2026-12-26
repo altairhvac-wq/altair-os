@@ -1,6 +1,6 @@
 "use client";
 
-import { ArrowLeft, ArrowRight, ClipboardList, GraduationCap, Play, Shuffle, UserPlus, Wrench } from "lucide-react";
+import { ArrowLeft, ArrowRight, ClipboardList, GraduationCap, Play, Shuffle, UserPlus, Users, Wrench } from "lucide-react";
 import { Instrument_Serif } from "next/font/google";
 import { type ReactNode, useCallback, useEffect, useState, useSyncExternalStore } from "react";
 import { createPortal } from "react-dom";
@@ -12,7 +12,9 @@ import type { AnyKit } from "@/shared/lib/hvac-lab/kit";
 import { type Progress, sectionProgress } from "@/shared/lib/hvac-lab/progress";
 import styles from "./LabApp.module.css";
 import { LabPlayerCard, PlayerBadge, usePlayer } from "./LabPlayerCard";
-import { ShareRow, labLink } from "./LabShare";
+import { ShareRow, countAction, labLink } from "./LabShare";
+import { openRoom, useRoom } from "./roomClient";
+import { cleanRoomKey, isRoomKey } from "@/shared/lib/hvac-lab/room";
 import { type Player, playerName } from "@/shared/lib/hvac-lab/player";
 
 /**
@@ -38,8 +40,10 @@ const never = () => () => {};
 function inLabApp(): boolean {
   if (runningApp() === "lab") return true;
   try {
-    const view = new URLSearchParams(window.location.search).get("view");
-    if (view === "app") window.sessionStorage.setItem(PREVIEW_KEY, "1");
+    const query = new URLSearchParams(window.location.search);
+    const view = query.get("view");
+    // A link into someone's room opens the game's front too: that is where the room is.
+    if (view === "app" || isRoomKey(cleanRoomKey(query.get("join") ?? ""))) window.sessionStorage.setItem(PREVIEW_KEY, "1");
     else if (view === "web") window.sessionStorage.removeItem(PREVIEW_KEY);
     return window.sessionStorage.getItem(PREVIEW_KEY) === "1";
   } catch {
@@ -115,7 +119,7 @@ export function LabAppCover() {
 // ------------------------------------------------------------------ the app's front
 export type AppUnit = { readonly id: string; readonly name: string; readonly detail: string; readonly image: string; readonly ready: boolean };
 export type AppBrief = { readonly title: string; readonly text: string; readonly quote: string };
-type Screen = "title" | "board" | "unit" | "player";
+type Screen = "title" | "board" | "unit" | "player" | "room";
 type Icon = typeof Wrench;
 
 export function LabAppShell({
@@ -135,6 +139,7 @@ export function LabAppShell({
   onTour,
   onClass,
   onReplay,
+  room,
 }: {
   readonly units: readonly AppUnit[];
   readonly kits: Readonly<Record<string, AnyKit>>;
@@ -158,10 +163,13 @@ export function LabAppShell({
   readonly onClass: () => void;
   /** Plays a call from the player's log again. */
   readonly onReplay: (unit: string, id: string) => void;
+  /** The room to play a call together in; it is handed the way to the player's card. */
+  readonly room: (onCard: () => void) => ReactNode;
 }) {
   const [screen, setScreen] = useState<Screen>("title");
   const player = usePlayer();
   const [inviting, setInviting] = useState(false);
+  const crew = useRoom();
 
   // Each screen is a step in the window's history, so Back (a phone's, or the mouse's) goes to the screen before.
   const go = useCallback((next: Screen) => {
@@ -177,6 +185,18 @@ export function LabAppShell({
     window.addEventListener("popstate", back);
     return () => window.removeEventListener("popstate", back);
   }, []);
+
+  // A link into someone's room (/hvac-lab?join=K7X9Q) goes straight there and joins.
+  useEffect(() => {
+    const key = cleanRoomKey(new URLSearchParams(window.location.search).get("join") ?? "");
+    if (!isRoomKey(key)) return;
+    const id = window.setTimeout(() => {
+      go("room");
+      countAction("room-joined", false);
+      void openRoom(key);
+    }, 0);
+    return () => window.clearTimeout(id);
+  }, [go]);
 
   // The website is still underneath; it must not scroll behind the app's front, be tabbed into or be read out.
   useEffect(() => {
@@ -267,6 +287,16 @@ export function LabAppShell({
           {bar("Title", "Service board")}
           <div className="mx-auto grid w-full max-w-6xl gap-6 px-3 pb-12 pt-4 sm:px-6 sm:pt-6">
             {game}
+            <button type="button" onClick={() => go("room")} data-cta="lab-app-room" className={`-mt-2 flex min-h-[3.75rem] w-full items-center gap-3 rounded-2xl border border-[#c2a05a]/70 bg-[linear-gradient(100deg,rgba(194,160,90,0.2),rgba(194,160,90,0.05))] px-4 text-left hover:border-[#e2c27e] ${ring}`}>
+              <span className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-[#c2a05a]/25 text-[#e2c27e]">
+                <Users aria-hidden="true" className="h-5 w-5" />
+              </span>
+              <span className="min-w-0 flex-1">
+                <span className="block text-[16px] font-semibold leading-tight text-[#fff9ea]">{crew.key ? `Room ${crew.key}` : "Play together"}</span>
+                <span className="block truncate text-[13px] text-[#c9bfae]">{crew.key ? `${crew.crew.length} in the crew. Back to the room.` : "Make a room or join one with a key. Work the same call."}</span>
+              </span>
+              <ArrowRight aria-hidden="true" className="h-5 w-5 shrink-0 text-[#e2c27e]" />
+            </button>
             <section aria-labelledby="lab-app-units">
               <div className="flex items-baseline justify-between gap-3">
                 <h2 id="lab-app-units" className="text-[18px] font-semibold text-[#fff9ea] sm:text-xl">
@@ -333,6 +363,11 @@ export function LabAppShell({
               </section>
             ) : null}
           </div>
+        </div>
+      ) : screen === "room" ? (
+        <div key="room" className={`${styles.screen} h-full overflow-y-auto`}>
+          {bar("Back", "Play together")}
+          {room(() => go("player"))}
         </div>
       ) : screen === "player" ? (
         <div key="player" className={`${styles.screen} h-full overflow-y-auto`}>

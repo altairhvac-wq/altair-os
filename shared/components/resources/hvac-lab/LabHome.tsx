@@ -28,6 +28,8 @@ import { usePlayer } from "./LabPlayerCard";
 import { savePlayer } from "@/shared/lib/hvac-lab/player";
 import { type Dare, readDare } from "@/shared/lib/hvac-lab/dare";
 import { countAction } from "./LabShare";
+import { LabRoom } from "./LabRoom";
+import { isHost, roomNow, startRoomCall, useRoom } from "./roomClient";
 
 /**
  * The lab's front desk: the service call, how to take it, and which parts of
@@ -195,6 +197,29 @@ export function LabHome() {
     setSheet(null);
   };
 
+  // A room (LabRoom.tsx): the host's call opens for the whole crew, here.
+  const room = useRoom();
+  const startCrewCall = (unit: string, avoid: string | null = null) => {
+    const k = KITS[unit];
+    if (!k) return;
+    startRoomCall({ unit, call: k.callNumber(pickCall(readProgress(), null, avoid, Math.random, k.faults)) as number, hints });
+  };
+  const crewCall = room.status === "open" ? (room.call?.n ?? 0) : 0;
+  useEffect(() => {
+    const c = roomNow().call;
+    const f = crewCall && c ? KITS[c.unit]?.faultForCall(c.call) : undefined;
+    if (!c || !f) return;
+    const id = window.setTimeout(() => {
+      setUnitId(c.unit);
+      setSection(null);
+      start(c.hints ? "help" : "solo", null, f.id, undefined, c.unit);
+      if (roomNow().crew.length > 1) countAction("room-call");
+    }, 0);
+    return () => window.clearTimeout(id);
+    // Once for each call the host starts.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [crewCall]);
+
   const proven = Object.values(progress.solved).filter(Boolean).length;
   const game = <GameStrip progress={progress} onStart={(unit, id, daily) => { setUnitId(unit); setSection(null); start(sim, null, id, undefined, unit, daily); }} />;
   const forClass = (
@@ -224,6 +249,7 @@ export function LabHome() {
           onTour={() => start("tour")}
           onClass={() => setSheet("new")}
           onReplay={(u, id) => { setUnitId(u); setSection(null); start(sim, null, id, undefined, u); }}
+          room={(onCard) => <LabRoom units={UNITS} kits={KITS} hints={hints} onHints={setHints} onStart={(u) => startCrewCall(u)} onCard={onCard} />}
         />
       ) : <>
       {sheet === "new" ? classBuilder : null}
@@ -361,9 +387,16 @@ export function LabHome() {
           fault={open.fault ? ((KITS[open.unit] ?? FURNACE_KIT).faultById(open.fault) ?? null) : null}
           daily={open.daily === true}
           dare={dare && dare.id === open.fault ? dare.dare : undefined}
+          crew={room.status === "open"}
           onFinished={open.sheetCall && sheet && sheet !== "new" ? (t) => setWork(saveTry(sheet, open.sheetCall as SheetCall, t)) : undefined}
           onClose={() => window.history.back()}
           onAnother={() => {
+            // In a room the host picks the next call for everyone; the rest of the crew goes back to the room to wait.
+            if (room.status === "open") {
+              if (isHost(room)) startCrewCall(open.unit, open.fault);
+              else window.history.back();
+              return;
+            }
             // On a class sheet: the next call not passed yet, or back to the sheet when that was the last.
             if (open.sheetCall && sheet && sheet !== "new") {
               const now = open.sheetCall;
