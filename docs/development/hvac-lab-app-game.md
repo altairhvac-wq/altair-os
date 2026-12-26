@@ -19,8 +19,10 @@ Nothing here changes the Lab's web page at `/hvac-lab` in a browser tab. It stay
 | Play together | Make a room, or join one with a key |
 
 - **When it shows.** In an installed app window on `/hvac-lab` (`runningApp() === "lab"`), from a link into a room
-  (`?join=K7X9Q`), or in a browser tab asked to preview it: `/hvac-lab?view=app` turns the preview on for that tab,
-  `?view=web` turns it off. The app's own counts are sent only from the real app, never from a preview.
+  (`?join=K7X9Q`), from the Lab's web page (Play together, or the rank that opens the player's card:
+  `openGameFront` in `LabAppCover.tsx`), or with `/hvac-lab?view=app`. In a browser tab the title screen has a
+  Website button that closes it (`closeGameFront`); `?view=web` does the same. The app's own counts
+  (`lab-app-*`) are sent only from the real app, never from a browser tab.
 - **No flash of the website.** The page draws `LabAppCover` itself, shown only by `@media (display-mode: standalone)`
   (`LabApp.module.css`), so an app window shows the title picture before any script runs. It takes itself away in the
   business software's app window.
@@ -113,6 +115,5 @@ Only a real installed app proves the first screen: install the Lab app and open 
 
 ## Not built yet
 
-- A way into the player card or a room from the Lab's web page (today: the app, a room link, or `?view=app`).
 - One shared unit that every player's hands are on at once. Today each player has their own copy of the unit.
 - Scores kept anywhere but the player's own device (no accounts, no leaderboard).

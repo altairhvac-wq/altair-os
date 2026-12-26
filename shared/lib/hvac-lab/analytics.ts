@@ -80,6 +80,7 @@ export const labAppPickLabel = (unit: string) => `${LAB_APP_PREFIX}pick-${slug(u
  * nothing a player typed (a call sign, an invite key) is ever in a label.
  */
 export const LAB_ACTIONS = {
+  "front-web": "Opened the game front from the website",
   profile: "Opened their player card",
   callsign: "Set a call sign",
   badge: "Picked a badge or color",

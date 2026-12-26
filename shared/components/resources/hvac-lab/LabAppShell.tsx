@@ -10,12 +10,12 @@ import { careerOf, dayNumber, liveStreak } from "@/shared/lib/hvac-lab/game";
 import type { AnyKit } from "@/shared/lib/hvac-lab/kit";
 import { type Progress, sectionProgress } from "@/shared/lib/hvac-lab/progress";
 import styles from "./LabApp.module.css";
-import { TitleArt } from "./LabAppCover";
+import { TitleArt, closeGameFront, takeFrontStart } from "./LabAppCover";
 import { LabPlayerCard } from "./LabPlayerCard";
 import { ShareRow } from "./LabShare";
 import { PlayerBadge, usePlayer } from "./PlayerBadge";
 import { countAction, labLink } from "./labActions";
-import { openRoom, useRoom } from "./roomClient";
+import { leaveRoom, openRoom, useRoom } from "./roomClient";
 import { cleanRoomKey, isRoomKey } from "@/shared/lib/hvac-lab/room";
 import { type Player, playerName } from "@/shared/lib/hvac-lab/player";
 
@@ -120,10 +120,19 @@ export function LabAppShell({
     return () => window.removeEventListener("popstate", back);
   }, []);
 
-  // A link into someone's room (/hvac-lab?join=K7X9Q) goes straight there and joins.
+  // In a browser tab there is a website to go back to; in the installed app there is not.
+  const [inBrowser] = useState(() => runningApp() !== "lab");
+
+  // A link into someone's room (/hvac-lab?join=K7X9Q) goes straight there and joins. The web page can also send the
+  // player straight to a screen (their card, a room).
   useEffect(() => {
     const key = cleanRoomKey(new URLSearchParams(window.location.search).get("join") ?? "");
-    if (!isRoomKey(key)) return;
+    const asked = takeFrontStart();
+    if (!isRoomKey(key)) {
+      if (!asked) return;
+      const to = window.setTimeout(() => go(asked), 0);
+      return () => window.clearTimeout(to);
+    }
     const id = window.setTimeout(() => {
       go("room");
       countAction("room-joined", false);
@@ -197,6 +206,11 @@ export function LabAppShell({
         </div>
       ) : screen === "title" ? (
         <TitleArt heading>
+          {inBrowser ? (
+            <button type="button" onClick={() => { void leaveRoom(); closeGameFront(); }} data-cta="lab-front-website" className={`absolute left-3 top-3 inline-flex min-h-11 items-center gap-1.5 rounded-lg px-2.5 text-[14px] font-semibold text-[#e8d9ac] hover:text-[#fff9ea] sm:left-5 sm:top-4 ${ring}`}>
+              <ArrowLeft aria-hidden="true" className="h-[18px] w-[18px]" /> Website
+            </button>
+          ) : null}
           <div className={`${styles.rise} mt-7 flex w-full max-w-[21rem] flex-col items-center gap-3 sm:mt-9`}>
             {played || player.name ? <TitleRank progress={progress} player={player} /> : null}
             <button
