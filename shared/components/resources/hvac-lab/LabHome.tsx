@@ -23,6 +23,7 @@ import { type Sheet, type SheetCall, type Work, NO_WORK, callId, passed, readShe
 import { ClassBuilder, ClassView } from "./ClassSheet";
 import { emptyProgress, pickCall, readProgress, sectionProgress, subscribe } from "@/shared/lib/hvac-lab/progress";
 import type { LabMode } from "./LabBench";
+import { type AppBrief, LabAppShell, useInLabApp } from "./LabAppShell";
 
 /**
  * The lab's front desk: the service call, how to take it, and which parts of
@@ -82,6 +83,20 @@ const SECTION_ICON: Readonly<Record<string, Readonly<Record<string, typeof Wrenc
   ip: { wiring: Zap, sensor: Thermometer, supply: CircuitBoard },
   ah: { power: Plug, fan: Fan, water: Gauge, controls: Thermometer },
 };
+/** The call each unit opens with: what it is, and what the customer said. */
+const UNIT_BRIEF: Readonly<Record<string, AppBrief>> = {
+  furnace: { title: "Service call: no heat.", text: "62\u00b0F inside, thermostat set to 70\u00b0F. 80% gas furnace, 80,000 BTU, single stage.", quote: "\u201cIt worked fine yesterday.\u201d" },
+  ac: { title: "Service call: no cooling.", text: "Summer calls, 84 to 100\u00b0F outside. 3-ton R-410A split system.", quote: "\u201cIt was fine last week.\u201d" },
+  hp: { title: "Service call: heat pump.", text: "Winter and summer calls. 3-ton R-410A heat pump, electric air handler with 10 kW of heat strips.", quote: "\u201cIt\u2019s blowing, but something\u2019s not right.\u201d" },
+  ms: { title: "Service call: mini split.", text: "Summer and winter calls. 12,000 BTU inverter heat pump, one wall head.", quote: "\u201cThere\u2019s a little light blinking on it.\u201d" },
+  gp: { title: "Service call: package unit.", text: "Winter and summer calls. 3-ton gas pack: 60,000 BTU gas heat, cooling and the blower in one box.", quote: "\u201cIt starts up, clicks a few times, and gives up.\u201d" },
+  bo: { title: "Service call: boiler.", text: "Winter calls. Cast-iron gas boiler, spark-lit pilot, hot water to radiators.", quote: "\u201cThe boiler\u2019s hot, but the radiators are cold.\u201d" },
+  rt: { title: "Service call: commercial rooftop unit.", text: "Cooling days at a library or office building. 40-ton VAV rooftop: three-phase, three compressors, a drive on the supply fan, an economizer.", quote: "\u201cThe building\u2019s at 79 and climbing.\u201d" },
+  wi: { title: "Service call: restaurant walk-in.", text: "A walk-in freezer or cooler that won\u2019t hold temperature. Packaged top-mount unit on the box\u2019s roof, R-404A, electric defrost, a controller with alarm codes.", quote: "\u201cOur walk-in freezer is reading 12 degrees.\u201d" },
+  ch: { title: "Service call: chiller plant.", text: "The chilled water plant of a hospital, a school or an office tower. A 500-ton centrifugal chiller on R-134a with a variable speed drive, its pumps and a cooling tower.", quote: "\u201cThe chiller tripped on an alarm and won\u2019t start back up.\u201d" },
+  ah: { title: "Service call: school air handler.", text: "A classroom wing\u2019s VAV air handler: a drive on the supply fan, 2-10 V valve and damper actuators, an economizer, a freezestat, chilled water from the plant.", quote: "\u201cThe classrooms are getting hot.\u201d" },
+  ip: { title: "Service call: Trane IntelliPak controls.", text: "An IntelliPak 1 rooftop with Symbio 800 controls and a comparative enthalpy economizer. Two 4-20 mA humidity sensors, the TD7 touchscreen, the LLIDs.", quote: "\u201cThe alarm on the rooftop unit\u2019s touchscreen is back.\u201d" },
+};
 const KITS: Readonly<Record<string, AnyKit>> = { furnace: FURNACE_KIT, ac: AC_KIT, hp: HP_KIT, ms: MS_KIT, gp: GP_KIT, bo: BO_KIT, rt: RT_KIT, wi: WI_KIT, ch: CH_KIT, ip: IP_KIT, ah: AH_KIT };
 /** Watch troubleshooting is spoken only where the walkthrough is recorded (the furnace); elsewhere it plays in words. */
 const watchText = (unit: string) => (unit === "furnace" ? "A tech talks you through a whole call" : WATCH_TEXT);
@@ -98,6 +113,9 @@ export function LabHome() {
   const [unitId, setUnitId] = useState<string>("furnace");
   const [testing, setTesting] = useState<string | null>(null);
   const kit = KITS[unitId] ?? FURNACE_KIT;
+  const brief = UNIT_BRIEF[kit.id] ?? UNIT_BRIEF.furnace;
+  // The installed app has its own front (title screen, unit board); a browser tab shows the page as it always has.
+  const inApp = useInLabApp();
   const SECTIONS = kit.sections as readonly { readonly id: string; readonly title: string; readonly text: string }[];
   const [open, setOpen] = useState<Open | null>(null);
 
@@ -170,10 +188,31 @@ export function LabHome() {
       <ClipboardList aria-hidden="true" className="h-5 w-5 text-[#c2a05a]" /> Teachers: make a class sheet
     </button>
   );
+  const classBuilder = <ClassBuilder kits={KITS} units={UNITS.filter((u) => u.ready)} onClose={leaveSheet} />;
+  const classView = (s: Sheet) => <ClassView sheet={s} work={work} kits={KITS} units={UNITS} onName={(n) => setWork(saveName(s, n))} onStart={(c) => startSheetCall(s, c)} onLeave={leaveSheet} />;
   return (
     <>
-      {sheet === "new" ? <ClassBuilder kits={KITS} units={UNITS.filter((u) => u.ready)} onClose={leaveSheet} /> : null}
-      {sheet && sheet !== "new" ? <ClassView sheet={sheet} work={work} kits={KITS} units={UNITS} onName={(n) => setWork(saveName(sheet, n))} onStart={(c) => startSheetCall(sheet, c)} onLeave={leaveSheet} /> : null}
+      {inApp ? (
+        <LabAppShell
+          units={UNITS}
+          kits={KITS}
+          testing={testing}
+          progress={progress}
+          kit={kit}
+          brief={brief}
+          icons={SECTION_ICON[kit.id] ?? {}}
+          game={game}
+          ways={<Ways unit={kit.id} hints={hints} onHints={setHints} onWatch={() => { setSection(null); start("watch", null, null, null); }} onSim={() => { setSection(null); start(sim, null, null, null); }} wide />}
+          sheet={sheet === "new" ? classBuilder : sheet ? classView(sheet) : null}
+          onUnit={(u) => { setUnitId(u); setSection(null); }}
+          onPart={(id) => { setSection(id); start(sim, null, null, id); }}
+          onRandom={() => { setSection(null); start(sim, null, null, null); }}
+          onTour={() => start("tour")}
+          onClass={() => setSheet("new")}
+        />
+      ) : <>
+      {sheet === "new" ? classBuilder : null}
+      {sheet && sheet !== "new" ? classView(sheet) : null}
       {sheet ? null : <>
       {/* PHONES (owner 2026-12-20): every kind of troubleshooting is on the first screen, and a tap starts that call. */}
       <div className="grid grid-cols-[minmax(0,1fr)] gap-3 sm:hidden">
@@ -233,62 +272,7 @@ export function LabHome() {
         {game}
         <Units unit={unitId} testing={testing} onPick={(u) => { setUnitId(u); setSection(null); }} />
         <div className="rounded-xl bg-[#f8f3e8] px-5 py-3 text-[14.5px] text-[#3b3527]">
-          {kit.id === "ip" ? (
-            <>
-              <h2 className="inline font-semibold text-[#14120e]">Service call: Trane IntelliPak controls.</h2> An IntelliPak 1 rooftop with Symbio 800 controls and a comparative enthalpy economizer. Two 4-20 mA humidity sensors, the TD7 touchscreen, the LLIDs.{" "}
-              <span className="text-[#14120e]">{"\u201cThe alarm on the rooftop unit\u2019s touchscreen is back.\u201d"}</span>
-            </>
-          ) : kit.id === "ah" ? (
-            <>
-              <h2 className="inline font-semibold text-[#14120e]">Service call: school air handler.</h2> A classroom wing{"\u2019"}s VAV air handler: a drive on the supply fan, 2-10 V valve and damper actuators, an economizer, a freezestat, chilled water from the plant.{" "}
-              <span className="text-[#14120e]">{"\u201cThe classrooms are getting hot.\u201d"}</span>
-            </>
-          ) : kit.id === "ch" ? (
-            <>
-              <h2 className="inline font-semibold text-[#14120e]">Service call: chiller plant.</h2> The chilled water plant of a hospital, a school or an office tower. A 500-ton centrifugal chiller on R-134a with a variable speed drive, its pumps and a cooling tower.{" "}
-              <span className="text-[#14120e]">{"\u201cThe chiller tripped on an alarm and won\u2019t start back up.\u201d"}</span>
-            </>
-          ) : kit.id === "wi" ? (
-            <>
-              <h2 className="inline font-semibold text-[#14120e]">Service call: restaurant walk-in.</h2> A walk-in freezer or cooler that won{"\u2019"}t hold temperature. Packaged top-mount unit on the box{"\u2019"}s roof, R-404A, electric defrost, a controller with alarm codes.{" "}
-              <span className="text-[#14120e]">{"\u201cOur walk-in freezer is reading 12 degrees.\u201d"}</span>
-            </>
-          ) : kit.id === "rt" ? (
-            <>
-              <h2 className="inline font-semibold text-[#14120e]">Service call: commercial rooftop unit.</h2> Cooling days at a library or office building. 40-ton VAV rooftop: three-phase, three compressors, a drive on the supply fan, an economizer.{" "}
-              <span className="text-[#14120e]">{"\u201cThe building\u2019s at 79 and climbing.\u201d"}</span>
-            </>
-          ) : kit.id === "bo" ? (
-            <>
-              <h2 className="inline font-semibold text-[#14120e]">Service call: boiler.</h2> Winter calls. Cast-iron gas boiler, spark-lit pilot, hot water to radiators.{" "}
-              <span className="text-[#14120e]">{"\u201cThe boiler\u2019s hot, but the radiators are cold.\u201d"}</span>
-            </>
-          ) : kit.id === "gp" ? (
-            <>
-              <h2 className="inline font-semibold text-[#14120e]">Service call: package unit.</h2> Winter and summer calls. 3-ton gas pack: 60,000 BTU gas heat, cooling and the blower in one box.{" "}
-              <span className="text-[#14120e]">{"\u201cIt starts up, clicks a few times, and gives up.\u201d"}</span>
-            </>
-          ) : kit.id === "ms" ? (
-            <>
-              <h2 className="inline font-semibold text-[#14120e]">Service call: mini split.</h2> Summer and winter calls. 12,000 BTU inverter heat pump, one wall head.{" "}
-              <span className="text-[#14120e]">{"\u201cThere\u2019s a little light blinking on it.\u201d"}</span>
-            </>
-          ) : kit.id === "hp" ? (
-            <>
-              <h2 className="inline font-semibold text-[#14120e]">Service call: heat pump.</h2> Winter and summer calls. 3-ton R-410A heat pump, electric air handler with 10 kW of heat strips.{" "}
-              <span className="text-[#14120e]">{"“It\u2019s blowing, but something\u2019s not right.”"}</span>
-            </>
-          ) : kit.id === "ac" ? (
-            <>
-              <h2 className="inline font-semibold text-[#14120e]">Service call: no cooling.</h2> Summer calls, 84 to 100{"°"}F outside. 3-ton R-410A split system.{" "}
-              <span className="text-[#14120e]">{"“"}It was fine last week.{"”"}</span>
-            </>
-          ) : (
-            <>
-              <h2 className="inline font-semibold text-[#14120e]">Service call: no heat.</h2> 62{"°"}F inside, thermostat set to 70{"°"}F. 80% gas furnace, 80,000 BTU, single stage.{" "}
-          <span className="text-[#14120e]">{"“"}It worked fine yesterday.{"”"}</span>
-            </>
-          )}
+          <h2 className="inline font-semibold text-[#14120e]">{brief.title}</h2> {brief.text} <span className="text-[#14120e]">{brief.quote}</span>
         </div>
 
         <Ways unit={kit.id} hints={hints} onHints={setHints} onWatch={() => start("watch")} onSim={() => start(sim)} wide />
@@ -351,6 +335,7 @@ export function LabHome() {
           })}
         </ul>
       </section>
+      </>}
       </>}
 
       {open ? createPortal(

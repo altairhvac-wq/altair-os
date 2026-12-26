@@ -5,7 +5,7 @@
  *   node --experimental-strip-types --import ./scripts/lib/ts-alias-loader-register.mjs scripts/verify-hvac-lab-analytics.mjs
  */
 import { isValidEngagementLabel } from "@/shared/lib/analytics/engagement";
-import { LAB_APP_INSTALLED_LABEL, LAB_APP_LAUNCH_LABEL, LAB_APP_PREFIX, LAB_RETURN_LABEL, labAppStepLabel, labLabels, labLeftLabel, summarizeLab } from "@/shared/lib/hvac-lab/analytics";
+import { LAB_ACTIONS, LAB_APP_INSTALLED_LABEL, LAB_APP_LAUNCH_LABEL, LAB_APP_PREFIX, LAB_APP_START_LABEL, LAB_RETURN_LABEL, labActionLabel, labAppPickLabel, labAppStepLabel, labLabels, labLeftLabel, summarizeLab } from "@/shared/lib/hvac-lab/analytics";
 import { labAnswerLabel, labCallName, labUnitName } from "@/shared/lib/hvac-lab/analytics-catalog";
 
 let passed = 0;
@@ -63,7 +63,8 @@ check("time to the first reading in buckets", s.firstReading.find((x) => x.bucke
 check("time to solve in buckets", s.solveTime.find((x) => x.bucket === "t1")?.times === 1 && s.solveTime.find((x) => x.bucket === "t3")?.times === 1, JSON.stringify(s.solveTime));
 // The installed Lab app (2026-12-25): its own labels are valid, are counted on their own, and change nothing above.
 const steps = ["open", "read1", "hint", "giveup", "wrong", "solved", "repaired", "told", "report", "next"];
-const appLabels = [LAB_APP_LAUNCH_LABEL, LAB_APP_INSTALLED_LABEL, `${LAB_APP_PREFIX}press-lab`, `${LAB_APP_PREFIX}press-page`, ...steps.map(labAppStepLabel)];
+const pickUnits = ["furnace", "ac", "hp", "ms", "gp", "bo", "rt", "wi", "ch", "ah", "ip"];
+const appLabels = [LAB_APP_LAUNCH_LABEL, LAB_APP_INSTALLED_LABEL, LAB_APP_START_LABEL, `${LAB_APP_PREFIX}press-lab`, `${LAB_APP_PREFIX}press-page`, ...steps.map(labAppStepLabel), ...pickUnits.map(labAppPickLabel), ...Object.keys(LAB_ACTIONS).map(labActionLabel)];
 const badApp = appLabels.filter((l) => !isValidEngagementLabel(l));
 check("every Lab app label is a valid engagement label", badApp.length === 0, badApp.join(", "));
 const appRows = [
@@ -76,11 +77,20 @@ const appRows = [
   { label: labAppStepLabel("solved"), events: 4, visitors: 2 },
   { label: labAppStepLabel("repaired"), events: 3, visitors: 1 },
   { label: labAppStepLabel("hint"), events: 5, visitors: 2 },
+  { label: LAB_APP_START_LABEL, events: 8, visitors: 3 },
+  { label: labAppPickLabel("furnace"), events: 4, visitors: 2 },
+  { label: labAppPickLabel("ms"), events: 6, visitors: 3 },
+  { label: labActionLabel("share-rank"), events: 4, visitors: 2 },
+  { label: labActionLabel("room-made"), events: 1, visitors: 1 },
+  { label: "lab-do-somethingelse", events: 9, visitors: 9 },
 ];
 const withApp = summarizeLab([...rows, ...appRows]);
-check("the app's counts", JSON.stringify(withApp.app) === JSON.stringify({ presses: 3, installs: 2, launches: 9, people: 3, opened: 3, firstReading: 2, solved: 2, repaired: 1 }), JSON.stringify(withApp.app));
-check("the app's labels change nothing else", JSON.stringify({ ...withApp, app: null }) === JSON.stringify({ ...s, app: null }));
-check("no app use reads as zeros", Object.values(s.app).every((n) => n === 0), JSON.stringify(s.app));
+check("the app's counts", JSON.stringify(withApp.app) === JSON.stringify({ presses: 3, installs: 2, launches: 9, people: 3, opened: 3, firstReading: 2, solved: 2, repaired: 1, started: 3, picks: [{ unit: "ms", people: 3 }, { unit: "furnace", people: 2 }] }), JSON.stringify(withApp.app));
+check("the app's labels change nothing else", JSON.stringify({ ...withApp, app: null, actions: null }) === JSON.stringify({ ...s, app: null, actions: null }));
+check("no app use reads as zeros", Object.values(s.app).every((n) => n === 0 || (Array.isArray(n) && n.length === 0)), JSON.stringify(s.app));
+// The game around the calls (2026-12-26): the player card, sharing, dares and playing together.
+check("what people do around the calls is counted by action", withApp.actions.find((a) => a.action === "share-rank")?.times === 4 && withApp.actions.find((a) => a.action === "share-rank")?.people === 2 && withApp.actions.find((a) => a.action === "room-made")?.people === 1, JSON.stringify(withApp.actions));
+check("every action is listed, and an unknown one is ignored", withApp.actions.length === Object.keys(LAB_ACTIONS).length && s.actions.every((a) => a.times === 0 && a.people === 0));
 // Names for the page.
 check("unit names", labUnitName("ms") === "Mini split" && labUnitName("wi") === "Walk-in");
 check("call names", labCallName("ms", 25).length > 5 && labCallName("furnace", 1).length > 5, labCallName("ms", 25));
