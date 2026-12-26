@@ -4,10 +4,10 @@ import { AppWindow, ArrowRight, Check, RefreshCw, Wifi } from "lucide-react";
 import { HomepageNav } from "@/shared/components/homepage/HomepageNav";
 import { MarketingFooter } from "@/shared/components/marketing/MarketingFooter";
 import { InstallAppAction, InstallAppSteps } from "@/shared/components/pwa/InstallAppPanel";
+import { LabAppLink } from "@/shared/components/pwa/LabAppLink";
 import { JsonLdScript } from "@/shared/components/site/JsonLdScript";
 import { GET_APP_PATH } from "@/shared/lib/site/about";
 import { BAND, GOLD_PRIMARY_BUTTON, TONE } from "@/shared/lib/site/bands";
-import { HVAC_LAB_APP_PATH } from "@/shared/lib/site/hvac-lab-path";
 import { deviceSteps } from "@/shared/lib/site/install-steps";
 import { PUBLIC_SITE_NAME, PUBLIC_SITE_ORIGIN, buildPublicSocialMetadata } from "@/shared/lib/site/public-site";
 
@@ -20,8 +20,9 @@ import { PUBLIC_SITE_NAME, PUBLIC_SITE_ORIGIN, buildPublicSocialMetadata } from 
  * phone. What was missing was a button for everyone else, and any word about computers. Then: "I think we need to
  * have two different types of install. One for the business software and one for the HVAC Lab."
  *
- * So the first screen is the choice between the two. The Lab's app installs from its own page (/hvac-lab/app),
- * because a browser offers the app that the page it is on belongs to. This page belongs to the business software:
+ * So the first screen is the choice between the two. The Lab's app installs from its own page (/hvac-lab/app, on
+ * the Lab app's own address: shared/lib/site/lab-app-host.ts), because a browser offers the app that the page it is
+ * on belongs to, and will not offer a second app from inside one it already has. This page belongs to the business software:
  * its button installs Altair Operating System right here, and the steps under it are for that app.
  *
  * ============ WHAT IT PROMISES, AND WHAT IT DOES NOT ============
@@ -83,9 +84,9 @@ export default function GetTheAppPage() {
                 <h2 className={cardTitle}>HVAC Lab</h2>
                 <p className={`mt-2.5 text-[15px] leading-relaxed ${TONE.dark.body}`}>The troubleshooting simulator. Put your meter on a furnace, a heat pump, a rooftop unit or a chiller plant and find the fault. No account.</p>
                 <div className="mt-auto pt-5">
-                  <Link href={HVAC_LAB_APP_PATH} data-track="apps-pick-lab" className={`${GOLD_PRIMARY_BUTTON} ${darkRing}`}>
+                  <LabAppLink track="apps-pick-lab" className={`${GOLD_PRIMARY_BUTTON} ${darkRing}`}>
                     Get the Lab app <ArrowRight aria-hidden="true" className="h-4 w-4 shrink-0" />
-                  </Link>
+                  </LabAppLink>
                 </div>
               </li>
               <li className={`flex flex-col p-5 sm:p-7 ${TONE.dark.cardLit}`}>

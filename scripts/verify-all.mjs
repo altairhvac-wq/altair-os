@@ -208,6 +208,7 @@ steps.push(
   { name: "hvac-lab-bo", script: "scripts/verify-hvac-lab-bo.mjs", typescript: true },
   { name: "hvac-lab-rt", script: "scripts/verify-hvac-lab-rt.mjs", typescript: true },
   { name: "hvac-lab-analytics", script: "scripts/verify-hvac-lab-analytics.mjs", typescript: true },
+  { name: "lab-app-host", script: "scripts/verify-lab-app-host.mjs", typescript: true },
   { name: "hvac-lab-wi", script: "scripts/verify-hvac-lab-wi.mjs", typescript: true },
   { name: "hvac-lab-ip", script: "scripts/verify-hvac-lab-ip.mjs", typescript: true },
   { name: "hvac-lab-ch", script: "scripts/verify-hvac-lab-ch.mjs", typescript: true },
