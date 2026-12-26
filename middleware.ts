@@ -30,7 +30,11 @@ function sendTo(request: NextRequest, origin: string, pathname: string): NextRes
 }
 
 export async function middleware(request: NextRequest) {
-  const host = request.headers.get("host") ?? request.nextUrl.host;
+  // The address the browser asked for. In production the Host header and the request's own URL agree. On a local
+  // server the URL always says localhost, so the header comes first; both are read so that neither arrangement can
+  // leave the Lab app's address unrecognised, which would bounce its install page between the two addresses.
+  const asked = [request.headers.get("host"), request.nextUrl.host].filter((name): name is string => Boolean(name));
+  const host = asked.find(isLabAppHost) ?? asked[0] ?? "";
   const { pathname } = request.nextUrl;
 
   // The HVAC Lab app's own address serves the Lab and nothing else (shared/lib/site/lab-app-host.ts). It has no

@@ -55,6 +55,7 @@ for (const page of ["app/(marketing)/hvac-lab/page.tsx", "app/(marketing)/hvac-l
 // The request boundary applies the rules before any session work, and the install page names its own address.
 const boundary = readFileSync("middleware.ts", "utf8");
 check("the request boundary handles the Lab app's address first", boundary.indexOf("isLabAppHost(host)") > 0 && boundary.indexOf("isLabAppHost(host)") < boundary.indexOf("return updateSession(request)"));
+check("the request boundary reads the asked-for address from the header and from the request's own URL", boundary.includes('request.headers.get("host")') && boundary.includes("request.nextUrl.host") && boundary.includes("asked.find(isLabAppHost)"));
 check("the request boundary forwards the install page", boundary.includes("pathname === HVAC_LAB_APP_PATH") && boundary.includes("labAppOriginFor(host)"));
 const installPage = readFileSync("app/(marketing)/hvac-lab/app/page.tsx", "utf8");
 check("the install page's canonical address is the Lab app's", /alternates:\s*\{\s*canonical:\s*LAB_APP_INSTALL_URL\s*\}/.test(installPage));
