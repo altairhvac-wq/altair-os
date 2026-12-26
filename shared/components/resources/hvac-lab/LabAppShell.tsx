@@ -108,7 +108,7 @@ export function LabAppCover() {
   }, []);
   if (gone) return null;
   return (
-    <div aria-hidden="true" className={`${styles.cover} fixed inset-0 z-[55] bg-[#080907]`}>
+    <div aria-hidden="true" data-lab-cover="" className={`${styles.cover} fixed inset-0 z-[55] bg-[#080907]`}>
       <TitleArt>
         <p className={`${styles.loading} mt-10 text-[14px] text-[#a89c88]`}>Opening the Lab{"\u2026"}</p>
       </TitleArt>
@@ -177,6 +177,9 @@ export function LabAppShell({
     setScreen(next);
   }, []);
   useEffect(() => {
+    // The app always opens on its title screen, so this step of the history is the title (after a reload it could
+    // still be marked as the screen that was open before).
+    window.history.replaceState({ ...((window.history.state as object | null) ?? {}), labScreen: "title", lab: false }, "");
     const back = (e: PopStateEvent) => {
       const state = e.state as { labScreen?: Screen; lab?: boolean } | null;
       if (state?.lab) return; // forward onto a call that has closed: stay where we are
