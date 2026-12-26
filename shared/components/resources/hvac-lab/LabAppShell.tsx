@@ -313,9 +313,9 @@ export function LabAppShell({
           {bar("Units", unit.name)}
           <div className="mx-auto w-full max-w-6xl px-3 pb-12 pt-4 sm:px-6 sm:pt-6">
             <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,0.78fr)_minmax(0,1.22fr)] lg:gap-6">
-              <div className="relative overflow-hidden rounded-2xl border border-[rgba(230,227,220,0.14)] bg-black lg:sticky lg:top-[4.5rem] lg:h-[min(calc(100dvh-6.5rem),42rem)]">
+              <div className="relative overflow-hidden rounded-2xl border border-[rgba(230,227,220,0.14)] bg-black lg:sticky lg:top-[4.5rem]">
                 {/* eslint-disable-next-line @next/next/no-img-element -- one fixed picture; already a sized webp */}
-                <img src={unit.image} alt="" className="h-40 w-full object-cover object-[50%_30%] sm:h-56 lg:h-full" />
+                <img src={unit.image} alt="" className="h-40 w-full object-cover object-[50%_30%] sm:h-56 lg:aspect-[640/524] lg:h-auto" />
                 <span className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-[rgba(8,9,7,0.92)] to-transparent px-4 pb-3 pt-10">
                   <span className="block text-[13px] text-[#c9bfae]">{unit.detail}</span>
                   <span className="block text-[13px] font-semibold tabular-nums text-[#e2c27e]">
