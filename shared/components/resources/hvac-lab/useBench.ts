@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
-  type BenchRun, type BenchScreen, type LogEntry, TICK, advanceBench, beginBench, gradeBench, modeForSpot, pointsOfTest, recordBench, reliftBench, sceneOfBench, screenOfBench, powerOffWords,
+  type BenchRun, type BenchScreen, type LogEntry, type SharedEntry, TICK, adoptBench, advanceBench, beginBench, gradeBench, modeForSpot, pointsOfTest, recordBench, reliftBench, sceneOfBench, screenOfBench, powerOffWords,
 } from "@/shared/lib/hvac-lab/engine/bench";
 import { type AnyKit, type BaseFault, type BaseTest, callControls, type Hand, inSentence, type Point, pressSpot } from "@/shared/lib/hvac-lab/kit";
 
@@ -143,6 +143,12 @@ export function useBench(kit: AnyKit, initial: BaseFault | null, initialSpeed = 
       setHold: (on: boolean) => change((r) => { r.hold = on; }),
       setSpeed: (speed: number) => change((r) => { r.speed = speed; }),
       pause: (on: boolean) => { paused.current = on; },
+      /** Takes in a crew mate's readings on the same call. False: they made no sense to this unit, and none were kept. */
+      adopt: (entries: readonly SharedEntry[], from: string) => {
+        const kept = adoptBench(run.current, entries, from);
+        if (kept) refresh();
+        return kept;
+      },
       /** Runs exactly this many tenth-second steps, the way the walkthrough planned them (walkthrough.ts). */
       ticks: (n: number) => {
         for (let i = 0; i < n; i += 1) advanceBench(run.current, TICK);

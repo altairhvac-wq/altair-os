@@ -4,6 +4,7 @@ import Link from "next/link";
 import { HomepageNav } from "@/shared/components/homepage/HomepageNav";
 import { MarketingFooter } from "@/shared/components/marketing/MarketingFooter";
 import { InstallAppButton } from "@/shared/components/pwa/InstallAppButton";
+import { LabAppCover } from "@/shared/components/resources/hvac-lab/LabAppCover";
 import { LabHome } from "@/shared/components/resources/hvac-lab/LabHome";
 import { BulletList, DataTable, FaqList, type FaqItem, GuideLayout, GuideSection, RelatedGrid, type Source, SourceList } from "@/shared/components/resources/tools/ToolGuide";
 import { JsonLdScript } from "@/shared/components/site/JsonLdScript";
@@ -24,6 +25,10 @@ import { buildPublicSocialMetadata, PUBLIC_SITE_NAME, PUBLIC_SITE_ORIGIN } from 
  * client component that loads on demand; everything on this page is static
  * HTML, including the table of readings, which is worked out at build time by
  * the same furnace model the bench runs (shared/lib/hvac-lab).
+ *
+ * Inside the installed Lab app this page is never seen: the app has its own front (a title screen, a board of units,
+ * the player's card, rooms to play a call together), drawn over it by LabAppShell. The page stays as it is for
+ * search and for a browser tab.
  */
 
 const TITLE = "Free HVAC Troubleshooting Simulator: Furnace, AC, Heat Pump, Boiler, Rooftop Unit and More";
@@ -165,6 +170,8 @@ export default function HvacLabPage() {
           ],
         }}
       />
+      {/* Only an installed app window shows this (a CSS rule): the Lab app opens on its own title picture, never on the website. */}
+      <LabAppCover />
       <HomepageNav />
       <main>
         <header className="bg-[radial-gradient(52%_60%_at_78%_30%,rgba(194,160,90,0.2)_0%,transparent_72%),linear-gradient(180deg,#0d110c_0%,#080907_100%)] text-[#c9bfae]">

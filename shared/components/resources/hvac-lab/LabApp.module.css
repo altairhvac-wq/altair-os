@@ -1,0 +1,97 @@
+/*
+ * The installed Lab app's own front (2026-12-26): the title screen, the unit board and a unit's screen. Only the app
+ * shows these; the website's Lab page is untouched.
+ */
+
+/* The cover the page itself draws, so an app window never shows the website while the app's front loads. A browser
+   tab never matches, so the web page is unchanged there. */
+.cover {
+  display: none;
+}
+@media (display-mode: standalone) {
+  .cover {
+    display: block;
+  }
+}
+
+/* ---------------------------------------------------------------- the title scene */
+.scene {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  background: #080907;
+}
+.flame {
+  position: absolute;
+  inset: auto -3% -2% -3%;
+  height: 66%;
+  background-image: url("/marketing/hvac-lab/burners-flame.webp");
+  background-size: cover;
+  background-position: 50% 62%;
+  -webkit-mask-image: linear-gradient(180deg, transparent 0%, rgba(0, 0, 0, 0.55) 38%, #000 70%);
+  mask-image: linear-gradient(180deg, transparent 0%, rgba(0, 0, 0, 0.55) 38%, #000 70%);
+  animation: flicker 6s ease-in-out infinite;
+}
+.shade {
+  position: absolute;
+  inset: 0;
+  background:
+    radial-gradient(70% 46% at 50% 26%, rgba(8, 9, 7, 0.9) 0%, rgba(8, 9, 7, 0.55) 60%, rgba(8, 9, 7, 0) 100%),
+    linear-gradient(180deg, #080907 0%, rgba(8, 9, 7, 0.35) 46%, rgba(8, 9, 7, 0.12) 74%, rgba(8, 9, 7, 0.78) 100%);
+}
+.glow {
+  position: absolute;
+  left: 50%;
+  top: 6%;
+  width: min(46rem, 130vw);
+  height: 24rem;
+  transform: translateX(-50%);
+  background: radial-gradient(50% 50% at 50% 50%, rgba(194, 160, 90, 0.2) 0%, rgba(194, 160, 90, 0) 70%);
+  animation: breathe 7s ease-in-out infinite;
+  pointer-events: none;
+}
+
+.rise {
+  animation: rise 0.6s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+}
+.riseLate {
+  animation: rise 0.6s cubic-bezier(0.2, 0.7, 0.2, 1) 0.12s both;
+}
+.screen {
+  animation: screen 0.28s ease-out both;
+}
+.start {
+  box-shadow: 0 0 0 0 rgba(226, 194, 126, 0.5), 0 18px 40px -18px rgba(226, 194, 126, 0.7);
+  animation: beckon 2.6s ease-in-out infinite;
+}
+.loading {
+  animation: breathe 1.6s ease-in-out infinite;
+}
+
+@keyframes flicker {
+  0%, 100% { opacity: 0.82; transform: scale(1); }
+  40% { opacity: 1; transform: scale(1.012); }
+  70% { opacity: 0.88; transform: scale(1.004); }
+}
+@keyframes breathe {
+  0%, 100% { opacity: 0.7; }
+  50% { opacity: 1; }
+}
+@keyframes rise {
+  from { opacity: 0; transform: translateY(10px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+@keyframes screen {
+  from { opacity: 0; transform: translateY(6px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+@keyframes beckon {
+  0%, 100% { box-shadow: 0 0 0 0 rgba(226, 194, 126, 0.42), 0 18px 40px -18px rgba(226, 194, 126, 0.7); }
+  50% { box-shadow: 0 0 0 9px rgba(226, 194, 126, 0), 0 18px 40px -18px rgba(226, 194, 126, 0.7); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .flame, .glow, .rise, .riseLate, .screen, .start, .loading {
+    animation: none;
+  }
+}

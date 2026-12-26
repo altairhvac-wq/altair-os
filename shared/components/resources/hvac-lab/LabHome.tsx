@@ -23,6 +23,13 @@ import { type Sheet, type SheetCall, type Work, NO_WORK, callId, passed, readShe
 import { ClassBuilder, ClassView } from "./ClassSheet";
 import { emptyProgress, pickCall, readProgress, sectionProgress, subscribe } from "@/shared/lib/hvac-lab/progress";
 import type { LabMode } from "./LabBench";
+import type { AppBrief } from "./LabAppShell";
+import { useInLabApp } from "./LabAppCover";
+import { usePlayer } from "./PlayerBadge";
+import { savePlayer } from "@/shared/lib/hvac-lab/player";
+import { type Dare, readDare } from "@/shared/lib/hvac-lab/dare";
+import { countAction } from "./labActions";
+import { isHost, roomNow, startRoomCall, useRoom } from "./roomClient";
 
 /**
  * The lab's front desk: the service call, how to take it, and which parts of
@@ -38,6 +45,13 @@ const LabBench = dynamic(() => import("./LabBench").then((m) => m.LabBench), {
     </div>
   ),
 });
+
+/**
+ * The installed app's own front and the room to play a call together in: loaded only for someone who is in the app
+ * (or came in by a room's link), so the web page never carries them. The app's cover is on screen while they load.
+ */
+const LabAppShell = dynamic(() => import("./LabAppShell").then((m) => m.LabAppShell), { ssr: false });
+const LabRoom = dynamic(() => import("./LabRoom").then((m) => m.LabRoom), { ssr: false });
 
 type Open = { readonly mode: LabMode; readonly fault: string | null; readonly n: number; readonly unit: string; readonly daily?: boolean; readonly sheetCall?: SheetCall };
 
@@ -82,6 +96,20 @@ const SECTION_ICON: Readonly<Record<string, Readonly<Record<string, typeof Wrenc
   ip: { wiring: Zap, sensor: Thermometer, supply: CircuitBoard },
   ah: { power: Plug, fan: Fan, water: Gauge, controls: Thermometer },
 };
+/** The call each unit opens with: what it is, and what the customer said. */
+const UNIT_BRIEF: Readonly<Record<string, AppBrief>> = {
+  furnace: { title: "Service call: no heat.", text: "62\u00b0F inside, thermostat set to 70\u00b0F. 80% gas furnace, 80,000 BTU, single stage.", quote: "\u201cIt worked fine yesterday.\u201d" },
+  ac: { title: "Service call: no cooling.", text: "Summer calls, 84 to 100\u00b0F outside. 3-ton R-410A split system.", quote: "\u201cIt was fine last week.\u201d" },
+  hp: { title: "Service call: heat pump.", text: "Winter and summer calls. 3-ton R-410A heat pump, electric air handler with 10 kW of heat strips.", quote: "\u201cIt\u2019s blowing, but something\u2019s not right.\u201d" },
+  ms: { title: "Service call: mini split.", text: "Summer and winter calls. 12,000 BTU inverter heat pump, one wall head.", quote: "\u201cThere\u2019s a little light blinking on it.\u201d" },
+  gp: { title: "Service call: package unit.", text: "Winter and summer calls. 3-ton gas pack: 60,000 BTU gas heat, cooling and the blower in one box.", quote: "\u201cIt starts up, clicks a few times, and gives up.\u201d" },
+  bo: { title: "Service call: boiler.", text: "Winter calls. Cast-iron gas boiler, spark-lit pilot, hot water to radiators.", quote: "\u201cThe boiler\u2019s hot, but the radiators are cold.\u201d" },
+  rt: { title: "Service call: commercial rooftop unit.", text: "Cooling days at a library or office building. 40-ton VAV rooftop: three-phase, three compressors, a drive on the supply fan, an economizer.", quote: "\u201cThe building\u2019s at 79 and climbing.\u201d" },
+  wi: { title: "Service call: restaurant walk-in.", text: "A walk-in freezer or cooler that won\u2019t hold temperature. Packaged top-mount unit on the box\u2019s roof, R-404A, electric defrost, a controller with alarm codes.", quote: "\u201cOur walk-in freezer is reading 12 degrees.\u201d" },
+  ch: { title: "Service call: chiller plant.", text: "The chilled water plant of a hospital, a school or an office tower. A 500-ton centrifugal chiller on R-134a with a variable speed drive, its pumps and a cooling tower.", quote: "\u201cThe chiller tripped on an alarm and won\u2019t start back up.\u201d" },
+  ah: { title: "Service call: school air handler.", text: "A classroom wing\u2019s VAV air handler: a drive on the supply fan, 2-10 V valve and damper actuators, an economizer, a freezestat, chilled water from the plant.", quote: "\u201cThe classrooms are getting hot.\u201d" },
+  ip: { title: "Service call: Trane IntelliPak controls.", text: "An IntelliPak 1 rooftop with Symbio 800 controls and a comparative enthalpy economizer. Two 4-20 mA humidity sensors, the TD7 touchscreen, the LLIDs.", quote: "\u201cThe alarm on the rooftop unit\u2019s touchscreen is back.\u201d" },
+};
 const KITS: Readonly<Record<string, AnyKit>> = { furnace: FURNACE_KIT, ac: AC_KIT, hp: HP_KIT, ms: MS_KIT, gp: GP_KIT, bo: BO_KIT, rt: RT_KIT, wi: WI_KIT, ch: CH_KIT, ip: IP_KIT, ah: AH_KIT };
 /** Watch troubleshooting is spoken only where the walkthrough is recorded (the furnace); elsewhere it plays in words. */
 const watchText = (unit: string) => (unit === "furnace" ? "A tech talks you through a whole call" : WATCH_TEXT);
@@ -91,21 +119,29 @@ const ring = "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring
 export function LabHome() {
   const progress = useSyncExternalStore(subscribe, readProgress, emptyProgress);
   // The simulator gives hints when you ask, unless you'd rather work it on your own.
-  const [hints, setHints] = useState(true);
+  // (The switch is the player's own setting, remembered on their device.)
+  const { hints } = usePlayer();
+  const setHints = (on: boolean) => void savePlayer({ hints: on });
   const sim: LabMode = hints ? "help" : "solo";
   const [section, setSection] = useState<Section | null>(null);
   // Units in testing open only from their private link until approved for the Lab home.
   const [unitId, setUnitId] = useState<string>("furnace");
   const [testing, setTesting] = useState<string | null>(null);
   const kit = KITS[unitId] ?? FURNACE_KIT;
+  const brief = UNIT_BRIEF[kit.id] ?? UNIT_BRIEF.furnace;
+  // The installed app has its own front (title screen, unit board); a browser tab shows the page as it always has.
+  const inApp = useInLabApp();
   const SECTIONS = kit.sections as readonly { readonly id: string; readonly title: string; readonly text: string }[];
   const [open, setOpen] = useState<Open | null>(null);
+  // A friend's dare, when this visit came from their link: the call it is for, and the score to beat.
+  const [dare, setDare] = useState<{ readonly id: string; readonly dare: Dare } | null>(null);
 
   const start = useCallback(
     (next: LabMode, avoid: string | null = null, assigned: string | null = null, inSection?: Section | null, unit: string = kit.id, daily = false, sheetCall?: SheetCall) => {
       const k = KITS[unit] ?? FURNACE_KIT;
       // The tour is the furnace's; every other mode takes a call from the chosen unit.
       const fault = next === "tour" ? null : (assigned ?? pickCall(readProgress(), inSection === undefined ? section : inSection, avoid, Math.random, k.faults));
+      if (next !== "tour") savePlayer({ last: unit });
       setOpen((was) => {
         if (!was) window.history.pushState({ lab: true }, "");
         return { mode: next, fault, n: (was?.n ?? 0) + 1, unit: next === "tour" ? "furnace" : unit, daily, sheetCall };
@@ -134,6 +170,11 @@ export function LabHome() {
         if ((TESTING as readonly string[]).includes(unit)) setTesting(unit);
         setUnitId(unit);
       }
+      const dared = call ? readDare(query) : null;
+      if (call && dared) {
+        setDare({ id: call.id, dare: dared });
+        countAction("dare-opened", false);
+      }
       if (asked === "live" || asked === "help" || asked === "solo" || asked === "tour" || asked === "watch") start(asked, null, call?.id ?? null, undefined, unit);
     }, 0);
     return () => window.clearTimeout(id);
@@ -159,9 +200,33 @@ export function LabHome() {
     if (f) start(s.hints ? "help" : "solo", null, f.id, undefined, c.unit, false, c);
   };
   const leaveSheet = () => {
-    window.history.replaceState(null, "", window.location.pathname);
+    // (Keeps what this step of the history already knows: in the app it says which screen this is.)
+    window.history.replaceState(window.history.state, "", window.location.pathname);
     setSheet(null);
   };
+
+  // A room (LabRoom.tsx): the host's call opens for the whole crew, here.
+  const room = useRoom();
+  const startCrewCall = (unit: string, avoid: string | null = null) => {
+    const k = KITS[unit];
+    if (!k) return;
+    startRoomCall({ unit, call: k.callNumber(pickCall(readProgress(), null, avoid, Math.random, k.faults)) as number, hints });
+  };
+  const crewCall = room.status === "open" ? (room.call?.n ?? 0) : 0;
+  useEffect(() => {
+    const c = roomNow().call;
+    const f = crewCall && c ? KITS[c.unit]?.faultForCall(c.call) : undefined;
+    if (!c || !f) return;
+    const id = window.setTimeout(() => {
+      setUnitId(c.unit);
+      setSection(null);
+      start(c.hints ? "help" : "solo", null, f.id, undefined, c.unit);
+      if (roomNow().crew.length > 1) countAction("room-call");
+    }, 0);
+    return () => window.clearTimeout(id);
+    // Once for each call the host starts.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [crewCall]);
 
   const proven = Object.values(progress.solved).filter(Boolean).length;
   const game = <GameStrip progress={progress} onStart={(unit, id, daily) => { setUnitId(unit); setSection(null); start(sim, null, id, undefined, unit, daily); }} />;
@@ -170,10 +235,33 @@ export function LabHome() {
       <ClipboardList aria-hidden="true" className="h-5 w-5 text-[#c2a05a]" /> Teachers: make a class sheet
     </button>
   );
+  const classBuilder = <ClassBuilder kits={KITS} units={UNITS.filter((u) => u.ready)} onClose={leaveSheet} />;
+  const classView = (s: Sheet) => <ClassView sheet={s} work={work} kits={KITS} units={UNITS} onName={(n) => setWork(saveName(s, n))} onStart={(c) => startSheetCall(s, c)} onLeave={leaveSheet} />;
   return (
     <>
-      {sheet === "new" ? <ClassBuilder kits={KITS} units={UNITS.filter((u) => u.ready)} onClose={leaveSheet} /> : null}
-      {sheet && sheet !== "new" ? <ClassView sheet={sheet} work={work} kits={KITS} units={UNITS} onName={(n) => setWork(saveName(sheet, n))} onStart={(c) => startSheetCall(sheet, c)} onLeave={leaveSheet} /> : null}
+      {inApp ? (
+        <LabAppShell
+          units={UNITS}
+          kits={KITS}
+          testing={testing}
+          progress={progress}
+          kit={kit}
+          brief={brief}
+          icons={SECTION_ICON[kit.id] ?? {}}
+          game={game}
+          ways={<Ways unit={kit.id} hints={hints} onHints={setHints} onWatch={() => { setSection(null); start("watch", null, null, null); }} onSim={() => { setSection(null); start(sim, null, null, null); }} wide="sm" />}
+          sheet={sheet === "new" ? classBuilder : sheet ? classView(sheet) : null}
+          onUnit={(u) => { setUnitId(u); setSection(null); }}
+          onPart={(id) => { setSection(id); start(sim, null, null, id); }}
+          onRandom={() => { setSection(null); start(sim, null, null, null); }}
+          onTour={() => start("tour")}
+          onClass={() => setSheet("new")}
+          onReplay={(u, id) => { setUnitId(u); setSection(null); start(sim, null, id, undefined, u); }}
+          room={(onCard) => <LabRoom units={UNITS} kits={KITS} hints={hints} onHints={setHints} onStart={(u) => startCrewCall(u)} onCard={onCard} />}
+        />
+      ) : <>
+      {sheet === "new" ? classBuilder : null}
+      {sheet && sheet !== "new" ? classView(sheet) : null}
       {sheet ? null : <>
       {/* PHONES (owner 2026-12-20): every kind of troubleshooting is on the first screen, and a tap starts that call. */}
       <div className="grid grid-cols-[minmax(0,1fr)] gap-3 sm:hidden">
@@ -233,62 +321,7 @@ export function LabHome() {
         {game}
         <Units unit={unitId} testing={testing} onPick={(u) => { setUnitId(u); setSection(null); }} />
         <div className="rounded-xl bg-[#f8f3e8] px-5 py-3 text-[14.5px] text-[#3b3527]">
-          {kit.id === "ip" ? (
-            <>
-              <h2 className="inline font-semibold text-[#14120e]">Service call: Trane IntelliPak controls.</h2> An IntelliPak 1 rooftop with Symbio 800 controls and a comparative enthalpy economizer. Two 4-20 mA humidity sensors, the TD7 touchscreen, the LLIDs.{" "}
-              <span className="text-[#14120e]">{"\u201cThe alarm on the rooftop unit\u2019s touchscreen is back.\u201d"}</span>
-            </>
-          ) : kit.id === "ah" ? (
-            <>
-              <h2 className="inline font-semibold text-[#14120e]">Service call: school air handler.</h2> A classroom wing{"\u2019"}s VAV air handler: a drive on the supply fan, 2-10 V valve and damper actuators, an economizer, a freezestat, chilled water from the plant.{" "}
-              <span className="text-[#14120e]">{"\u201cThe classrooms are getting hot.\u201d"}</span>
-            </>
-          ) : kit.id === "ch" ? (
-            <>
-              <h2 className="inline font-semibold text-[#14120e]">Service call: chiller plant.</h2> The chilled water plant of a hospital, a school or an office tower. A 500-ton centrifugal chiller on R-134a with a variable speed drive, its pumps and a cooling tower.{" "}
-              <span className="text-[#14120e]">{"\u201cThe chiller tripped on an alarm and won\u2019t start back up.\u201d"}</span>
-            </>
-          ) : kit.id === "wi" ? (
-            <>
-              <h2 className="inline font-semibold text-[#14120e]">Service call: restaurant walk-in.</h2> A walk-in freezer or cooler that won{"\u2019"}t hold temperature. Packaged top-mount unit on the box{"\u2019"}s roof, R-404A, electric defrost, a controller with alarm codes.{" "}
-              <span className="text-[#14120e]">{"\u201cOur walk-in freezer is reading 12 degrees.\u201d"}</span>
-            </>
-          ) : kit.id === "rt" ? (
-            <>
-              <h2 className="inline font-semibold text-[#14120e]">Service call: commercial rooftop unit.</h2> Cooling days at a library or office building. 40-ton VAV rooftop: three-phase, three compressors, a drive on the supply fan, an economizer.{" "}
-              <span className="text-[#14120e]">{"\u201cThe building\u2019s at 79 and climbing.\u201d"}</span>
-            </>
-          ) : kit.id === "bo" ? (
-            <>
-              <h2 className="inline font-semibold text-[#14120e]">Service call: boiler.</h2> Winter calls. Cast-iron gas boiler, spark-lit pilot, hot water to radiators.{" "}
-              <span className="text-[#14120e]">{"\u201cThe boiler\u2019s hot, but the radiators are cold.\u201d"}</span>
-            </>
-          ) : kit.id === "gp" ? (
-            <>
-              <h2 className="inline font-semibold text-[#14120e]">Service call: package unit.</h2> Winter and summer calls. 3-ton gas pack: 60,000 BTU gas heat, cooling and the blower in one box.{" "}
-              <span className="text-[#14120e]">{"\u201cIt starts up, clicks a few times, and gives up.\u201d"}</span>
-            </>
-          ) : kit.id === "ms" ? (
-            <>
-              <h2 className="inline font-semibold text-[#14120e]">Service call: mini split.</h2> Summer and winter calls. 12,000 BTU inverter heat pump, one wall head.{" "}
-              <span className="text-[#14120e]">{"\u201cThere\u2019s a little light blinking on it.\u201d"}</span>
-            </>
-          ) : kit.id === "hp" ? (
-            <>
-              <h2 className="inline font-semibold text-[#14120e]">Service call: heat pump.</h2> Winter and summer calls. 3-ton R-410A heat pump, electric air handler with 10 kW of heat strips.{" "}
-              <span className="text-[#14120e]">{"“It\u2019s blowing, but something\u2019s not right.”"}</span>
-            </>
-          ) : kit.id === "ac" ? (
-            <>
-              <h2 className="inline font-semibold text-[#14120e]">Service call: no cooling.</h2> Summer calls, 84 to 100{"°"}F outside. 3-ton R-410A split system.{" "}
-              <span className="text-[#14120e]">{"“"}It was fine last week.{"”"}</span>
-            </>
-          ) : (
-            <>
-              <h2 className="inline font-semibold text-[#14120e]">Service call: no heat.</h2> 62{"°"}F inside, thermostat set to 70{"°"}F. 80% gas furnace, 80,000 BTU, single stage.{" "}
-          <span className="text-[#14120e]">{"“"}It worked fine yesterday.{"”"}</span>
-            </>
-          )}
+          <h2 className="inline font-semibold text-[#14120e]">{brief.title}</h2> {brief.text} <span className="text-[#14120e]">{brief.quote}</span>
         </div>
 
         <Ways unit={kit.id} hints={hints} onHints={setHints} onWatch={() => start("watch")} onSim={() => start(sim)} wide />
@@ -352,6 +385,7 @@ export function LabHome() {
         </ul>
       </section>
       </>}
+      </>}
 
       {open ? createPortal(
         <LabBench
@@ -360,9 +394,17 @@ export function LabHome() {
           kit={KITS[open.unit] ?? FURNACE_KIT}
           fault={open.fault ? ((KITS[open.unit] ?? FURNACE_KIT).faultById(open.fault) ?? null) : null}
           daily={open.daily === true}
+          dare={dare && dare.id === open.fault ? dare.dare : undefined}
+          crew={room.status === "open"}
           onFinished={open.sheetCall && sheet && sheet !== "new" ? (t) => setWork(saveTry(sheet, open.sheetCall as SheetCall, t)) : undefined}
           onClose={() => window.history.back()}
           onAnother={() => {
+            // In a room the host picks the next call for everyone; the rest of the crew goes back to the room to wait.
+            if (room.status === "open") {
+              if (isHost(room)) startCrewCall(open.unit, open.fault);
+              else window.history.back();
+              return;
+            }
             // On a class sheet: the next call not passed yet, or back to the sheet when that was the last.
             if (open.sheetCall && sheet && sheet !== "new") {
               const now = open.sheetCall;
@@ -384,18 +426,19 @@ export function LabHome() {
 }
 
 /** The two ways in, side by side (owner 2026-12-20: phone buttons side by side, not stacked), and the hints switch. */
-function Ways({ unit, hints, onHints, onWatch, onSim, wide = false }: { readonly unit: string; readonly hints: boolean; readonly onHints: (on: boolean) => void; readonly onWatch: () => void; readonly onSim: () => void; readonly wide?: boolean }) {
-  const big = wide ? "min-h-[4.6rem] px-5 text-[17px]" : "min-h-[4.25rem] px-3 text-[15.5px]";
+function Ways({ unit, hints, onHints, onWatch, onSim, wide = false }: { readonly unit: string; readonly hints: boolean; readonly onHints: (on: boolean) => void; readonly onWatch: () => void; readonly onSim: () => void; /** "sm": compact on a phone, wide from a tablet up (the app's unit screen is one layout for both). */ readonly wide?: boolean | "sm" }) {
+  const big = wide === "sm" ? "min-h-[4.25rem] px-3 text-[15.5px] sm:min-h-[4.6rem] sm:px-5 sm:text-[17px]" : wide ? "min-h-[4.6rem] px-5 text-[17px]" : "min-h-[4.25rem] px-3 text-[15.5px]";
+  const sub = wide === true ? "" : "max-sm:hidden";
   return (
     <div className="grid gap-2">
       <div className="grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)] gap-2.5">
         <button type="button" onClick={onWatch} data-cta="hvac-lab-watch" className={`flex flex-col items-start justify-center gap-0.5 rounded-xl bg-gradient-to-b from-[#e2c27e] to-[#b8954a] text-left font-semibold text-[#14120e] hover:brightness-110 ${big} ${ring}`}>
           <span className="flex items-center gap-2 leading-tight"><Play aria-hidden="true" className="h-5 w-5 shrink-0" /> Watch troubleshooting</span>
-          <span className={`text-[12.5px] font-medium leading-snug text-[#3b2f17] ${wide ? "" : "max-sm:hidden"}`}>{watchText(unit)}</span>
+          <span className={`text-[12.5px] font-medium leading-snug text-[#3b2f17] ${sub}`}>{watchText(unit)}</span>
         </button>
         <button type="button" onClick={onSim} data-cta="hvac-lab-start" className={`flex flex-col items-start justify-center gap-0.5 rounded-xl bg-[#f8f3e8] text-left font-semibold text-[#14120e] hover:bg-white ${big} ${ring}`}>
           <span className="flex items-center gap-2 leading-tight"><Wrench aria-hidden="true" className="h-5 w-5 shrink-0" /> Start simulator</span>
-          <span className={`text-[12.5px] font-medium leading-snug text-[#5a5141] ${wide ? "" : "max-sm:hidden"}`}>{SIM_TEXT}</span>
+          <span className={`text-[12.5px] font-medium leading-snug text-[#5a5141] ${sub}`}>{SIM_TEXT}</span>
         </button>
       </div>
       <button type="button" role="switch" aria-checked={hints} onClick={() => onHints(!hints)} className={`ml-auto inline-flex min-h-[2.25rem] items-center gap-2 rounded-lg px-1 text-[13.5px] text-[#c9bfae] ${ring}`}>

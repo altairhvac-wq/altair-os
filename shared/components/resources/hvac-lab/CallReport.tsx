@@ -6,7 +6,6 @@ import { trackEngagement } from "@/shared/lib/analytics/client";
 import type { CallScore } from "@/shared/lib/hvac-lab/score";
 import type { BaseFault } from "@/shared/lib/hvac-lab/kit";
 import { useKit } from "./kitContext";
-import { HVAC_LAB_PATH } from "@/shared/lib/site/hvac-lab-path";
 import type { PathStep } from "@/shared/lib/hvac-lab/classSheet";
 import type { Rank } from "@/shared/lib/hvac-lab/game";
 import { storeLabLabel } from "@/shared/lib/store/analytics";
@@ -14,6 +13,9 @@ import type { LabTool } from "@/shared/lib/store/lab-tools";
 import { toolPath } from "@/shared/lib/store/paths";
 import { CallReplay } from "./CallReplay";
 import { cardLines, drawShareCard } from "./shareCard";
+import { type Dare, dareQuery, dareResult } from "@/shared/lib/hvac-lab/dare";
+import { readPlayer } from "@/shared/lib/hvac-lab/player";
+import { countAction, labLink } from "./labActions";
 import styles from "./lab.module.css";
 
 /**
@@ -22,8 +24,10 @@ import styles from "./lab.module.css";
  * to beat it on the same call (without giving the fault away).
  */
 export function CallReport({
-  fault, call, score, best, readings, wrong, hints, onAnother, onBack, onSheet = false, daily, rankUp, path, tools,
+  fault, call, score, best, readings, wrong, hints, onAnother, onBack, onSheet = false, daily, rankUp, path, tools, dare,
 }: {
+  /** The score someone dared this player to beat, when the call was opened from their link. */
+  readonly dare?: Dare;
   /** The Call of the Day, proven: the streak it made. */
   readonly daily?: { readonly streak: number };
   /** The rank this call earned, if it earned one. */
@@ -48,8 +52,15 @@ export function CallReport({
   const [said, setSaid] = useState("");
   const kit = useKit();
   const lesson = kit.lessonFor(fault.section);
-  // A furnace call is just ?call=N; any other unit says which one.
-  const link = `${window.location.origin}${HVAC_LAB_PATH}?${kit.id === "furnace" ? "" : `unit=${kit.id}&`}call=${call}`;
+  // A furnace call is just ?call=N; any other unit says which one. A scored call's link is a dare: it carries the score
+  // to beat and the player's call sign (never the fault), and it is the website's address so it opens for anyone.
+  const link = labLink({ ...(kit.id === "furnace" ? {} : { unit: kit.id }), call, ...dareQuery(score.points, readPlayer().name) });
+  const shared = () => countAction(score.points === null ? "share-call" : "dare-sent");
+  const dared = dare ? dareResult(dare, score.points) : null;
+  const beaten = dared?.beaten === true;
+  useEffect(() => {
+    if (beaten) countAction("dare-beaten", false);
+  }, [beaten]);
   const unit = { id: kit.id, name: kit.name, missing: kit.missing };
   const facts = { call, unit, score, readings, wrong, hints, daily };
   const text = daily
@@ -77,11 +88,13 @@ export function CallReport({
       if (file && navigator.canShare?.({ files: [file] })) {
         await navigator.share({ files: [file], text: `${text} ${link}` });
         trackEngagement("calculator_used", "lab-share-picture", { repeat: true });
+        shared();
         return;
       }
       if (navigator.share) {
         await navigator.share({ text, url: link });
         trackEngagement("calculator_used", "lab-share-link", { repeat: true });
+        shared();
         return;
       }
     } catch {
@@ -94,6 +107,7 @@ export function CallReport({
       await navigator.clipboard.writeText(`${text} ${link}`);
       setSaid("Copied. Paste it anywhere.");
       trackEngagement("calculator_used", "lab-share-copy", { repeat: true });
+      shared();
     } catch {
       setSaid(link);
     }
@@ -140,6 +154,8 @@ export function CallReport({
             {score.points !== null && best !== null ? (
               <p className={styles.best}>{newBest ? `New best on this call. Your last best was ${best}.` : `Your best on this call is ${best}.`}</p>
             ) : null}
+
+            {dared ? <p className={styles.best}>{dared.text}</p> : null}
 
             <div className={`${styles.shareRow} ${styles.phoneShare}`}>
               <button type="button" className={styles.gold} onClick={() => void share()}>

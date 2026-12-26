@@ -21,7 +21,14 @@ export type LogEntry = Reading<BaseTest, Any, Any> & {
   /** Evidence kept while leads stay on through a change the learner already saw. */
   readonly quiet: boolean;
   readonly span?: Span;
+  /** A reading a crew mate took on the same call (2026-12-26): who (their id in the room) and its number in their log. */
+  readonly from?: string;
+  readonly eid?: number;
 };
+
+/** What one player sends the rest of the crew about a reading: everything the evidence needs, nothing about who they are. */
+export type SharedEntry = Pick<LogEntry, "test" | "value" | "controls" | "scene" | "label" | "unit" | "when" | "span" | "quiet"> & { readonly eid: number };
+export const shareEntry = (e: LogEntry): SharedEntry => ({ eid: e.id, test: e.test, value: e.value, controls: e.controls, scene: e.scene, label: e.label, unit: e.unit, when: e.when, quiet: e.quiet, span: e.span });
 
 export type BenchRun = {
   kit: AnyKit;
@@ -200,13 +207,16 @@ export function recordBench(r: BenchRun, placed: boolean) {
   if (danger && placed) r.unsafe += 1;
   if (!test || value === null || !r.red) return;
   const same = kit.unit.same;
-  const top = r.log[0];
+  // The player's own newest reading: a crew mate's readings sit in the same log and are never added to.
+  const at = r.log.findIndex((e) => !e.from);
+  const top = at >= 0 ? r.log[at] : undefined;
   const sameTest = top && JSON.stringify(top.test) === JSON.stringify(test);
   const when = kit.phaseWords(r.s, r.controls);
   if (top && sameTest && JSON.stringify(top.controls) === JSON.stringify(r.controls) && kit.unit.sightKey(top.scene) === kit.unit.sightKey(scene) && scene.age >= (top.span?.to ?? top.scene.age) - 0.01) {
     if (typeof value === "number" && Number.isFinite(value)) {
       const span = top.span ?? beginSpan(scene.age, value, placed);
-      r.log = [{ ...top, value, span: extendSpan(same, test, span, scene.age, value), when }, ...r.log.slice(1)];
+      const merged = { ...top, value, span: extendSpan(same, test, span, scene.age, value), when };
+      r.log = r.log.map((e, i) => (i === at ? merged : e));
     }
     return;
   }
@@ -261,6 +271,37 @@ export function placeTestBench(r: BenchRun, test: BaseTest) {
 export function setControlsBench(r: BenchRun, next: Any) {
   r.controls = next;
   recordBench(r, false);
+}
+
+/**
+ * Takes in readings a crew mate took on the same call (the same unit with the same fault, on their own screen), so the
+ * crew shares one notebook and one proof. They come from another browser, so they are not trusted: the whole batch is
+ * graded once, and if the unit's own rules can't make sense of it, none of it is kept. Returns whether it was kept.
+ */
+export function adoptBench(r: BenchRun, entries: readonly SharedEntry[], from: string): boolean {
+  if (r.fixed || entries.length === 0) return false;
+  const was = { log: r.log, scenes: new Map(r.scenes), nextId: r.nextId };
+  try {
+    for (const e of entries) {
+      const k = `${JSON.stringify(e.controls)}/${r.kit.unit.sightKey(e.scene)}`;
+      const had = r.scenes.get(k);
+      if (e.scene.age >= 0.6 && (!had || had.scene.age < e.scene.age)) r.scenes.set(k, { scene: e.scene, controls: e.controls });
+      const at = r.log.findIndex((x) => x.from === from && x.eid === e.eid);
+      const entry: LogEntry = { ...e, id: at >= 0 ? r.log[at].id : r.nextId, from };
+      if (at >= 0) r.log = r.log.map((x, i) => (i === at ? entry : x));
+      else {
+        r.nextId += 1;
+        r.log = [entry, ...r.log].slice(0, 160);
+      }
+    }
+    gradeBench(r);
+    return true;
+  } catch {
+    r.log = was.log;
+    r.scenes = was.scenes;
+    r.nextId = was.nextId;
+    return false;
+  }
 }
 
 export function gradeBench(r: BenchRun) {

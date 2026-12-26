@@ -76,3 +76,8 @@ it, ship it, and walk the list again.
 ## Other units
 
 Before a unit's own work is called finished, walk the same steps on it: its own link, its own sections and parts.
+
+## The Lab app as a game (2026-12-26)
+
+The app's own front, the player's card, sharing and playing a call together have their own page, with the steps to
+walk by hand: [`hvac-lab-app-game.md`](./hvac-lab-app-game.md).

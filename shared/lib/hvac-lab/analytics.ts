@@ -63,11 +63,39 @@ export const LAB_RETURN_LABEL = `${LAB_PREFIX}return`;
  *   lab-app-press-<place>   an Install button was pressed, and where
  *   lab-app-installed       the browser reported the install (Chrome and Edge; an iPhone never tells us)
  *   lab-app-<step>          a step of a call, taken inside the app (open, read1, solved, repaired, ...)
+ *   lab-app-start           Start or Continue was pressed on the app's title screen (2026-12-26: the app has its own
+ *                           front, so this is how many people who open the app go on to play)
+ *   lab-app-pick-<unit>     a unit was picked on the app's board
  */
 export const LAB_APP_PREFIX = `${LAB_PREFIX}app-`;
 export const LAB_APP_LAUNCH_LABEL = `${LAB_APP_PREFIX}launch`;
 export const LAB_APP_INSTALLED_LABEL = `${LAB_APP_PREFIX}installed`;
 export const labAppStepLabel = (step: LabStep) => `${LAB_APP_PREFIX}${step}`;
+export const LAB_APP_START_LABEL = `${LAB_APP_PREFIX}start`;
+export const labAppPickLabel = (unit: string) => `${LAB_APP_PREFIX}pick-${slug(unit)}`;
+
+// ------------------------------------------------------------------ the game around the calls
+/**
+ * Things a player does around the calls (2026-12-26), from the app or a browser: lab-do-<action>. Fixed names only;
+ * nothing a player typed (a call sign, an invite key) is ever in a label.
+ */
+export const LAB_ACTIONS = {
+  profile: "Opened their player card",
+  callsign: "Set a call sign",
+  badge: "Picked a badge or color",
+  "share-rank": "Shared their player card",
+  "share-call": "Shared a call result",
+  "share-lab": "Shared the Lab itself",
+  "dare-sent": "Sent a beat-my-score dare",
+  "dare-opened": "Opened a dare from someone",
+  "dare-beaten": "Beat the score they were dared with",
+  "room-made": "Made a room to play together",
+  "room-joined": "Joined someone's room",
+  "room-call": "Played a call together",
+} as const;
+export type LabAction = keyof typeof LAB_ACTIONS;
+const DO_PREFIX = `${LAB_PREFIX}do-`;
+export const labActionLabel = (action: LabAction) => `${DO_PREFIX}${action}`;
 
 export type LabAppSummary = {
   /** Times an Install button was pressed where the browser could install in one press. */
@@ -82,7 +110,12 @@ export type LabAppSummary = {
   readonly firstReading: number;
   readonly solved: number;
   readonly repaired: number;
+  /** Different people who pressed Start or Continue on the app's title screen. */
+  readonly started: number;
+  /** The units picked on the app's board, most picked first. */
+  readonly picks: readonly { readonly unit: string; readonly people: number }[];
 };
+export type LabActionRow = { readonly action: LabAction; readonly times: number; readonly people: number };
 
 // ------------------------------------------------------------------ the summary
 export type LabCountRow = { readonly label: string; readonly events: number; readonly visitors: number };
@@ -128,6 +161,8 @@ export type LabSummary = {
   readonly solveTime: readonly { readonly bucket: string; readonly times: number }[];
   /** The installed Lab app on its own. */
   readonly app: LabAppSummary;
+  /** What people do around the calls (player card, sharing, dares, playing together), in the catalog's order. */
+  readonly actions: readonly LabActionRow[];
 };
 
 /** Groups the Lab's engagement counts into what the page shows. Rows that aren't the Lab's are ignored. */
@@ -139,7 +174,9 @@ export function summarizeLab(rows: readonly LabCountRow[]): LabSummary {
   const solveTime = new Map<string, number>();
   let returning = 0;
   let players = 0;
-  const app = { presses: 0, installs: 0, launches: 0, people: 0, opened: 0, firstReading: 0, solved: 0, repaired: 0 };
+  const app = { presses: 0, installs: 0, launches: 0, people: 0, opened: 0, firstReading: 0, solved: 0, repaired: 0, started: 0 };
+  const picks = new Map<string, number>();
+  const actions = new Map<string, { times: number; people: number }>();
   const unit = (u: string) => {
     let x = units.get(u);
     if (!x) { x = { opened: 0, firstReading: 0, solved: 0, told: 0, report: 0, wrong: 0, hints: 0, gaveUp: 0 }; units.set(u, x); }
@@ -156,6 +193,14 @@ export function summarizeLab(rows: readonly LabCountRow[]): LabSummary {
     const parts = r.label.slice(LAB_PREFIX.length).split("-");
     const [step] = parts;
     if (r.label === LAB_RETURN_LABEL) { returning += r.visitors; continue; }
+    if (step === "do") {
+      const action = r.label.slice(DO_PREFIX.length);
+      if (action in LAB_ACTIONS) {
+        const x = actions.get(action) ?? { times: 0, people: 0 };
+        actions.set(action, { times: x.times + r.events, people: x.people + r.visitors });
+      }
+      continue;
+    }
     if (step === "app") {
       const [, what] = parts;
       if (what === "launch") { app.launches += r.events; app.people += r.visitors; }
@@ -165,6 +210,8 @@ export function summarizeLab(rows: readonly LabCountRow[]): LabSummary {
       else if (what === "read1") app.firstReading += r.visitors;
       else if (what === "solved") app.solved += r.visitors;
       else if (what === "repaired") app.repaired += r.visitors;
+      else if (what === "start") app.started += r.visitors;
+      else if (what === "pick" && parts[2]) picks.set(parts[2], (picks.get(parts[2]) ?? 0) + r.visitors);
       continue;
     }
     if (step === "u") {
@@ -230,6 +277,7 @@ export function summarizeLab(rows: readonly LabCountRow[]): LabSummary {
     left: (Object.keys(LAB_STAGES) as LabStage[]).map((stage) => ({ stage, times: left.get(stage) ?? 0 })),
     firstReading: order.map((bucket) => ({ bucket, times: firstReading.get(bucket) ?? 0 })),
     solveTime: order.map((bucket) => ({ bucket, times: solveTime.get(bucket) ?? 0 })),
-    app,
+    app: { ...app, picks: [...picks].map(([u, people]) => ({ unit: u, people })).sort((p, q) => q.people - p.people || p.unit.localeCompare(q.unit)) },
+    actions: (Object.keys(LAB_ACTIONS) as LabAction[]).map((action) => ({ action, times: actions.get(action)?.times ?? 0, people: actions.get(action)?.people ?? 0 })),
   };
 }

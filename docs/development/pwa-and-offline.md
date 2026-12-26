@@ -54,6 +54,9 @@ links.
   buttons pick it up. A Playwright default context counts as private mode and
   never gets the offer; use `launchPersistentContext` with `channel: "chrome"`.
 
+The Lab app opens on its own front (a title screen, a board of units), not on the website: see
+[`hvac-lab-app-game.md`](./hvac-lab-app-game.md).
+
 ### The Lab app has its own address (2026-12-26)
 
 The software's app reaches the whole site (`scope: "/"`; its pages sit at about
