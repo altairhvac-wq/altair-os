@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 import { buildFunnel } from "@/shared/lib/analytics/platform-metrics";
-import { LAB_STAGES, type LabSummary, TIME_BUCKETS } from "@/shared/lib/hvac-lab/analytics";
+import { LAB_ACTIONS, LAB_STAGES, type LabSummary, TIME_BUCKETS } from "@/shared/lib/hvac-lab/analytics";
 import { labAnswerLabel, labCallName, labUnitName } from "@/shared/lib/hvac-lab/analytics-catalog";
 import { AnalyticsPanel, BarList, DataTable, EmptyState, Funnel, Kpi, KpiGrid } from "./AnalyticsPrimitives";
 
@@ -44,11 +44,27 @@ export function LabTab({ lab }: { lab: LabSummary | null }) {
         counted="Only people using the HVAC Lab as its own installed app (counting started 2026-12-25). Every number above already includes them. Installs are the ones the browser reports: Chrome and Edge do, an iPhone never does, so real installs are higher."
       >
         <KpiGrid columns={4}>
-          <Kpi label="Times the app was opened" value={String(lab.app.launches)} hint={`${lab.app.people} ${lab.app.people === 1 ? "person" : "people"}`} counted="Once each time the app window is opened." />
+          <Kpi label="Times the app was opened" value={String(lab.app.launches)} hint={`${lab.app.people} ${lab.app.people === 1 ? "person" : "people"} \u00b7 ${lab.app.started} pressed Start`} counted="Once each time the app window is opened. Pressed Start: different people who went past the app's title screen (counting started 2026-12-26)." />
           <Kpi label="Installs reported" value={String(lab.app.installs)} hint={`${lab.app.presses} one-press installs started`} counted="The browser telling us the app was installed, and the presses on an Install button that opened the browser's install box." />
           <Kpi label="Opened a call in the app" value={String(lab.app.opened)} hint={`${lab.app.firstReading} took a reading`} counted="Different people, inside the app." />
           <Kpi label="Solved a call in the app" value={String(lab.app.solved)} hint={`${pct(lab.app.solved, lab.app.opened)} of those who opened one \u00b7 ${lab.app.repaired} repaired`} counted="Different people, inside the app." />
         </KpiGrid>
+        {lab.app.picks.length > 0 ? (
+          <p className="mt-3 text-[12.5px] leading-snug text-[#4F4638]">
+            Units picked on the app{"\u2019"}s board (different people): {lab.app.picks.map((p) => `${labUnitName(p.unit)} ${p.people}`).join(" \u00b7 ")}
+          </p>
+        ) : null}
+      </AnalyticsPanel>
+
+      <AnalyticsPanel
+        title="The game around the calls"
+        counted="What people do besides working calls: their player card, sharing, beat-my-score dares and playing a call together (counting started 2026-12-26). From the app and from a browser. A call sign or an invite key is never recorded, only that it happened."
+      >
+        <DataTable
+          headers={[{ label: "What they did" }, { label: "Times", align: "right" }, { label: "People", align: "right" }]}
+          rows={lab.actions.map((a) => ({ key: a.action, cells: [LAB_ACTIONS[a.action], a.times, a.people].map(cell) }))}
+          emptyTitle="Nothing yet in this period."
+        />
       </AnalyticsPanel>
 
       <AnalyticsPanel title="How far people get" counted="Different people at each step, all units together. The step that loses the most is where people stall.">

@@ -1,6 +1,6 @@
 "use client";
 
-import { ArrowLeft, ArrowRight, ClipboardList, GraduationCap, Play, Shuffle, Wrench } from "lucide-react";
+import { ArrowLeft, ArrowRight, ClipboardList, GraduationCap, Play, Shuffle, UserPlus, Wrench } from "lucide-react";
 import { Instrument_Serif } from "next/font/google";
 import { type ReactNode, useCallback, useEffect, useState, useSyncExternalStore } from "react";
 import { createPortal } from "react-dom";
@@ -11,6 +11,9 @@ import { careerOf, dayNumber, liveStreak } from "@/shared/lib/hvac-lab/game";
 import type { AnyKit } from "@/shared/lib/hvac-lab/kit";
 import { type Progress, sectionProgress } from "@/shared/lib/hvac-lab/progress";
 import styles from "./LabApp.module.css";
+import { LabPlayerCard, PlayerBadge, usePlayer } from "./LabPlayerCard";
+import { ShareRow, labLink } from "./LabShare";
+import { type Player, playerName } from "@/shared/lib/hvac-lab/player";
 
 /**
  * The installed Lab app's own front (owner 2026-12-26: "it brings you into the Lab in its own game almost. Like how
@@ -112,7 +115,7 @@ export function LabAppCover() {
 // ------------------------------------------------------------------ the app's front
 export type AppUnit = { readonly id: string; readonly name: string; readonly detail: string; readonly image: string; readonly ready: boolean };
 export type AppBrief = { readonly title: string; readonly text: string; readonly quote: string };
-type Screen = "title" | "board" | "unit";
+type Screen = "title" | "board" | "unit" | "player";
 type Icon = typeof Wrench;
 
 export function LabAppShell({
@@ -131,6 +134,7 @@ export function LabAppShell({
   onRandom,
   onTour,
   onClass,
+  onReplay,
 }: {
   readonly units: readonly AppUnit[];
   readonly kits: Readonly<Record<string, AnyKit>>;
@@ -152,8 +156,12 @@ export function LabAppShell({
   readonly onRandom: () => void;
   readonly onTour: () => void;
   readonly onClass: () => void;
+  /** Plays a call from the player's log again. */
+  readonly onReplay: (unit: string, id: string) => void;
 }) {
   const [screen, setScreen] = useState<Screen>("title");
+  const player = usePlayer();
+  const [inviting, setInviting] = useState(false);
 
   // Each screen is a step in the window's history, so Back (a phone's, or the mouse's) goes to the screen before.
   const go = useCallback((next: Screen) => {
@@ -205,23 +213,24 @@ export function LabAppShell({
     go("unit");
   };
 
-  const rank = (
-    <span className="inline-flex min-h-8 items-center gap-2 rounded-full border border-[rgba(230,227,220,0.18)] bg-[rgba(255,255,255,0.04)] px-3 text-[13px] font-semibold text-[#fff9ea]">
-      <span className="h-1.5 w-1.5 rounded-full bg-[#c2a05a]" aria-hidden="true" />
-      {career.rank.title}
-      <span className="font-medium tabular-nums text-[#a89c88]">
-        {career.proven}/{calls}
+  // The player's own chip: their badge, call sign and rank. It opens their card.
+  const chip = (
+    <button type="button" onClick={() => go("player")} data-cta="lab-app-player" aria-label={`Your player card: ${playerName(player)}, ${career.rank.title}`} className={`inline-flex min-h-11 max-w-[46%] items-center gap-2 rounded-full border border-[rgba(230,227,220,0.18)] bg-[rgba(255,255,255,0.04)] py-1 pl-1 pr-3 text-left hover:border-[#c2a05a] ${ring}`}>
+      <PlayerBadge player={player} size={34} />
+      <span className="min-w-0">
+        <span className="block truncate text-[13.5px] font-semibold leading-tight text-[#fff9ea]">{playerName(player)}</span>
+        <span className="block truncate text-[11.5px] leading-tight text-[#a89c88]">{career.rank.title}</span>
       </span>
-    </span>
+    </button>
   );
-  const bar = (label: string, title: string) => (
+  const bar = (label: string, title: string, right: ReactNode = chip) => (
     <div className="sticky top-0 z-10 border-b border-[rgba(230,227,220,0.1)] bg-[rgba(8,9,7,0.92)] backdrop-blur">
       <div className="mx-auto flex min-h-[3.5rem] w-full max-w-6xl items-center gap-3 px-3 sm:px-6">
         <button type="button" onClick={() => window.history.back()} className={`-ml-1 inline-flex min-h-11 items-center gap-1.5 rounded-lg px-2 text-[14.5px] font-semibold text-[#e8d9ac] hover:text-[#fff9ea] ${ring}`}>
           <ArrowLeft aria-hidden="true" className="h-[18px] w-[18px]" /> {label}
         </button>
         <h1 className="min-w-0 flex-1 truncate text-center text-[16px] font-semibold text-[#fff9ea] sm:text-[17px]">{title}</h1>
-        {rank}
+        {right}
       </div>
     </div>
   );
@@ -235,7 +244,7 @@ export function LabAppShell({
       ) : screen === "title" ? (
         <TitleArt heading>
           <div className={`${styles.rise} mt-7 flex w-full max-w-[21rem] flex-col items-center gap-3 sm:mt-9`}>
-            {played ? <TitleRank progress={progress} /> : null}
+            {played || player.name ? <TitleRank progress={progress} player={player} /> : null}
             <button
               type="button"
               autoFocus
@@ -285,6 +294,7 @@ export function LabAppShell({
                           <img src={u.image} alt="" loading="lazy" className="h-28 w-full bg-black object-cover object-[50%_30%] sm:h-32" />
                           <span className="absolute inset-0 bg-gradient-to-t from-[#12110d] via-transparent to-transparent" aria-hidden="true" />
                           {u.ready ? null : <span className="absolute left-2 top-2 rounded-full bg-[#e8d9ac] px-2 py-0.5 text-[11px] font-bold text-[#14120e]">In testing</span>}
+                          {u.ready && u.id === player.last && done < total ? <span className="absolute left-2 top-2 rounded-full bg-[rgba(8,9,7,0.78)] px-2 py-0.5 text-[11px] font-bold text-[#e2c27e] ring-1 ring-[#c2a05a]/70">Last played</span> : null}
                           {total > 0 && done === total ? <span className="absolute right-2 top-2 rounded-full bg-[#8fd3b0] px-2 py-0.5 text-[11px] font-bold text-[#0e1a14]">Cleared</span> : null}
                         </span>
                         <span className="flex flex-1 flex-col px-3 pb-3 pt-1">
@@ -304,7 +314,10 @@ export function LabAppShell({
                 })}
               </ul>
             </section>
-            <div className="grid grid-cols-2 gap-2.5 sm:flex sm:flex-wrap">
+            <div className="grid grid-cols-3 gap-2 sm:flex sm:flex-wrap sm:gap-2.5">
+              <button type="button" aria-expanded={inviting} onClick={() => setInviting((on) => !on)} data-cta="lab-app-invite" className={`inline-flex min-h-12 items-center justify-center gap-2 rounded-xl border border-[#c2a05a] bg-[#c2a05a]/15 px-2 text-[14px] font-semibold text-[#fff9ea] hover:bg-[#c2a05a]/25 sm:px-4 ${ring}`}>
+                <UserPlus aria-hidden="true" className="h-[18px] w-[18px] shrink-0 text-[#e2c27e]" /> Invite
+              </button>
               <button type="button" onClick={onTour} data-cta="lab-app-tour" className={`inline-flex min-h-12 items-center justify-center gap-2 rounded-xl border border-[rgba(230,227,220,0.2)] px-3 text-[14px] font-semibold text-[#fff9ea] hover:border-[#c2a05a] sm:px-4 ${ring}`}>
                 <GraduationCap aria-hidden="true" className="h-[18px] w-[18px] shrink-0 text-[#c2a05a]" /> How it works
               </button>
@@ -312,7 +325,19 @@ export function LabAppShell({
                 <ClipboardList aria-hidden="true" className="h-[18px] w-[18px] shrink-0 text-[#c2a05a]" /> Class sheet
               </button>
             </div>
+            {inviting ? (
+              <section aria-label="Invite a friend" className="-mt-2 rounded-2xl border border-[rgba(230,227,220,0.14)] p-4">
+                <h2 className="text-[15px] font-semibold text-[#fff9ea]">Bring someone into the Lab</h2>
+                <p className="mb-3 mt-1 text-[14px] leading-snug text-[#c9bfae]">It{"\u2019"}s free and there is no account. The link opens the Lab in their browser, on a phone or a computer.</p>
+                <ShareRow action="share-lab" url={labLink()} text={"Free HVAC troubleshooting game: real service calls, your meter, find the fault and prove it."} />
+              </section>
+            ) : null}
           </div>
+        </div>
+      ) : screen === "player" ? (
+        <div key="player" className={`${styles.screen} h-full overflow-y-auto`}>
+          {bar("Back", "Your card", <span className="w-16" aria-hidden="true" />)}
+          <LabPlayerCard progress={progress} units={units} onReplay={onReplay} />
         </div>
       ) : (
         <div key={`unit-${kit.id}`} className={`${styles.screen} h-full overflow-y-auto`}>
@@ -387,8 +412,8 @@ export function LabAppShell({
   );
 }
 
-/** On the title screen, for someone who has played: their rank, and their streak when one is alive. */
-function TitleRank({ progress }: { readonly progress: Progress }) {
+/** On the title screen, for someone who has played or picked a call sign: who they are and what they have earned. */
+function TitleRank({ progress, player }: { readonly progress: Progress; readonly player: Player }) {
   // The day is read on the client only (server and browser can disagree near midnight).
   const [day, setDay] = useState<number | null>(null);
   useEffect(() => {
@@ -398,13 +423,15 @@ function TitleRank({ progress }: { readonly progress: Progress }) {
   const career = careerOf(progress.solved);
   const streak = day === null ? 0 : liveStreak(progress.streak, day);
   return (
-    <p className="inline-flex min-h-9 items-center gap-2 rounded-full border border-[rgba(230,227,220,0.2)] bg-[rgba(8,9,7,0.55)] px-3.5 text-[13.5px] text-[#c9bfae]">
-      <span className="h-1.5 w-1.5 rounded-full bg-[#c2a05a]" aria-hidden="true" />
-      <span className="font-semibold text-[#fff9ea]">{career.rank.title}</span>
-      <span>
-        {career.proven} {career.proven === 1 ? "call" : "calls"} proven
-        {streak > 1 ? ` \u00b7 ${streak} days in a row` : ""}
-      </span>
-    </p>
+    <div className="flex w-full items-center gap-3 rounded-2xl border border-[rgba(230,227,220,0.18)] bg-[rgba(8,9,7,0.6)] px-3 py-2.5 text-left backdrop-blur-sm">
+      <PlayerBadge player={player} size={42} />
+      <p className="min-w-0 flex-1">
+        <span className="block truncate text-[16px] font-semibold leading-tight text-[#fff9ea]">{playerName(player)}</span>
+        <span className="block truncate text-[13px] leading-snug text-[#c9bfae]">
+          {career.rank.title} {"\u00b7"} {career.proven} proven
+          {streak > 1 ? ` \u00b7 ${streak} days in a row` : ""}
+        </span>
+      </p>
+    </div>
   );
 }

@@ -12,6 +12,8 @@ import { FURNACE_KIT } from "@/shared/lib/hvac-lab/kits/furnace";
 import type { PathStep, Try } from "@/shared/lib/hvac-lab/classSheet";
 import { type Rank, careerOf, dayNumber, gameCall, liveStreak } from "@/shared/lib/hvac-lab/game";
 import { markBest, markGame, markSolved, markToured, readProgress } from "@/shared/lib/hvac-lab/progress";
+import { addLog, readPlayer, savePlayer } from "@/shared/lib/hvac-lab/player";
+import { type Dare, dareLine } from "@/shared/lib/hvac-lab/dare";
 import { type CallScore, scoreCall } from "@/shared/lib/hvac-lab/score";
 import { TOUR } from "@/shared/lib/hvac-lab/tour";
 import { type Focus, WatchSolved } from "./WatchSolved";
@@ -107,7 +109,7 @@ const LINE_VOLTS: Readonly<Record<string, string | null>> = {
 /** What a unit with a fault isn't doing: "Something else is keeping this boiler from heating." */
 const doing = (missing: string) => (missing === "heat" ? "heating" : missing === "air" ? "moving air" : /cool|cold/.test(missing) ? "cooling" : "working right");
 
-export function LabBench(props: { readonly kit?: AnyKit; readonly fault: Fault | null; readonly mode: LabMode; readonly onClose: () => void; readonly onAnother: () => void; readonly onTry?: () => void; /** This is the Call of the Day. */ readonly daily?: boolean; /** A class sheet is waiting for this call's result. */ readonly onFinished?: (t: Try) => void }) {
+export function LabBench(props: { readonly kit?: AnyKit; readonly fault: Fault | null; readonly mode: LabMode; readonly onClose: () => void; readonly onAnother: () => void; readonly onTry?: () => void; /** This is the Call of the Day. */ readonly daily?: boolean; /** A class sheet is waiting for this call's result. */ readonly onFinished?: (t: Try) => void; /** The score a friend dared this player to beat on this call. */ readonly dare?: Dare }) {
   const kit = props.kit ?? FURNACE_KIT;
   return (
     <KitContext.Provider value={kit}>
@@ -116,7 +118,7 @@ export function LabBench(props: { readonly kit?: AnyKit; readonly fault: Fault |
   );
 }
 
-function Bench({ kit, fault, mode, onClose, onAnother, onTry, daily = false, onFinished }: { readonly kit: AnyKit; readonly fault: Fault | null; readonly mode: LabMode; readonly onClose: () => void; readonly onAnother: () => void; readonly onTry?: () => void; /** This is the Call of the Day. */ readonly daily?: boolean; /** A class sheet is waiting for this call's result. */ readonly onFinished?: (t: Try) => void }) {
+function Bench({ kit, fault, mode, onClose, onAnother, onTry, daily = false, onFinished, dare }: { readonly kit: AnyKit; readonly fault: Fault | null; readonly mode: LabMode; readonly onClose: () => void; readonly onAnother: () => void; readonly onTry?: () => void; /** This is the Call of the Day. */ readonly daily?: boolean; /** A class sheet is waiting for this call's result. */ readonly onFinished?: (t: Try) => void; readonly dare?: Dare }) {
   const furnace = kit.id === "furnace";
   const spec = useMemo(
     () => (furnace ? furnaceStage(WiringDiagram, DIAGRAM_SIZE) : kit.id === "hp" ? hpStage(HpWiringDiagram, HP_DIAGRAM_SIZE) : kit.id === "ms" ? msStage(MsWiringDiagram, MS_DIAGRAM_SIZE) : kit.id === "gp" ? gpStage(GpWiringDiagram, GP_DIAGRAM_SIZE) : kit.id === "bo" ? boStage(BoWiringDiagram, BO_DIAGRAM_SIZE) : kit.id === "rt" ? rtStage(RtWiringDiagram, RT_DIAGRAM_SIZE) : kit.id === "wi" ? wiStage(WiWiringDiagram, WI_DIAGRAM_SIZE) : kit.id === "ip" ? ipStage(IpWiringDiagram, IP_DIAGRAM_SIZE) : kit.id === "ch" ? chStage(ChWiringDiagram, CH_DIAGRAM_SIZE) : kit.id === "ah" ? ahStage(AhWiringDiagram, AH_DIAGRAM_SIZE) : acStage(AcWiringDiagram, AC_DIAGRAM_SIZE)),
@@ -146,7 +148,12 @@ function Bench({ kit, fault, mode, onClose, onAnother, onTry, daily = false, onF
   const [showPower, setShowPower] = useState(mode === "tour");
   const [showLog, setShowLog] = useState(false);
   const [over, setOver] = useState<Over | null>(null);
-  const [quiet, setQuiet] = useState(false);
+  // The sound switch is the player's own setting: it is remembered for the next call.
+  const [quiet, setQuietNow] = useState(() => readPlayer().quiet);
+  const setQuiet = (on: boolean) => {
+    setQuietNow(on);
+    savePlayer({ quiet: on });
+  };
   const [tab, setTab] = useState<PhoneTab>("picture");
   const [step, setStep] = useState(0);
   const root = useRef<HTMLDivElement>(null);
@@ -238,6 +245,8 @@ function Bench({ kit, fault, mode, onClose, onAnother, onTry, daily = false, onF
     if (!report) {
       const { s, score } = scoreNow();
       const best = score.points === null ? null : markBest(fault.id, score.points);
+      // The player's own log of finished calls (their card shows the last few, with a way to run one again).
+      if (counted && gameCall(fault.id)) addLog({ id: fault.id, unit: kit.id, call: callNo, points: score.points, proven: s.proven, seconds: Math.round(s.seconds), day: dayNumber() });
       const { rank } = careerOf(readProgress().solved);
       const proved = daily && s.proven && !peeked.current ? { streak: liveStreak(readProgress().streak, dayNumber()) } : undefined;
       setReport({ score, best, readings: s.readings, wrong: wrongs.current.length, hints: hintsUsed.current, daily: proved, rankUp: rank.id === rankBefore ? null : rank, tools: toolsUsed(kit.id, inHand.current, lockout.current?.done === true) });
@@ -924,10 +933,10 @@ function Bench({ kit, fault, mode, onClose, onAnother, onTry, daily = false, onF
         />
       ) : null}
       {fault && (sheet === "arrive" || sheet === "again" || sheet === "tell") ? (
-        <CallChat key={sheet} fault={fault as never} part={sheet} guess={guess} told={told} repaired={kit.customer.repaired(f)} onGuess={setGuess} onTold={(words) => { setTold(words); if (counted) sendLab("told", kit.id, callNo); }} onClose={close} onAnother={onAnother} onReport={mode === "tour" ? undefined : openReport} quiet={quiet} />
+        <CallChat key={sheet} fault={fault as never} part={sheet} guess={guess} told={told} repaired={kit.customer.repaired(f)} onGuess={setGuess} onTold={(words) => { setTold(words); if (counted) sendLab("told", kit.id, callNo); }} onClose={close} onAnother={onAnother} onReport={mode === "tour" ? undefined : openReport} quiet={quiet} dare={dare && counted ? dareLine(dare) : undefined} />
       ) : null}
       {sheet === "report" && fault && report ? (
-        <CallReport onSheet={onFinished !== undefined} fault={fault as never} call={kit.callNumber(fault.id)} score={report.score} best={report.best} readings={report.readings} wrong={report.wrong} hints={report.hints} daily={report.daily} rankUp={report.rankUp} path={path.current} tools={report.tools} onAnother={() => { if (counted) sendLab("next", kit.id, callNo); onAnother(); }} onBack={close} />
+        <CallReport onSheet={onFinished !== undefined} fault={fault as never} call={kit.callNumber(fault.id)} score={report.score} best={report.best} readings={report.readings} wrong={report.wrong} hints={report.hints} daily={report.daily} rankUp={report.rankUp} path={path.current} tools={report.tools} dare={dare} onAnother={() => { if (counted) sendLab("next", kit.id, callNo); onAnother(); }} onBack={close} />
       ) : null}
       {toolOpen && spec.serviceTool ? <spec.serviceTool s={screen.s} controls={screen.controls} setControls={actions.setControls} onClose={() => setToolOpen(false)} /> : null}
     </div>

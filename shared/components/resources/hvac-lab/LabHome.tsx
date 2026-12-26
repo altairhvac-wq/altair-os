@@ -24,6 +24,10 @@ import { ClassBuilder, ClassView } from "./ClassSheet";
 import { emptyProgress, pickCall, readProgress, sectionProgress, subscribe } from "@/shared/lib/hvac-lab/progress";
 import type { LabMode } from "./LabBench";
 import { type AppBrief, LabAppShell, useInLabApp } from "./LabAppShell";
+import { usePlayer } from "./LabPlayerCard";
+import { savePlayer } from "@/shared/lib/hvac-lab/player";
+import { type Dare, readDare } from "@/shared/lib/hvac-lab/dare";
+import { countAction } from "./LabShare";
 
 /**
  * The lab's front desk: the service call, how to take it, and which parts of
@@ -106,7 +110,9 @@ const ring = "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring
 export function LabHome() {
   const progress = useSyncExternalStore(subscribe, readProgress, emptyProgress);
   // The simulator gives hints when you ask, unless you'd rather work it on your own.
-  const [hints, setHints] = useState(true);
+  // (The switch is the player's own setting, remembered on their device.)
+  const { hints } = usePlayer();
+  const setHints = (on: boolean) => void savePlayer({ hints: on });
   const sim: LabMode = hints ? "help" : "solo";
   const [section, setSection] = useState<Section | null>(null);
   // Units in testing open only from their private link until approved for the Lab home.
@@ -118,12 +124,15 @@ export function LabHome() {
   const inApp = useInLabApp();
   const SECTIONS = kit.sections as readonly { readonly id: string; readonly title: string; readonly text: string }[];
   const [open, setOpen] = useState<Open | null>(null);
+  // A friend's dare, when this visit came from their link: the call it is for, and the score to beat.
+  const [dare, setDare] = useState<{ readonly id: string; readonly dare: Dare } | null>(null);
 
   const start = useCallback(
     (next: LabMode, avoid: string | null = null, assigned: string | null = null, inSection?: Section | null, unit: string = kit.id, daily = false, sheetCall?: SheetCall) => {
       const k = KITS[unit] ?? FURNACE_KIT;
       // The tour is the furnace's; every other mode takes a call from the chosen unit.
       const fault = next === "tour" ? null : (assigned ?? pickCall(readProgress(), inSection === undefined ? section : inSection, avoid, Math.random, k.faults));
+      if (next !== "tour") savePlayer({ last: unit });
       setOpen((was) => {
         if (!was) window.history.pushState({ lab: true }, "");
         return { mode: next, fault, n: (was?.n ?? 0) + 1, unit: next === "tour" ? "furnace" : unit, daily, sheetCall };
@@ -151,6 +160,11 @@ export function LabHome() {
       if (unit !== "furnace") {
         if ((TESTING as readonly string[]).includes(unit)) setTesting(unit);
         setUnitId(unit);
+      }
+      const dared = call ? readDare(query) : null;
+      if (call && dared) {
+        setDare({ id: call.id, dare: dared });
+        countAction("dare-opened", false);
       }
       if (asked === "live" || asked === "help" || asked === "solo" || asked === "tour" || asked === "watch") start(asked, null, call?.id ?? null, undefined, unit);
     }, 0);
@@ -202,13 +216,14 @@ export function LabHome() {
           brief={brief}
           icons={SECTION_ICON[kit.id] ?? {}}
           game={game}
-          ways={<Ways unit={kit.id} hints={hints} onHints={setHints} onWatch={() => { setSection(null); start("watch", null, null, null); }} onSim={() => { setSection(null); start(sim, null, null, null); }} wide />}
+          ways={<Ways unit={kit.id} hints={hints} onHints={setHints} onWatch={() => { setSection(null); start("watch", null, null, null); }} onSim={() => { setSection(null); start(sim, null, null, null); }} wide="sm" />}
           sheet={sheet === "new" ? classBuilder : sheet ? classView(sheet) : null}
           onUnit={(u) => { setUnitId(u); setSection(null); }}
           onPart={(id) => { setSection(id); start(sim, null, null, id); }}
           onRandom={() => { setSection(null); start(sim, null, null, null); }}
           onTour={() => start("tour")}
           onClass={() => setSheet("new")}
+          onReplay={(u, id) => { setUnitId(u); setSection(null); start(sim, null, id, undefined, u); }}
         />
       ) : <>
       {sheet === "new" ? classBuilder : null}
@@ -345,6 +360,7 @@ export function LabHome() {
           kit={KITS[open.unit] ?? FURNACE_KIT}
           fault={open.fault ? ((KITS[open.unit] ?? FURNACE_KIT).faultById(open.fault) ?? null) : null}
           daily={open.daily === true}
+          dare={dare && dare.id === open.fault ? dare.dare : undefined}
           onFinished={open.sheetCall && sheet && sheet !== "new" ? (t) => setWork(saveTry(sheet, open.sheetCall as SheetCall, t)) : undefined}
           onClose={() => window.history.back()}
           onAnother={() => {
@@ -369,18 +385,19 @@ export function LabHome() {
 }
 
 /** The two ways in, side by side (owner 2026-12-20: phone buttons side by side, not stacked), and the hints switch. */
-function Ways({ unit, hints, onHints, onWatch, onSim, wide = false }: { readonly unit: string; readonly hints: boolean; readonly onHints: (on: boolean) => void; readonly onWatch: () => void; readonly onSim: () => void; readonly wide?: boolean }) {
-  const big = wide ? "min-h-[4.6rem] px-5 text-[17px]" : "min-h-[4.25rem] px-3 text-[15.5px]";
+function Ways({ unit, hints, onHints, onWatch, onSim, wide = false }: { readonly unit: string; readonly hints: boolean; readonly onHints: (on: boolean) => void; readonly onWatch: () => void; readonly onSim: () => void; /** "sm": compact on a phone, wide from a tablet up (the app's unit screen is one layout for both). */ readonly wide?: boolean | "sm" }) {
+  const big = wide === "sm" ? "min-h-[4.25rem] px-3 text-[15.5px] sm:min-h-[4.6rem] sm:px-5 sm:text-[17px]" : wide ? "min-h-[4.6rem] px-5 text-[17px]" : "min-h-[4.25rem] px-3 text-[15.5px]";
+  const sub = wide === true ? "" : "max-sm:hidden";
   return (
     <div className="grid gap-2">
       <div className="grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)] gap-2.5">
         <button type="button" onClick={onWatch} data-cta="hvac-lab-watch" className={`flex flex-col items-start justify-center gap-0.5 rounded-xl bg-gradient-to-b from-[#e2c27e] to-[#b8954a] text-left font-semibold text-[#14120e] hover:brightness-110 ${big} ${ring}`}>
           <span className="flex items-center gap-2 leading-tight"><Play aria-hidden="true" className="h-5 w-5 shrink-0" /> Watch troubleshooting</span>
-          <span className={`text-[12.5px] font-medium leading-snug text-[#3b2f17] ${wide ? "" : "max-sm:hidden"}`}>{watchText(unit)}</span>
+          <span className={`text-[12.5px] font-medium leading-snug text-[#3b2f17] ${sub}`}>{watchText(unit)}</span>
         </button>
         <button type="button" onClick={onSim} data-cta="hvac-lab-start" className={`flex flex-col items-start justify-center gap-0.5 rounded-xl bg-[#f8f3e8] text-left font-semibold text-[#14120e] hover:bg-white ${big} ${ring}`}>
           <span className="flex items-center gap-2 leading-tight"><Wrench aria-hidden="true" className="h-5 w-5 shrink-0" /> Start simulator</span>
-          <span className={`text-[12.5px] font-medium leading-snug text-[#5a5141] ${wide ? "" : "max-sm:hidden"}`}>{SIM_TEXT}</span>
+          <span className={`text-[12.5px] font-medium leading-snug text-[#5a5141] ${sub}`}>{SIM_TEXT}</span>
         </button>
       </div>
       <button type="button" role="switch" aria-checked={hints} onClick={() => onHints(!hints)} className={`ml-auto inline-flex min-h-[2.25rem] items-center gap-2 rounded-lg px-1 text-[13.5px] text-[#c9bfae] ${ring}`}>

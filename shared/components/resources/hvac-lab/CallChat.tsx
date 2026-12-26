@@ -29,9 +29,11 @@ type Props = {
   readonly onReport?: () => void;
   /** The Lab's sound is off: the caller types instead of talking. */
   readonly quiet?: boolean;
+  /** A friend dared this player with a score on this call: said under the dispatch line as the call opens. */
+  readonly dare?: string;
 };
 
-export function CallChat({ fault, part, guess, told, repaired, onGuess, onTold, onClose, onAnother, onReport, quiet = false }: Props) {
+export function CallChat({ fault, part, guess, told, repaired, onGuess, onTold, onClose, onAnother, onReport, quiet = false, dare }: Props) {
   const kit = useKit();
   const customer = kit.customer;
   const caller = customer.caller(fault as never);
@@ -155,6 +157,11 @@ export function CallChat({ fault, part, guess, told, repaired, onGuess, onTold, 
 
         <div className={styles.thread} aria-live="polite">
           {part === "arrive" ? <p className={styles.aside}>{caller.dispatch}</p> : null}
+          {part === "arrive" && dare ? (
+            <p className={styles.aside}>
+              <b>{dare}</b>
+            </p>
+          ) : null}
           {caller.lines.slice(0, shown).map((line) => (
             <Them key={line}>{line}</Them>
           ))}
