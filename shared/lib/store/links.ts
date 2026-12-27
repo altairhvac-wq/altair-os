@@ -10,7 +10,7 @@ import { AMAZON_PAGES } from "./amazon-pages";
 import { makerBuying } from "./makers";
 
 /**
- * Where a "Check price" button goes.
+ * Where a shop button goes.
  *
  * Amazon's rules decide most of this (Associates Program Policies, read 2026-12-24):
  *  - the reader has to be able to see they are going to Amazon, so links go straight there: no redirect page of ours,
@@ -72,6 +72,9 @@ function withTag(url: string, tag: string | null): string {
   return `https://www.amazon.com${parsed.pathname.replace(/\/$/, "")}/ref=nosim?tag=${encodeURIComponent(tag)}`;
 }
 
+/** The button for a maker that keeps its tools off Amazon. */
+export const DEALER_BUTTON = "Find a dealer";
+
 export function buyLinks(product: ToolProduct, overrides: StoreOverrides): readonly BuyLink[] {
   const tag = isAmazonTag(overrides.amazonTag) ? overrides.amazonTag : null;
   const saved = overrides.links.filter((l) => l.slug === product.slug);
@@ -98,7 +101,8 @@ export function buyLinks(product: ToolProduct, overrides: StoreOverrides): reado
   }
   // A maker that keeps its tools off the marketplaces: its own page, which pays us nothing.
   if (maker.amazon === "no" && maker.dealer) {
-    out.push({ retailer: "maker", label: maker.dealer.label, url: maker.dealer.url, exact: true, fulfillment: "retailer", program: "none", relationship: "independent" });
+    // (One wording for all of them, the owner's brief, 2026-12-26: "Find a dealer" instead of "View on Amazon".)
+    out.push({ retailer: "maker", label: DEALER_BUTTON, url: maker.dealer.url, exact: true, fulfillment: "retailer", program: "none", relationship: "independent" });
   }
   return out;
 }

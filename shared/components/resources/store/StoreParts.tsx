@@ -1,10 +1,12 @@
 import Image from "next/image";
 import Link from "next/link";
-import { Check, Minus } from "lucide-react";
+import { Camera, Check, Minus } from "lucide-react";
 import type { ReactNode } from "react";
 import { toolPath } from "@/shared/lib/store/paths";
 import { makerBuying } from "@/shared/lib/store/makers";
+import type { ToolBadge } from "@/shared/lib/store/badges";
 import { TOOL_PHOTOS, toolPhotoSrc } from "@/shared/lib/store/photos";
+import { type PriceTier, TIERS, tierOf } from "@/shared/lib/store/tiers";
 import type { StoreMoney } from "@/shared/lib/store/links";
 import { type StoreItem, TOOL_STAGES, toolName } from "@/shared/lib/store/types";
 import type { StorePlace } from "@/shared/lib/store/analytics";
@@ -38,9 +40,9 @@ const BAND_WIDTH = { app: "max-w-6xl", wide: "max-w-5xl" } as const;
 const BAND_ROOM = { hero: "pb-9 pt-24 sm:pb-12 sm:pt-28", light: "py-11 sm:py-14", olive: "py-11 sm:py-14", gold: "py-12 sm:py-16" } as const;
 
 /** One band of a store page. Text inside takes its colors from the band's tone: dark for hero and olive, light for the others. */
-export function StoreBand({ kind, width = "wide", className = "", children }: { readonly kind: keyof typeof BAND_ROOM; readonly width?: keyof typeof BAND_WIDTH; readonly className?: string; readonly children: ReactNode }) {
+export function StoreBand({ kind, width = "wide", tight = false, className = "", children }: { readonly kind: keyof typeof BAND_ROOM; readonly width?: keyof typeof BAND_WIDTH; /** The store's own first screen: it starts right under the menu, so the tools do. */ readonly tight?: boolean; readonly className?: string; readonly children: ReactNode }) {
   return (
-    <div className={`${BAND[kind]} ${BAND_ROOM[kind]} px-4 sm:px-8 ${className}`}>
+    <div className={`${BAND[kind]} ${tight ? "pb-9 pt-[4.6rem] sm:pb-12 sm:pt-[5.25rem]" : BAND_ROOM[kind]} px-4 sm:px-8 ${className}`}>
       <div className={`mx-auto ${BAND_WIDTH[width]}`}>{children}</div>
     </div>
   );
@@ -50,9 +52,16 @@ export function StoreBand({ kind, width = "wide", className = "", children }: { 
  * What we earn, said plainly beside the links and never tucked away. The words follow the links on the page: with no
  * earning link there is nothing to claim, and claiming an Amazon membership we don't have would be false.
  */
-export function StoreDisclosure({ money, tone = "light", className = "" }: { readonly money: StoreMoney; readonly tone?: StoreTone; readonly className?: string }) {
+export function StoreDisclosure({ money, tone = "light", brief = false, className = "" }: { readonly money: StoreMoney; readonly tone?: StoreTone; /** Only the sentence that has to be seen before the first shop button; the whole of it follows the list. */ readonly brief?: boolean; readonly className?: string }) {
   const earns = money.amazon || money.otherShops;
   const ink = storeInk[tone];
+  if (brief) {
+    return (
+      <p className={`text-[12px] leading-snug ${tone === "dark" ? ink.body : ink.soft} ${className}`}>
+        <b className={`font-semibold ${ink.strong}`}>{!earns ? "We earn nothing from these links today." : money.amazon ? "As an Amazon Associate I earn from qualifying purchases." : "Some links here earn us a commission."}</b>
+      </p>
+    );
+  }
   return (
     <p className={`text-[13px] leading-relaxed ${tone === "dark" ? ink.body : ink.soft} ${className}`}>
       {earns ? (
@@ -90,11 +99,11 @@ export function StageBadge({ stage, tone = "light" }: { readonly stage: StoreIte
 }
 
 /** The two lines this store is built around. */
-export function BuySkip({ verdict, size = "card", tone = "light" }: { readonly verdict: Verdict; readonly size?: "card" | "page"; readonly tone?: StoreTone }) {
-  const text = size === "page" ? "text-[16px]" : "text-[15px]";
+export function BuySkip({ verdict, size = "card", tone = "light" }: { readonly verdict: Verdict; readonly size?: "card" | "page" | "tight"; readonly tone?: StoreTone }) {
+  const text = size === "page" ? "text-[16px]" : size === "tight" ? "text-[14px]" : "text-[15px]";
   const ink = storeInk[tone];
   return (
-    <ul className={`space-y-2 leading-snug ${ink.strong} ${text}`}>
+    <ul className={`${size === "tight" ? "space-y-1.5" : "space-y-2"} leading-snug ${ink.strong} ${text}`}>
       <li className="flex gap-2.5">
         <Check aria-hidden="true" className={`mt-[3px] h-4 w-4 shrink-0 ${ink.good}`} />
         <span><b className={`font-semibold ${ink.head}`}>Buy it if</b> {lower(verdict.buy)}</span>
@@ -107,24 +116,19 @@ export function BuySkip({ verdict, size = "card", tone = "light" }: { readonly v
   );
 }
 /** "You work on rooftops." reads on after "Buy it if" as "you work on rooftops." "I" and initials keep their capital. */
-const lower = (s: string) => (/^(I|[A-Z]{2,})\b/.test(s) ? s : s[0].toLowerCase() + s.slice(1));
+export const lower = (s: string) => (/^(I|[A-Z]{2,})\b/.test(s) ? s : s[0].toLowerCase() + s.slice(1));
 
 /** What a card needs. The shelf is a client component, so it gets this and not the whole entry. */
-export type StoreCard = { readonly name: string; readonly isNew: boolean; readonly verdict: Verdict } & Pick<StoreItem, "slug" | "maker" | "model" | "kind" | "category" | "stage" | "training" | "commercial" | "bestFor" | "buy">;
-/** A tool is "New" for six weeks after it went on the shelf. */
-const NEW_FOR_MS = 42 * 24 * 60 * 60 * 1000;
-export const toCard = ({ slug, name, maker, model, kind, category, stage, training, commercial, bestFor, buy, added }: StoreItem, now: number): StoreCard => ({
+export type StoreCard = { readonly name: string; readonly verdict: Verdict; readonly tier: PriceTier | null } & Pick<StoreItem, "slug" | "maker" | "model" | "kind" | "category" | "stage" | "training" | "commercial" | "bestFor" | "buy">;
+/** (No "New" tag: the owner's brief, 2026-12-26, called it meaningless. A tool is here because it earns its place, not because it is recent.) */
+export const toCard = ({ slug, name, maker, model, kind, category, stage, training, commercial, bestFor, buy }: StoreItem): StoreCard => ({
   name: toolName({ name, maker, model }),
-  isNew: Boolean(added) && now - Date.parse(`${added}T12:00:00Z`) < NEW_FOR_MS,
   verdict: VERDICTS[slug],
+  tier: tierOf(slug),
   slug, maker, model, kind, category, stage, training, commercial, bestFor, buy,
 });
 
-/** Every card for a page, stamped with today so "New" is worked out once on the server. */
-export function toCards(items: readonly StoreItem[]): readonly StoreCard[] {
-  const now = Date.now();
-  return items.map((item) => toCard(item, now));
-}
+export const toCards = (items: readonly StoreItem[]): readonly StoreCard[] => items.map(toCard);
 
 /**
  * The top of a card. What the tool IS comes first and large, because a new tech knows "clamp meter" long before
@@ -134,7 +138,7 @@ export function ToolPlate({ item, heading: H = "h3" }: { readonly item: StoreCar
   const book = item.category === "books";
   return (
     <div className="min-w-0">
-      <p className={`${storeEyebrow} text-stone-600`}>{book ? item.maker : item.name}{item.isNew ? <span className="ml-2 text-[#77591B]">New</span> : null}</p>
+      <p className={`${storeEyebrow} text-stone-600`}>{book ? item.maker : item.name}</p>
       <H className="mt-1.5 text-[19px] font-semibold leading-[1.2] tracking-tight text-[#14120e]">
         <Link href={toolPath(item.slug)} aria-label={`${item.name}, ${item.kind}`} className={`rounded-sm hover:text-[#77591B] ${storeRing.light}`}>{book ? item.model : item.kind}</Link>
       </H>
@@ -142,6 +146,100 @@ export function ToolPlate({ item, heading: H = "h3" }: { readonly item: StoreCar
     </div>
   );
 }
+
+// ------------------------------------------------------------------ the store's card (owner's brief, 2026-12-26)
+/**
+ * The picture slot: always a square, so nothing on the page moves when a photo arrives. A light, neutral tile; the
+ * tool fills most of it. With no photo we may use, the same tile says "Photo coming" (the tool's name is right beside
+ * it). Never a drawing and never somebody else's picture.
+ */
+export function PhotoSlot({ item, sizes, lead = false }: { readonly item: Pick<StoreCard, "slug" | "name" | "kind" | "category">; readonly sizes: string; readonly lead?: boolean }) {
+  const photo = TOOL_PHOTOS[item.slug];
+  const what = item.category === "books" ? item.name : `${item.name}, ${item.kind}`;
+  return (
+    <div className="relative aspect-square w-full overflow-hidden rounded-lg bg-[#efe8da]">
+      {photo ? (
+        <Image src={toolPhotoSrc(item.slug)} alt={what} fill sizes={sizes} preload={lead} loading={lead ? undefined : "lazy"} className="object-contain p-[10%]" />
+      ) : (
+        <div role="img" aria-label={`${what}. Photo coming.`} className="absolute inset-0 flex flex-col items-center justify-center gap-1 px-1.5 text-center">
+          <Camera aria-hidden="true" className="h-[18px] w-[18px] text-[#a4823a]" strokeWidth={1.6} />
+          <p aria-hidden="true" className="text-[9.5px] font-semibold uppercase leading-tight tracking-[0.1em] text-[#77591B]">Photo coming</p>
+        </div>
+      )}
+    </div>
+  );
+}
+
+const BADGE_LOOK: Readonly<Record<ToolBadge, string>> = {
+  "Start here": "bg-[#c2a05a] text-[#14120e]",
+  "In Start Here": "border border-[#c2a05a]/60 text-[#e8d9ac]",
+  "Pro upgrade": "border border-[rgba(230,227,220,0.3)] text-[#f3ebdd]",
+  "Shop supplies": "border border-[rgba(230,227,220,0.3)] text-[#c9bfae]",
+  "Do not buy yet": "border border-amber-400/60 text-amber-200",
+};
+/** The one badge a card wears, for a dark ground. */
+export function BadgePill({ badge, className = "" }: { readonly badge: ToolBadge; readonly className?: string }) {
+  return <span className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-[11.5px] font-semibold leading-5 ${BADGE_LOOK[badge]} ${className}`}>{badge}</span>;
+}
+
+/** "$" with the rest of the scale dimmed beside it, and the words for someone who can't see it. */
+export function TierMark({ tier, tone = "dark" }: { readonly tier: PriceTier; readonly tone?: StoreTone }) {
+  return (
+    <span className="font-semibold tabular-nums tracking-wide">
+      <span aria-hidden="true" className={storeInk[tone].accent}>{TIERS[tier].mark}</span>
+      <span aria-hidden="true" className={tone === "dark" ? "text-[#5c5547]" : "text-stone-300"}>{"$".repeat(3 - tier)}</span>
+      <span className="sr-only">Price tier {tier} of 3: {TIERS[tier].words}.</span>
+    </span>
+  );
+}
+
+/**
+ * One tool, on the dark ground, to be read in three seconds: a small square picture beside one badge, its price tier
+ * and what it is; then when to buy it and when to skip it; then one button. A maker that keeps its tools off Amazon
+ * gets "Find a dealer" and one line saying why.
+ *
+ * It is a short row on purpose (owner, 2026-12-26, on the first version, which had a full-width picture on top:
+ * "the space each one is taking up is too much... we can see a lot more than a couple tools at once"). Six fit on a
+ * computer screen and about three on a phone. The longer line about who it suits is on the tool's own page.
+ */
+export function ToolCard({ item, place, badge, lead = false, owned = false, heading: H = "h3" }: { readonly item: StoreCard; readonly place: StorePlace; readonly badge: ToolBadge; /** The first to buy: the gold edge and the gold button. */ readonly lead?: boolean; readonly owned?: boolean; readonly heading?: "h2" | "h3" }) {
+  const link = item.buy[0];
+  const book = item.category === "books";
+  const short = makerBuying(item.maker).short;
+  return (
+    <article className={`flex h-full flex-col p-2.5 sm:p-3 ${lead ? TONE_LIT : storeCard.dark}`}>
+      {/* The picture and the name are one tap target, as tall as the picture: the name's link is stretched over both. */}
+      <div className="relative flex items-center gap-3">
+        <div className="w-20 shrink-0 sm:w-24">
+          <PhotoSlot item={item} lead={lead} sizes="96px" />
+        </div>
+        <div className="min-w-0 flex-1">
+          <p className="flex flex-wrap items-center gap-x-2 gap-y-1">
+            <BadgePill badge={badge} />
+            {owned ? <span className="inline-flex items-center gap-1 text-[12.5px] font-semibold text-emerald-300"><Check aria-hidden="true" className="h-3.5 w-3.5" /> In your bag</span> : null}
+            {item.tier ? <span className="ml-auto text-[13.5px]"><TierMark tier={item.tier} /></span> : null}
+          </p>
+          <H className={`mt-1.5 text-[16.5px] font-semibold leading-[1.2] tracking-tight ${storeInk.dark.head}`}>
+            <Link href={toolPath(item.slug)} data-stretched aria-label={`${item.name}, ${item.kind}`} className={`rounded-sm outline-none after:absolute after:inset-0 after:rounded-lg after:content-[''] hover:text-[#e8d9ac] focus-visible:after:ring-2 focus-visible:after:ring-[#c2a05a]/70`}>
+              <span className="line-clamp-2">{book ? item.model : item.kind}</span>
+            </Link>
+          </H>
+          <p className={`mt-1 truncate text-[10.5px] font-semibold uppercase tracking-[0.14em] ${storeInk.dark.body}`}>{book ? item.maker : item.name}</p>
+        </div>
+      </div>
+      <div className={`mt-2 border-t pt-2 sm:mt-2.5 sm:pt-2.5 ${storeInk.dark.line}`}>
+        <BuySkip verdict={item.verdict} size="tight" tone="dark" />
+      </div>
+      {short ? <p className={`mt-2 text-[12.5px] leading-snug ${storeInk.dark.body}`}>{short}</p> : null}
+      <div className="mt-auto pt-2.5 sm:pt-3">
+        <BuyButton link={link} slug={item.slug} name={item.name} place={place} look={lead ? "gold" : "cream"} tone="dark" className="w-full" />
+      </div>
+      {link.relationship === "sponsored" ? <p className={`mt-2 text-[12.5px] font-semibold ${storeInk.dark.body}`}>Paid placement</p> : null}
+    </article>
+  );
+}
+/** The one lit card in a row: the site's own gold-edged dark card. */
+const TONE_LIT = "rounded-2xl border border-[#c2a05a]/60 bg-[linear-gradient(165deg,rgba(50,42,25,0.6),rgba(14,17,13,0.92))]";
 
 /** A tool on a guide or beside another tool, on a cream band: the plate, the reason (the guide's own, or buy and skip), one filled button. */
 export function ProductCard({ item, place, note, heading }: { readonly item: StoreCard; readonly place: StorePlace; readonly note?: ReactNode; readonly heading?: "h2" | "h3" }) {
