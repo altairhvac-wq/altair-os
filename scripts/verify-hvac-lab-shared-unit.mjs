@@ -396,6 +396,16 @@ check("a repaired bench sends and takes no unit", /shared\.current && !run\.curr
   check("the score report gives the whole range a held reading showed", /value: heldValue\(e\)/.test(benchView) && /<b>\{e\.label\}<\/b> \{heldValue\(e\)\}/.test(benchView) && /low !== high && all\.length === s\.seen\.length \? `\$\{low\} to \$\{high\} \$\{s\.unit\}`/.test(src("CallReplay.tsx")));
 }
 
+// 10. A call that reaches a new player before their browser has seen the host is kept, not dropped (2026-12-27).
+{
+  const { readFileSync } = await import("node:fs");
+  const client = readFileSync("shared/components/resources/hvac-lab/roomClient.ts", "utf8").replace(/\r\n/g, "\n");
+  check("a call from someone not yet seen in the room is kept", /if \(!from\) \{[\s\S]{0,260}if \(early\?\.t === "call"\) waiting = \{ from: x\.from, call: \{ unit: early\.unit, call: early\.call, hints: early\.hints, n: early\.n \} \};\s*return;/.test(client));
+  check("it opens only when its sender turns out to be the host, and only a newer call", /if \(waiting && crew\.some\(\(m\) => m\.id === waiting\?\.from\)\) \{[\s\S]{0,120}if \(hostOf\(crew\)\?\.id === early\.from && \(!state\.call \|\| early\.call\.n > state\.call\.n\)\) set\(\{ call: early\.call \}\);/.test(client));
+  check("the host's panel waits until this browser has heard who is in the room", /const steady = opened !== null && steadyIn === opened;/.test(readFileSync("shared/components/resources/hvac-lab/LabRoom.tsx", "utf8")) && /room\.status !== "open" \|\| !steady \? null : host \? \(/.test(readFileSync("shared/components/resources/hvac-lab/LabRoom.tsx", "utf8")));
+  check("only a checked call is kept, one at most, and leaving the room forgets it", /const early = state\.key \? readEvent\(x\.e\) : null;/.test(client) && /let waiting: \{ readonly from: string; readonly call: RoomCall \} \| null = null;/.test(client) && /channel = null;\s*waiting = null;/.test(client));
+}
+
 for (const n of notes.slice(0, 25)) console.log(`  note  ${n}`);
 for (const f of failures) console.log(`  FAIL  ${f}`);
 console.log(`${passed}/${passed + failures.length} checks passed (${calls} calls on ${KITS.length} units, ${toggles} switch flips; the largest unit is ${biggest} characters)`);
