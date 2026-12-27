@@ -1,6 +1,6 @@
 "use client";
 
-import { ArrowRight, BatteryCharging, CircuitBoard, ClipboardList, Fan, Flame, Fuel, Gauge, GraduationCap, Lightbulb, Play, Plug, Radio, ShieldCheck, Shuffle, Snowflake, Sparkles, Thermometer, ToggleRight, Wind, Wrench, Zap } from "lucide-react";
+import { ArrowRight, BatteryCharging, ChevronRight, CircuitBoard, ClipboardList, Fan, Flame, Fuel, Gauge, GraduationCap, Lightbulb, Users, Play, Plug, Radio, ShieldCheck, Shuffle, Snowflake, Sparkles, Thermometer, ToggleRight, Wind, Wrench, Zap } from "lucide-react";
 import dynamic from "next/dynamic";
 import { useCallback, useEffect, useState, useSyncExternalStore } from "react";
 import { createPortal } from "react-dom";
@@ -24,7 +24,7 @@ import { ClassBuilder, ClassView } from "./ClassSheet";
 import { emptyProgress, pickCall, readProgress, sectionProgress, subscribe } from "@/shared/lib/hvac-lab/progress";
 import type { LabMode } from "./LabBench";
 import type { AppBrief } from "./LabAppShell";
-import { useInLabApp } from "./LabAppCover";
+import { type FrontStart, openGameFront, useInLabApp } from "./LabAppCover";
 import { usePlayer } from "./PlayerBadge";
 import { savePlayer } from "@/shared/lib/hvac-lab/player";
 import { type Dare, readDare } from "@/shared/lib/hvac-lab/dare";
@@ -50,7 +50,15 @@ const LabBench = dynamic(() => import("./LabBench").then((m) => m.LabBench), {
  * The installed app's own front and the room to play a call together in: loaded only for someone who is in the app
  * (or came in by a room's link), so the web page never carries them. The app's cover is on screen while they load.
  */
-const LabAppShell = dynamic(() => import("./LabAppShell").then((m) => m.LabAppShell), { ssr: false });
+const LabAppShell = dynamic(() => import("./LabAppShell").then((m) => m.LabAppShell), {
+  ssr: false,
+  // (From the web page there is no cover: this holds the screen for the moment the front takes to load.)
+  loading: () => (
+    <div className="fixed inset-0 z-[56] grid place-items-center bg-[#080907] text-[#e8d9ac]" role="status">
+      Opening the Lab{"\u2026"}
+    </div>
+  ),
+});
 const LabRoom = dynamic(() => import("./LabRoom").then((m) => m.LabRoom), { ssr: false });
 
 type Open = { readonly mode: LabMode; readonly fault: string | null; readonly n: number; readonly unit: string; readonly daily?: boolean; readonly sheetCall?: SheetCall };
@@ -229,11 +237,22 @@ export function LabHome() {
   }, [crewCall]);
 
   const proven = Object.values(progress.solved).filter(Boolean).length;
-  const game = <GameStrip progress={progress} onStart={(unit, id, daily) => { setUnitId(unit); setSection(null); start(sim, null, id, undefined, unit, daily); }} />;
+  // From the web page, the player's card and playing a call together open in the game's front (LabAppShell), in this tab.
+  const front = (to: FrontStart) => {
+    countAction("front-web");
+    openGameFront(to);
+  };
+  const game = <GameStrip progress={progress} onStart={(unit, id, daily) => { setUnitId(unit); setSection(null); start(sim, null, id, undefined, unit, daily); }} onCard={inApp ? undefined : () => front("player")} />;
+  // Side by side on a phone (owner 2026-12-20: side by side, not stacked).
   const forClass = (
-    <button type="button" onClick={() => { setSheet("new"); window.scrollTo({ top: 0 }); }} data-cta="hvac-lab-class" className={`inline-flex min-h-[3rem] items-center justify-center gap-2 rounded-xl border border-[rgba(230,227,220,0.24)] px-4 text-[15px] font-semibold text-[#fff9ea] hover:border-[#c2a05a] ${ring}`}>
-      <ClipboardList aria-hidden="true" className="h-5 w-5 text-[#c2a05a]" /> Teachers: make a class sheet
-    </button>
+    <div className="grid grid-cols-2 gap-2">
+      <button type="button" onClick={() => front("room")} data-cta="hvac-lab-together" className={`inline-flex min-h-[3rem] items-center justify-center gap-2 rounded-xl border border-[#c2a05a] bg-[#c2a05a]/15 px-2 text-[15px] font-semibold text-[#fff9ea] active:bg-[#c2a05a]/25 ${ring}`}>
+        <Users aria-hidden="true" className="h-5 w-5 shrink-0 text-[#e2c27e]" /> Play together
+      </button>
+      <button type="button" onClick={() => { setSheet("new"); window.scrollTo({ top: 0 }); }} data-cta="hvac-lab-class" aria-label="Teachers: make a class sheet" className={`inline-flex min-h-[3rem] items-center justify-center gap-2 rounded-xl border border-[rgba(230,227,220,0.24)] px-2 text-[15px] font-semibold text-[#fff9ea] hover:border-[#c2a05a] ${ring}`}>
+        <ClipboardList aria-hidden="true" className="h-5 w-5 shrink-0 text-[#c2a05a]" /> Class sheet
+      </button>
+    </div>
   );
   const classBuilder = <ClassBuilder kits={KITS} units={UNITS.filter((u) => u.ready)} onClose={leaveSheet} />;
   const classView = (s: Sheet) => <ClassView sheet={s} work={work} kits={KITS} units={UNITS} onName={(n) => setWork(saveName(s, n))} onStart={(c) => startSheetCall(s, c)} onLeave={leaveSheet} />;
@@ -326,6 +345,9 @@ export function LabHome() {
 
         <Ways unit={kit.id} hints={hints} onHints={setHints} onWatch={() => start("watch")} onSim={() => start(sim)} wide />
         <p className="-mt-1 flex flex-wrap items-center gap-x-5 gap-y-1 text-[14px] text-[#c9bfae]">
+          <button type="button" onClick={() => front("room")} data-cta="hvac-lab-together" className={`inline-flex items-center gap-1.5 font-semibold text-[#e2c27e] underline-offset-4 hover:text-[#fff9ea] hover:underline ${ring}`}>
+            <Users aria-hidden="true" className="h-4 w-4 text-[#c2a05a]" /> Play a call with a friend
+          </button>
           <button type="button" onClick={() => start("tour")} data-cta="hvac-lab-tour" className={`inline-flex items-center gap-1.5 underline-offset-4 hover:text-[#fff9ea] hover:underline ${ring}`}>
             <GraduationCap aria-hidden="true" className="h-4 w-4 text-[#c2a05a]" /> New to this? See how it works first
           </button>
@@ -501,7 +523,7 @@ const UNIT_NAMES: Readonly<Record<string, string>> = Object.fromEntries(UNITS.ma
  * The game strip (2026-12-21): your rank, today's Call of the Day with your streak, and the calls back for another try.
  * Three compact buttons side by side on a phone (owner 2026-12-20: side by side, not stacked).
  */
-function GameStrip({ progress, onStart }: { readonly progress: ReturnType<typeof readProgress>; readonly onStart: (unit: string, id: string, daily: boolean) => void }) {
+function GameStrip({ progress, onStart, onCard }: { readonly progress: ReturnType<typeof readProgress>; readonly onStart: (unit: string, id: string, daily: boolean) => void; /** On the web page: the rank opens the player's own card. */ readonly onCard?: () => void }) {
   // The day is read on the client only (server and browser can disagree near midnight).
   const [day, setDay] = useState<number | null>(null);
   useEffect(() => {
@@ -524,8 +546,12 @@ function GameStrip({ progress, onStart }: { readonly progress: ReturnType<typeof
   const small = "mt-1 text-[12px] leading-tight text-[#c9bfae] sm:text-[13px]";
   return (
     <section aria-label="Your game" className="grid grid-cols-3 gap-2 sm:gap-3">
-      <div className={`${cell} border-[rgba(230,227,220,0.14)]`}>
-        <span className={`${head} text-[#a89c88]`}>Your rank</span>
+      {onCard ? (
+        <button type="button" onClick={onCard} data-cta="hvac-lab-card" aria-label={`Your rank: ${career.rank.title}. Open your player card.`} className={`${cell} border-[rgba(230,227,220,0.14)] hover:border-[#c2a05a]/60`}>
+        <span className={`${head} flex items-center justify-between gap-1 text-[#a89c88]`}>
+          Your rank
+          <ChevronRight aria-hidden="true" className="h-3.5 w-3.5 text-[#c2a05a]" />
+        </span>
         <span className={big}>{career.rank.title}</span>
         {next ? (
           <>
@@ -537,7 +563,25 @@ function GameStrip({ progress, onStart }: { readonly progress: ReturnType<typeof
         ) : (
           <span className={`${small} text-[#8fd3b0]`}>Every rank earned</span>
         )}
-      </div>
+        </button>
+      ) : (
+        <div className={`${cell} border-[rgba(230,227,220,0.14)]`}>
+        <span className={`${head} flex items-center justify-between gap-1 text-[#a89c88]`}>
+          Your rank
+        </span>
+        <span className={big}>{career.rank.title}</span>
+        {next ? (
+          <>
+            <span className="mt-1.5 h-1.5 overflow-hidden rounded-full bg-[rgba(230,227,220,0.12)]" aria-hidden="true">
+              <span className="block h-full rounded-full bg-[#c2a05a]" style={{ width: `${Math.round(career.toNext * 100)}%` }} />
+            </span>
+            <span className={small}>{need}</span>
+          </>
+        ) : (
+          <span className={`${small} text-[#8fd3b0]`}>Every rank earned</span>
+        )}
+        </div>
+      )}
       <button type="button" onClick={() => onStart(today.unit, today.id, true)} data-cta="hvac-lab-daily" className={`${cell} border-[#c2a05a] bg-[#c2a05a]/15 hover:bg-[#c2a05a]/25`}>
         <span className={`${head} text-[#e2c27e]`}>Call of the Day</span>
         <span className={big}>{UNIT_NAMES[today.unit] ?? today.unit}</span>
