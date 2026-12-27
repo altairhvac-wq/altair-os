@@ -14,9 +14,11 @@ import {
   COMPARISON_METHOD_NOTE,
   COMPETITOR_FACTS_CHECKED,
   COMPETITOR_FACTS_CHECKED_ISO,
+  ALTAIR_COLUMN,
   type ComparisonPageContent,
 } from "@/shared/lib/site/comparison-pages";
-import { TrialButtonLabel } from "@/shared/components/marketing/FoundingOfferContext";
+import { FoundingOfferProvider, OfferWords, TrialButtonLabel } from "@/shared/components/marketing/FoundingOfferContext";
+import type { FoundingOffer } from "@/shared/lib/site/founding-offer";
 
 const focusRing =
   "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#c2a05a]/55 focus-visible:ring-offset-2 focus-visible:ring-offset-[#080907]";
@@ -77,8 +79,11 @@ function FactsChecked() {
  * 2026-11-21) whichever optional sections a page has; our column, our card
  * and the closing band carry the gold.
  */
-export function ComparisonPage({ page }: { page: ComparisonPageContent }) {
+export function ComparisonPage({ page, offer = null }: { page: ComparisonPageContent; /** The open founding offer, read by the page; null when none is open. */ offer?: FoundingOffer | null }) {
   const trialDays = SAAS_TRIAL_CONFIG.durationDays;
+  // Our own trial sentences take the open offer's words. A competitor's cell never does:
+  // "14 days" in Jobber's column is a fact about Jobber.
+  const altairWords = (text: string) => <OfferWords text={text} days={trialDays} />;
 
   // The bands after the hero, in order; tones alternate starting with light.
   const order = [
@@ -95,6 +100,7 @@ export function ComparisonPage({ page }: { page: ComparisonPageContent }) {
   const band = (section: (typeof order)[number]) => (toneOf(section) === "light" ? BAND.light : BAND.olive);
 
   return (
+    <FoundingOfferProvider offer={offer}>
     <div className="mc-homepage relative min-h-dvh overflow-x-clip bg-[#080907] text-[#f3ebdd]">
       <HomepageNav />
       <main className="relative">
@@ -109,13 +115,13 @@ export function ComparisonPage({ page }: { page: ComparisonPageContent }) {
             </h1>
             <div className="mt-5 space-y-4 text-[0.95rem] leading-[1.75] text-[#d6ccba] sm:text-lg sm:leading-[1.8]">
               {page.intro.map((paragraph) => (
-                <p key={paragraph}>{paragraph}</p>
+                <p key={paragraph}>{altairWords(paragraph)}</p>
               ))}
             </div>
             <div className="mt-7">
               <TrialButtons trialDays={trialDays} tone="dark" />
             </div>
-            <p className="mt-4 text-[13px] text-[#8e826f] sm:text-sm">{page.priceNote}</p>
+            <p className="mt-4 text-[13px] text-[#8e826f] sm:text-sm">{altairWords(page.priceNote)}</p>
             <FactsChecked />
           </div>
         </section>
@@ -175,7 +181,7 @@ export function ComparisonPage({ page }: { page: ComparisonPageContent }) {
                               : TONE[toneOf("table")].body
                           }`}
                         >
-                          {cell}
+                          {index === ALTAIR_COLUMN ? altairWords(cell) : cell}
                         </td>
                       ))}
                     </tr>
@@ -199,7 +205,7 @@ export function ComparisonPage({ page }: { page: ComparisonPageContent }) {
                             {row.label}
                           </dt>
                           <dd className={`mt-0.5 leading-relaxed ${ours ? "text-[#e6dccb]" : TONE[tone].body}`}>
-                            {row.cells[columnIndex]}
+                            {columnIndex === ALTAIR_COLUMN ? altairWords(row.cells[columnIndex]) : row.cells[columnIndex]}
                           </dd>
                         </div>
                       ))}
@@ -309,7 +315,7 @@ export function ComparisonPage({ page }: { page: ComparisonPageContent }) {
               {page.switching.heading}
             </h2>
             <p className={`mt-3 max-w-2xl text-sm leading-relaxed sm:text-base ${TONE[toneOf("switching")].body}`}>
-              {page.switching.intro}
+              {altairWords(page.switching.intro)}
             </p>
             <p className="mt-3 text-sm sm:text-base">
               <Link
@@ -380,7 +386,7 @@ export function ComparisonPage({ page }: { page: ComparisonPageContent }) {
                     <summary
                       className={`flex min-h-12 cursor-pointer list-none items-center justify-between gap-4 px-5 py-3.5 text-left text-[15px] font-semibold [&::-webkit-details-marker]:hidden ${TONE[toneOf("faq")].strong}`}
                     >
-                      <span>{entry.question}</span>
+                      <span>{altairWords(entry.question)}</span>
                       <span
                         className={`shrink-0 text-lg leading-none transition-transform group-open:rotate-45 ${TONE[toneOf("faq")].eyebrow}`}
                         aria-hidden="true"
@@ -388,7 +394,7 @@ export function ComparisonPage({ page }: { page: ComparisonPageContent }) {
                         +
                       </span>
                     </summary>
-                    <p className={`px-5 pb-4 text-sm leading-relaxed ${TONE[toneOf("faq")].body}`}>{entry.answer}</p>
+                    <p className={`px-5 pb-4 text-sm leading-relaxed ${TONE[toneOf("faq")].body}`}>{altairWords(entry.answer)}</p>
                   </details>
                 ))}
               </div>
@@ -439,7 +445,7 @@ export function ComparisonPage({ page }: { page: ComparisonPageContent }) {
         <section className={`${BAND.gold} px-5 py-16 sm:px-8 sm:py-20`}>
           <div className="mx-auto max-w-2xl text-center">
             <h2 className="text-[1.6rem] font-semibold tracking-tight text-[#14120e] sm:text-[2.1rem]">{page.closing.heading}</h2>
-            <p className="mx-auto mt-3 max-w-xl text-sm leading-relaxed text-[#2a2416] sm:text-base">{page.closing.text}</p>
+            <p className="mx-auto mt-3 max-w-xl text-sm leading-relaxed text-[#2a2416] sm:text-base">{altairWords(page.closing.text)}</p>
             <div className="mt-7 flex justify-center">
               <TrialButtons trialDays={trialDays} tone="gold" />
             </div>
@@ -462,5 +468,6 @@ export function ComparisonPage({ page }: { page: ComparisonPageContent }) {
       </main>
       <MarketingFooter />
     </div>
+    </FoundingOfferProvider>
   );
 }

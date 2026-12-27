@@ -76,7 +76,7 @@ export default async function HowItWorksPage() {
           publisherName: PUBLIC_SITE_NAME,
         })}
       />
-      <JsonLdScript data={buildSoftwareApplicationStructuredData()} />
+      <JsonLdScript data={buildSoftwareApplicationStructuredData(offer)} />
       <div className="mc-homepage relative min-h-dvh overflow-x-clip bg-[#080907] text-[#f3ebdd]">
         <HomepageNav />
         <main className="relative">

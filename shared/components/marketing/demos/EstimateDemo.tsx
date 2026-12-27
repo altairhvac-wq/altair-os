@@ -1,5 +1,6 @@
 "use client";
 
+import { FreeLength } from "@/shared/components/marketing/FoundingOfferContext";
 import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { ArrowRight, CalendarCheck, CheckCircle2, FileCheck, Plus, Send, Smartphone, Trash2 } from "lucide-react";
@@ -501,7 +502,7 @@ export function EstimateDemo() {
                 data-cta="estimating-demo-done"
                 className={`inline-flex min-h-11 items-center justify-center rounded-lg bg-[#A4823A] px-4 text-sm font-semibold text-[#080907] hover:bg-[#C2A05A] ${focusRing}`}
               >
-                Send a real estimate, free for 14 days
+                Send a real estimate, free for <FreeLength>14 days</FreeLength>
               </Link>
             </div>
           </div>

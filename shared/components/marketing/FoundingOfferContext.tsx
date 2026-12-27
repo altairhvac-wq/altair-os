@@ -1,7 +1,7 @@
 "use client";
 
 import { createContext, useContext, useEffect, useMemo, useSyncExternalStore, type ReactNode } from "react";
-import { offerButtonLabel, offerIsOpen, offerLength, parseFoundingOffer, type FoundingOffer } from "@/shared/lib/site/founding-offer";
+import { offerButtonLabel, offerIsOpen, offerLength, offerWords, parseFoundingOffer, type FoundingOffer } from "@/shared/lib/site/founding-offer";
 
 /**
  * The open founding offer, handed down from the page that read it on the
@@ -198,14 +198,7 @@ export function OfferSwitch({ when, children }: { when: "open" | "closed"; child
  */
 export function OfferWords({ text, days }: { text: string; days: number }) {
   const offer = useFoundingOffer();
-  if (!offer) return <>{text}</>;
-  const length = offerLength(offer);
-  return (
-    <>
-      {text
-        .replaceAll(`${days}-day free trial`, `${length} free`)
-        .replaceAll(`free trial runs ${days} days`, `free period runs ${length}`)
-        .replaceAll(`${days} days`, length)}
-    </>
-  );
+  // The swap itself lives in shared/lib/site/founding-offer.ts, so the page, the
+  // search-result text and the question data all say the same thing.
+  return <>{offerWords(text, offer, days)}</>;
 }

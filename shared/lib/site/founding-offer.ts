@@ -94,6 +94,59 @@ export function offerLength(offer: FoundingOffer): string {
   return `${offer.freeMonths} ${offer.freeMonths === 1 ? "month" : "months"}`;
 }
 
+/**
+ * A sentence written for the standard trial, with its length swapped for the
+ * offer's while the offer is open: "the 14 days" becomes "the 6 months",
+ * "14-day free trial" becomes "6 months free" and "the 14-day trial" becomes
+ * "the 6-month free period". With no open offer the sentence comes back as it
+ * was written.
+ *
+ * The questions, the pricing terms and the comparison pages are written once,
+ * for the standard trial. This is the only place they are re-worded, and it is
+ * used three ways: by the words on the page (`OfferWords`), by the question
+ * data search engines read (`buildFaqPageStructuredData`), and by the
+ * search-result text below. Before 2026-12-27 only the page used it, so a
+ * button said "Claim 6 Months Free" while the search result and the data
+ * behind the same page said "14-day free trial".
+ *
+ * Only pass sentences about OUR trial. A competitor's "14 days" on a
+ * comparison page is a fact about them and must never go through this.
+ * `days` is the standard trial's length, from the plan catalog.
+ */
+export function offerWords(text: string, offer: FoundingOffer | null, days: number): string {
+  if (!offer) return text;
+  const length = offerLength(offer);
+  return text
+    .replaceAll(`${days}-day free trial`, `${length} free`)
+    .replaceAll(`free trial runs ${days} days`, `free period runs ${length}`)
+    .replaceAll(`${days}-day trial`, `${offer.freeMonths}-month free period`)
+    .replaceAll(`${days} days`, length);
+}
+
+/**
+ * The same swap for search-result text (a page's description), with the last
+ * day added: "14-day free trial" becomes "6 months free by March 31".
+ *
+ * The date is there because a search engine keeps a result for days after the
+ * page changes. When the offer ends the page goes back to its own words within
+ * five minutes, but an old result can outlive it, and one that names its last
+ * day is still true when it is stale.
+ */
+export function offerSearchWords(text: string, offer: FoundingOffer | null, days: number): string {
+  if (!offer) return text;
+  return offerWords(text.replaceAll(`${days}-day free trial`, `${offerLength(offer)} free by ${offerLastDay(offer)}`), offer, days);
+}
+
+/**
+ * The trial line in the product's structured data: the standard trial, and
+ * while the offer is open the offer in full (who, how long, by when).
+ */
+export function offerTrialNote(offer: FoundingOffer | null, days: number): string {
+  const standard = `${days}-day free trial. No credit card required to start.`;
+  if (!offer) return standard;
+  return `${offerLength(offer)} free for the first ${offer.seatsTotal} companies that sign up by ${offerLastDay(offer)}; after that, a ${days}-day free trial. No credit card required to start.`;
+}
+
 /** The trial buttons while the offer is open. */
 export function offerButtonLabel(offer: FoundingOffer, size: "full" | "short" = "full"): string {
   const length = `${offer.freeMonths} ${offer.freeMonths === 1 ? "Month" : "Months"}`;

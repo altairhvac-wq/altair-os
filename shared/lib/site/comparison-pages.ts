@@ -1,5 +1,6 @@
 import { SAAS_SUBSCRIPTION_CATALOG, SAAS_TRIAL_CONFIG } from "@/lib/saas-billing/catalog";
 import { VIDEO_PAGE_PATH } from "@/shared/lib/site/commercial-video";
+import { offerWords, type FoundingOffer } from "@/shared/lib/site/founding-offer";
 import type { ComparisonPagePath } from "@/shared/lib/site/comparison-paths";
 import { CUSTOMER_IMPORT_MAX_ROWS } from "@/shared/lib/customer-import-mapping";
 
@@ -100,6 +101,8 @@ export type ComparisonPageContent = {
 
 // ---------- Altair facts, from the catalog ----------
 const TRIAL_DAYS = SAAS_TRIAL_CONFIG.durationDays;
+/** The table column that is ours on every comparison page. Only this column's cells take the founding offer's words. */
+export const ALTAIR_COLUMN = 0;
 type CatalogPlan = (typeof SAAS_SUBSCRIPTION_CATALOG)[keyof typeof SAAS_SUBSCRIPTION_CATALOG];
 
 /** A paid plan's numbers, or a build-time error if the catalog ever stops publishing one. */
@@ -634,14 +637,15 @@ export function getComparisonPage(path: ComparisonPagePath): ComparisonPageConte
 }
 
 /** FAQPage JSON-LD built from the same questions the page shows, so the markup never says more than the page. */
-export function buildComparisonFaqStructuredData(page: ComparisonPageContent): Record<string, unknown> {
+export function buildComparisonFaqStructuredData(page: ComparisonPageContent, offer: FoundingOffer | null = null): Record<string, unknown> {
+  // The questions are all about Altair, so the open offer's words apply (the page shows them the same way).
   return {
     "@context": "https://schema.org",
     "@type": "FAQPage",
     mainEntity: page.faq.items.map((item) => ({
       "@type": "Question",
-      name: item.question,
-      acceptedAnswer: { "@type": "Answer", text: item.answer },
+      name: offerWords(item.question, offer, TRIAL_DAYS),
+      acceptedAnswer: { "@type": "Answer", text: offerWords(item.answer, offer, TRIAL_DAYS) },
     })),
   };
 }

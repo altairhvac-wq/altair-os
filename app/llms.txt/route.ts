@@ -9,6 +9,8 @@ import { INVOICE_BUILDER_PATH, LABOR_WORKSPACE_PATH } from "@/shared/lib/resourc
 import { COMPANY_FACTS, FOUNDER } from "@/shared/lib/site/about";
 import { GUIDES } from "@/shared/lib/site/next-steps";
 import { ALTAIR_NOT_YET } from "@/shared/lib/site/not-yet";
+import { getFoundingOffer } from "@/lib/offers/founding-offer";
+import { offerLastDay, offerLength, type FoundingOffer } from "@/shared/lib/site/founding-offer";
 import { PUBLIC_SITE_NAME, PUBLIC_SITE_ORIGIN } from "@/shared/lib/site/public-site";
 import { SITE_MENU } from "@/shared/lib/site/site-menu";
 
@@ -50,7 +52,7 @@ function planLine(key: "starter" | "growth" | "pro"): string | null {
   return `- ${plan.label}: ${usd(plan.monthlyPriceUsd)} a month${annual}, ${users}${extra}.`;
 }
 
-function buildLlmsText(): string {
+function buildLlmsText(offer: FoundingOffer | null): string {
   const group = (id: (typeof SITE_MENU)[number]["id"]) => SITE_MENU.find((entry) => entry.id === id);
   const links = (id: (typeof SITE_MENU)[number]["id"]) =>
     (group(id)?.links ?? []).map((link) => `- [${link.label}](${url(link.href)}): ${link.text}`);
@@ -75,6 +77,10 @@ function buildLlmsText(): string {
     "",
     ...plans,
     `- Trial: ${SAAS_TRIAL_CONFIG.durationDays} days with the whole system, no credit card. Monthly or annual billing, no long-term contract.`,
+    // Only while the offer is open, and with its last day, so an assistant that kept an old copy can tell it has ended.
+    ...(offer
+      ? [`- Founding offer, open now: the first ${offer.seatsTotal} companies that sign up by ${offerLastDay(offer)} get ${offerLength(offer)} free in place of the ${SAAS_TRIAL_CONFIG.durationDays} days. No credit card.`]
+      : []),
     `- Details: ${url("/pricing")}`,
     "",
     "## What it does not do yet",
@@ -149,8 +155,11 @@ function buildLlmsText(): string {
   return lines.join("\n");
 }
 
-export function GET(): Response {
-  return new Response(buildLlmsText(), {
+// The founding offer line comes from the database: the file is rebuilt at most every five minutes.
+export const revalidate = 300;
+
+export async function GET(): Promise<Response> {
+  return new Response(buildLlmsText(await getFoundingOffer()), {
     headers: {
       "content-type": "text/plain; charset=utf-8",
       "cache-control": "public, max-age=3600",

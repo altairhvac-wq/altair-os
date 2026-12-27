@@ -25,7 +25,7 @@ export default async function Page() {
   const offer = await getFoundingOffer();
   return (
     <>
-      <JsonLdScript data={buildFaqPageStructuredData(SWITCH_FAQ)} />
+      <JsonLdScript data={buildFaqPageStructuredData(SWITCH_FAQ, offer)} />
       <SwitchPage bookingUrl={getLiveOnboardingInfo().joinUrl} offer={offer} />
     </>
   );

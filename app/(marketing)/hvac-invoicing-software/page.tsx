@@ -14,7 +14,10 @@ import {
 
 const CONTENT = SOFTWARE_PAGE_CONTENT["/hvac-invoicing-software"];
 
-export const metadata: Metadata = softwarePageMetadata(CONTENT.path);
+// Not a fixed object: while the founding offer is open the description says the offer, not the 14-day trial.
+export async function generateMetadata(): Promise<Metadata> {
+  return softwarePageMetadata(CONTENT.path, await getFoundingOffer());
+}
 
 // The founding offer on this page comes from the database, so the page is rebuilt at most every
 // five minutes (the same as the home and pricing pages). Stated here because a build with no
@@ -31,8 +34,8 @@ export default async function HvacInvoicingSoftwarePage() {
   const offer = await getFoundingOffer();
   return (
     <>
-      <JsonLdScript data={buildSoftwareApplicationStructuredData()} />
-      <JsonLdScript data={buildFaqPageStructuredData(CONTENT.faq)} />
+      <JsonLdScript data={buildSoftwareApplicationStructuredData(offer)} />
+      <JsonLdScript data={buildFaqPageStructuredData(CONTENT.faq, offer)} />
       <JsonLdScript
         data={{
           "@context": "https://schema.org",

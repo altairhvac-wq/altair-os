@@ -64,6 +64,7 @@
     "verify:hvac-lab-kits": "node --experimental-strip-types --import ./scripts/lib/ts-alias-loader-register.mjs scripts/verify-hvac-lab-kits.mjs",
     "verify:hvac-lab-game": "node --experimental-strip-types --import ./scripts/lib/ts-alias-loader-register.mjs scripts/verify-hvac-lab-game.mjs",
     "verify:home-page": "node --experimental-strip-types --import ./scripts/lib/ts-alias-loader-register.mjs scripts/verify-home-page.mjs",
+    "verify:trial-wording": "node --experimental-strip-types --import ./scripts/lib/ts-alias-loader-register.mjs scripts/verify-trial-wording.mjs",
     "verify:tool-store": "node --experimental-strip-types --import ./scripts/lib/ts-alias-loader-register.mjs scripts/verify-tool-store.mjs",
     "verify:hvac-lab-lockout": "node --experimental-strip-types --import ./scripts/lib/ts-alias-loader-register.mjs scripts/verify-hvac-lab-lockout.mjs",
     "verify:hvac-lab-class": "node --experimental-strip-types --import ./scripts/lib/ts-alias-loader-register.mjs scripts/verify-hvac-lab-class.mjs",
