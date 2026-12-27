@@ -9,11 +9,11 @@ import { toolPath } from "@/shared/lib/store/paths";
 import { TIERS, TIERS_CHECKED } from "@/shared/lib/store/tiers";
 import { TOOL_CATEGORIES, type ToolCategory } from "@/shared/lib/store/types";
 import { BuyButton } from "./BuyButton";
-import { BadgePill, type StoreCard, storeInk, storeRing, storeTitle, TierMark } from "./StoreParts";
+import { BadgePill, CallMark, type StoreCard, storeInk, storeRing, storeTitle, TierMark } from "./StoreParts";
 
 const ORDER: readonly StoreCard["stage"][] = ["first", "next", "later"];
 /** A shelf's name on a chip a thumb can hit. */
-const CHIP: Readonly<Record<ToolCategory, string>> = { meters: "Meters", refrigerant: "Refrigerant", vacuum: "Vacuum", airflow: "Air and gas", hand: "Hand tools", install: "Install", bags: "Bags", books: "Books" };
+const CHIP: Readonly<Record<ToolCategory, string>> = { meters: "Meters", drivers: "Drivers", hand: "Pliers and wrenches", refrigerant: "Refrigerant", vacuum: "Vacuum", airflow: "Air and gas", install: "Install", sheetmetal: "Sheet metal", truck: "Roof and truck", bags: "Bags", books: "Books" };
 /** "2026-12-26" as "December 2026": the month the tiers were checked. */
 const CHECKED = new Date(`${TIERS_CHECKED}T12:00:00Z`).toLocaleDateString("en-US", { month: "long", year: "numeric", timeZone: "UTC" });
 
@@ -99,6 +99,7 @@ export function StoreShelf({ items }: { readonly items: readonly StoreCard[] }) 
                             {have.includes(item.slug) ? <><Check aria-hidden="true" className="h-3.5 w-3.5 shrink-0 text-emerald-400" /><span className="font-medium text-emerald-300">In your bag</span><span aria-hidden="true">&middot;</span></> : null}
                             {item.category === "books" ? item.kind : item.name}
                             {item.tier ? <><span aria-hidden="true">&middot;</span><TierMark tier={item.tier} /></> : null}
+                            {item.call ? <><span aria-hidden="true">&middot;</span><span className="text-[13px]"><CallMark call={item.call} /></span></> : null}
                           </span>
                         </Link>
                         <BuyButton link={item.buy[0]} slug={item.slug} name={item.name} place="shelf" look="plain" tone="dark" short />

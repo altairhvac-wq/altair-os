@@ -1,6 +1,8 @@
 import { type ToolProduct, toolName } from "./types";
 import { BOOKS, STARTER_TOOLS } from "./catalog-starter";
 import { MORE_TOOLS } from "./catalog-more";
+import { PRO_TOOLS } from "./catalog-pro";
+import { BAG_TOOLS } from "./catalog-bag";
 
 /**
  * The tools on the shelf, and why each one is there.
@@ -324,7 +326,7 @@ const CORE_TOOLS: readonly ToolProduct[] = [
     maker: "Klein Tools",
     model: "32527",
     kind: "11-in-1 screwdriver and nut driver",
-    category: "hand",
+    category: "drivers",
     stage: "first",
     training: true,
     bestFor: "The one driver that opens almost everything on a residential call.",
@@ -351,7 +353,7 @@ const CORE_TOOLS: readonly ToolProduct[] = [
     maker: "Klein Tools",
     model: "646M",
     kind: "Magnetic nut driver set, 1/4 and 5/16 in.",
-    category: "hand",
+    category: "drivers",
     stage: "first",
     training: true,
     bestFor: "Panels all day, and screws that sit deep in a cabinet.",
@@ -432,7 +434,7 @@ const CORE_TOOLS: readonly ToolProduct[] = [
     maker: "DEWALT",
     model: "DCF850B",
     kind: "Compact impact driver, tool only",
-    category: "install",
+    category: "drivers",
     stage: "next",
     commercial: true,
     bestFor: "Techs already on DEWALT 20V batteries who work in tight cabinets.",
@@ -510,7 +512,7 @@ const CORE_TOOLS: readonly ToolProduct[] = [
   },
 ];
 
-export const TOOL_CATALOG: readonly ToolProduct[] = [...CORE_TOOLS, ...MORE_TOOLS, ...STARTER_TOOLS, ...BOOKS];
+export const TOOL_CATALOG: readonly ToolProduct[] = [...CORE_TOOLS, ...MORE_TOOLS, ...PRO_TOOLS, ...STARTER_TOOLS, ...BAG_TOOLS, ...BOOKS];
 
 export const toolBySlug = (slug: string): ToolProduct | undefined => TOOL_CATALOG.find((t) => t.slug === slug);
 export { toolName };

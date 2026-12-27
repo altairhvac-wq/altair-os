@@ -79,7 +79,7 @@ export const SITE_MENU: readonly SiteMenuGroup[] = [
       { section: "Tools to buy", href: "/tools", label: "Tool store", text: "HVAC tools we can explain: what each is for, what it won't do, and where to buy it." },
       { section: "Tools to buy", href: "/tools/guides/hvac-apprentice-tool-list", label: "Apprentice tool list", text: "What to buy in your first month, and what can wait." },
       { section: "Tools to buy", href: "/tools/guides/hvac-school-tool-list", label: "School tool list", text: "What to bring to class, and what to leave in the store." },
-      { section: "Tools to buy", href: "/tools/bag", label: "My bag", text: "The tools you marked as yours, and what to buy next." },
+      { section: "Tools to buy", href: "/tools/bag", label: "Build your bag", text: "Every tool a tech carries, with where to save and where to spend." },
     ],
     feature: {
       href: "/tools",

@@ -13,6 +13,9 @@
  *
  * Pure data.
  */
+import { PRO_TIERS } from "./tiers-pro";
+import { BAG_TIERS } from "./tiers-bag";
+
 export type PriceTier = 1 | 2 | 3;
 
 export const TIERS: Readonly<Record<PriceTier, { readonly mark: string; readonly words: string }>> = {
@@ -30,7 +33,7 @@ export const TIERS_CHECKED = "2026-12-26";
  *   veto-tech-mct          $10 over $200
  *   fluke-prv240           $14 over $200 at Fluke; one shop had it on sale under $200
  *   master-lock-1457e410ka Master Lock's own list price is over $200; one shop's page (which could not be read) may be lower
- * No tier: navac-nef6lm. Its maker discontinued it in August 2026 and no shop showed a current price.
+ * (The NAVAC NEF6LM had no tier: its maker dropped it in 2026. The NEF6L2 took its place on 2026-12-27.)
  */
 export const TOOL_TIERS: Readonly<Record<string, { readonly tier: PriceTier; readonly seen: string }>> = {
   "fieldpiece-sc680": { tier: 3, seen: "https://trutechtools.com/Fieldpiece-SC680-True-RMS-Wireless-AC-Clamp-Multimeter" },
@@ -74,6 +77,9 @@ export const TOOL_TIERS: Readonly<Record<string, { readonly tier: PriceTier; rea
   "refrigeration-ac-technology-book": { tier: 3, seen: "https://www.cengage.com/c/refrigeration-air-conditioning-technology-10e-silberstein-obrzut-tomczyk-whitman-johnson/9780357933992" },
   "electricity-for-hvac-book": { tier: 3, seen: "https://www.cengage.com/c/student/9780357618707/" },
   "commercial-refrigeration-book": { tier: 3, seen: "https://www.cengage.com/c/student/9780357453704/" },
+  // Read 2026-12-27, with the tools they belong to.
+  ...PRO_TIERS,
+  ...BAG_TIERS,
 };
 
 export const tierOf = (slug: string): PriceTier | null => TOOL_TIERS[slug]?.tier ?? null;

@@ -6,6 +6,7 @@ import { toolPath } from "@/shared/lib/store/paths";
 import { makerBuying } from "@/shared/lib/store/makers";
 import type { ToolBadge } from "@/shared/lib/store/badges";
 import { TOOL_PHOTOS, toolPhotoSrc } from "@/shared/lib/store/photos";
+import { callOf, SPEND_WORDS, type SpendCall } from "@/shared/lib/store/bag";
 import { type PriceTier, TIERS, tierOf } from "@/shared/lib/store/tiers";
 import type { StoreMoney } from "@/shared/lib/store/links";
 import { type StoreItem, TOOL_STAGES, toolName } from "@/shared/lib/store/types";
@@ -119,12 +120,13 @@ export function BuySkip({ verdict, size = "card", tone = "light" }: { readonly v
 export const lower = (s: string) => (/^(I|[A-Z]{2,})\b/.test(s) ? s : s[0].toLowerCase() + s.slice(1));
 
 /** What a card needs. The shelf is a client component, so it gets this and not the whole entry. */
-export type StoreCard = { readonly name: string; readonly verdict: Verdict; readonly tier: PriceTier | null } & Pick<StoreItem, "slug" | "maker" | "model" | "kind" | "category" | "stage" | "training" | "commercial" | "bestFor" | "buy">;
+export type StoreCard = { readonly name: string; readonly verdict: Verdict; readonly tier: PriceTier | null; /** "Cheap is fine" or "Spend here", for a tool that is in the whole bag. */ readonly call: SpendCall | null } & Pick<StoreItem, "slug" | "maker" | "model" | "kind" | "category" | "stage" | "training" | "commercial" | "bestFor" | "buy">;
 /** (No "New" tag: the owner's brief, 2026-12-26, called it meaningless. A tool is here because it earns its place, not because it is recent.) */
 export const toCard = ({ slug, name, maker, model, kind, category, stage, training, commercial, bestFor, buy }: StoreItem): StoreCard => ({
   name: toolName({ name, maker, model }),
   verdict: VERDICTS[slug],
   tier: tierOf(slug),
+  call: callOf(slug),
   slug, maker, model, kind, category, stage, training, commercial, bestFor, buy,
 });
 
@@ -193,6 +195,12 @@ export function TierMark({ tier, tone = "dark" }: { readonly tier: PriceTier; re
   );
 }
 
+/** "Cheap is fine" or "Spend here": the store's one piece of money advice, in two colors so it reads at a glance. */
+export function CallMark({ call, tone = "dark" }: { readonly call: SpendCall; readonly tone?: StoreTone }) {
+  const look = tone === "dark" ? (call === "spend" ? "text-[#e8d9ac]" : "text-emerald-300") : call === "spend" ? "text-[#77591B]" : "text-emerald-800";
+  return <span className={`whitespace-nowrap font-semibold ${look}`}>{SPEND_WORDS[call]}</span>;
+}
+
 /**
  * One tool, on the dark ground, to be read in three seconds: a small square picture beside one badge, its price tier
  * and what it is; then when to buy it and when to skip it; then one button. A maker that keeps its tools off Amazon
@@ -217,7 +225,12 @@ export function ToolCard({ item, place, badge, lead = false, owned = false, head
           <p className="flex flex-wrap items-center gap-x-2 gap-y-1">
             <BadgePill badge={badge} />
             {owned ? <span className="inline-flex items-center gap-1 text-[12.5px] font-semibold text-emerald-300"><Check aria-hidden="true" className="h-3.5 w-3.5" /> In your bag</span> : null}
-            {item.tier ? <span className="ml-auto text-[13.5px]"><TierMark tier={item.tier} /></span> : null}
+            {item.call || item.tier ? (
+              <span className="ml-auto flex items-center gap-2 text-[12.5px]">
+                {item.call ? <CallMark call={item.call} /> : null}
+                {item.tier ? <span className="text-[13.5px]"><TierMark tier={item.tier} /></span> : null}
+              </span>
+            ) : null}
           </p>
           <H className={`mt-1.5 text-[16.5px] font-semibold leading-[1.2] tracking-tight ${storeInk.dark.head}`}>
             <Link href={toolPath(item.slug)} data-stretched aria-label={`${item.name}, ${item.kind}`} className={`rounded-sm outline-none after:absolute after:inset-0 after:rounded-lg after:content-[''] hover:text-[#e8d9ac] focus-visible:after:ring-2 focus-visible:after:ring-[#c2a05a]/70`}>

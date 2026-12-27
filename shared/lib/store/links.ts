@@ -75,6 +75,9 @@ function withTag(url: string, tag: string | null): string {
 /** The button for a maker that keeps its tools off Amazon. */
 export const DEALER_BUTTON = "Find a dealer";
 
+const siteOf = (url: string): string => new URL(url).hostname.replace(/^www\./, "");
+const sameSite = (a: string, b: string): boolean => siteOf(a) === siteOf(b);
+
 export function buyLinks(product: ToolProduct, overrides: StoreOverrides): readonly BuyLink[] {
   const tag = isAmazonTag(overrides.amazonTag) ? overrides.amazonTag : null;
   const saved = overrides.links.filter((l) => l.slug === product.slug);
@@ -102,7 +105,9 @@ export function buyLinks(product: ToolProduct, overrides: StoreOverrides): reado
   // A maker that keeps its tools off the marketplaces: its own page, which pays us nothing.
   if (maker.amazon === "no" && maker.dealer) {
     // (One wording for all of them, the owner's brief, 2026-12-26: "Find a dealer" instead of "View on Amazon".)
-    out.push({ retailer: "maker", label: DEALER_BUTTON, url: maker.dealer.url, exact: true, fulfillment: "retailer", program: "none", relationship: "independent" });
+    // The tool's own page on the maker's site where we have it, so the button lands on the tool and not on a list.
+    const own = sameSite(product.source.url, maker.dealer.url) ? product.source.url : maker.dealer.url;
+    out.push({ retailer: "maker", label: maker.dealer.button ?? DEALER_BUTTON, url: own, exact: true, fulfillment: "retailer", program: "none", relationship: "independent" });
   }
   return out;
 }

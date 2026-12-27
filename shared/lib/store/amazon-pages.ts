@@ -21,7 +21,6 @@ export const AMAZON_PAGES: Readonly<Record<string, string>> = {
   "knipex-cobra-set": "B092CLFTNS",
   "ridgid-150": "B0009W6T8G",
   "veto-tech-mct": "B01CENNFYS",
-  "navac-nef6lm": "B093X5Z4SP",
   "navac-ntw1": "B0973RPNZJ",
   "fieldpiece-sc680": "B0839M1W9X",
   "fieldpiece-sdmn6": "B00IJI0T6U",
