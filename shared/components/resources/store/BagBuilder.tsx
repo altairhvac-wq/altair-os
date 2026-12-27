@@ -1,14 +1,14 @@
 "use client";
 
 import Link from "next/link";
-import { Check, ExternalLink } from "lucide-react";
+import { Check, ExternalLink, ShoppingCart } from "lucide-react";
 import { type ReactNode, useState } from "react";
 import { storeGold } from "@/shared/components/site/altair-look";
 import { useOwnedTools } from "@/shared/hooks/useOwnedTools";
 import { trackEngagement } from "@/shared/lib/analytics/client";
 import { storeCartLabel } from "@/shared/lib/store/analytics";
 import { BAG_NEEDS, BAG_POCKETS, type BagNeed } from "@/shared/lib/store/bag";
-import { amazonCartLink } from "@/shared/lib/store/links";
+import { amazonCartAsin, amazonCartLink } from "@/shared/lib/store/links";
 import { toolPath } from "@/shared/lib/store/paths";
 import { BuyButton } from "./BuyButton";
 import { ownTool } from "./StoreHelper";
@@ -36,7 +36,9 @@ type Row = { readonly need: BagNeed; readonly pick: StoreCard; readonly other: S
  * Under the list, one bar offers every tool the visitor still needs to their Amazon cart in one step (owner,
  * 2026-12-27: "does our cart actually build your cart in amazon"). It rides along the bottom of the screen while the
  * list is on it, so it takes no room above the first tool. Only tools with an exact Amazon page can go; the rest keep
- * their own button, and the bar says how many that is.
+ * their own button, and the bar says how many that is. The rows that will go carry the same small cart the bar shows
+ * (owner, 2026-12-27: "add the mark on the rows that are in the cart"). It sits beside the row's own button, so no row
+ * gets taller.
  *
  * The rows start right under the menu: one small headline, the two views on one line, and the sentence Amazon needs.
  * (Owner, 2026-12-26: "The header needs to be compact and concise.") Everything else is after the list.
@@ -61,6 +63,10 @@ export function BagBuilder({ items, intro, notice, after }: { readonly items: re
   // What is still to buy, and how much of it Amazon can take in one step.
   const wanted = shown.filter((r) => !owns(r));
   const cart = amazonCartLink(wanted.map((r) => r.pick.buy[0]));
+  const rides = (r: Row): boolean => {
+    const asin = amazonCartAsin(r.pick.buy[0]);
+    return cart !== null && asin !== null && !owns(r) && cart.asins.includes(asin);
+  };
   return (
     <>
       {intro}
@@ -107,6 +113,12 @@ export function BagBuilder({ items, intro, notice, after }: { readonly items: re
                           <Link href={toolPath(pick.slug)} className={`rounded-sm font-semibold text-[#f3ebdd] underline decoration-[rgba(230,227,220,0.3)] underline-offset-4 hover:text-[#e8d9ac] ${storeRing.dark}`}>{pick.name}</Link>
                           {pick.tier ? <span className="whitespace-nowrap"> <TierMark tier={pick.tier} /></span> : null}
                         </p>
+                        {rides(row) ? (
+                          <span data-in-cart className="-mr-1.5 shrink-0 text-[#c2a05a]">
+                            <ShoppingCart aria-hidden="true" className="h-[18px] w-[18px]" />
+                            <span className="sr-only">Goes to your Amazon cart with the button under the list.</span>
+                          </span>
+                        ) : null}
                         {mine ? null : <BuyButton link={pick.buy[0]} slug={pick.slug} name={pick.name} place="bag" look="plain" tone="dark" short />}
                       </div>
                       {other && need.other ? (
@@ -125,7 +137,7 @@ export function BagBuilder({ items, intro, notice, after }: { readonly items: re
       {cart ? (
         <aside data-bag-cart aria-label="Add what you still need to your Amazon cart" className="sticky bottom-0 z-10 -mx-1 mb-5 flex items-center gap-3 rounded-t-xl border border-b-0 border-[rgba(194,160,90,0.45)] bg-[#0b0d0a]/95 px-3 py-2 shadow-[0_-10px_24px_rgba(0,0,0,0.5)] backdrop-blur sm:px-4">
           <p className={`min-w-0 flex-1 text-[13.5px] leading-snug ${ink.body}`} aria-live="polite">
-            <b className={`font-semibold tabular-nums ${ink.strong}`}>{cart.count}</b> of the {wanted.length} you still need<span className="hidden sm:inline"> can go to Amazon in one step. You see the list there before anything is added</span>.
+            <b className={`font-semibold tabular-nums ${ink.strong}`}>{cart.count}</b> of the {wanted.length} you still need, marked <ShoppingCart aria-label="with a cart" className="inline h-4 w-4 -translate-y-px text-[#c2a05a]" /><span className="hidden sm:inline">, can go to Amazon in one step. You see the list there before anything is added</span>.
           </p>
           <a
             href={cart.url}
