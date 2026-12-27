@@ -75,7 +75,13 @@ function withTag(url: string, tag: string | null): string {
 /** Our own tagged link to one Amazon product, exactly as `withTag` writes it. */
 const TAGGED_PAGE = /^https:\/\/www\.amazon\.com\/dp\/([A-Z0-9]{10})\/ref=nosim\?tag=([a-z0-9-]+)$/i;
 
-export type AmazonCart = { readonly url: string; /** How many different products the link carries. */ readonly count: number };
+export type AmazonCart = { readonly url: string; /** How many different products the link carries. */ readonly count: number; /** Amazon's own number for each product in it, in order. */ readonly asins: readonly string[] };
+
+/** Amazon's number for the product a button opens, when that button can ride in the cart link. */
+export function amazonCartAsin(link: BuyLink | undefined): string | null {
+  if (!link || link.retailer !== "amazon" || !link.exact || link.program !== "active") return null;
+  return TAGGED_PAGE.exec(link.url)?.[1].toUpperCase() ?? null;
+}
 
 /**
  * One link that offers several tools to the shopper's Amazon cart at once (owner, 2026-12-27: "does our cart actually
@@ -93,17 +99,16 @@ export function amazonCartLink(links: readonly (BuyLink | undefined)[]): AmazonC
   let tag: string | null = null;
   const asins: string[] = [];
   for (const link of links) {
-    if (!link || link.retailer !== "amazon" || !link.exact || link.program !== "active") continue;
-    const found = TAGGED_PAGE.exec(link.url);
-    if (!found) continue;
-    const asin = found[1].toUpperCase();
+    const asin = amazonCartAsin(link);
+    const found = asin && link ? TAGGED_PAGE.exec(link.url) : null;
+    if (!asin || !found) continue;
     tag ??= found[2];
     if (found[2] !== tag || asins.includes(asin)) continue;
     asins.push(asin);
   }
   if (!tag || asins.length < 2) return null;
   const pairs = asins.map((asin, i) => `ASIN.${i + 1}=${asin}&Quantity.${i + 1}=1`).join("&");
-  return { url: `https://www.amazon.com/gp/aws/cart/add.html?AssociateTag=${encodeURIComponent(tag)}&${pairs}`, count: asins.length };
+  return { url: `https://www.amazon.com/gp/aws/cart/add.html?AssociateTag=${encodeURIComponent(tag)}&${pairs}`, count: asins.length, asins };
 }
 
 /** The button for a maker that keeps its tools off Amazon. */

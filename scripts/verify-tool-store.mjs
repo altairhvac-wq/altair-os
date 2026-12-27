@@ -8,7 +8,7 @@ import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { TOOL_CATALOG, toolName, toolBySlug } from "@/shared/lib/store/catalog.ts";
 import { TOOL_GUIDES } from "@/shared/lib/store/guides.ts";
 import { LAB_TOOLS, labToolFor, toolsUsed } from "@/shared/lib/store/lab-tools.ts";
-import { DEALER_BUTTON, amazonCartLink, amazonSearchUrl, buildStore, buyRel, cleanRetailerUrl, isAmazonTag, storeMoney } from "@/shared/lib/store/links.ts";
+import { DEALER_BUTTON, amazonCartAsin, amazonCartLink, amazonSearchUrl, buildStore, buyRel, cleanRetailerUrl, isAmazonTag, storeMoney } from "@/shared/lib/store/links.ts";
 import { AMAZON_PAGES } from "@/shared/lib/store/amazon-pages.ts";
 import { TOOL_PHOTOS, missingPhotos, photoSource, toolPhoto2Src, toolPhotoSrc } from "@/shared/lib/store/photos.ts";
 import { NOT_YET, START_HERE, listBadge, shelfBadge } from "@/shared/lib/store/badges.ts";
@@ -244,6 +244,8 @@ const bagCode = read("shared/components/resources/store/BagBuilder.tsx");
 ok("the cart bar comes after the list, so nothing is added above the first tool", bagCode.indexOf("data-bag-cart") > bagCode.indexOf("pockets.map") && bagCode.indexOf("data-bag-cart") < bagCode.lastIndexOf("{after}") && /sticky bottom-0/.test(bagCode));
 ok("the cart holds only what the visitor has not ticked", /const wanted = shown\.filter\(\(r\) => !owns\(r\)\);\s*const cart = amazonCartLink\(wanted\.map\(\(r\) => r\.pick\.buy\[0\]\)\);/.test(bagCode));
 ok("the cart button says Amazon, opens a new tab, is marked as earning, and is counted", /Add \{cart\.count\} to Amazon cart/.test(bagCode) && /href=\{cart\.url\}\s*target="_blank"\s*rel="sponsored nofollow noopener"/.test(bagCode) && /storeCartLabel\(whole\)/.test(bagCode) && !/noreferrer/.test(bagCode));
+ok("the cart link says which products it carries", dayCart !== null && dayCart.asins.join() === dayExact.map((slug) => AMAZON_PAGES[slug]).join() && amazonCartAsin(buyOf(tagged, dayExact[0])) === AMAZON_PAGES[dayExact[0]] && amazonCartAsin(buyOf(bare, dayExact[0])) === null && amazonCartAsin(shortLink) === null && amazonCartAsin(undefined) === null);
+ok("a row that will go to the cart carries the bar's own mark, on the corner of its button", /const rides = \(r: Row\): boolean => \{\s*const asin = amazonCartAsin\(r\.pick\.buy\[0\]\);\s*return cart !== null && asin !== null && !owns\(r\) && cart\.asins\.includes\(asin\);/.test(bagCode) && /\{rides\(row\) \? \(\s*<span data-in-cart className=\{`pointer-events-none absolute [^`]*\$\{CART_MARK\}`\}>\s*<ShoppingCart /.test(bagCode) && /<span data-cart-mark aria-hidden="true" className=\{`shrink-0 \$\{CART_MARK\}`\}><ShoppingCart /.test(bagCode) && (bagCode.match(/<ShoppingCart /g) ?? []).length === 2);
 ok("the bar says how many it can take and that Amazon shows the list first", /of the \{wanted\.length\} you still need/.test(bagCode) && /You see the list there before anything is added/.test(bagCode));
 ok("a search link says what it searches", new URL(amazonSearchUrl("Klein CL320", null)).searchParams.get("k") === "Klein CL320");
 
