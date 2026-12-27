@@ -23,7 +23,7 @@ const LIST_ID = "start";
 /** The lists that are not one of the three doors: by the work, for the videos that link to them. */
 const MORE_LISTS = TOOL_JOBS.filter((j) => !doorByJob(j.id));
 /** A door at the top: one line, as tall as a thumb. */
-const DOOR = "inline-flex min-h-11 items-center justify-center rounded-lg border px-3 text-[14px] font-semibold leading-tight transition-colors sm:px-4 sm:text-[15px]";
+const DOOR = "inline-flex min-h-11 shrink-0 items-center justify-center whitespace-nowrap rounded-lg border px-3 text-[14px] font-semibold leading-tight transition-colors sm:px-4 sm:text-[15px]";
 const DOOR_ON = "border-[#c2a05a] bg-[linear-gradient(165deg,rgba(194,160,90,0.3),rgba(14,17,13,0.85))] text-[#fff9ea]";
 const DOOR_OFF = "border-[rgba(230,227,220,0.22)] bg-[rgba(14,17,13,0.6)] text-[#f3ebdd] hover:border-[#c2a05a]/60";
 
@@ -74,7 +74,8 @@ export function StoreHelper({ items, intro, notice, disclosure, after }: { reado
         {intro}
         <h2 id="helper-title" className="sr-only">Which one is you?</h2>
         <div className="mt-2.5 flex flex-wrap items-center gap-x-4 gap-y-1.5 sm:mt-3">
-          <div role="group" aria-labelledby="helper-title" className="flex flex-wrap gap-2">
+          {/* One line, always. On a phone a fourth door would wrap and push the tools down, so there the row slides sideways and the open list comes first. */}
+          <div role="group" aria-labelledby="helper-title" className="flex min-w-0 gap-2 max-sm:-mx-4 max-sm:-my-1 max-sm:w-[calc(100%+2rem)] max-sm:flex-nowrap max-sm:overflow-x-auto max-sm:px-4 max-sm:py-1 max-sm:[scrollbar-width:none] sm:flex-wrap [&::-webkit-scrollbar]:hidden">
             {STORE_DOORS.map((d) => (
               <button key={d.job} type="button" aria-pressed={d.job === job.id} aria-label={d.label} onClick={() => pick(d.job)} className={`${DOOR} ${storeRing.dark} ${d.job === job.id ? DOOR_ON : DOOR_OFF}`}>
                 <span className="sm:hidden">{d.short}</span>
@@ -83,7 +84,7 @@ export function StoreHelper({ items, intro, notice, disclosure, after }: { reado
             ))}
             {/* A list opened from a link or from under the cards shows as a fourth door, so the page says what it is showing. */}
             {door ? null : (
-              <button type="button" aria-pressed="true" onClick={() => pick(job.id)} className={`${DOOR} ${storeRing.dark} ${DOOR_ON}`}>
+              <button type="button" aria-pressed="true" onClick={() => pick(job.id)} className={`${DOOR} max-sm:order-first ${storeRing.dark} ${DOOR_ON}`}>
                 {job.label}
               </button>
             )}
