@@ -24,6 +24,7 @@ import { DEFAULT_JOB, STORE_DOORS, STORE_WANTS, TOOL_JOBS, doorByJob, jobById } 
 import { TOOL_BAG_PATH, TOOL_GUIDES_PATH, toolPath } from "@/shared/lib/store/paths.ts";
 import { STORE_BACK_LABEL, STORE_PLACES, STORE_SOURCES, storeGoLabel, storeHaveLabel, storeJobLabel, storeLabLabel, storeWantLabel, storeOpenLabel, storeSource, storeVisitLabel, summarizeStore } from "@/shared/lib/store/analytics.ts";
 import { openLessons } from "@/shared/lib/resources/school.ts";
+import { OWN_PHOTO_BUCKET, OWN_PHOTO_FOLDER, OWN_PHOTO_MAX_BYTES, readOwnPhotos, removeOwnPhoto, saveOwnPhoto } from "@/lib/store/own-photos.ts";
 
 let passed = 0;
 const failed = [];
@@ -86,6 +87,35 @@ ok("no photo file without its permission written down", !existsSync("public/stor
 ok("a tool with no photo is missing, not faked", photoSource("no-such-tool") === "missing" && missingPhotos(TOOL_CATALOG.map((t) => t.slug)).length === TOOL_CATALOG.length - Object.keys(TOOL_PHOTOS).length);
 ok("no reference picture from the redesign handoff is in the site", !existsSync("public/store/reference") && !readdirSync("public").some((f) => /REFERENCE/i.test(f)));
 ok("the drawings are gone", !existsSync("shared/components/resources/store/ToolArt.tsx"));
+
+// ---- our own photos, taken on a phone at Platform > Tool store (owner, 2026-12-27)
+{
+  const own = read("lib/store/own-photos.ts");
+  const actions = read("app/actions/platform-store.ts");
+  const screen = read("shared/components/platform-admin/store/StorePhotos.tsx");
+  const jpeg = new Uint8Array([0xff, 0xd8, 0xff, 0xe0, 0, 0, 0, 0]);
+  const png = new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
+  // (None of these reach storage: each is refused before a client is made, and this script has no keys.)
+  ok("a photo for a tool that is not in the store is refused", (await saveOwnPhoto("no-such-tool", jpeg)) === "failed" && (await saveOwnPhoto("../klein-11055", jpeg)) === "failed" && (await removeOwnPhoto("no-such-tool")) === "failed");
+  ok("an empty or oversized photo is refused", (await saveOwnPhoto("klein-11055", new Uint8Array(0))) === "size" && (await saveOwnPhoto("klein-11055", new Uint8Array(OWN_PHOTO_MAX_BYTES + 1))) === "size");
+  ok("a file that is not a JPEG by its own bytes is refused", (await saveOwnPhoto("klein-11055", png)) === "type" && (await saveOwnPhoto("klein-11055", new TextEncoder().encode("<svg onload=alert(1)>"))) === "type");
+  ok("with no keys the store reads no photos and does not fail", Object.keys(await readOwnPhotos()).length === 0);
+  ok("a photo fits in what a Server Action may carry", OWN_PHOTO_MAX_BYTES < 1_000_000 && /MAX_BYTES = 8\d\d_000/.test(screen));
+  ok("photos live in the public image bucket, in their own folder", OWN_PHOTO_BUCKET === "directory-public" && /^tool-store(-preview)?$/.test(OWN_PHOTO_FOLDER) && /insert into storage\.buckets[^;]*'directory-public', 'directory-public', true/.test(read("supabase/migrations/214_directory_rich_listings_and_stats.sql")));
+  ok("a preview or a computer never writes the live folder", /VERCEL_ENV === "production"/.test(own) && /LIVE \? "tool-store" : "tool-store-preview"/.test(own));
+  ok("the path is built from a catalog slug, never from the form", /if \(!SLUGS\.has\(slug\)\) return "failed"/.test(own) && /const pathOf = \(slug: string\): string => `\$\{OWN_PHOTO_FOLDER\}\/\$\{slug\}\.jpg`/.test(own) && !/form\.get\("(path|name|folder|bucket)"\)/.test(actions));
+  for (const name of ["saveStorePhotoAction", "removeStorePhotoAction"]) {
+    const body = actions.slice(actions.indexOf(`export async function ${name}`)).split("\nexport ")[0];
+    ok(`${name} checks for a platform admin before anything else`, /^export async function \w+\([^)]*\): Promise<StoreActionResult> \{\n  if \(!\(await admin\(\)\)\) return \{ error: NOT_ALLOWED \};/.test(body) && /toolBySlug/.test(body) && /photoChanged\(\)/.test(body));
+  }
+  ok("the phone crops to a square, resizes, and sends a JPEG", /imageOrientation: "from-image"/.test(screen) && /const SIDE = 1000/.test(screen) && /toBlob\(resolve, "image\/jpeg"/.test(screen));
+  ok("the camera opens from the button on a phone, and a saved picture can be chosen too", /capture="environment"/.test(screen) && (screen.match(/type="file" accept="image\/\*"/g) ?? []).length === 2);
+  ok("photo buttons are finger-sized and side by side", /min-h-11/.test(screen) && /mt-2 flex gap-2/.test(screen));
+  ok("the store reads our photos with the tools", /readOwnPhotos\(\)/.test(read("lib/store/overrides.ts")) && /photo: photos\[item\.slug\]/.test(read("lib/store/overrides.ts")));
+  const partsNow = read("shared/components/resources/store/StoreParts.tsx");
+  ok("a card, a row and a tool page show our photo when there is one", /export const pictureOf/.test(partsNow) && /export function RowPhoto/.test(partsNow) && /<RowPhoto item=\{item\}/.test(read("shared/components/resources/store/StoreShelf.tsx")) && /<RowPhoto item=\{pick\}/.test(read("shared/components/resources/store/BagBuilder.tsx")) && /OWN_PHOTO_CREDIT/.test(read("app/(marketing)/tools/[slug]/page.tsx")));
+  ok("a row with no photo in a list with none keeps its old shape", /if \(!picture && !hold\) return null/.test(partsNow));
+}
 
 // ---- the redesign (owner's brief, 2026-12-26): three doors, Start Here, Do Not Buy Yet, one badge, one button, tiers
 ok("three doors, each opening a real list, each short enough for one line on a phone", STORE_DOORS.length === 3 && STORE_DOORS.every((d) => jobById(d.job) && d.label.length <= 22 && d.short.length <= 11 && d.title.length <= 24) && dup(STORE_DOORS.map((d) => d.job)).length === 0);

@@ -151,7 +151,11 @@ export type StoreOverrides = {
 export const NO_OVERRIDES: StoreOverrides = { amazonTag: null, listings: [], links: [] };
 
 /** A product with the owner's changes applied and its links worked out: what every page renders. */
-export type StoreItem = ToolProduct & { readonly buy: readonly BuyLink[] };
+export type StoreItem = ToolProduct & {
+  readonly buy: readonly BuyLink[];
+  /** The address of our own photo of this tool, when the owner has taken one at Platform > Tool store. */
+  readonly photo?: string;
+};
 
 /** What a tool is called on the page. */
 export const toolName = (t: Pick<ToolProduct, "maker" | "model" | "name">): string => t.name ?? `${t.maker} ${t.model}`;

@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useState, useTransition } from "react";
 import { removeStoreLinkAction, saveAmazonTagAction, saveStoreLinkAction, saveStoreListingAction, type StoreActionResult } from "@/app/actions/platform-store";
+import { StorePhotos } from "@/shared/components/platform-admin/store/StorePhotos";
 import type { StoreRead } from "@/lib/store/overrides";
 import { pt } from "@/shared/components/platform-admin/north-star-m13/platform-north-star-styles";
 import { TOOL_CATALOG, toolName } from "@/shared/lib/store/catalog";
@@ -47,7 +48,7 @@ function Said({ said }: { readonly said: StoreActionResult | null }) {
   );
 }
 
-export function StoreAdminView({ data }: { readonly data: StoreRead }) {
+export function StoreAdminView({ data, photos }: { readonly data: StoreRead; /** Tool slug to the address of our own photo of it. */ readonly photos: Readonly<Record<string, string>> }) {
   const { overrides } = data;
   const [find, setFind] = useState("");
   const words = find.trim().toLowerCase().split(/\s+/).filter(Boolean);
@@ -70,6 +71,7 @@ export function StoreAdminView({ data }: { readonly data: StoreRead }) {
       ) : !data.ok ? (
         <p role="alert" className="rounded-2xl border border-red-300 bg-red-50 px-4 py-3 text-sm text-red-950">Your saved settings could not be read just now. Reload before you change anything.</p>
       ) : null}
+      <StorePhotos photos={photos} />
       <AmazonTag tag={overrides.amazonTag} exact={exact} of={canAmazon.length} />
       <section aria-label="Tools" className="grid grid-cols-1 gap-2.5">
         <div className="flex flex-wrap items-end justify-between gap-3">
