@@ -8,7 +8,7 @@ import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { TOOL_CATALOG, toolName, toolBySlug } from "@/shared/lib/store/catalog.ts";
 import { TOOL_GUIDES } from "@/shared/lib/store/guides.ts";
 import { LAB_TOOLS, labToolFor, toolsUsed } from "@/shared/lib/store/lab-tools.ts";
-import { DEALER_BUTTON, amazonSearchUrl, buildStore, buyRel, cleanRetailerUrl, isAmazonTag, storeMoney } from "@/shared/lib/store/links.ts";
+import { DEALER_BUTTON, amazonCartLink, amazonSearchUrl, buildStore, buyRel, cleanRetailerUrl, isAmazonTag, storeMoney } from "@/shared/lib/store/links.ts";
 import { AMAZON_PAGES } from "@/shared/lib/store/amazon-pages.ts";
 import { TOOL_PHOTOS, missingPhotos, photoSource, toolPhoto2Src, toolPhotoSrc } from "@/shared/lib/store/photos.ts";
 import { NOT_YET, START_HERE, listBadge, shelfBadge } from "@/shared/lib/store/badges.ts";
@@ -32,7 +32,8 @@ const ok = (name, good, detail = "") => {
   if (good) passed += 1;
   else failed.push(`${name}${detail ? `: ${detail}` : ""}`);
 };
-const read = (p) => readFileSync(p, "utf8");
+// Line endings are evened out, so a Windows checkout reads the same as the repository does.
+const read = (p) => readFileSync(p, "utf8").replace(/\r\n/g, "\n");
 const dup = (list) => list.filter((x, i) => list.indexOf(x) !== i);
 
 // ---- the catalog
@@ -222,6 +223,28 @@ ok("a tool page counts its other tools in the earnings line", /storeMoney\(\[ite
 ok("a hidden tool is left out", buildStore([toolBySlug("klein-cl320kit")], { ...NO_OVERRIDES, listings: [{ slug: "klein-cl320kit", enabled: false, best_for: null, category: null }] }).length === 0);
 const sponsored = buildStore([toolBySlug("klein-cl320kit")], { ...NO_OVERRIDES, links: [row("klein-cl320kit", "amazon", "https://www.amazon.com/dp/B000000000", { relationship: "sponsored" })] });
 ok("a paid spot is said, without claiming Amazon pays us", storeMoney(sponsored).anySponsored && !storeMoney(sponsored).amazon);
+// ---- one link to the shopper's Amazon cart (owner, 2026-12-27: "does our cart actually build your cart in amazon")
+const buyOf = (list, slug) => list.find((b) => b.slug === slug)?.buy[0];
+const dayPicks = BAG_NEEDS.filter((n) => n.dayOne).map((n) => n.pick);
+const dayCart = amazonCartLink(dayPicks.map((slug) => buyOf(tagged, slug)));
+const dayExact = dayPicks.filter((slug) => AMAZON_PAGES[slug]);
+ok("the day-one bag makes a cart of its tools that have an exact Amazon page", dayCart !== null && dayCart.count === dayExact.length && dayExact.length >= 2, `${dayCart?.count} of ${dayExact.length}`);
+ok("the cart link is Amazon's own Add to Cart form, with our ID and one of each", dayCart !== null && dayCart.url === `https://www.amazon.com/gp/aws/cart/add.html?AssociateTag=${TAG}&${dayExact.map((slug, i) => `ASIN.${i + 1}=${AMAZON_PAGES[slug]}&Quantity.${i + 1}=1`).join("&")}`, dayCart?.url);
+ok("the cart link goes straight to Amazon and nowhere else", dayCart !== null && new URL(dayCart.url).origin === "https://www.amazon.com" && new URL(dayCart.url).pathname === "/gp/aws/cart/add.html" && !/[<>"' ]/.test(dayCart.url));
+ok("with no tracking ID there is no cart", amazonCartLink(dayPicks.map((slug) => buyOf(bare, slug))) === null);
+ok("a search link never rides in the cart", amazonCartLink(dayPicks.filter((slug) => !AMAZON_PAGES[slug]).map((slug) => buyOf(tagged, slug))) === null && dayPicks.some((slug) => !AMAZON_PAGES[slug] && buyOf(tagged, slug)?.retailer === "amazon"));
+ok("a maker that keeps off Amazon never rides in the cart", blocked.every((t) => amazonCartLink([buyOf(tagged, t.slug), buyOf(tagged, t.slug), buyOf(tagged, dayExact[0])]) === null));
+ok("one tool is not a cart, and the same tool twice is one tool", amazonCartLink([buyOf(tagged, dayExact[0])]) === null && amazonCartLink([buyOf(tagged, dayExact[0]), buyOf(tagged, dayExact[0])]) === null && amazonCartLink([buyOf(tagged, dayExact[0]), undefined, buyOf(tagged, dayExact[1])])?.count === 2);
+const shortLink = buildStore([toolBySlug(dayExact[0])], { ...NO_OVERRIDES, amazonTag: TAG, links: [row(dayExact[0], "amazon", "https://amzn.to/3abcDEF")] })[0].buy[0];
+ok("Amazon's short link never rides in the cart", amazonCartLink([shortLink, buyOf(tagged, dayExact[1])]) === null);
+const pasted = buildStore([toolBySlug("klein-612-4")], { ...NO_OVERRIDES, amazonTag: TAG, links: [row("klein-612-4", "amazon", "https://www.amazon.com/dp/B00TESTASN")] })[0].buy[0];
+ok("a product link the owner pastes joins the cart", !AMAZON_PAGES["klein-612-4"] && amazonCartLink([pasted, buyOf(tagged, dayExact[0])])?.url.includes("ASIN.1=B00TESTASN&Quantity.1=1&ASIN.2="));
+ok("a link with somebody else's ID is left out", amazonCartLink([{ ...pasted, url: "https://www.amazon.com/dp/B00TESTASN/ref=nosim?tag=other-20" }, buyOf(tagged, dayExact[0]), buyOf(tagged, dayExact[1])]) === null || amazonCartLink([buyOf(tagged, dayExact[0]), { ...pasted, url: "https://www.amazon.com/dp/B00TESTASN/ref=nosim?tag=other-20" }, buyOf(tagged, dayExact[1])])?.count === 2);
+const bagCode = read("shared/components/resources/store/BagBuilder.tsx");
+ok("the cart bar comes after the list, so nothing is added above the first tool", bagCode.indexOf("data-bag-cart") > bagCode.indexOf("pockets.map") && bagCode.indexOf("data-bag-cart") < bagCode.lastIndexOf("{after}") && /sticky bottom-0/.test(bagCode));
+ok("the cart holds only what the visitor has not ticked", /const wanted = shown\.filter\(\(r\) => !owns\(r\)\);\s*const cart = amazonCartLink\(wanted\.map\(\(r\) => r\.pick\.buy\[0\]\)\);/.test(bagCode));
+ok("the cart button says Amazon, opens a new tab, is marked as earning, and is counted", /Add \{cart\.count\} to Amazon cart/.test(bagCode) && /href=\{cart\.url\}\s*target="_blank"\s*rel="sponsored nofollow noopener"/.test(bagCode) && /storeCartLabel\(whole\)/.test(bagCode) && !/noreferrer/.test(bagCode));
+ok("the bar says how many it can take and that Amazon shows the list first", /of the \{wanted\.length\} you still need/.test(bagCode) && /You see the list there before anything is added/.test(bagCode));
 ok("a search link says what it searches", new URL(amazonSearchUrl("Klein CL320", null)).searchParams.get("k") === "Klein CL320");
 
 const good = (r, u) => cleanRetailerUrl(r, u).url;

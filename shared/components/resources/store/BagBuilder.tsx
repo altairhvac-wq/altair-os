@@ -1,10 +1,14 @@
 "use client";
 
 import Link from "next/link";
-import { Check } from "lucide-react";
+import { Check, ExternalLink } from "lucide-react";
 import { type ReactNode, useState } from "react";
+import { storeGold } from "@/shared/components/site/altair-look";
 import { useOwnedTools } from "@/shared/hooks/useOwnedTools";
+import { trackEngagement } from "@/shared/lib/analytics/client";
+import { storeCartLabel } from "@/shared/lib/store/analytics";
 import { BAG_NEEDS, BAG_POCKETS, type BagNeed } from "@/shared/lib/store/bag";
+import { amazonCartLink } from "@/shared/lib/store/links";
 import { toolPath } from "@/shared/lib/store/paths";
 import { BuyButton } from "./BuyButton";
 import { ownTool } from "./StoreHelper";
@@ -29,6 +33,11 @@ type Row = { readonly need: BagNeed; readonly pick: StoreCard; readonly other: S
  * From tablet width up the pockets run in two columns (the owner looks at the site in a 790 px window), so twice as
  * many rows are on a screen.
  *
+ * Under the list, one bar offers every tool the visitor still needs to their Amazon cart in one step (owner,
+ * 2026-12-27: "does our cart actually build your cart in amazon"). It rides along the bottom of the screen while the
+ * list is on it, so it takes no room above the first tool. Only tools with an exact Amazon page can go; the rest keep
+ * their own button, and the bar says how many that is.
+ *
  * The rows start right under the menu: one small headline, the two views on one line, and the sentence Amazon needs.
  * (Owner, 2026-12-26: "The header needs to be compact and concise.") Everything else is after the list.
  */
@@ -49,6 +58,9 @@ export function BagBuilder({ items, intro, notice, after }: { readonly items: re
     return list.length ? [{ ...p, list }] : [];
   });
   const dayCount = rows.filter((r) => r.need.dayOne).length;
+  // What is still to buy, and how much of it Amazon can take in one step.
+  const wanted = shown.filter((r) => !owns(r));
+  const cart = amazonCartLink(wanted.map((r) => r.pick.buy[0]));
   return (
     <>
       {intro}
@@ -110,6 +122,25 @@ export function BagBuilder({ items, intro, notice, after }: { readonly items: re
           </section>
         ))}
       </div>
+      {cart ? (
+        <aside data-bag-cart aria-label="Add what you still need to your Amazon cart" className="sticky bottom-0 z-10 -mx-1 mb-5 flex items-center gap-3 rounded-t-xl border border-b-0 border-[rgba(194,160,90,0.45)] bg-[#0b0d0a]/95 px-3 py-2 shadow-[0_-10px_24px_rgba(0,0,0,0.5)] backdrop-blur sm:px-4">
+          <p className={`min-w-0 flex-1 text-[13.5px] leading-snug ${ink.body}`} aria-live="polite">
+            <b className={`font-semibold tabular-nums ${ink.strong}`}>{cart.count}</b> of the {wanted.length} you still need<span className="hidden sm:inline"> can go to Amazon in one step. You see the list there before anything is added</span>.
+          </p>
+          <a
+            href={cart.url}
+            target="_blank"
+            rel="sponsored nofollow noopener"
+            data-cta="bag-amazon-cart"
+            onClick={() => trackEngagement("calculator_used", storeCartLabel(whole), { repeat: true })}
+            className={`${storeGold} shrink-0 py-2 text-center ${storeRing.dark}`}
+          >
+            Add {cart.count} to Amazon cart
+            <ExternalLink aria-hidden="true" className="h-3.5 w-3.5 shrink-0" />
+            <span className="sr-only">. Opens Amazon in a new tab, where you confirm the list.</span>
+          </a>
+        </aside>
+      ) : null}
       {after}
     </>
   );
