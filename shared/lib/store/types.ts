@@ -18,18 +18,26 @@
 
 export const TOOL_CATEGORIES = [
   { id: "meters", label: "Meters and testers", text: "Find out what the electricity is doing, and prove it is off." },
+  { id: "drivers", label: "Screwdrivers, bits and drills", text: "What turns every screw on the unit." },
+  { id: "hand", label: "Pliers, cutters and wrenches", text: "What is in your hand on every call." },
   { id: "refrigerant", label: "Refrigerant and gauges", text: "Pressure, line temperature, charge and leaks." },
   { id: "vacuum", label: "Vacuum and recovery", text: "Get the refrigerant out legally and the air and water out completely." },
   { id: "airflow", label: "Air, gas and combustion", text: "Static pressure, gas pressure, humidity and flue gas." },
-  { id: "hand", label: "Hand tools", text: "What is in your hand on every call." },
   { id: "install", label: "Install tools", text: "Cut, flare, torque and fasten." },
+  { id: "sheetmetal", label: "Sheet metal", text: "Cut, bend and close up duct and panels." },
+  { id: "truck", label: "Roof and truck basics", text: "The plain things a long day runs on: light, power, rope, water." },
   { id: "bags", label: "Bags", text: "Keep it dry, together and findable." },
   { id: "books", label: "Books", text: "For class, and for the nights between calls." },
 ] as const;
 
 export type ToolCategory = (typeof TOOL_CATEGORIES)[number]["id"];
-/** The shelves a tool can be moved to at Platform > Tool store. A book is always a book, and the database's list (migration 234) has no shelf for them. */
-export const MOVABLE_CATEGORIES = TOOL_CATEGORIES.filter((c) => c.id !== "books");
+/**
+ * The shelves a tool can be moved to at Platform > Tool store: the ones the database knows (migration 234). A book is
+ * always a book. The three shelves added for the whole bag (owner, 2026-12-27) are in code only: a tool can sit on one,
+ * but the owner cannot move another tool onto it until a migration adds them to the list.
+ */
+const DATABASE_SHELVES: readonly string[] = ["meters", "refrigerant", "vacuum", "airflow", "hand", "install", "bags"];
+export const MOVABLE_CATEGORIES = TOOL_CATEGORIES.filter((c) => DATABASE_SHELVES.includes(c.id));
 
 /** When a working tech usually needs it. */
 export const TOOL_STAGES = {

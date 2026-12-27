@@ -21,7 +21,7 @@ const T = {
   clamp: { slug: "klein-69140", name: "Klein Tools 69140", kind: "Pipe clamp thermometer probe" },
   bigClamp: { slug: "fieldpiece-jl3pc", name: "Fieldpiece JL3PC", kind: "Wireless pipe clamp" },
   duct: { slug: "fieldpiece-jl3rh", name: "Fieldpiece JL3RH", kind: "Wireless duct psychrometer" },
-  lock: { slug: "master-lock-1457e410ka", name: "Master Lock 1457E410KA", kind: "Electrical lockout and tagout kit" },
+  lock: { slug: "master-lock-410red", name: "Master Lock 410RED", kind: "Safety lockout padlock" },
   prover: { slug: "fluke-prv240", name: "Fluke PRV240", kind: "Proving unit for your meter" },
 } as const satisfies Record<string, LabTool>;
 

@@ -5,7 +5,7 @@ import { ArrowRight, Check, FlaskConical, Minus, PlayCircle } from "lucide-react
 import { loadStore } from "@/lib/store/overrides";
 import { BuyButton } from "@/shared/components/resources/store/BuyButton";
 import { BagLink, HaveButton, StickyBuy } from "@/shared/components/resources/store/StoreBag";
-import { BuySkip, ProductCard, StageBadge, StoreBand, StoreChrome, StoreDisclosure, storeCard, storeDisplay, storeInk, storeLink, storeRing, toCards, ToolPicture } from "@/shared/components/resources/store/StoreParts";
+import { BuySkip, CallMark, ProductCard, StageBadge, StoreBand, StoreChrome, StoreDisclosure, storeCard, storeDisplay, storeInk, storeLink, storeRing, toCards, ToolPicture } from "@/shared/components/resources/store/StoreParts";
 import { StoreVisit } from "@/shared/components/resources/store/StoreVisit";
 import { JsonLdScript } from "@/shared/components/site/JsonLdScript";
 import { openLessons, schoolLessonPath } from "@/shared/lib/resources/school";
@@ -17,8 +17,9 @@ import { guidesWith } from "@/shared/lib/store/guides";
 import { storeMoney } from "@/shared/lib/store/links";
 import { makerBuying } from "@/shared/lib/store/makers";
 import { TOOL_PHOTOS } from "@/shared/lib/store/photos";
-import { TOOLS_PATH, toolGuidePath, toolPath } from "@/shared/lib/store/paths";
+import { TOOL_BAG_PATH, TOOLS_PATH, toolGuidePath, toolPath } from "@/shared/lib/store/paths";
 import { VERDICTS } from "@/shared/lib/store/verdicts";
+import { bagNeedOf } from "@/shared/lib/store/bag";
 
 /**
  * One tool: what it's for, how it's used, what it won't do, and where to buy it. A hidden or unknown tool is a 404.
@@ -58,6 +59,7 @@ export default async function ToolPage({ params }: Props) {
   const lessons = openLessons().filter((l) => item.lessons.includes(l.slug));
   const guides = guidesWith(item.slug);
   const verdict = VERDICTS[item.slug];
+  const bagNeed = bagNeedOf(item.slug);
   const others = (verdict.instead ?? []).flatMap((o) => {
     const other = store.find((t) => t.slug === o.slug);
     return other ? [{ item: other, text: o.text }] : [];
@@ -97,6 +99,13 @@ export default async function ToolPage({ params }: Props) {
             <p className={`mt-2 text-[16px] ${dark.body}`}>{item.kind}</p>
             <div className={`mt-5 px-5 py-4 ${TONE.dark.cardLit}`}>
               <BuySkip verdict={verdict} size="page" tone="dark" />
+              {/* The whole bag's call for this kind of tool: cheap is fine, or spend here, and why. */}
+              {bagNeed ? (
+                <p className={`mt-3 border-t pt-3 text-[15px] leading-snug ${dark.line} ${dark.body}`}>
+                  <CallMark call={bagNeed.call} />. {bagNeed.why}{" "}
+                  <Link href={TOOL_BAG_PATH} className={`${storeLink.dark} underline ${storeRing.dark}`}>See the whole bag</Link>
+                </p>
+              ) : null}
             </div>
             <div id="buy" className="mt-4 flex flex-wrap gap-2">
               {item.buy.map((link, i) => (

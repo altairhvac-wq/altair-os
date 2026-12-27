@@ -109,6 +109,12 @@ const nextConfig: NextConfig = {
         destination: "/technician",
         permanent: false,
       },
+      {
+        // The tool store: NAVAC replaced the NEF6LM flaring tool with the NEF6L2 (2026-12-27). The old page keeps its links.
+        source: "/tools/navac-nef6lm",
+        destination: "/tools/navac-nef6l2",
+        permanent: true,
+      },
       // Retired design experiments (removed 2026-11-12). Old bookmarks land on
       // the dashboard instead of a 404, as their stub pages used to do.
       ...[

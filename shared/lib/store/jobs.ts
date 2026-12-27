@@ -32,7 +32,7 @@ export const TOOL_JOBS: readonly ToolJob[] = [
     id: "start",
     label: "Starting work",
     answer: "Ask your shop what it supplies first. Then buy what leaves your pocket every hour: a meter, drivers, a stripper, your own lock and a small bag. Gauges and a vacuum pump can wait.",
-    picks: ["klein-cl320kit", "klein-32527", "klein-646m", "klein-11055", "master-lock-1457e410ka", "klein-tradesman-tote"],
+    picks: ["klein-cl320kit", "klein-32527", "klein-646m", "klein-11055", "master-lock-410red", "klein-tradesman-tote"],
     more: { href: "/tools/guides/hvac-apprentice-tool-list", label: "The full first-month list, and what can wait" },
   },
   {
@@ -66,7 +66,7 @@ export const TOOL_JOBS: readonly ToolJob[] = [
     id: "install",
     label: "Installs",
     answer: "Cut square, set it level, flare it right, torque it, then prove the vacuum. The flaring tool and torque wrench only pay off if you install mini splits most weeks.",
-    picks: ["ridgid-150", "klein-1202s", "klein-935r", "fieldpiece-mg44", "navac-nef6lm", "navac-ntw1"],
+    picks: ["ridgid-150", "klein-1202s", "klein-935r", "fieldpiece-mg44", "navac-nef6l2", "navac-ntw1"],
   },
   {
     id: "commercial",

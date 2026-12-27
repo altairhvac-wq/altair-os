@@ -14,7 +14,7 @@ export type MakerBuying = {
   /** The same in a few words, for a card. Only where it changes what the buyer should do. */
   readonly short?: string;
   /** For "no": the maker's own page for finding a seller. */
-  readonly dealer?: { readonly label: string; readonly url: string };
+  readonly dealer?: { readonly label: string; readonly url: string; /** The button's words, where "Find a dealer" would be wrong: a store's own brand has one store. */ readonly button?: string };
   readonly source?: string;
 };
 
@@ -66,6 +66,34 @@ export const MAKER_BUYING: Readonly<Record<string, MakerBuying>> = {
     note: "INFICON\u2019s reseller policy doesn\u2019t allow its service tools on Amazon or eBay, so we link to its own page instead.",
     dealer: { label: "Find it at INFICON", url: "https://inficon.com/en/products/leak-detectors/d-tek-3" },
     source: "https://www.inficon.com/media/7694/download/Service-Tools---US-MAP-Policy.pdf",
+  },
+  // Added with the whole bag, 2026-12-27. Warranty words read on each maker's own page that day.
+  Husky: {
+    amazon: "no",
+    short: "Husky is The Home Depot\u2019s own brand. We earn nothing on it.",
+    note: "Husky is The Home Depot\u2019s own brand, so the button opens The Home Depot. We earn nothing on it. Home Depot says it replaces a Husky hand tool that fails, free, at any of its stores.",
+    dealer: { label: "See it at The Home Depot", url: "https://www.homedepot.com/b/Husky/N-5yc1vZrd", button: "See it at Home Depot" },
+    source: "https://www.homedepot.com/hdus/en_US/DTCCOMNEW/fetch/Global_Assets/PDFs/Husky-Warranties-FINAL-v2.pdf",
+  },
+  Milwaukee: {
+    amazon: "yes",
+    note: "Milwaukee\u2019s warranty is for tools bought from an authorized Milwaukee distributor. Check who the seller is before you buy, and keep the receipt.",
+    source: "https://www.milwaukeetool.com/support/registration-and-warranty",
+  },
+  Crescent: {
+    amazon: "yes",
+    note: "Crescent\u2019s warranty covers tools bought from an authorized seller. Check who the seller is before you buy.",
+    source: "https://www.crescenttool.com/support/warranty",
+  },
+  DiversiTech: {
+    amazon: "yes",
+    note: "DiversiTech\u2019s warranty applies to purchases from DiversiTech or an authorized retailer. Check who the seller is before you buy.",
+    source: "https://info.diversitech.com/diversitech-product-warranty-info",
+  },
+  Southwire: {
+    amazon: "yes",
+    note: "Southwire\u2019s warranty covers products bought from Southwire or an authorized seller. Check who the seller is before you buy.",
+    source: "https://www.southwire.com/",
   },
 };
 

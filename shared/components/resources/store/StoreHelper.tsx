@@ -6,8 +6,10 @@ import { type ReactNode, useState } from "react";
 import { rememberStoreJob, setToolOwned, useOwnedTools, useStoreJob } from "@/shared/hooks/useOwnedTools";
 import { trackEngagement } from "@/shared/lib/analytics/client";
 import { storeHaveLabel, storeJobLabel } from "@/shared/lib/store/analytics";
+import { BAG_NEEDS } from "@/shared/lib/store/bag";
 import { listBadge } from "@/shared/lib/store/badges";
 import { DEFAULT_JOB, doorByJob, jobById, STORE_DOORS, TOOL_JOBS } from "@/shared/lib/store/jobs";
+import { TOOL_BAG_PATH } from "@/shared/lib/store/paths";
 import { TIERS } from "@/shared/lib/store/tiers";
 import { StoreBand, type StoreCard, storeButton, storeInk, storeLink, storeOutline, storeRing, ToolCard } from "./StoreParts";
 
@@ -98,6 +100,12 @@ export function StoreHelper({ items, intro, notice, disclosure, after }: { reado
               </li>
             ))}
           </ol>
+
+          {/* The whole bag (owner, 2026-12-27): the first thing after the six, and one tap. */}
+          <Link href={TOOL_BAG_PATH} className={`mt-4 flex min-h-12 items-center justify-between gap-3 rounded-xl border border-[#c2a05a]/60 bg-[linear-gradient(165deg,rgba(50,42,25,0.6),rgba(14,17,13,0.92))] px-4 py-2.5 text-[15px] font-semibold leading-snug text-[#fff9ea] hover:border-[#c2a05a] ${storeRing.dark}`}>
+            <span>Build your whole bag <span className={`font-normal ${dark.body}`}>{BAG_NEEDS.length} tools, with where to save and where to spend</span></span>
+            <ArrowRight aria-hidden="true" className="h-4 w-4 shrink-0 text-[#c2a05a]" />
+          </Link>
 
           {/* Everything said about the list comes after the list. */}
           <div aria-live="polite" className="mt-5 max-w-[46rem]">

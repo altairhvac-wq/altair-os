@@ -8,6 +8,9 @@
  *
  * Pure data. scripts/verify-tool-store.mjs checks that every tool has one.
  */
+import { PRO_VERDICTS } from "./verdicts-pro";
+import { BAG_VERDICTS } from "./verdicts-bag";
+
 export type Verdict = {
   readonly buy: string;
   readonly skip: string;
@@ -128,10 +131,6 @@ export const VERDICTS: Readonly<Record<string, Verdict>> = {
     buy: "You already own DEWALT 20V batteries.",
     skip: "Your batteries are another brand. Stay with that brand.",
   },
-  "navac-nef6lm": {
-    buy: "You install mini splits every week.",
-    skip: "You make a few flares a year. A hand flaring tool will do.",
-  },
   "navac-ntw1": {
     buy: "You tighten flare nuts for a living and want them right every time.",
     skip: "You mostly do 1/4 in. nuts. They sit at the edge of its range.",
@@ -201,4 +200,7 @@ export const VERDICTS: Readonly<Record<string, Verdict>> = {
     skip: "You're new to the trade. Start with the main textbook.",
     instead: [{ slug: "refrigeration-ac-technology-book", text: "The whole trade from the start, in one book." }],
   },
+  // The whole bag and the pro tools added 2026-12-27 live beside their catalog files.
+  ...PRO_VERDICTS,
+  ...BAG_VERDICTS,
 };
