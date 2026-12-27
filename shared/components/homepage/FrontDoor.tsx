@@ -374,7 +374,7 @@ export function FrontDoor({ offer, directoryCount }: { readonly offer: FoundingO
                   <p data-offer-line className={`mt-2 text-[13.5px] leading-relaxed ${TONE.light.body}`}>
                     <b className={`font-semibold ${TONE.light.strong}`}>Founding shops:</b> the first {offer.seatsTotal} companies get {offerLength(offer)} free.
                     {offerShowsSeatCount(offer) ? ` ${offerSeatsLeft(offer)} of ${offer.seatsTotal} seats left.` : ""} Ends {offerLastDay(offer)}.{" "}
-                    <Link href={FOUNDING_OFFER_HREF} data-track="home-software-terms" className={`rounded-sm ${TONE.light.link} ${lightRing}`}>
+                    <Link href={FOUNDING_OFFER_HREF} data-track="home-software-terms" className={`inline-flex min-h-8 items-center rounded-sm ${TONE.light.link} ${lightRing}`}>
                       The terms
                     </Link>
                   </p>
@@ -410,7 +410,7 @@ export function FrontDoor({ offer, directoryCount }: { readonly offer: FoundingO
             </ul>
             <p className={`mt-2 text-[13.5px] ${TONE.light.body}`}>
               Before you decide:{" "}
-              <Link href={`${SITE_MENU_PRICING.href}#not-yet`} data-track="home-software-not-yet" className={`rounded-sm ${TONE.light.link} ${lightRing}`}>
+              <Link href={`${SITE_MENU_PRICING.href}#not-yet`} data-track="home-software-not-yet" className={`inline-flex min-h-8 items-center rounded-sm ${TONE.light.link} ${lightRing}`}>
                 what it does not do yet
               </Link>
               .
@@ -543,7 +543,7 @@ export function FrontDoor({ offer, directoryCount }: { readonly offer: FoundingO
                 Plus{" "}
                 {[menuLink("/resources/templates", "templates"), menuLink("/resources/forms", "printable forms"), menuLink("/insights", "guides"), menuLink("/resources/library", "videos and articles"), { href: "/resources/embed", label: "a calculator for your own site" }].map((link, i, all) => (
                   <span key={link.href}>
-                    <Link href={link.href} data-track="home-owner-plus" className={`rounded-sm ${TONE.light.link} ${lightRing}`}>
+                    <Link href={link.href} data-track="home-owner-plus" className={`inline-flex min-h-8 items-center rounded-sm ${TONE.light.link} ${lightRing}`}>
                       {link.label}
                     </Link>
                     {i < all.length - 2 ? ", " : i === all.length - 2 ? " and " : "."}
