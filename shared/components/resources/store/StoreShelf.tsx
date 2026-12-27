@@ -65,11 +65,6 @@ export function StoreShelf({ items }: { readonly items: readonly StoreCard[] }) 
           ) : null}
         </div>
       </div>
-      {tiered ? (
-        <p className={`mt-3 max-w-[46rem] text-[13.5px] leading-relaxed ${ink.body}`}>
-          <b className={`font-semibold ${ink.strong}`}>{TIERS[1].mark}</b> is {TIERS[1].words}, <b className={`font-semibold ${ink.strong}`}>{TIERS[2].mark}</b> is {TIERS[2].words}, <b className={`font-semibold ${ink.strong}`}>{TIERS[3].mark}</b> is {TIERS[3].words}: the listed price at the maker or an authorized shop, checked in {CHECKED}. The price you pay is the shop&rsquo;s.
-        </p>
-      ) : null}
       <p className="sr-only" aria-live="polite">{query ? `${found.length} of ${items.length} tools` : ""}</p>
       {shelves.length ? (
         <>
@@ -84,11 +79,12 @@ export function StoreShelf({ items }: { readonly items: readonly StoreCard[] }) 
               ))}
             </ul>
           </nav>
-          <div className="mt-7 gap-x-12 lg:columns-2">
+          <div className="mt-5 gap-x-12 sm:mt-7 lg:columns-2">
             {shelves.map((c) => (
               <section key={c.id} id={`shelf-${c.id}`} aria-labelledby={`shelf-${c.id}-title`} className="mb-9 scroll-mt-36 break-inside-avoid lg:scroll-mt-24">
                 <h3 id={`shelf-${c.id}-title`} className={`text-[17px] font-semibold tracking-tight ${ink.head}`}>{c.label}</h3>
-                <p className={`mt-0.5 text-[14.5px] ${ink.body}`}>{c.text}</p>
+                {/* (Not on a phone: the tools come right under the shelf's name there.) */}
+                <p className={`mt-0.5 hidden text-[14.5px] sm:block ${ink.body}`}>{c.text}</p>
                 <ul className="mt-2.5 divide-y divide-[rgba(230,227,220,0.1)] border-y border-[rgba(230,227,220,0.1)]">
                   {c.list.map((item) => {
                     const badge = shelfBadge(item.slug);
@@ -119,6 +115,12 @@ export function StoreShelf({ items }: { readonly items: readonly StoreCard[] }) 
           Nothing here matches that. Try the kind of tool, like &ldquo;meter&rdquo;, or tell us below what to add.
         </p>
       )}
+      {/* What the tiers mean, after the list it belongs to. */}
+      {tiered ? (
+        <p className={`max-w-[46rem] text-[13.5px] leading-relaxed ${ink.body}`}>
+          <b className={`font-semibold ${ink.strong}`}>{TIERS[1].mark}</b> is {TIERS[1].words}, <b className={`font-semibold ${ink.strong}`}>{TIERS[2].mark}</b> is {TIERS[2].words}, <b className={`font-semibold ${ink.strong}`}>{TIERS[3].mark}</b> is {TIERS[3].words}: the listed price at the maker or an authorized shop, checked in {CHECKED}. The price you pay is the shop&rsquo;s.
+        </p>
+      ) : null}
     </section>
   );
 }

@@ -40,9 +40,9 @@ const BAND_WIDTH = { app: "max-w-6xl", wide: "max-w-5xl" } as const;
 const BAND_ROOM = { hero: "pb-9 pt-24 sm:pb-12 sm:pt-28", light: "py-11 sm:py-14", olive: "py-11 sm:py-14", gold: "py-12 sm:py-16" } as const;
 
 /** One band of a store page. Text inside takes its colors from the band's tone: dark for hero and olive, light for the others. */
-export function StoreBand({ kind, width = "wide", className = "", children }: { readonly kind: keyof typeof BAND_ROOM; readonly width?: keyof typeof BAND_WIDTH; readonly className?: string; readonly children: ReactNode }) {
+export function StoreBand({ kind, width = "wide", tight = false, className = "", children }: { readonly kind: keyof typeof BAND_ROOM; readonly width?: keyof typeof BAND_WIDTH; /** The store's own first screen: it starts right under the menu, so the tools do. */ readonly tight?: boolean; readonly className?: string; readonly children: ReactNode }) {
   return (
-    <div className={`${BAND[kind]} ${BAND_ROOM[kind]} px-4 sm:px-8 ${className}`}>
+    <div className={`${BAND[kind]} ${tight ? "pb-9 pt-[4.6rem] sm:pb-12 sm:pt-[5.25rem]" : BAND_ROOM[kind]} px-4 sm:px-8 ${className}`}>
       <div className={`mx-auto ${BAND_WIDTH[width]}`}>{children}</div>
     </div>
   );
@@ -57,8 +57,8 @@ export function StoreDisclosure({ money, tone = "light", brief = false, classNam
   const ink = storeInk[tone];
   if (brief) {
     return (
-      <p className={`text-[13px] leading-relaxed ${tone === "dark" ? ink.body : ink.soft} ${className}`}>
-        <b className={`font-semibold ${ink.strong}`}>{!earns ? "We earn nothing from these links today." : money.amazon ? "As an Amazon Associate I earn from qualifying purchases." : "Some links here earn us a commission."}</b>{earns ? " It costs you nothing extra." : ""}
+      <p className={`text-[12px] leading-snug ${tone === "dark" ? ink.body : ink.soft} ${className}`}>
+        <b className={`font-semibold ${ink.strong}`}>{!earns ? "We earn nothing from these links today." : money.amazon ? "As an Amazon Associate I earn from qualifying purchases." : "Some links here earn us a commission."}</b>
       </p>
     );
   }

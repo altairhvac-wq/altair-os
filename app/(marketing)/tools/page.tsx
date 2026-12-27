@@ -5,7 +5,7 @@ import { loadStore } from "@/lib/store/overrides";
 import { DoNotBuyYet } from "@/shared/components/resources/store/DoNotBuyYet";
 import { BagLink } from "@/shared/components/resources/store/StoreBag";
 import { StoreHelper } from "@/shared/components/resources/store/StoreHelper";
-import { StoreBand, StoreChrome, StoreDisclosure, storeEyebrow, storeHeadline, storeInk, storeLink, storeRing, storeTitle, toCards } from "@/shared/components/resources/store/StoreParts";
+import { StoreBand, StoreChrome, StoreDisclosure, storeDisplay, storeInk, storeLink, storeRing, storeTitle, toCards } from "@/shared/components/resources/store/StoreParts";
 import { StoreShelf } from "@/shared/components/resources/store/StoreShelf";
 import { StoreVisit } from "@/shared/components/resources/store/StoreVisit";
 import { StoreWants } from "@/shared/components/resources/store/StoreWants";
@@ -38,7 +38,9 @@ import { toolName } from "@/shared/lib/store/types";
  * ============ A STORE YOU CAN SHOP IN 30 SECONDS (owner's redesign brief, 2026-12-26) ============
  * "Right now our tool page is unacceptable and I wouldn't even know what to buy." The advice was good, but the page
  * read like an annotated list. Phase 1 of the redesign, top to bottom:
- *   1. The headline, "ask your shop first", and three doors: I am in school, First service job, I run calls solo.
+ *   1. One small headline and three doors on one line: I am in school, First service job, I run calls solo. Nothing
+ *      else is above the tools ("the header needs to be compact and concise"; "ask your shop first" and the rest of
+ *      the words come after them).
  *   2. The six tools that door opens, as short cards: a small square picture slot, one badge, what it is, buy it if,
  *      skip it if, its price tier and one button. "First service job" is the Start Here six. (The first version had a
  *      full-width picture on each card; the owner: "the space each one is taking up is too much... we can see a lot
@@ -116,13 +118,10 @@ export default async function ToolStorePage() {
       <StoreHelper
         items={cards}
         intro={
-          <header>
-            <div className="flex items-center justify-between gap-4">
-              <p className={`inline-flex items-center rounded-full border border-[rgba(194,160,90,0.35)] bg-[rgba(164,130,58,0.12)] px-3.5 py-1.5 ${storeEyebrow} text-[#e8d9ac]`}>Altair Tool Store</p>
-              <BagLink />
-            </div>
-            <h1 className={`${storeHeadline} mt-4 max-w-3xl ${dark.head}`}>HVAC tools worth buying, and what to skip.</h1>
-            <p className={`mt-3 max-w-2xl text-[15.5px] leading-relaxed sm:mt-4 sm:text-[17px] ${dark.strong}`}>Ask your shop what it supplies first. Then buy what leaves your pocket every hour.</p>
+          // One small line, and the bag. No label over it and no sentence under it: the tools start here (owner, 2026-12-26).
+          <header className="flex items-center justify-between gap-3">
+            <h1 className={`${storeDisplay} text-[1.35rem] leading-[1.15] [text-wrap:balance] sm:text-[1.9rem] ${dark.head}`}>HVAC tools worth buying, and what to skip.</h1>
+            <BagLink />
           </header>
         }
         notice={<StoreDisclosure money={money} tone="dark" brief />}

@@ -89,12 +89,13 @@ export const jobById = (id: string): ToolJob | undefined => TOOL_JOBS.find((j) =
 /**
  * The three doors at the top of the store (owner's redesign brief, 2026-12-26): who is buying, in their own words. Each
  * opens one of the lists above. The other lists are still there (a video about contactors links to /tools?for=electrical)
- * and sit under the cards as "more short lists".
+ * and sit under the cards as "more short lists". They are one line of small buttons, never big cards with a sentence
+ * each: the tools have to start right under them (owner, 2026-12-26).
  */
-export const STORE_DOORS: readonly { readonly job: string; readonly label: string; readonly hint: string; readonly title: string; /** Over the cards, where the list's own answer would repeat the line above the doors. */ readonly lead?: string }[] = [
-  { job: "school", label: "I am in school", hint: "Six to get through a first class.", title: "For school" },
-  { job: "start", label: "First service job", hint: "The six that leave your pocket every hour.", title: "Start here", lead: "Six tools, in the order to buy them: a meter, drivers, a stripper, your own lock and a small bag. Gauges and a vacuum pump can wait." },
-  { job: "solo", label: "I run calls solo", hint: "What you carry when nobody is coming to help.", title: "Running calls solo" },
+export const STORE_DOORS: readonly { readonly job: string; readonly label: string; /** The same in two words, for a phone, so the three sit on one line. */ readonly short: string; /** The list's name, for a screen reader. */ readonly title: string }[] = [
+  { job: "school", label: "I am in school", short: "In school", title: "For school" },
+  { job: "start", label: "First service job", short: "First job", title: "Start here" },
+  { job: "solo", label: "I run calls solo", short: "Solo calls", title: "Running calls solo" },
 ];
 export const doorByJob = (job: string) => STORE_DOORS.find((d) => d.job === job);
 

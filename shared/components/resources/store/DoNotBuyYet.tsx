@@ -1,8 +1,8 @@
 import Link from "next/link";
-import { ArrowRight, Hand } from "lucide-react";
+import { ArrowRight } from "lucide-react";
 import { NOT_YET } from "@/shared/lib/store/badges";
 import { toolGuidePath, toolPath } from "@/shared/lib/store/paths";
-import { lower, StoreBand, type StoreCard, storeEyebrow, storeInk, storeLink, storeRing, storeTitle } from "./StoreParts";
+import { lower, StoreBand, type StoreCard, storeInk, storeLink, storeRing, storeTitle } from "./StoreParts";
 
 /**
  * "Do not buy these yet" (owner's redesign brief, 2026-12-26): the band almost no tool store has. Gauges, a vacuum
@@ -21,16 +21,14 @@ export function DoNotBuyYet({ items }: { readonly items: readonly StoreCard[] })
   const ink = storeInk.light;
   return (
     <StoreBand kind="light" width="app">
-      <section aria-labelledby="not-yet-title" id="not-yet" className="scroll-mt-24 rounded-2xl border-2 border-dashed border-[#b98a2c] bg-[#fdf9ef] p-5 sm:p-8">
-        <p className={`flex items-center gap-2 ${storeEyebrow} text-[#8a5a00]`}>
-          <Hand aria-hidden="true" className="h-4 w-4" /> Keep your money
-        </p>
-        <h2 id="not-yet-title" className={`mt-2 ${storeTitle} ${ink.head}`}>Do not buy these yet.</h2>
-        <p className={`mt-3 max-w-[44rem] text-[16px] leading-relaxed ${ink.strong}`}>
-          You need an EPA 608 certification to put gauges on a system in the United States, and most shops supply the big shared tools. Learn on the shop&rsquo;s first. Then buy the one you keep reaching for.
+      <section aria-labelledby="not-yet-title" id="not-yet" className="scroll-mt-24 rounded-2xl border-2 border-dashed border-[#b98a2c] bg-[#fdf9ef] p-4 sm:p-7">
+        {/* A short header: the four things are what the band is for. */}
+        <h2 id="not-yet-title" className={`${storeTitle} ${ink.head}`}>Do not buy these yet.</h2>
+        <p className={`mt-2 max-w-[44rem] text-[15px] leading-snug ${ink.strong}`}>
+          You need an EPA 608 certification to put gauges on a system in the United States, and most shops supply the big shared tools.
         </p>
         {/* (Two across on a phone too: four short ones read faster than a long column.) */}
-        <ul className="mt-6 grid grid-cols-2 gap-x-5 gap-y-4 sm:gap-x-8 sm:gap-y-5 lg:grid-cols-4">
+        <ul className="mt-4 grid grid-cols-2 gap-x-5 gap-y-3 sm:mt-5 sm:gap-x-8 sm:gap-y-5 lg:grid-cols-4">
           {rows.map(({ what, item }) => (
             <li key={item.slug} className={`border-t pt-4 ${ink.line}`}>
               <h3 className={`text-[16px] font-semibold leading-tight sm:text-[17px] ${ink.head}`}>{what}</h3>

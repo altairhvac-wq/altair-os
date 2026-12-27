@@ -84,7 +84,15 @@ ok("no reference picture from the redesign handoff is in the site", !existsSync(
 ok("the drawings are gone", !existsSync("shared/components/resources/store/ToolArt.tsx"));
 
 // ---- the redesign (owner's brief, 2026-12-26): three doors, Start Here, Do Not Buy Yet, one badge, one button, tiers
-ok("three doors, each opening a real list", STORE_DOORS.length === 3 && STORE_DOORS.every((d) => jobById(d.job) && d.label.length <= 22 && d.hint.length <= 60 && d.title.length <= 24) && dup(STORE_DOORS.map((d) => d.job)).length === 0);
+ok("three doors, each opening a real list, each short enough for one line on a phone", STORE_DOORS.length === 3 && STORE_DOORS.every((d) => jobById(d.job) && d.label.length <= 22 && d.short.length <= 11 && d.title.length <= 24) && dup(STORE_DOORS.map((d) => d.job)).length === 0);
+// The owner, 2026-12-26: "the headers don't take up our valuable space for our tools... compact and concise". Above the
+// first tool: one headline, the doors, the one sentence Amazon needs. Everything else comes after the tools.
+const helper = read("shared/components/resources/store/StoreHelper.tsx");
+const aboveTools = helper.slice(helper.indexOf("<StoreBand"), helper.indexOf("<ol "));
+ok("nothing wordy sits above the first tool", !/<p /.test(aboveTools) && !/job\.answer|TIERS|storeTitle|\{disclosure\}|\{after\}/.test(aboveTools) && /\{intro\}/.test(aboveTools) && /\{notice\}/.test(aboveTools) && helper.indexOf("{job.answer}") > helper.indexOf("<ol "), aboveTools.match(/<p /g)?.length ?? "");
+const hero = read("app/(marketing)/tools/page.tsx");
+const introBlock = hero.slice(hero.indexOf("intro={"), hero.indexOf("notice={"));
+ok("the page's own header is one headline and the bag", (introBlock.match(/<h1 /g) ?? []).length === 1 && !/<p /.test(introBlock) && /<BagLink \/>/.test(introBlock));
 ok("the page opens on a door, and that door is Start Here", doorByJob(DEFAULT_JOB)?.title === "Start here");
 ok("every other list is still reachable by its link", TOOL_JOBS.filter((j) => !doorByJob(j.id)).map((j) => j.id).join() === "electrical,refrigerant,airflow,install,commercial,class");
 ok("Start Here is the six, in the order to buy them", START_HERE.join() === jobById("start").picks.join() && START_HERE.length === 6);
