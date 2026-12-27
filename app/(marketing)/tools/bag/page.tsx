@@ -7,8 +7,12 @@ import { BagBuilder } from "@/shared/components/resources/store/BagBuilder";
 import { StoreBand, StoreChrome, StoreDisclosure, storeDisplay, storeInk, storeLink, storeRing, toCards } from "@/shared/components/resources/store/StoreParts";
 import { StoreVisit } from "@/shared/components/resources/store/StoreVisit";
 import { storeMoney } from "@/shared/lib/store/links";
-import { TOOL_BAG_PATH, TOOLS_PATH } from "@/shared/lib/store/paths";
-import { SPEND_WORDS } from "@/shared/lib/store/bag";
+import { TOOL_BAG_PATH, TOOLS_PATH, toolPath } from "@/shared/lib/store/paths";
+import { BAG_NEEDS, BAG_QUESTIONS, SPEND_WORDS } from "@/shared/lib/store/bag";
+import { JsonLdScript } from "@/shared/components/site/JsonLdScript";
+import { PUBLIC_SITE_NAME, PUBLIC_SITE_ORIGIN } from "@/shared/lib/site/public-site";
+import { buildFaqPageStructuredData } from "@/shared/lib/site/structured-data";
+import { toolName } from "@/shared/lib/store/types";
 import { TIERS, TIERS_CHECKED } from "@/shared/lib/store/tiers";
 
 /**
@@ -38,9 +42,27 @@ export default async function ToolBagPage() {
   const items = await loadStore();
   const dark = storeInk.dark;
   const money = storeMoney(items);
+  // What the list below shows: a need whose pick is switched off is left out of the page and of its data alike.
+  const picks = BAG_NEEDS.flatMap((need) => { const item = items.find((i) => i.slug === need.pick); return item ? [{ need, item }] : []; });
   return (
     <StoreChrome>
       <StoreVisit />
+      <JsonLdScript
+        data={{
+          "@context": "https://schema.org",
+          "@type": "CollectionPage",
+          name: TITLE,
+          description: DESCRIPTION,
+          url: `${PUBLIC_SITE_ORIGIN}${TOOL_BAG_PATH}`,
+          isPartOf: { "@type": "WebSite", name: PUBLIC_SITE_NAME, url: PUBLIC_SITE_ORIGIN },
+          mainEntity: {
+            "@type": "ItemList",
+            numberOfItems: picks.length,
+            itemListElement: picks.map(({ need, item }, i) => ({ "@type": "ListItem", position: i + 1, name: `${need.label}: ${toolName(item)}`, url: `${PUBLIC_SITE_ORIGIN}${toolPath(item.slug)}` })),
+          },
+        }}
+      />
+      <JsonLdScript data={buildFaqPageStructuredData(BAG_QUESTIONS)} />
       <StoreBand kind="hero" width="app" tight>
         <BagBuilder
           items={toCards(items)}
@@ -56,6 +78,17 @@ export default async function ToolBagPage() {
                 <b className={`font-semibold ${dark.strong}`}>{TIERS[1].mark}</b> is {TIERS[1].words}, <b className={`font-semibold ${dark.strong}`}>{TIERS[2].mark}</b> is {TIERS[2].words}, <b className={`font-semibold ${dark.strong}`}>{TIERS[3].mark}</b> is {TIERS[3].words}, from listed prices we read in {CHECKED}. The shop&rsquo;s price is the one that counts. Ask your shop what it supplies before you buy the big tools.
               </p>
               <StoreDisclosure money={money} tone="dark" className="mt-4" />
+              <section aria-labelledby="bag-questions" className={`mt-6 border-t pt-5 ${dark.line}`}>
+                <h2 id="bag-questions" className={`text-[17px] font-semibold tracking-tight ${dark.head}`}>Questions people ask</h2>
+                <dl className="mt-2.5 space-y-4">
+                  {BAG_QUESTIONS.map((q) => (
+                    <div key={q.question}>
+                      <dt className={`text-[15.5px] font-semibold ${dark.strong}`}>{q.question}</dt>
+                      <dd className="mt-1">{q.answer}</dd>
+                    </div>
+                  ))}
+                </dl>
+              </section>
               <Link href={TOOLS_PATH} className={`mt-3 inline-flex min-h-11 items-center gap-1.5 text-[15px] ${storeLink.dark} ${storeRing.dark}`}>
                 Short lists by the work you do <ArrowRight aria-hidden="true" className="h-4 w-4" />
               </Link>

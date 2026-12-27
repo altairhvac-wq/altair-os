@@ -146,3 +146,30 @@ export const BAG_NEEDS: readonly BagNeed[] = [
 export const bagNeedOf = (slug: string): BagNeed | undefined => BAG_NEEDS.find((n) => n.pick === slug || n.other?.slug === slug);
 /** "Cheap is fine" or "Spend here", for a tool that is in the bag. */
 export const callOf = (slug: string): SpendCall | null => bagNeedOf(slug)?.call ?? null;
+
+/** A need's name inside a sentence: "Nut drivers, 1/4 and 5/16 in." reads as "nut drivers". */
+const inWords = (n: BagNeed): string => { const w = n.label.split(",")[0]; return /^[A-Z]{2,}/.test(w) ? w : w[0].toLowerCase() + w.slice(1); };
+const listOf = (needs: readonly BagNeed[]): string => { const w = needs.map(inWords); return w.length > 1 ? `${w.slice(0, -1).join(", ")} and ${w[w.length - 1]}` : (w[0] ?? ""); };
+
+/**
+ * The three questions the bag answers, written from the list itself so they can never disagree with it. They are on
+ * the page after the list and in its FAQ data for search engines.
+ */
+export const BAG_QUESTIONS: readonly { readonly question: string; readonly answer: string }[] = (() => {
+  const dayOne = BAG_NEEDS.filter((n) => n.dayOne);
+  const everyday = BAG_NEEDS.filter((n) => !n.askShop && n.pocket !== "charge");
+  return [
+    {
+      question: "What tools does an HVAC tech need on day one?",
+      answer: `A ${listOf(dayOne)}. That is ${dayOne.length} things, and most of them are small. Ask your shop what it supplies before you buy gauges, a vacuum pump, a recovery machine or a scale.`,
+    },
+    {
+      question: "Which HVAC tools are worth spending more on?",
+      answer: `The ones where a poor tool costs you a callback, a part or your safety: ${listOf(everyday.filter((n) => n.call === "spend"))}. Anything that measures refrigerant, vacuum or gas pressure belongs on that list too.`,
+    },
+    {
+      question: "Which HVAC tools can I buy cheap?",
+      answer: `The ones that get lost, loaned out or used up, and the ones where a plain tool does the same job: ${listOf(everyday.filter((n) => n.call === "save"))}.`,
+    },
+  ];
+})();

@@ -82,6 +82,10 @@ const QUESTIONS = [
     answer: "No. We hold no stock and take no orders. Each button opens the shop's own page, and you buy from the shop at the shop's price. Some of those links pay us a small commission, which is said beside them.",
   },
   {
+    question: "Where should I save money on HVAC tools, and where should I spend it?",
+    answer: "Save on what gets lost or used up: screwdrivers, bits, markers, gloves, a tape measure. Spend on what a wrong reading or a slipping jaw costs you: your meter, your lock, wrenches, pliers, and anything that touches refrigerant. The Build your bag page marks every tool one way or the other, with the reason.",
+  },
+  {
     question: "Why are some tools not linked to Amazon?",
     answer: "Some makers say Amazon sellers are not authorized, which can leave you without a warranty. For those tools we link to the maker's own page or dealer list instead, and earn nothing.",
   },

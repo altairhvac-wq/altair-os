@@ -103,7 +103,6 @@ export const doorByJob = (job: string) => STORE_DOORS.find((d) => d.job === job)
 export const STORE_WANTS: readonly { readonly id: string; readonly label: string }[] = [
   { id: "cheaper", label: "Cheaper options" },
   { id: "kits", label: "Whole kits in one box" },
-  { id: "nitrogen", label: "Nitrogen regulator" },
   { id: "torch", label: "Torch kit" },
   { id: "hoses", label: "Hoses" },
   { id: "flare", label: "Hand flaring tool" },

@@ -11,7 +11,7 @@ import { TONE } from "@/shared/lib/site/bands";
 import { PUBLIC_SITE_NAME, PUBLIC_SITE_ORIGIN, buildPublicSocialMetadata } from "@/shared/lib/site/public-site";
 import { guideBySlug, type GuideSection, TOOL_GUIDES } from "@/shared/lib/store/guides";
 import { storeMoney } from "@/shared/lib/store/links";
-import { TOOLS_PATH, toolGuidePath } from "@/shared/lib/store/paths";
+import { TOOL_BAG_PATH, TOOLS_PATH, toolGuidePath } from "@/shared/lib/store/paths";
 
 /**
  * One buying guide: the answer first, then the tools, then the reasoning.
@@ -44,6 +44,8 @@ export default async function ToolGuidePage({ params }: Props) {
     return item ? [{ item, why: p.why }] : [];
   });
   const cards = toCards(picks.map((p) => p.item));
+  // Every guide ends by pointing at the whole bag (owner, 2026-12-27), unless it already does.
+  const next = guide.next.some((n) => n.href === TOOL_BAG_PATH) ? guide.next : [...guide.next, { href: TOOL_BAG_PATH, label: "Build your whole bag", text: "Every tool a tech carries, with where to save and where to spend." }];
   return (
     <StoreChrome>
       <StoreVisit />
@@ -104,7 +106,7 @@ export default async function ToolGuidePage({ params }: Props) {
         <section aria-labelledby="next">
           <h2 id="next" className={`text-[1.3rem] font-semibold leading-snug tracking-tight sm:text-[1.5rem] ${dark.head}`}>Next</h2>
           <ul className="mt-3.5 grid gap-3 sm:grid-cols-2">
-            {guide.next.map((n) => (
+            {next.map((n) => (
               <li key={n.href}>
                 <Link href={n.href} data-track={`next-tools-${guide.slug.slice(0, 40)}`} className={`flex h-full flex-col px-5 py-4 ${storeCard.dark} ${TONE.dark.cardHover} ${storeRing.dark}`}>
                   <span className="inline-flex items-center gap-1.5 text-[16px] font-semibold text-[#c2a05a]">{n.label} <ArrowRight aria-hidden="true" className="h-4 w-4" /></span>
