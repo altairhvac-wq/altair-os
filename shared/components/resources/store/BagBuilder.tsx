@@ -17,6 +17,8 @@ import { pictureOf, RowPhoto, CallMark, type StoreCard, storeInk, storeRing, Tie
 const ink = storeInk.dark;
 const TAB = "inline-flex min-h-11 items-center justify-center rounded-lg border px-3 text-[14px] font-semibold leading-tight transition-colors sm:px-4 sm:text-[15px]";
 const TAB_ON = "border-[#c2a05a] bg-[linear-gradient(165deg,rgba(194,160,90,0.3),rgba(14,17,13,0.85))] text-[#fff9ea]";
+/** The small gold cart: on the bar, and on the corner of each row's button that the bar will take. */
+const CART_MARK = "flex h-5 w-5 items-center justify-center rounded-full bg-[#c2a05a] text-[#14120e] shadow-[0_1px_4px_rgba(0,0,0,0.6)]";
 const TAB_OFF = "border-[rgba(230,227,220,0.22)] bg-[rgba(14,17,13,0.6)] text-[#f3ebdd] hover:border-[#c2a05a]/60";
 
 type Row = { readonly need: BagNeed; readonly pick: StoreCard; readonly other: StoreCard | null };
@@ -37,8 +39,8 @@ type Row = { readonly need: BagNeed; readonly pick: StoreCard; readonly other: S
  * 2026-12-27: "does our cart actually build your cart in amazon"). It rides along the bottom of the screen while the
  * list is on it, so it takes no room above the first tool. Only tools with an exact Amazon page can go; the rest keep
  * their own button, and the bar says how many that is. The rows that will go carry the same small cart the bar shows
- * (owner, 2026-12-27: "add the mark on the rows that are in the cart"). It sits beside the row's own button, so no row
- * gets taller.
+ * (owner, 2026-12-27: "add the mark on the rows that are in the cart"). It sits on the corner of the row's own button,
+ * so no row gets taller and no name is squeezed onto a second line.
  *
  * The rows start right under the menu: one small headline, the two views on one line, and the sentence Amazon needs.
  * (Owner, 2026-12-26: "The header needs to be compact and concise.") Everything else is after the list.
@@ -113,13 +115,17 @@ export function BagBuilder({ items, intro, notice, after }: { readonly items: re
                           <Link href={toolPath(pick.slug)} className={`rounded-sm font-semibold text-[#f3ebdd] underline decoration-[rgba(230,227,220,0.3)] underline-offset-4 hover:text-[#e8d9ac] ${storeRing.dark}`}>{pick.name}</Link>
                           {pick.tier ? <span className="whitespace-nowrap"> <TierMark tier={pick.tier} /></span> : null}
                         </p>
-                        {rides(row) ? (
-                          <span data-in-cart className="-mr-1.5 shrink-0 text-[#c2a05a]">
-                            <ShoppingCart aria-hidden="true" className="h-[18px] w-[18px]" />
-                            <span className="sr-only">Goes to your Amazon cart with the button under the list.</span>
+                        {mine ? null : (
+                          <span className="relative flex shrink-0">
+                            <BuyButton link={pick.buy[0]} slug={pick.slug} name={pick.name} place="bag" look="plain" tone="dark" short />
+                            {rides(row) ? (
+                              <span data-in-cart className={`pointer-events-none absolute -left-2 -top-2 ${CART_MARK}`}>
+                                <ShoppingCart aria-hidden="true" className="h-3 w-3" />
+                                <span className="sr-only">Goes to your Amazon cart with the button under the list.</span>
+                              </span>
+                            ) : null}
                           </span>
-                        ) : null}
-                        {mine ? null : <BuyButton link={pick.buy[0]} slug={pick.slug} name={pick.name} place="bag" look="plain" tone="dark" short />}
+                        )}
                       </div>
                       {other && need.other ? (
                         <p className={`mt-1 text-[13px] leading-snug ${ink.body}`}>
@@ -135,9 +141,10 @@ export function BagBuilder({ items, intro, notice, after }: { readonly items: re
         ))}
       </div>
       {cart ? (
-        <aside data-bag-cart aria-label="Add what you still need to your Amazon cart" className="sticky bottom-0 z-10 -mx-1 mb-5 flex items-center gap-3 rounded-t-xl border border-b-0 border-[rgba(194,160,90,0.45)] bg-[#0b0d0a]/95 px-3 py-2 shadow-[0_-10px_24px_rgba(0,0,0,0.5)] backdrop-blur sm:px-4">
+        <aside data-bag-cart aria-label="Add what you still need to your Amazon cart" className="sticky bottom-0 z-10 -mx-1 mb-5 flex items-center gap-2.5 rounded-t-xl border border-b-0 border-[rgba(194,160,90,0.45)] bg-[#0b0d0a]/95 px-3 py-2 shadow-[0_-10px_24px_rgba(0,0,0,0.5)] backdrop-blur sm:px-4">
+          <span data-cart-mark aria-hidden="true" className={`shrink-0 ${CART_MARK}`}><ShoppingCart className="h-3 w-3" /></span>
           <p className={`min-w-0 flex-1 text-[13.5px] leading-snug ${ink.body}`} aria-live="polite">
-            <b className={`font-semibold tabular-nums ${ink.strong}`}>{cart.count}</b> of the {wanted.length} you still need, marked <ShoppingCart aria-label="with a cart" className="inline h-4 w-4 -translate-y-px text-[#c2a05a]" /><span className="hidden sm:inline">, can go to Amazon in one step. You see the list there before anything is added</span>.
+            <span className="sr-only">Marked with a cart: </span><b className={`font-semibold tabular-nums ${ink.strong}`}>{cart.count}</b> of the {wanted.length} you still need<span className="hidden sm:inline"> can go to Amazon in one step. You see the list there before anything is added</span>.
           </p>
           <a
             href={cart.url}
