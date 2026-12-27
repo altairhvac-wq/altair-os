@@ -99,11 +99,11 @@ export function StageBadge({ stage, tone = "light" }: { readonly stage: StoreIte
 }
 
 /** The two lines this store is built around. */
-export function BuySkip({ verdict, size = "card", tone = "light" }: { readonly verdict: Verdict; readonly size?: "card" | "page"; readonly tone?: StoreTone }) {
-  const text = size === "page" ? "text-[16px]" : "text-[15px]";
+export function BuySkip({ verdict, size = "card", tone = "light" }: { readonly verdict: Verdict; readonly size?: "card" | "page" | "tight"; readonly tone?: StoreTone }) {
+  const text = size === "page" ? "text-[16px]" : size === "tight" ? "text-[14px]" : "text-[15px]";
   const ink = storeInk[tone];
   return (
-    <ul className={`space-y-2 leading-snug ${ink.strong} ${text}`}>
+    <ul className={`${size === "tight" ? "space-y-1.5" : "space-y-2"} leading-snug ${ink.strong} ${text}`}>
       <li className="flex gap-2.5">
         <Check aria-hidden="true" className={`mt-[3px] h-4 w-4 shrink-0 ${ink.good}`} />
         <span><b className={`font-semibold ${ink.head}`}>Buy it if</b> {lower(verdict.buy)}</span>
@@ -150,22 +150,20 @@ export function ToolPlate({ item, heading: H = "h3" }: { readonly item: StoreCar
 // ------------------------------------------------------------------ the store's card (owner's brief, 2026-12-26)
 /**
  * The picture slot: always a square, so nothing on the page moves when a photo arrives. A light, neutral tile; the
- * tool fills most of it. With no photo we may use, the same tile says so in words: the tool's name and "Photo coming".
- * Never a drawing and never somebody else's picture.
+ * tool fills most of it. With no photo we may use, the same tile says "Photo coming" (the tool's name is right beside
+ * it). Never a drawing and never somebody else's picture.
  */
 export function PhotoSlot({ item, sizes, lead = false }: { readonly item: Pick<StoreCard, "slug" | "name" | "kind" | "category">; readonly sizes: string; readonly lead?: boolean }) {
   const photo = TOOL_PHOTOS[item.slug];
   const what = item.category === "books" ? item.name : `${item.name}, ${item.kind}`;
   return (
-    <div className="relative aspect-square w-full overflow-hidden rounded-xl bg-[#efe8da]">
+    <div className="relative aspect-square w-full overflow-hidden rounded-lg bg-[#efe8da]">
       {photo ? (
         <Image src={toolPhotoSrc(item.slug)} alt={what} fill sizes={sizes} preload={lead} loading={lead ? undefined : "lazy"} className="object-contain p-[10%]" />
       ) : (
-        <div role="img" aria-label={`${what}. Photo coming.`} className="absolute inset-0 flex flex-col items-center justify-center gap-1.5 px-2 text-center sm:gap-2 sm:px-5">
-          <Camera aria-hidden="true" className="h-5 w-5 text-[#a4823a] sm:h-6 sm:w-6" strokeWidth={1.6} />
-          {/* (On a phone the slot sits beside the name, so the name is not said twice.) */}
-          <p aria-hidden="true" className="hidden text-[13.5px] font-semibold leading-snug text-[#3a3324] sm:block">{item.name}</p>
-          <p aria-hidden="true" className="text-[10px] font-semibold uppercase leading-tight tracking-[0.12em] text-[#77591B] sm:text-[11px] sm:tracking-[0.18em]">Photo coming</p>
+        <div role="img" aria-label={`${what}. Photo coming.`} className="absolute inset-0 flex flex-col items-center justify-center gap-1 px-1.5 text-center">
+          <Camera aria-hidden="true" className="h-[18px] w-[18px] text-[#a4823a]" strokeWidth={1.6} />
+          <p aria-hidden="true" className="text-[9.5px] font-semibold uppercase leading-tight tracking-[0.1em] text-[#77591B]">Photo coming</p>
         </div>
       )}
     </div>
@@ -196,48 +194,47 @@ export function TierMark({ tier, tone = "dark" }: { readonly tier: PriceTier; re
 }
 
 /**
- * One tool, on the dark ground, to be read in three seconds on a phone: the picture, one badge, what it is, the job it
- * does, when to buy it, when to skip it, its price tier, and one button. A maker that keeps its tools off Amazon gets
- * "Find a dealer" and one line saying why.
+ * One tool, on the dark ground, to be read in three seconds: a small square picture beside one badge, its price tier
+ * and what it is; then when to buy it and when to skip it; then one button. A maker that keeps its tools off Amazon
+ * gets "Find a dealer" and one line saying why.
+ *
+ * It is a short row on purpose (owner, 2026-12-26, on the first version, which had a full-width picture on top:
+ * "the space each one is taking up is too much... we can see a lot more than a couple tools at once"). Six fit on a
+ * computer screen and about three on a phone. The longer line about who it suits is on the tool's own page.
  */
 export function ToolCard({ item, place, badge, lead = false, owned = false, heading: H = "h3" }: { readonly item: StoreCard; readonly place: StorePlace; readonly badge: ToolBadge; /** The first to buy: the gold edge and the gold button. */ readonly lead?: boolean; readonly owned?: boolean; readonly heading?: "h2" | "h3" }) {
   const link = item.buy[0];
   const book = item.category === "books";
   const short = makerBuying(item.maker).short;
   return (
-    <article className={`flex h-full flex-col p-3 ${lead ? TONE_LIT : storeCard.dark}`}>
-      {/* On a phone the picture sits beside the name, so six cards are six short ones. From a tablet up it is the full square on top. */}
-      <div className="flex items-start gap-3.5 sm:block">
-        <Link href={toolPath(item.slug)} tabIndex={-1} aria-hidden="true" className="block w-[7.25rem] shrink-0 sm:w-auto">
-          <PhotoSlot item={item} lead={lead} sizes="(min-width: 1024px) 340px, (min-width: 640px) 45vw, 116px" />
-        </Link>
-        <div className="min-w-0 flex-1 pt-0.5 sm:px-2 sm:pt-3.5">
-          <p className="flex flex-wrap items-center gap-2">
+    <article className={`flex h-full flex-col p-2.5 sm:p-3 ${lead ? TONE_LIT : storeCard.dark}`}>
+      {/* The picture and the name are one tap target, as tall as the picture: the name's link is stretched over both. */}
+      <div className="relative flex items-center gap-3">
+        <div className="w-20 shrink-0 sm:w-24">
+          <PhotoSlot item={item} lead={lead} sizes="96px" />
+        </div>
+        <div className="min-w-0 flex-1">
+          <p className="flex flex-wrap items-center gap-x-2 gap-y-1">
             <BadgePill badge={badge} />
             {owned ? <span className="inline-flex items-center gap-1 text-[12.5px] font-semibold text-emerald-300"><Check aria-hidden="true" className="h-3.5 w-3.5" /> In your bag</span> : null}
+            {item.tier ? <span className="ml-auto text-[13.5px]"><TierMark tier={item.tier} /></span> : null}
           </p>
-          <p className={`mt-2 ${storeEyebrow} ${storeInk.dark.body}`}>{book ? item.maker : item.name}</p>
-          {/* (The name opens the tool's own page: a link tall enough for a thumb.) */}
-          <H className={`text-[18px] font-semibold leading-[1.2] tracking-tight sm:text-[19px] ${storeInk.dark.head}`}>
-            <Link href={toolPath(item.slug)} aria-label={`${item.name}, ${item.kind}`} className={`flex min-h-11 items-center rounded-sm py-1 hover:text-[#e8d9ac] ${storeRing.dark}`}>{book ? item.model : item.kind}</Link>
+          <H className={`mt-1.5 text-[16.5px] font-semibold leading-[1.2] tracking-tight ${storeInk.dark.head}`}>
+            <Link href={toolPath(item.slug)} data-stretched aria-label={`${item.name}, ${item.kind}`} className={`rounded-sm outline-none after:absolute after:inset-0 after:rounded-lg after:content-[''] hover:text-[#e8d9ac] focus-visible:after:ring-2 focus-visible:after:ring-[#c2a05a]/70`}>
+              <span className="line-clamp-2">{book ? item.model : item.kind}</span>
+            </Link>
           </H>
+          <p className={`mt-1 truncate text-[10.5px] font-semibold uppercase tracking-[0.14em] ${storeInk.dark.body}`}>{book ? item.maker : item.name}</p>
         </div>
       </div>
-      <div className="flex flex-1 flex-col px-1.5 pb-1.5 pt-2 sm:px-2 sm:pt-0">
-        <p className={`line-clamp-2 text-[14.5px] leading-snug ${storeInk.dark.body}`}>{book ? item.kind : item.bestFor}</p>
-        <div className={`mt-3 border-t pt-3 ${storeInk.dark.line}`}>
-          <BuySkip verdict={item.verdict} tone="dark" />
-        </div>
-        <p className={`mt-3 flex flex-wrap items-center gap-x-2 text-[13px] leading-snug ${storeInk.dark.body}`}>
-          {item.tier ? <><TierMark tier={item.tier} /><span aria-hidden="true">&middot;</span></> : null}
-          <span>The price is the shop&rsquo;s.</span>
-        </p>
-        {short ? <p className={`mt-1.5 text-[13px] leading-snug ${storeInk.dark.body}`}>{short}</p> : null}
-        <div className="mt-auto pt-4">
-          <BuyButton link={link} slug={item.slug} name={item.name} place={place} look={lead ? "gold" : "cream"} tone="dark" className="w-full" />
-        </div>
-        {link.relationship === "sponsored" ? <p className={`mt-2 text-[12.5px] font-semibold ${storeInk.dark.body}`}>Paid placement</p> : null}
+      <div className={`mt-2 border-t pt-2 sm:mt-2.5 sm:pt-2.5 ${storeInk.dark.line}`}>
+        <BuySkip verdict={item.verdict} size="tight" tone="dark" />
       </div>
+      {short ? <p className={`mt-2 text-[12.5px] leading-snug ${storeInk.dark.body}`}>{short}</p> : null}
+      <div className="mt-auto pt-2.5 sm:pt-3">
+        <BuyButton link={link} slug={item.slug} name={item.name} place={place} look={lead ? "gold" : "cream"} tone="dark" className="w-full" />
+      </div>
+      {link.relationship === "sponsored" ? <p className={`mt-2 text-[12.5px] font-semibold ${storeInk.dark.body}`}>Paid placement</p> : null}
     </article>
   );
 }

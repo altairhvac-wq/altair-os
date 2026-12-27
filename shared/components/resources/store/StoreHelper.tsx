@@ -8,6 +8,7 @@ import { trackEngagement } from "@/shared/lib/analytics/client";
 import { storeHaveLabel, storeJobLabel } from "@/shared/lib/store/analytics";
 import { listBadge } from "@/shared/lib/store/badges";
 import { DEFAULT_JOB, doorByJob, jobById, STORE_DOORS, TOOL_JOBS } from "@/shared/lib/store/jobs";
+import { TIERS } from "@/shared/lib/store/tiers";
 import { StoreBand, type StoreCard, storeButton, storeInk, storeLink, storeOutline, storeRing, storeTitle, ToolCard } from "./StoreParts";
 
 /** Marking a tool as owned, from anywhere. Counted once per tap; taking it back is not counted. */
@@ -61,8 +62,9 @@ export function StoreHelper({ items, intro, notice, disclosure, after }: { reado
     <section aria-labelledby="helper-title" id="helper" className="scroll-mt-24">
       <StoreBand kind="hero" width="app">
         {intro}
-        <h2 id="helper-title" className={`mt-6 text-[15px] font-semibold ${dark.head}`}>Which one is you?</h2>
-        <div role="group" aria-labelledby="helper-title" className="mt-3 grid gap-2.5 sm:grid-cols-3">
+        <h2 id="helper-title" className={`mt-5 text-[15px] font-semibold sm:mt-6 ${dark.head}`}>Which one is you?</h2>
+        {/* Three across on a phone too, so the first tools are on the first screen. */}
+        <div role="group" aria-labelledby="helper-title" className="mt-2.5 grid grid-cols-3 gap-2 sm:mt-3 sm:gap-2.5">
           {STORE_DOORS.map((d) => {
             const on = d.job === job.id;
             return (
@@ -71,20 +73,25 @@ export function StoreHelper({ items, intro, notice, disclosure, after }: { reado
                 type="button"
                 aria-pressed={on}
                 onClick={() => pick(d.job)}
-                className={`flex min-h-[4.5rem] flex-col justify-center rounded-xl border px-4 py-3 text-left transition-colors ${storeRing.dark} ${on ? "border-[#c2a05a] bg-[linear-gradient(165deg,rgba(194,160,90,0.26),rgba(14,17,13,0.85))]" : "border-[rgba(230,227,220,0.22)] bg-[rgba(14,17,13,0.6)] hover:border-[#c2a05a]/60"}`}
+                className={`flex min-h-[3.5rem] flex-col justify-center rounded-xl border px-3 py-2 text-left transition-colors sm:min-h-[4.5rem] sm:px-4 sm:py-3 ${storeRing.dark} ${on ? "border-[#c2a05a] bg-[linear-gradient(165deg,rgba(194,160,90,0.26),rgba(14,17,13,0.85))]" : "border-[rgba(230,227,220,0.22)] bg-[rgba(14,17,13,0.6)] hover:border-[#c2a05a]/60"}`}
               >
-                <span className={`text-[17px] font-semibold leading-tight ${dark.head}`}>{d.label}</span>
-                <span className={`mt-1 text-[14px] leading-snug ${on ? dark.strong : dark.body}`}>{d.hint}</span>
+                <span className={`text-[14.5px] font-semibold leading-tight sm:text-[17px] ${dark.head}`}>{d.label}</span>
+                <span className={`mt-1 hidden text-[14px] leading-snug sm:block ${on ? dark.strong : dark.body}`}>{d.hint}</span>
               </button>
             );
           })}
         </div>
-        <div className="mt-4">{notice}</div>
+        <div className="mt-3 sm:mt-4">{notice}</div>
 
-        <div id={LIST_ID} className="mt-9 scroll-mt-24 sm:mt-11">
+        <div id={LIST_ID} className="mt-6 scroll-mt-24 sm:mt-10">
           <h2 className={`${storeTitle} ${dark.head}`}>{door?.title ?? job.label}</h2>
           <div aria-live="polite" className="mt-2.5 max-w-[44rem]">
-            <p className={`text-[16px] leading-relaxed ${dark.strong}`}>{door?.lead ?? job.answer}</p>
+            <p className={`text-[15.5px] leading-relaxed sm:text-[16px] ${dark.strong}`}>{door?.lead ?? job.answer}</p>
+            {picks.some((p) => p.tier !== null) ? (
+              <p className={`mt-2 text-[13px] leading-relaxed ${dark.body}`}>
+                {TIERS[1].mark} is {TIERS[1].words}, {TIERS[2].mark} is {TIERS[2].words}, {TIERS[3].mark} is {TIERS[3].words}. The price is the shop&rsquo;s.
+              </p>
+            ) : null}
             {owned ? (
               <p className={`mt-2 text-[15px] ${dark.body}`}>
                 <b className={`font-semibold ${dark.head}`}>You have {owned} of {picks.length}.</b> {next ? `Next: the ${next.name}.` : "That is the whole list. Nothing here to buy."}
@@ -92,7 +99,7 @@ export function StoreHelper({ items, intro, notice, disclosure, after }: { reado
             ) : null}
           </div>
 
-          <ol className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+          <ol className="mt-5 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
             {picks.map((item) => (
               <li key={item.slug}>
                 <ToolCard item={item} place="pick" badge={listBadge(item.slug, item.stage)} lead={item.slug === next?.slug} owned={have.includes(item.slug)} />

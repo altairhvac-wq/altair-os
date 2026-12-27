@@ -39,8 +39,10 @@ import { toolName } from "@/shared/lib/store/types";
  * "Right now our tool page is unacceptable and I wouldn't even know what to buy." The advice was good, but the page
  * read like an annotated list. Phase 1 of the redesign, top to bottom:
  *   1. The headline, "ask your shop first", and three doors: I am in school, First service job, I run calls solo.
- *   2. The six tools that door opens, as cards: a square picture slot, one badge, what it is, buy it if, skip it if,
- *      its price tier and one button. "First service job" is the Start Here six.
+ *   2. The six tools that door opens, as short cards: a small square picture slot, one badge, what it is, buy it if,
+ *      skip it if, its price tier and one button. "First service job" is the Start Here six. (The first version had a
+ *      full-width picture on each card; the owner: "the space each one is taking up is too much... we can see a lot
+ *      more than a couple tools at once". Six now fit on a computer screen and about three on a phone.)
  *   3. "Do not buy these yet": gauges, a vacuum pump, a recovery machine and a scale, and why.
  *   4. Every tool, by shelf, with chips that stay under the menu on a phone. The Start Here six are marked there, not
  *      sold twice. Nothing is tagged "New".
@@ -120,7 +122,7 @@ export default async function ToolStorePage() {
               <BagLink />
             </div>
             <h1 className={`${storeHeadline} mt-4 max-w-3xl ${dark.head}`}>HVAC tools worth buying, and what to skip.</h1>
-            <p className={`mt-4 max-w-2xl text-[16px] leading-relaxed sm:text-[17px] ${dark.strong}`}>Ask your shop what it supplies first. Then buy what leaves your pocket every hour.</p>
+            <p className={`mt-3 max-w-2xl text-[15.5px] leading-relaxed sm:mt-4 sm:text-[17px] ${dark.strong}`}>Ask your shop what it supplies first. Then buy what leaves your pocket every hour.</p>
           </header>
         }
         notice={<StoreDisclosure money={money} tone="dark" brief />}
