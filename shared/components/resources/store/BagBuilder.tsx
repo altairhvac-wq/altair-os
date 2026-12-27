@@ -91,7 +91,7 @@ export function BagBuilder({ items, intro, notice, after }: { readonly items: re
                       {/* Our pick and its button share a line. The other rung goes under them at full width, so a phone row stays short. */}
                       <div className="mt-1 flex items-center gap-3">
                         <p className="min-w-0 flex-1 text-[14px] leading-snug">
-                          <Link href={toolPath(pick.slug)} className={`inline-flex min-h-11 items-center rounded-sm font-semibold text-[#f3ebdd] underline decoration-[rgba(230,227,220,0.3)] underline-offset-4 hover:text-[#e8d9ac] ${storeRing.dark}`}>{pick.name}</Link>
+                          <Link href={toolPath(pick.slug)} className={`rounded-sm font-semibold text-[#f3ebdd] underline decoration-[rgba(230,227,220,0.3)] underline-offset-4 hover:text-[#e8d9ac] ${storeRing.dark}`}>{pick.name}</Link>
                           {pick.tier ? <span className="whitespace-nowrap"> <TierMark tier={pick.tier} /></span> : null}
                         </p>
                         {mine ? null : <BuyButton link={pick.buy[0]} slug={pick.slug} name={pick.name} place="bag" look="plain" tone="dark" short />}
