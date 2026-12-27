@@ -215,10 +215,12 @@ export function LabHome() {
 
   // A room (LabRoom.tsx): the host's call opens for the whole crew, here.
   const room = useRoom();
-  const startCrewCall = (unit: string, avoid: string | null = null) => {
+  const startCrewCall = (unit: string, avoid: string | null = null, picked = 0) => {
     const k = KITS[unit];
     if (!k) return;
-    startRoomCall({ unit, call: k.callNumber(pickCall(readProgress(), null, avoid, Math.random, k.faults)) as number, hints });
+    // The host's own pick when it is a call this unit has; otherwise one drawn the way calls come in.
+    const call = picked && k.faultForCall(picked) ? picked : (k.callNumber(pickCall(readProgress(), null, avoid, Math.random, k.faults)) as number);
+    startRoomCall({ unit, call, hints });
   };
   const crewCall = room.status === "open" ? (room.call?.n ?? 0) : 0;
   useEffect(() => {
@@ -276,7 +278,7 @@ export function LabHome() {
           onTour={() => start("tour")}
           onClass={() => setSheet("new")}
           onReplay={(u, id) => { setUnitId(u); setSection(null); start(sim, null, id, undefined, u); }}
-          room={(onCard) => <LabRoom units={UNITS} kits={KITS} hints={hints} onHints={setHints} onStart={(u) => startCrewCall(u)} onCard={onCard} />}
+          room={(onCard) => <LabRoom units={UNITS} kits={KITS} hints={hints} onHints={setHints} onStart={(u, n) => startCrewCall(u, null, n)} onCard={onCard} />}
         />
       ) : <>
       {sheet === "new" ? classBuilder : null}

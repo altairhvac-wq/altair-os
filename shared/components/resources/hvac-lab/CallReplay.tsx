@@ -78,10 +78,16 @@ export function CallReplay({ fault, path, proven, hints }: { readonly fault: Bas
             <ol>
               {lead.map((s, i) => {
                 const v = s.seen.at(-1)?.value ?? "";
+                // Leads left on through a start-up see more than the number they end on: an igniter that got 120 volts
+                // and lost them reads "0.0 to 119.7 V AC", not "0.0 V AC".
+                const all = s.seen.map((x) => x.value).filter((x): x is number => typeof x === "number" && Number.isFinite(x));
+                const low = all.length ? formatValue(s.test.tool, Math.min(...all)) : "";
+                const high = all.length ? formatValue(s.test.tool, Math.max(...all)) : "";
+                const shown = typeof v !== "number" ? v : low !== high && all.length === s.seen.length ? `${low} to ${high} ${s.unit}` : `${formatValue(s.test.tool, v)}${v === Infinity ? "" : ` ${s.unit}`}`;
                 return (
                   <li key={i} className={i === lead.length - 1 ? styles.replayProof : styles.replayGood}>
                     <span>
-                      <b>{kit.describeTest(s.test as never)}</b> {typeof v === "number" ? `${formatValue(s.test.tool, v)}${v === Infinity ? "" : ` ${s.unit}`}` : v}
+                      <b>{kit.describeTest(s.test as never)}</b> {shown}
                     </span>
                     <small>{s.kind === "dead" ? "Power off first. " : s.kind === "restart" ? "On a fresh start. " : ""}{i === lead.length - 1 ? "That proves it." : s.left === 1 ? "One answer left." : `${s.left} answers still possible.`}</small>
                   </li>

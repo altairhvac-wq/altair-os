@@ -1748,33 +1748,7 @@
   .work {
     container: work / inline-size;
   }
-  @container work (max-width: 830px) {
-    .bar1 {
-      flex-direction: column;
-      align-items: stretch;
-      gap: 2px;
-    }
-    .bar1 .views button {
-      min-height: 34px;
-    }
-    .sequence {
-      justify-content: space-between;
-    }
-    .tray {
-      flex-direction: column;
-      gap: 7px;
-    }
-    .tray .controls {
-      display: flex;
-      flex-wrap: nowrap;
-    }
-    .tray .controls .toggle {
-      flex: 1 1 auto;
-      min-height: 34px;
-      padding: 0 8px 0 7px;
-      gap: 7px;
-    }
-  }
+  /* (How the rows stack when the unit's column is narrow is at the end of this file: "the unit's column, by its width".) */
 }
 
 /* the leads */
@@ -4471,5 +4445,123 @@
   to {
     transform: translate(-50%, -11.54%) rotate(0);
     opacity: 1;
+  }
+}
+
+/* ============================================================ the unit's column, by its width (2026-12-27)
+ * Found while filming the Lab: on a 1280 to 1440 wide laptop the section tabs ran under the start-up row, the meter's
+ * buttons sat on the switches (worse with a crew mate's lock on one), and the switches stacked so tall on the heat pump
+ * that the picture shrank to a strip. The column the unit sits in decides, not the window, so it also holds with the
+ * readings panel open:
+ *   wide    (over 960 px)  one row of tabs and start-up signs; the switches in two columns with their whole words.
+ *   laptop  (960 or less)  tabs on their own row, all of them showing, the start-up signs under them; the switches in
+ *                          two short columns beside the meter.
+ *   narrow  (800 or less)  the switches go under the meter and wrap, so none is ever cut off.
+ * The meter never shrinks below what it needs, so nothing can be pushed on top of anything.
+ */
+@media (min-width: 1021px) {
+  /* A crew mate's lock on a switch takes the row to itself, so its name never widens the block. */
+  .tray .controls .toggle.lockedOut {
+    grid-column: 1 / -1;
+  }
+  .toggle .lockedBy {
+    min-width: 0;
+  }
+  .toggle .lockedBy .long {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  /* The lead's side (Left, Right) is written over its holster: a parked lead's cable hangs below it. */
+  .tray .holsters em {
+    order: -1;
+  }
+  .tray .holsters i {
+    height: 104px;
+  }
+  @container work (min-width: 801px) {
+    .tray .meter {
+      min-width: min-content;
+    }
+    .tray .controls {
+      flex: 0 1 auto;
+      min-width: 0;
+    }
+  }
+  @container work (max-width: 960px) {
+    .bar1 {
+      flex-direction: column;
+      align-items: stretch;
+      gap: 2px;
+    }
+    .bar1 .views button {
+      min-height: 34px;
+    }
+    .bar1 .views .long,
+    .tray .controls .toggle > .long {
+      display: none;
+    }
+    .bar1 .views .short,
+    .tray .controls .toggle > .short {
+      display: inline;
+    }
+    .sequence {
+      justify-content: space-between;
+    }
+    .case {
+      grid-template-columns: minmax(160px, 1fr) minmax(200px, 246px);
+    }
+    .tray .controls {
+      grid-template-columns: repeat(2, minmax(0, auto));
+      gap: 5px;
+    }
+    .tray .controls .toggle {
+      min-width: 0;
+      min-height: 30px;
+      padding: 0 8px 0 7px;
+      gap: 7px;
+      font-size: 13px;
+      white-space: nowrap;
+      overflow: hidden;
+    }
+  }
+  @container work (max-width: 800px) {
+    .tray {
+      flex-direction: column;
+      gap: 7px;
+    }
+    .tray .controls {
+      display: flex;
+      flex-wrap: wrap;
+    }
+    .tray .controls .toggle,
+    .tray .controls .speed {
+      flex: 1 1 auto;
+      min-height: 34px;
+    }
+  }
+  /* The schematic's zoom buttons sit in its heading, not on the drawing, where on six units they covered its words. */
+  .paper h2 {
+    gap: 8px;
+  }
+  .paper h2 .overWords {
+    flex: 1 1 auto;
+  }
+  .paperKeys {
+    flex: none;
+    display: flex;
+  }
+  .paperKeys:empty {
+    display: none;
+  }
+  .paper .paperKeys .zoomKeys {
+    position: static;
+    display: flex;
+    gap: 4px;
+    transform: none;
+  }
+  .paper .paperKeys .zoomKeys button {
+    width: 34px;
+    height: 34px;
   }
 }
