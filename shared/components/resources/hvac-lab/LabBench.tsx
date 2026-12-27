@@ -171,6 +171,20 @@ function Bench({ kit, fault, mode, onClose, onAnother, onTry, daily = false, onF
   // The schematic's zoom buttons go in its heading on a computer (a phone keeps them in the drawing's empty corner).
   const [paperKeys, setPaperKeys] = useState<HTMLElement | null>(null);
   const wide = useWide();
+  // The section tabs and the start-up signs share a row while both fit. A unit with more tabs than the row holds (the
+  // heat pump's 13 on a 1536 wide screen) gets them on a row of their own, so no tab hides behind the fade.
+  const bar = useRef<HTMLDivElement>(null);
+  const [crowded, setCrowded] = useState(false);
+  useEffect(() => {
+    const row = bar.current;
+    if (!row || typeof ResizeObserver === "undefined") return;
+    const across = (list: Element | undefined) => (list ? [...list.children].reduce((n, c) => n + c.getBoundingClientRect().width + 4, 0) : 0);
+    const check = () => setCrowded(across(row.children[0]) + across(row.children[1]) + 16 > row.clientWidth);
+    const watch = new ResizeObserver(check);
+    watch.observe(row);
+    check();
+    return () => watch.disconnect();
+  }, [kit.id]);
   const [showLog, setShowLog] = useState(false);
   const [over, setOver] = useState<Over | null>(null);
   // The sound switch is the player's own setting: it is remembered for the next call.
@@ -723,7 +737,7 @@ function Bench({ kit, fault, mode, onClose, onAnother, onTry, daily = false, onF
 
       <div className={`${styles.columns} ${side ? styles.withSide : ""}`} inert={sheet !== "none"}>
         <section className={styles.work} aria-label={`The ${kit.noun}`}>
-          <div className={styles.bar1}>
+          <div ref={bar} className={styles.bar1} data-stack={crowded ? "" : undefined}>
             <div className={`${styles.views} ${kit.views.length > 6 ? styles.manyViews : ""}`} role="group" aria-label="Choose a section">
               {canTool ? (
                 <button type="button" data-view="tool" aria-pressed={toolOpen} className={styles.view3d} onClick={() => setToolOpen(true)}>

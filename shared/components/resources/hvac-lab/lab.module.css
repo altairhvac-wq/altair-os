@@ -4457,7 +4457,9 @@
  *   laptop  (960 or less)  tabs on their own row, all of them showing, the start-up signs under them; the switches in
  *                          two short columns beside the meter.
  *   narrow  (800 or less)  the switches go under the meter and wrap, so none is ever cut off.
- * The meter never shrinks below what it needs, so nothing can be pushed on top of anything.
+ * The meter never shrinks below what it needs (its screen and its buttons are fixed widths), so nothing can be pushed
+ * on top of anything. A unit whose tabs still don't fit beside the start-up signs on a wide column (the heat pump's 13)
+ * is stacked by the bench itself: LabBench.tsx measures the row and sets data-stack.
  */
 @media (min-width: 1021px) {
   /* A crew mate's lock on a switch takes the row to itself, so its name never widens the block. */
@@ -4466,6 +4468,7 @@
   }
   .toggle .lockedBy {
     min-width: 0;
+    max-width: 11rem;
   }
   .toggle .lockedBy .long {
     overflow: hidden;
@@ -4479,13 +4482,33 @@
   .tray .holsters i {
     height: 104px;
   }
+  /* Tabs that don't fit never run under the start-up signs: they slide. */
+  .bar1 .views {
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+  .bar1 .views::-webkit-scrollbar {
+    display: none;
+  }
+  .bar1[data-stack] {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 2px;
+  }
+  .bar1[data-stack] .views button {
+    min-height: 34px;
+  }
+  .bar1[data-stack] .sequence {
+    justify-content: space-between;
+  }
   @container work (min-width: 801px) {
+    /* The two holsters, the case's border and padding, its screen (170 px at least) and its buttons (220). */
     .tray .meter {
-      min-width: min-content;
+      min-width: 538px;
     }
-    .tray .controls {
-      flex: 0 1 auto;
-      min-width: 0;
+    /* (The clamp meter's picture and its tool tiles need less.) */
+    .tray .meter:has(.fpBench) {
+      min-width: 430px;
     }
   }
   @container work (max-width: 960px) {
@@ -4509,11 +4532,22 @@
       justify-content: space-between;
     }
     .case {
-      grid-template-columns: minmax(160px, 1fr) minmax(200px, 246px);
+      grid-template-columns: minmax(150px, 1fr) minmax(196px, 246px);
+    }
+    .tray .meter {
+      min-width: 494px;
     }
     .tray .controls {
       grid-template-columns: repeat(2, minmax(0, auto));
       gap: 5px;
+    }
+    .tray .controls .toggle > .short {
+      min-width: 0;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .tray .speed button {
+      padding: 0 5px;
     }
     .tray .controls .toggle {
       min-width: 0;
@@ -4529,6 +4563,9 @@
     .tray {
       flex-direction: column;
       gap: 7px;
+    }
+    .tray .meter {
+      min-width: 0;
     }
     .tray .controls {
       display: flex;
