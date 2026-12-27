@@ -36,6 +36,17 @@ export function LabRoom({ units, kits, hints, onHints, onStart, onCard }: {
   const [unit, setUnit] = useState(() => (ready.some((u) => u.id === player.last) ? player.last : (ready[0]?.id ?? "furnace")));
   // The call the host picked for this unit; 0 is "any call".
   const [call, setCall] = useState(0);
+  // Who hosts is only known once this browser has heard who else is here, and a player who just joined can see
+  // themselves a moment before they see the host. The host's panel waits that moment out, so a guest is never shown
+  // "Pick the unit and start" for a blink (seen on the live site, 2026-12-27).
+  const [steadyIn, setSteadyIn] = useState<string | null>(null);
+  const opened = room.status === "open" ? room.key : null;
+  useEffect(() => {
+    if (!opened) return;
+    const id = window.setTimeout(() => setSteadyIn(opened), 1200);
+    return () => window.clearTimeout(id);
+  }, [opened]);
+  const steady = opened !== null && steadyIn === opened;
   // The crew sees a call sign or badge changed while in the room.
   useEffect(() => {
     showMe(player);
@@ -136,7 +147,7 @@ export function LabRoom({ units, kits, hints, onHints, onStart, onCard }: {
           </ul>
         </section>
 
-        {room.status !== "open" ? null : host ? (
+        {room.status !== "open" || !steady ? null : host ? (
           <section className={panel} aria-labelledby="lab-room-start">
             <h3 id="lab-room-start" className="text-[16px] font-semibold text-[#fff9ea]">
               Pick the unit and start

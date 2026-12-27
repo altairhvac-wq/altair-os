@@ -34,6 +34,13 @@ const handlers = new Set<(e: RoomEvent, from: Mate) => void>();
 let client: SupabaseClient | null = null;
 let channel: RealtimeChannel | null = null;
 let noteId = 0;
+/**
+ * A "this is the call" from someone this browser has not seen in the room yet. The host's list of who is here can be a
+ * moment ahead of a new player's: the host sees them, starts the call, and the message lands before the new player's
+ * browser knows who the host is. It used to be dropped, and that player waited in the room for a call that never
+ * opened (found on the live site, 2026-12-27). It is kept, one at most, and taken when its sender turns out to host.
+ */
+let waiting: { readonly from: string; readonly call: RoomCall } | null = null;
 /** Messages taken from each mate in the last few seconds: a browser gone wrong can't flood the others. */
 const heard = new Map<string, number[]>();
 const LIMIT = { messages: 40, seconds: 5 };
@@ -79,7 +86,12 @@ function take(raw: unknown) {
   const x = raw as { from?: unknown; e?: unknown } | null;
   if (!x || typeof x.from !== "string" || x.from === state.me?.id) return;
   const from = state.crew.find((m) => m.id === x.from);
-  if (!from) return; // not one of the crew (or the room is full)
+  if (!from) {
+    // Not one of the crew as far as this browser has seen (or the room is full). A call is kept until it has.
+    const early = state.key ? readEvent(x.e) : null;
+    if (early?.t === "call") waiting = { from: x.from, call: { unit: early.unit, call: early.call, hints: early.hints, n: early.n } };
+    return;
+  }
   const now = Date.now();
   const recent = (heard.get(from.id) ?? []).filter((t) => now - t < LIMIT.seconds * 1000);
   if (recent.length >= LIMIT.messages) return;
@@ -103,6 +115,12 @@ function present() {
   // The room is open once this player is seen in it: until then nobody knows who hosts.
   const inRoom = crew.some((m) => m.id === state.me?.id);
   set({ crew, ...(state.status === "joining" && inRoom ? { status: "open" as const } : {}) });
+  // A call that got here before its sender did: now that the host is known, it opens.
+  if (waiting && crew.some((m) => m.id === waiting?.from)) {
+    const early = waiting;
+    waiting = null;
+    if (hostOf(crew)?.id === early.from && (!state.call || early.call.n > state.call.n)) set({ call: early.call });
+  }
   if (before.length === 0) return;
   const name = (m: Mate) => m.name || "A tech";
   // (Only someone who came in after this player "joined"; the ones already there were simply there.)
@@ -151,6 +169,7 @@ export async function openRoom(key: string): Promise<void> {
 export async function leaveRoom(): Promise<void> {
   const ch = channel;
   channel = null;
+  waiting = null;
   heard.clear();
   if (state.key) set(IDLE);
   if (ch && client) {
