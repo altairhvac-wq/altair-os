@@ -56,6 +56,10 @@ export type BenchRun = {
   revBy: string;
   /** The wires each crew mate has lifted, by their id in the room. Alone, there are none. */
   mates: Readonly<Record<string, readonly string[]>>;
+  /** This player's own lock on a crew's shared unit: the switches (by toggle id) it holds off. Alone, the lockout panel keeps it. */
+  lock: readonly string[];
+  /** Each crew mate's lock, by their id in the room. */
+  locks: Readonly<Record<string, readonly string[]>>;
 };
 
 export type BenchScreen = {
@@ -75,6 +79,8 @@ export type BenchScreen = {
   readonly fixed: boolean;
   readonly unsafe: number;
   readonly volts: Readonly<Record<NodeId, number>>;
+  /** On a crew's shared unit: who has a lock on each switch (a mate's id in the room; "me" for this player's own). */
+  readonly locked: Readonly<Record<string, readonly string[]>>;
 };
 
 export const TICK = 0.1;
@@ -152,7 +158,7 @@ export function beginBench(kit: AnyKit, fault: BaseFault | null, speed: number, 
   const r: BenchRun = {
     kit, fault, parts, s: kit.unit.start(parts, controls), controls, hold: false, speed, mode: "volts", red: null, black: null,
     liftWires: false, log: [], scenes: new Map(), sceneSince: 0, sceneNow: "", lastRead: 0, fixed: false, unsafe: 0, nextId: 1,
-    rev: 0, revBy: "", mates: {},
+    rev: 0, revBy: "", mates: {}, lock: [], locks: {},
   };
   // A unit that has been running a while when the tech walks up (kit.walkUp). The customer watched those minutes and
   // told dispatch what it did, so they count as seen, the same way the walkthrough's arrival does.
@@ -196,11 +202,38 @@ export function measureBench(r: BenchRun): { readonly value: number | string | n
   return { value: kit.read(r.s, r.parts, test), note: "", danger: false, test };
 }
 
+const NO_LOCKS: Readonly<Record<string, readonly string[]>> = {};
+/** Who has a lock on each switch of a crew's shared unit: a mate's id in the room, or "me". */
+export function lockedOf(r: BenchRun): Readonly<Record<string, readonly string[]>> {
+  if (r.lock.length === 0 && Object.keys(r.locks).length === 0) return NO_LOCKS;
+  const out: Record<string, string[]> = {};
+  for (const id of r.lock) (out[id] ??= []).push("me");
+  for (const [mate, ids] of Object.entries(r.locks)) for (const id of ids) (out[id] ??= []).push(mate);
+  return out;
+}
+
+/**
+ * A lock holds its switch off: any locked switch that is on is put back off. Returns the ones it held, so the player
+ * who tried can be told whose lock it is. (One lock for each person: it stays off until every lock is off.)
+ */
+export function holdLocks(r: BenchRun): string[] {
+  const held: string[] = [];
+  for (const id of Object.keys(lockedOf(r))) {
+    const t = (r.kit.toggles as readonly { id: string; on: (c: Any) => boolean; set: (c: Any, on: boolean) => Any }[]).find((x) => x.id === id);
+    if (t && t.on(r.controls)) {
+      r.controls = t.set(r.controls, false);
+      held.push(id);
+    }
+  }
+  return held;
+}
+
 export function screenOfBench(r: BenchRun): BenchScreen {
   const m = measureBench(r);
   return {
     s: r.s, controls: r.controls, hold: r.hold, speed: r.speed, mode: r.mode, red: r.red, black: r.black, liftWires: r.liftWires,
     value: m.value, unit: toolOf(r.kit, r.mode)?.unit ?? "", note: m.note, danger: m.danger, log: r.log, fixed: r.fixed, unsafe: r.unsafe, volts: r.kit.volts(r.s),
+    locked: lockedOf(r),
   };
 }
 
@@ -320,7 +353,8 @@ export function adoptBench(r: BenchRun, entries: readonly SharedEntry[], from: s
 /**
  * A crew in a room works on one unit (owner 2026-12-26: "when one player pulls a disconnect or flips a breaker, the
  * other sees it happen"). Each player keeps their own meter and leads; what crosses is the unit itself: its state, its
- * controls, whether it is paused, its speed, how long it has looked this way, and the wires each player has lifted.
+ * controls, whether it is paused, its speed, how long it has looked this way, the wires each player has lifted, and
+ * the lock each player has hung on it (a lock holds its switch off for the whole crew until every lock is off).
  *
  * `rev` counts the changes made to the unit and `by` is who made the newest. A browser takes a unit that is newer
  * than its own (a higher rev; at the same rev, the higher `by`), or the same one further along in time. That settles two
@@ -335,6 +369,8 @@ export type SharedUnit = {
   readonly hold: boolean;
   readonly speed: number;
   readonly lift: Readonly<Record<string, readonly string[]>>;
+  /** Each player's lock: the switches (by toggle id) it holds off. */
+  readonly locks: Readonly<Record<string, readonly string[]>>;
 };
 export const SHARED_SPEEDS: readonly number[] = [1, 4, 12, 60];
 /** How far apart two browsers' units may run before the one behind is brought up, in the unit's own seconds. */
@@ -342,8 +378,10 @@ export const sharedSlack = (speed: number) => Math.max(0.6, 0.4 * speed);
 
 export function shareUnit(r: BenchRun, me: string): SharedUnit {
   settle(r);
-  return { rev: r.rev, by: r.revBy, s: r.s, controls: r.controls, since: r.sceneSince, hold: r.hold, speed: r.speed, lift: { ...r.mates, [me]: ownLifted(r) } };
+  return { rev: r.rev, by: r.revBy, s: r.s, controls: r.controls, since: r.sceneSince, hold: r.hold, speed: r.speed, lift: { ...r.mates, [me]: ownLifted(r) }, locks: allLocks(r, me) };
 }
+/** Every lock on the unit by who hung it, this player's included. */
+const allLocks = (r: BenchRun, me: string): Readonly<Record<string, readonly string[]>> => (r.lock.length ? { ...r.locks, [me]: r.lock } : r.locks);
 export const clockOfBench = (r: BenchRun) => ({ rev: r.rev, by: r.revBy, time: timeOf(r), speed: r.speed, hold: r.hold, fixed: r.fixed });
 
 /** What a crew mate did to the unit, for the line the rest of the crew sees. */
@@ -352,8 +390,10 @@ export type UnitChange =
   | { readonly kind: "lift"; readonly on: boolean }
   | { readonly kind: "setting" }
   | { readonly kind: "hold"; readonly on: boolean }
-  | { readonly kind: "speed"; readonly speed: number };
-type UnitFace = { readonly controls: Any; readonly hold: boolean; readonly speed: number };
+  | { readonly kind: "speed"; readonly speed: number }
+  /** A player hung their lock (`ids`: the switches it holds off), or took it off. */
+  | { readonly kind: "lock"; readonly on: boolean; readonly who: string; readonly ids: readonly string[] };
+type UnitFace = { readonly controls: Any; readonly hold: boolean; readonly speed: number; readonly locks?: Readonly<Record<string, readonly string[]>> };
 export function unitChanges(kit: AnyKit, before: UnitFace, after: UnitFace): UnitChange[] {
   const out: UnitChange[] = [];
   for (const t of kit.toggles as readonly { id: string; on: (c: Any) => boolean; label: (c: Any) => string }[]) {
@@ -366,6 +406,12 @@ export function unitChanges(kit: AnyKit, before: UnitFace, after: UnitFace): Uni
   if (out.length === 0 && JSON.stringify(kit.withLifted(before.controls, [])) !== JSON.stringify(kit.withLifted(after.controls, []))) out.push({ kind: "setting" });
   if (after.hold !== before.hold) out.push({ kind: "hold", on: after.hold });
   if (after.speed !== before.speed) out.push({ kind: "speed", speed: after.speed });
+  // A lock last: it is the line a player most needs to see, and the newest line is the one shown over the bench.
+  for (const who of new Set([...Object.keys(before.locks ?? {}), ...Object.keys(after.locks ?? {})])) {
+    const was = before.locks?.[who] ?? [];
+    const now = after.locks?.[who] ?? [];
+    if ((was.length > 0) !== (now.length > 0)) out.push({ kind: "lock", on: now.length > 0, who, ids: now.length ? now : was });
+  }
   return out;
 }
 
@@ -432,6 +478,7 @@ export function adoptUnit(r: BenchRun, u: SharedUnit, me: string): { readonly ch
   if (r.fixed) return null;
   const kit = r.kit;
   const lift = Object.entries(u.lift ?? {});
+  const locks = Object.entries(u.locks ?? {});
   let newer = false;
   try {
     if (!Number.isInteger(u.rev) || u.rev < 0 || typeof u.by !== "string" || typeof u.hold !== "boolean" || !SHARED_SPEEDS.includes(u.speed) || !Number.isFinite(u.since)) return null;
@@ -444,6 +491,9 @@ export function adoptUnit(r: BenchRun, u: SharedUnit, me: string): { readonly ch
     const wire = (w: unknown) => typeof w === "string" && Object.prototype.hasOwnProperty.call(kit.wires, w);
     if (!Array.isArray(u.controls.lifted) || !u.controls.lifted.every(wire)) return null;
     if (lift.length > 8 || !lift.every(([id, ws]) => /^[a-z0-9]{10}$/.test(id) && Array.isArray(ws) && ws.every(wire))) return null;
+    // A lock is on switches this unit has, and nothing else.
+    const switches = (kit.toggles as readonly { id: string }[]).map((t) => t.id);
+    if (locks.length > 8 || !locks.every(([id, ids]) => /^[a-z0-9]{10}$/.test(id) && Array.isArray(ids) && ids.length <= switches.length && ids.every((x) => typeof x === "string" && switches.includes(x)))) return null;
     // Would this bench run from there? Everything the screen asks of a unit, tried before anything is kept.
     const time = kit.unit.time(u.s) as number;
     const next = kit.unit.step(u.s, r.parts, u.controls, TICK);
@@ -463,7 +513,7 @@ export function adoptUnit(r: BenchRun, u: SharedUnit, me: string): { readonly ch
   } catch {
     return null;
   }
-  const before: UnitFace = { controls: r.controls, hold: r.hold, speed: r.speed };
+  const before: UnitFace = { controls: r.controls, hold: r.hold, speed: r.speed, locks: allLocks(r, me) };
   // Power came back on (anything but the call): the wires go back on, the same as when this player does it.
   const turnedOn = (kit.toggles as readonly { id: string; on: (c: Any) => boolean }[]).some((t) => t.id !== "call" && t.on(u.controls) && !t.on(before.controls));
   r.s = u.s;
@@ -473,15 +523,22 @@ export function adoptUnit(r: BenchRun, u: SharedUnit, me: string): { readonly ch
   r.rev = u.rev;
   r.revBy = u.by;
   r.mates = Object.fromEntries(lift.filter(([id]) => id !== me).map(([id, ws]) => [id, [...ws].sort()]));
+  r.locks = Object.fromEntries(locks.filter(([id, ids]) => id !== me && ids.length > 0).map(([id, ids]) => [id, [...ids].sort()]));
+  // This player's own lock is theirs to say: if the unit that arrived didn't have it (two changes crossed), it is still
+  // on, and it still holds its switch off.
+  const theirsOfMine = [...(u.locks?.[me] ?? [])].sort().join();
+  const mineHeld = r.lock.length > 0 && (r.kit.toggles as readonly { id: string; on: (c: Any) => boolean; set: (c: Any, on: boolean) => Any }[]).some((t) => r.lock.includes(t.id) && t.on(r.controls));
+  if (mineHeld) for (const t of r.kit.toggles as readonly { id: string; on: (c: Any) => boolean; set: (c: Any, on: boolean) => Any }[]) if (r.lock.includes(t.id) && t.on(r.controls)) r.controls = t.set(r.controls, false);
+  const lockAgain = mineHeld || theirsOfMine !== [...r.lock].sort().join();
   r.sceneNow = keyOf(r);
   r.sceneSince = Math.min(Math.max(0, u.since), timeOf(r));
   r.lastRead = Math.min(r.lastRead, timeOf(r));
   if (turnedOn) r.liftWires = false;
   const had = (r.controls as Controls).lifted.join();
   reliftBench(r);
-  const again = (r.controls as Controls).lifted.join() !== had;
+  const again = (r.controls as Controls).lifted.join() !== had || lockAgain;
   recordBench(r, false);
-  return { changes: unitChanges(kit, before, { controls: u.controls, hold: u.hold, speed: u.speed }), newer, again };
+  return { changes: unitChanges(kit, before, { controls: u.controls, hold: u.hold, speed: u.speed, locks: u.locks ?? {} }), newer, again };
 }
 
 export function gradeBench(r: BenchRun) {

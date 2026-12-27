@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
-  type BenchRun, type BenchScreen, type LogEntry, type SharedEntry, type SharedUnit, type UnitChange, TICK, adoptBench, adoptUnit, advanceBench, beginBench, clockOfBench, gradeBench, modeForSpot, pointsOfTest, recordBench, reliftBench, sceneOfBench, screenOfBench, shareUnit, powerOffWords,
+  type BenchRun, type BenchScreen, type LogEntry, type SharedEntry, type SharedUnit, type UnitChange, TICK, adoptBench, adoptUnit, advanceBench, beginBench, clockOfBench, gradeBench, holdLocks, lockedOf, modeForSpot, pointsOfTest, recordBench, reliftBench, sceneOfBench, screenOfBench, shareUnit, powerOffWords,
 } from "@/shared/lib/hvac-lab/engine/bench";
 import { type AnyKit, type BaseFault, type BaseTest, callControls, type Hand, inSentence, type Point, pressSpot } from "@/shared/lib/hvac-lab/kit";
 
@@ -28,7 +28,7 @@ export function useBench(kit: AnyKit, initial: BaseFault | null, initialSpeed = 
 
   const paused = useRef(false);
   // A crew's shared unit (LabCrew.tsx): who this player is in the room, and who to tell when they change the unit.
-  const shared = useRef<{ readonly me: string; readonly changed: (u: SharedUnit) => void } | null>(null);
+  const shared = useRef<{ readonly me: string; readonly changed: (u: SharedUnit) => void; /** A lock stopped a switch: which switches, and who holds a lock on them. */ readonly held?: (ids: readonly string[], by: readonly string[]) => void } | null>(null);
   // This player's newest switch flip, kept a moment: if a mate's change made at the same instant wins, it is done again.
   const lastOwn = useRef<{ readonly rev: number; readonly at: number; readonly redo: (r: BenchRun) => void } | null>(null);
   useEffect(() => {
@@ -54,7 +54,7 @@ export function useBench(kit: AnyKit, initial: BaseFault | null, initialSpeed = 
     const pointById = new Map((kit.points as readonly Point[]).map((p) => [p.id, p] as const));
     const two = (mode: string) => Boolean(kit.tools.find((t: { mode: string }) => t.mode === mode)?.twoLead);
     /** The unit as the crew shares it: its controls, whether it is paused, its speed. */
-    const face = (r: BenchRun) => `${JSON.stringify(r.controls)}|${r.hold}|${r.speed}`;
+    const face = (r: BenchRun) => `${JSON.stringify(r.controls)}|${r.hold}|${r.speed}|${r.lock.join()}|${JSON.stringify(r.locks)}`;
     /** This player changed the shared unit: it counts as one more change, theirs, and the crew is told. */
     const tell = (r: BenchRun, redo: ((r: BenchRun) => void) | null) => {
       const sh = shared.current;
@@ -69,6 +69,12 @@ export function useBench(kit: AnyKit, initial: BaseFault | null, initialSpeed = 
     const change = (fn: (r: BenchRun) => void, placed = false, again = false) => {
       const was = shared.current ? face(run.current) : "";
       fn(run.current);
+      // A lock holds its switch off, whoever tries it and however (the tray, the picture, a reset).
+      if (shared.current && !run.current.fixed) {
+        const by = lockedOf(run.current);
+        const held = holdLocks(run.current);
+        if (held.length) shared.current.held?.(held, [...new Set(held.flatMap((id) => by[id] ?? []))]);
+      }
       record(placed);
       refresh();
       if (shared.current && face(run.current) !== was) tell(run.current, again ? fn : null);
@@ -166,10 +172,25 @@ export function useBench(kit: AnyKit, initial: BaseFault | null, initialSpeed = 
        * A crew shares this unit: `changed` gets it each time this player changes it (LabCrew.tsx sends it on).
        * Null: the unit is this player's own again.
        */
-      share: (me: string | null, changed?: (u: SharedUnit) => void) => {
-        shared.current = me && changed ? { me, changed } : null;
+      share: (me: string | null, changed?: (u: SharedUnit) => void, held?: (ids: readonly string[], by: readonly string[]) => void) => {
+        shared.current = me && changed ? { me, changed, held } : null;
         lastOwn.current = null;
       },
+      /**
+       * This player's lock on the crew's unit: the switches it holds off (it turns them off, the way a lock only goes on
+       * in OFF). An empty list takes it off. On a unit that isn't shared it does nothing: the lockout panel keeps the lock.
+       */
+      setLock: (ids: readonly string[]) =>
+        change((r) => {
+          if (!shared.current) return;
+          r.lock = [...ids].sort();
+        }, false, true),
+      /** Who is in the room now: a lock whose owner has left comes off (nobody is there to take it off). */
+      crewIs: (ids: readonly string[]) =>
+        change((r) => {
+          if (!shared.current || Object.keys(r.locks).every((id) => ids.includes(id))) return;
+          r.locks = Object.fromEntries(Object.entries(r.locks).filter(([id]) => ids.includes(id)));
+        }),
       /** The unit as this player has it, to send to the crew. Null: not shared, or already repaired here. */
       unit: (): SharedUnit | null => (shared.current && !run.current.fixed ? shareUnit(run.current, shared.current.me) : null),
       /** Where this player's unit is: its change count, its own clock, and whether this player is looking away (a sheet is open). */

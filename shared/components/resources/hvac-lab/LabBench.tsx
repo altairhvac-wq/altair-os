@@ -270,7 +270,7 @@ function Bench({ kit, fault, mode, onClose, onAnother, onTry, daily = false, onF
   // A crew in a room works this call together, on one unit: a switch one flips, all see; readings cross between them
   // and count as proof for all (LabCrew.tsx).
   const toolModes = useMemo(() => (kit.tools as readonly { readonly mode: string }[]).map((t) => t.mode), [kit]);
-  const mates = useCrew({ on: crew && counted, unit: kit.id, call: callNo, tools: toolModes, log: screen.log, adopt: actions.adopt, bench: actions, noun: kit.noun });
+  const mates = useCrew({ on: crew && counted, unit: kit.id, call: callNo, tools: toolModes, log: screen.log, adopt: actions.adopt, bench: actions, noun: kit.noun, switches: kit.toggles });
   const sendLab = useCallback(
     (...args: Parameters<typeof labLabels>) => {
       for (const label of labLabels(...args)) trackEngagement("calculator_used", label, { repeat: true });
@@ -507,7 +507,11 @@ function Bench({ kit, fault, mode, onClose, onAnother, onTry, daily = false, onF
     setSafe(null);
     setHeld(null);
     setLockOn(false);
-    if (mates.live) for (const id of powerWas.current) actions.setToggle(id, true);
+    if (mates.live) {
+      // This player's lock comes off first; the power goes back on unless a mate's lock is still on it.
+      actions.setLock([]);
+      for (const id of powerWas.current) actions.setToggle(id, true);
+    }
     actions.repair();
     // Straight to the heat: the customer is waiting.
     actions.setSpeed(12);
@@ -534,6 +538,11 @@ function Bench({ kit, fault, mode, onClose, onAnother, onTry, daily = false, onF
     setSafe(zone);
     close();
   };
+  // A crew mate's lock on this call's disconnect (it is one unit): on the picture, on the tray, and in this player's own
+  // lockout, where it keeps the switch off until every lock is off.
+  const crewZone = plan?.kind === "lock" ? plan.zone : null;
+  const mateHolders = crewZone ? [...new Set(crewZone.off.flatMap((id) => screen.locked[id] ?? []))].filter((h) => h !== "me") : [];
+  const mateLock = mates.lockWords(mateHolders);
   // While it is being made safe, the meter and the leads show what the panel put them on.
   const bench = safe ? heldScreen(kit, screen, partsNow, held) : screen;
   const redNode = nodeOf(bench.red);
@@ -732,10 +741,11 @@ function Bench({ kit, fault, mode, onClose, onAnother, onTry, daily = false, onF
               close={safe ? lockClose(safe, held, view) : null}
               under={<SwitchNow kit={kit} view={view} controls={screen.controls} />}
               extra={
-                safe ? (
+                safe || mateLock ? (
                   <>
-                    {lockOn && safe.lock?.view === view ? <LockAndTag at={safe.lock} faint={(bench.red ?? bench.black)?.view === view} /> : null}
-                    {metalPoint(safe)?.view === view ? <i className={styles.metalSpot} data-spot="lock-metal" style={{ left: `${(safe.metal?.x ?? 0) * 100}%`, top: `${(safe.metal?.y ?? 0) * 100}%` }} /> : null}
+                    {safe && lockOn && safe.lock?.view === view ? <LockAndTag at={safe.lock} faint={(bench.red ?? bench.black)?.view === view} /> : null}
+                    {mateLock && crewZone?.lock?.view === view ? <LockAndTag at={crewZone.lock} faint={(bench.red ?? bench.black)?.view === view} whose={mateLock} beside={Boolean(safe && lockOn)} /> : null}
+                    {safe && metalPoint(safe)?.view === view ? <i className={styles.metalSpot} data-spot="lock-metal" style={{ left: `${(safe.metal?.x ?? 0) * 100}%`, top: `${(safe.metal?.y ?? 0) * 100}%` }} /> : null}
                   </>
                 ) : null
               }
@@ -827,12 +837,13 @@ function Bench({ kit, fault, mode, onClose, onAnother, onTry, daily = false, onF
             {safe ? (
               <LockPanel
                 kit={kit} zone={safe} screen={screen} parts={partsNow} guided={mode === "help"} held={held} onHeld={setHeld} onSwitch={actions.setToggle} onSpeed={actions.setSpeed} onView={setView}
-                onAway={() => setAwayAt(view)} onLocked={() => setLockOn(true)} onSound={lockSound} onRepair={(s) => repair(safe, s)} flipRef={flipSwitch}
+                onAway={() => setAwayAt(view)} onLocked={() => { setLockOn(true); actions.setLock(safe.off); }} onSound={lockSound}
+                mateLock={mateLock ? `${mateLock} ${mateHolders.length > 1 ? "are" : "is"} on it too. It stays off until every lock is off.` : null} onRepair={(s) => repair(safe, s)} flipRef={flipSwitch}
               />
             ) : null}
             <div hidden={Boolean(safe)} className={`${styles.controls} ${kit.toggles.length > 3 ? styles.manyToggles : ""}`}>
               {(kit.toggles as readonly { id: string; short: string; label: (c: unknown) => string; on: (c: unknown) => boolean }[]).map((t) => (
-                <Toggle key={t.id} small on={t.on(screen.controls)} onClick={() => actions.setToggle(t.id, !t.on(screen.controls))} label={t.label(screen.controls)} short={t.short} />
+                <Toggle key={t.id} small on={t.on(screen.controls)} onClick={() => actions.setToggle(t.id, !t.on(screen.controls))} label={t.label(screen.controls)} short={t.short} lock={mates.lockWords(screen.locked[t.id])} />
               ))}
               <Toggle small on={screen.hold} onClick={() => actions.setHold(!screen.hold)} label={`Pause the ${kit.noun}`} short="Pause" />
               <div className={styles.speed} role="group" aria-label="Speed">
@@ -997,9 +1008,9 @@ function Sign({ name, value, on, spin = 0, mono = false }: { readonly name: stri
   );
 }
 
-function Toggle({ on, onClick, label, short, small = false }: { readonly on: boolean; readonly onClick: () => void; readonly label: string; readonly short?: string; readonly small?: boolean }) {
+function Toggle({ on, onClick, label, short, small = false, lock = null }: { readonly on: boolean; readonly onClick: () => void; readonly label: string; readonly short?: string; readonly small?: boolean; /** A lock on this switch, on a crew's shared unit: "Sam’s lock". */ readonly lock?: string | null }) {
   return (
-    <button type="button" className={`${styles.toggle} ${small ? styles.small : ""}`} aria-pressed={on} aria-label={short ? label : undefined} onClick={onClick}>
+    <button type="button" className={`${styles.toggle} ${small ? styles.small : ""} ${lock ? styles.lockedOut : ""}`} aria-pressed={on} aria-label={lock ? `${label}. ${lock} on it.` : short ? label : undefined} onClick={onClick}>
       <i aria-hidden="true" />
       {short ? (
         <>
@@ -1009,6 +1020,12 @@ function Toggle({ on, onClick, label, short, small = false }: { readonly on: boo
       ) : (
         label
       )}
+      {lock ? (
+        <span className={styles.lockedBy} data-locked-by={lock}>
+          <Lock aria-hidden="true" size={12} strokeWidth={2.6} />
+          <span className={styles.long}>{lock}</span>
+        </span>
+      ) : null}
     </button>
   );
 }

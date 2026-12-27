@@ -4326,6 +4326,24 @@
   background: rgba(194, 160, 90, 0.22);
   box-shadow: 0 0 0 2px rgba(194, 160, 90, 0.35);
 }
+/* A lock on a switch of a crew's shared unit: the tray shows whose it is. */
+.toggle.lockedOut {
+  border-color: #c4453a;
+  box-shadow: 0 0 0 2px rgba(196, 69, 58, 0.4);
+}
+.toggle .lockedBy {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  flex: none;
+  padding: 2px 7px 2px 5px;
+  border-radius: 99px;
+  background: #b3261e;
+  color: #fff;
+  font-size: 11.5px;
+  font-weight: 700;
+  line-height: 1.2;
+}
 .lockTag {
   position: absolute;
   z-index: 6;

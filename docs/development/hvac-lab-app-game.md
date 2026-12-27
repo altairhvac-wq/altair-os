@@ -88,9 +88,20 @@ it has looked this way, and the wires each player has lifted (`SharedUnit`, abou
   player furthest along leads.
 - **The first to close the customer's call starts the unit.** The others join it where it is.
 - **Lifted wires** are kept per player. The unit has all of them off; power coming back on puts them all back.
+- **A lock holds for the whole crew** (one lock for each person). When a player hangs their lock in the lockout
+  panel it goes on the shared unit (`BenchRun.lock`, sent as `SharedUnit.locks`). While any lock is on a switch
+  nobody can turn it on: not from the tray, the picture or a reset (`holdLocks`, run after every change), and the
+  player who tried is told whose lock it is. The lock and tag hang on the switch in every player's picture and the
+  tray shows a red lock with the name. With two locks on it, it stays off until both are off.
+  - A player's own lock is theirs to say: if a unit arrives without it (two changes crossed), their browser puts it
+    back, puts the switch back off, and sends the unit on (`adoptUnit` returns `again`).
+  - It comes off with that player's repair, when they leave the call, or when they leave the room (the rest of the
+    crew drops a lock whose owner is gone, `crewIs`).
+  - The lockout panel follows the switch as it really stands: if a mate turns it back on before this player's lock
+    is on, the steps after the switch have to be done again.
 - **A repair is the player's own.** After a player names the part and repairs it, they are on their own repaired unit
-  and take nothing more from the crew; the rest keep working. Any power switch they turned off to make it safe goes
-  back on for the crew with the repair.
+  and take nothing more from the crew; the rest keep working. Their lock comes off, and any power switch they turned
+  off to make it safe goes back on for the crew with the repair, unless a mate's lock is still on it.
 - **Not trusted.** A unit from another browser is checked for its outline (`unpackUnit`), then against this bench's
   own unit (the same kinds of values in the same places, only wires and controls this unit has), then tried for one
   step with everything the screen asks of a unit, before any of it is kept (`adoptUnit`). What a mate did is said in
@@ -134,7 +145,7 @@ node --experimental-strip-types --import ./scripts/lib/ts-alias-loader-register.
 `verify-hvac-lab-room.mjs` takes about a minute: on all ten units it proves a call by its own walkthrough, sends the
 readings across as a room would, and checks a mate who took no readings is proven by them.
 `verify-hvac-lab-shared-unit.mjs` takes about 15 seconds: on all eleven units two benches share one unit through
-every switch, a clash, a pause, lifted wires, a player who fell behind, and units that are not well made.
+every switch, a clash, a pause, lifted wires, locks, a player who fell behind, and units that are not well made.
 
 By hand, in a browser:
 
@@ -143,7 +154,8 @@ By hand, in a browser:
 3. Finish a call, share it, open the link in a private window: the score to beat is said as the call opens.
 4. Two browsers (one private): make a room in one, join with the link in the other, start a call, take a reading in
    one and find it in the other's readings with the name on it. Say something. Flip a switch in one and watch it
-   flip in the other, with the line saying who did it. Leave.
+   flip in the other, with the line saying who did it. Name the part in one, make it safe and hang the lock: in the
+   other the power switch shows a red lock, the lock hangs on the picture, and it can't be turned on. Leave.
 5. `/hvac-lab` with no `view`: the web page, exactly as before.
 
 Only a real installed app proves the first screen: install the Lab app and open it. A Chrome window started with
@@ -151,6 +163,5 @@ Only a real installed app proves the first screen: install the Lab app and open 
 
 ## Not built yet
 
-- A lock that holds across players: one player's lock on a disconnect does not yet stop a mate from closing it.
 - Seeing where a mate's leads are on the picture.
 - Scores kept anywhere but the player's own device (no accounts, no leaderboard).
