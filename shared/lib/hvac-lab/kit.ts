@@ -137,6 +137,12 @@ export type LabKit<State, Parts, Controls extends { readonly lifted: readonly st
   readonly missing: string;
   readonly pictures: string;
 
+  /**
+   * The sections, in the order their tabs show: the order a tech works the call (owner 2026-12-26: "these tabs should be
+   * in order of operation from how you should be working it"). One rule for every unit: the whole unit first, then where
+   * it is told to run (thermostat, remote, controller), then its power, then its controls, then its parts in the order
+   * they come on, and last what you check once it runs. scripts/verify-hvac-lab-kits.mjs holds each unit’s order.
+   */
   readonly views: readonly View[];
   readonly points: readonly Point[];
   readonly wires: Readonly<Record<string, Wire>>;

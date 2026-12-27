@@ -8,16 +8,16 @@ import type { Point, View } from "@/shared/lib/hvac-lab/kit";
 
 export const MS_VIEWS: readonly (View & { readonly picture: string })[] = [
   { id: "unit", label: "Outside", short: "Unit", alt: "The mini split's outdoor unit beside the house, with the disconnect on the wall", picture: "/marketing/hvac-lab/ms/unit" },
+  { id: "remote", label: "Remote", short: "Remote", alt: "The remote control's screen", picture: "/marketing/hvac-lab/ms/remote" },
+  { id: "head", label: "Indoor head", short: "Head", alt: "The wall head and its remote", picture: "/marketing/hvac-lab/ms/head" },
   { id: "disconnect", label: "Disconnect", short: "Disc", alt: "The fused disconnect open: line lugs, the pull-out with two fuses, load lugs", picture: "/marketing/hvac-lab/ms/disconnect" },
   { id: "terminals", label: "Outdoor terminals", short: "Terms", alt: "The outdoor unit's terminal block: L1, L2, S1, S2, S3", picture: "/marketing/hvac-lab/ms/terminals" },
-  { id: "valves", label: "Service valves", short: "Valves", alt: "The service valves with the cover off: the one service port, the flares and the line set", picture: "/marketing/hvac-lab/ms/valves" },
+  { id: "terminalsIn", label: "Head terminals", short: "Terms in", alt: "The head's S1, S2, S3 terminal block, cover off", picture: "/marketing/hvac-lab/ms/terminalsIn" },
+  { id: "box", label: "Indoor board", short: "Board in", alt: "The head's main board, cover off: the fuse, the fan motor plug, the room and coil sensor plugs", picture: "/marketing/hvac-lab/ms/box" },
+  { id: "inside", label: "Inside the head", short: "Inside", alt: "The head with its front panel off: filters, coil and drain pan", picture: "/marketing/hvac-lab/ms/inside" },
   { id: "board", label: "Inverter board", short: "Board", alt: "The inverter board, lid off: the input fuse, the DC bus tabs, the LED, the compressor terminals and every plug", picture: "/marketing/hvac-lab/ms/board" },
   { id: "compressor", label: "Compressor", short: "Comp", alt: "The inverter compressor's U, V and W pins and its discharge line", picture: "/marketing/hvac-lab/ms/compressor" },
-  { id: "head", label: "Indoor head", short: "Head", alt: "The wall head and its remote", picture: "/marketing/hvac-lab/ms/head" },
-  { id: "inside", label: "Inside the head", short: "Inside", alt: "The head with its front panel off: filters, coil and drain pan", picture: "/marketing/hvac-lab/ms/inside" },
-  { id: "box", label: "Indoor board", short: "Board in", alt: "The head's main board, cover off: the fuse, the fan motor plug, the room and coil sensor plugs", picture: "/marketing/hvac-lab/ms/box" },
-  { id: "terminalsIn", label: "Head terminals", short: "Terms in", alt: "The head's S1, S2, S3 terminal block, cover off", picture: "/marketing/hvac-lab/ms/terminalsIn" },
-  { id: "remote", label: "Remote", short: "Remote", alt: "The remote control's screen", picture: "/marketing/hvac-lab/ms/remote" },
+  { id: "valves", label: "Service valves", short: "Valves", alt: "The service valves with the cover off: the one service port, the flares and the line set", picture: "/marketing/hvac-lab/ms/valves" },
 ];
 
 export const MS_POINTS: readonly Point[] = [

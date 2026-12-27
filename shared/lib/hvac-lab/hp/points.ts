@@ -8,18 +8,18 @@ import type { Point, View } from "@/shared/lib/hvac-lab/kit";
 
 export const HP_VIEWS: readonly (View & { readonly picture: string })[] = [
   { id: "unit", label: "Outside", short: "Unit", alt: "The heat pump beside the house, with the disconnect on the wall", picture: "/marketing/hvac-lab/hp/unit" },
+  { id: "tstat", label: "Thermostat", short: "T-stat", alt: "The thermostat on the wall", picture: "/marketing/hvac-lab/hp/tstat" },
+  { id: "subbase", label: "Thermostat wiring", short: "Wires", alt: "The thermostat's sub-base with its cover off", picture: "/marketing/hvac-lab/hp/subbase" },
+  { id: "board", label: "Air handler board", short: "Board", alt: "The air handler's control board, terminal strip, fuse and line lugs", picture: "/marketing/hvac-lab/hp/board" },
   { id: "disconnect", label: "Disconnect", short: "Disc", alt: "The fused disconnect open: line lugs, the pull-out with two fuses, load lugs", picture: "/marketing/hvac-lab/hp/disconnect" },
   { id: "box", label: "Controls", short: "Box", alt: "The control box: defrost board, contactor and dual run capacitor", picture: "/marketing/hvac-lab/hp/box" },
   { id: "compressor", label: "Compressor", short: "Comp", alt: "The compressor with its terminal cover off, and the true suction port on its suction stub", picture: "/marketing/hvac-lab/hp/compressor" },
+  { id: "fan", label: "Fan", short: "Fan", alt: "The outdoor fan and motor from above, guard off", picture: "/marketing/hvac-lab/hp/fan" },
   { id: "valve", label: "Reversing valve", short: "Valve", alt: "The reversing valve with its solenoid coil, and both pressure switches", picture: "/marketing/hvac-lab/hp/valve" },
   { id: "sensor", label: "Coil sensor", short: "Sensor", alt: "The defrost board's coil sensor, clipped on the outdoor coil's feed", picture: "/marketing/hvac-lab/hp/sensor" },
   { id: "valves", label: "Service valves", short: "Valves", alt: "The service valves, gauge ports and line set", picture: "/marketing/hvac-lab/hp/valves" },
-  { id: "fan", label: "Fan", short: "Fan", alt: "The outdoor fan and motor from above, guard off", picture: "/marketing/hvac-lab/hp/fan" },
   { id: "ah", label: "Air handler", short: "AH", alt: "The air handler with its doors off: blower, coil and filter", picture: "/marketing/hvac-lab/hp/ah" },
   { id: "heat", label: "Heat kit", short: "Heat", alt: "The heat kit: two strip relays, limits, fusible links and elements", picture: "/marketing/hvac-lab/hp/heat" },
-  { id: "board", label: "Air handler board", short: "Board", alt: "The air handler's control board, terminal strip, fuse and line lugs", picture: "/marketing/hvac-lab/hp/board" },
-  { id: "tstat", label: "Thermostat", short: "T-stat", alt: "The thermostat on the wall", picture: "/marketing/hvac-lab/hp/tstat" },
-  { id: "subbase", label: "Thermostat wiring", short: "Wires", alt: "The thermostat's sub-base with its cover off", picture: "/marketing/hvac-lab/hp/subbase" },
 ];
 
 export const HP_POINTS: readonly Point[] = [
