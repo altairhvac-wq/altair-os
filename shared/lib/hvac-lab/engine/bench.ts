@@ -8,6 +8,7 @@
 import { type Reading, type Scene, type Span, beginSpan, extendSpan, settled } from "@/shared/lib/hvac-lab/engine/evidence";
 import type { AnyKit, BaseFault, BaseTest, NodeId, Point, Spot } from "@/shared/lib/hvac-lab/kit";
 import { callControls, pointName, inSentence } from "@/shared/lib/hvac-lab/kit";
+import { nameAllowed } from "@/shared/lib/hvac-lab/player";
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any -- a unit's own state, parts and controls; each kit types them
 type Any = any;
@@ -50,6 +51,11 @@ export type BenchRun = {
   fixed: boolean;
   unsafe: number;
   nextId: number;
+  /** A crew's shared unit (below): how many changes have been made to it, and who made the newest. */
+  rev: number;
+  revBy: string;
+  /** The wires each crew mate has lifted, by their id in the room. Alone, there are none. */
+  mates: Readonly<Record<string, readonly string[]>>;
 };
 
 export type BenchScreen = {
@@ -146,6 +152,7 @@ export function beginBench(kit: AnyKit, fault: BaseFault | null, speed: number, 
   const r: BenchRun = {
     kit, fault, parts, s: kit.unit.start(parts, controls), controls, hold: false, speed, mode: "volts", red: null, black: null,
     liftWires: false, log: [], scenes: new Map(), sceneSince: 0, sceneNow: "", lastRead: 0, fixed: false, unsafe: 0, nextId: 1,
+    rev: 0, revBy: "", mates: {},
   };
   // A unit that has been running a while when the tech walks up (kit.walkUp). The customer watched those minutes and
   // told dispatch what it did, so they count as seen, the same way the walkthrough's arrival does.
@@ -248,10 +255,15 @@ export function advanceBench(r: BenchRun, seconds: number) {
   }
 }
 
-/** Lifts the wires off the two terminals an ohms or capacitance test is on, when the learner asked to. */
-export function reliftBench(r: BenchRun) {
+/** The wires this player has off: the ones on the two terminals an ohms or capacitance test is on, when they asked to. */
+function ownLifted(r: BenchRun): string[] {
   const test = r.kit.testFor(r.mode, r.red, r.black) as (BaseTest & { a?: NodeId; b?: NodeId }) | null;
-  const lifted = r.liftWires && test && toolOf(r.kit, r.mode)?.deadOnly && test.a && test.b ? wiresAt(r.kit, test.a, test.b).sort() : [];
+  return r.liftWires && test && toolOf(r.kit, r.mode)?.deadOnly && test.a && test.b ? wiresAt(r.kit, test.a, test.b).sort() : [];
+}
+
+/** Lifts the wires this player asked to, and keeps off the ones a crew mate has lifted (it is one unit). */
+export function reliftBench(r: BenchRun) {
+  const lifted = [...new Set([...ownLifted(r), ...Object.values(r.mates).flat()])].sort();
   if (lifted.join() !== (r.controls as Controls).lifted.join()) {
     r.controls = r.kit.withLifted(r.controls, lifted);
     // The wires come off a dead circuit, so let the unit settle to it.
@@ -302,6 +314,174 @@ export function adoptBench(r: BenchRun, entries: readonly SharedEntry[], from: s
     r.nextId = was.nextId;
     return false;
   }
+}
+
+// ------------------------------------------------------------------ one unit, shared by a crew
+/**
+ * A crew in a room works on one unit (owner 2026-12-26: "when one player pulls a disconnect or flips a breaker, the
+ * other sees it happen"). Each player keeps their own meter and leads; what crosses is the unit itself: its state, its
+ * controls, whether it is paused, its speed, how long it has looked this way, and the wires each player has lifted.
+ *
+ * `rev` counts the changes made to the unit and `by` is who made the newest. A browser takes a unit that is newer
+ * than its own (a higher rev; at the same rev, the higher `by`), or the same one further along in time. That settles two
+ * changes made at the same moment the same way everywhere, and lets a browser that fell behind catch up.
+ */
+export type SharedUnit = {
+  readonly rev: number;
+  readonly by: string;
+  readonly s: Any;
+  readonly controls: Any;
+  readonly since: number;
+  readonly hold: boolean;
+  readonly speed: number;
+  readonly lift: Readonly<Record<string, readonly string[]>>;
+};
+export const SHARED_SPEEDS: readonly number[] = [1, 4, 12, 60];
+/** How far apart two browsers' units may run before the one behind is brought up, in the unit's own seconds. */
+export const sharedSlack = (speed: number) => Math.max(0.6, 0.4 * speed);
+
+export function shareUnit(r: BenchRun, me: string): SharedUnit {
+  settle(r);
+  return { rev: r.rev, by: r.revBy, s: r.s, controls: r.controls, since: r.sceneSince, hold: r.hold, speed: r.speed, lift: { ...r.mates, [me]: ownLifted(r) } };
+}
+export const clockOfBench = (r: BenchRun) => ({ rev: r.rev, by: r.revBy, time: timeOf(r), speed: r.speed, hold: r.hold, fixed: r.fixed });
+
+/** What a crew mate did to the unit, for the line the rest of the crew sees. */
+export type UnitChange =
+  | { readonly kind: "toggle"; readonly id: string; readonly on: boolean; readonly label: string }
+  | { readonly kind: "lift"; readonly on: boolean }
+  | { readonly kind: "setting" }
+  | { readonly kind: "hold"; readonly on: boolean }
+  | { readonly kind: "speed"; readonly speed: number };
+type UnitFace = { readonly controls: Any; readonly hold: boolean; readonly speed: number };
+export function unitChanges(kit: AnyKit, before: UnitFace, after: UnitFace): UnitChange[] {
+  const out: UnitChange[] = [];
+  for (const t of kit.toggles as readonly { id: string; on: (c: Any) => boolean; label: (c: Any) => string }[]) {
+    const on = t.on(after.controls);
+    if (on !== t.on(before.controls)) out.push({ kind: "toggle", id: t.id, on, label: t.label(after.controls) });
+  }
+  const lifted = (c: Any) => (c as Controls).lifted.length;
+  if (lifted(after.controls) !== lifted(before.controls)) out.push({ kind: "lift", on: lifted(after.controls) > lifted(before.controls) });
+  // Something else on the unit (a setpoint on its service tool).
+  if (out.length === 0 && JSON.stringify(kit.withLifted(before.controls, [])) !== JSON.stringify(kit.withLifted(after.controls, []))) out.push({ kind: "setting" });
+  if (after.hold !== before.hold) out.push({ kind: "hold", on: after.hold });
+  if (after.speed !== before.speed) out.push({ kind: "speed", speed: after.speed });
+  return out;
+}
+
+const none = (v: unknown): v is null | undefined => v === null || v === undefined;
+/**
+ * A word inside a unit that came from another browser. Some of a unit's words reach the screen as they are (a fault
+ * code on a display, an alarm), and nobody may put their own words on another player's screen (the Lab is used in
+ * classrooms). Every word a unit really holds is one short code ("lockout", "E10", "FANFAIL"), so that is all that is
+ * let through: letters and digits only, no spaces, 24 at most, and past the same filter as a call sign.
+ */
+export const sharedWordOk = (word: string): boolean => word.length <= 24 && /^[A-Za-z0-9]*$/.test(word) && nameAllowed(word);
+
+/** The words each of a unit's controls can be set to (a mode: "heat", "cool"): from its own calls and its own switches. */
+const controlWordsOf = new WeakMap<object, Map<string, Set<string>>>();
+function controlWords(kit: AnyKit): Map<string, Set<string>> {
+  const had = controlWordsOf.get(kit);
+  if (had) return had;
+  const words = new Map<string, Set<string>>();
+  const add = (c: Any) => {
+    for (const [k, v] of Object.entries(c as Record<string, unknown>)) if (typeof v === "string") words.set(k, (words.get(k) ?? new Set<string>()).add(v));
+  };
+  for (const base of [kit.controls, ...(kit.faults as readonly BaseFault[]).map((f) => callControls(kit, f))]) {
+    add(base);
+    for (const t of kit.toggles as readonly { set: (c: Any, on: boolean) => Any }[]) {
+      add(t.set(base, true));
+      add(t.set(base, false));
+    }
+  }
+  controlWordsOf.set(kit, words);
+  return words;
+}
+
+/**
+ * Plain data only, of a sane size, and the same kind of thing as what this bench holds wherever both hold something:
+ * a list where this bench has a list, a thing with fields where it has one, a plain value where it has a plain value
+ * (a unit keeps some values as a number at one moment and a word at another: a status, a light). Its words are short
+ * codes only (sharedWordOk).
+ * (A unit from another browser is not trusted: this, then a trial run, before any of it is used.)
+ */
+function fits(mine: unknown, theirs: unknown, budget: { left: number }): boolean {
+  budget.left -= 1;
+  if (budget.left < 0) return false;
+  if (none(theirs)) return true;
+  if (typeof theirs === "number" || typeof theirs === "boolean") return none(mine) || typeof mine !== "object";
+  if (typeof theirs === "string") return sharedWordOk(theirs) && (none(mine) || typeof mine !== "object");
+  if (typeof theirs !== "object") return false;
+  if (Array.isArray(theirs)) {
+    if (!(none(mine) || Array.isArray(mine)) || theirs.length > 2000) return false;
+    const like: unknown = Array.isArray(mine) ? mine[0] : undefined;
+    return theirs.every((x) => fits(like, x, budget));
+  }
+  if (!none(mine) && (typeof mine !== "object" || Array.isArray(mine))) return false;
+  const m = (mine ?? {}) as Record<string, unknown>;
+  // (A field this bench doesn't have is named like a field: a short code too.)
+  return Object.entries(theirs as Record<string, unknown>).every(([k, v]) => k !== "__proto__" && k !== "constructor" && k !== "prototype" && (k in m || (k.length <= 40 && /^[A-Za-z0-9_]+$/.test(k))) && fits(m[k], v, budget));
+}
+
+/**
+ * Takes the crew's unit as another browser has it, when it is newer than this one or further along. Null: it wasn't
+ * taken (older, the same, not well made, or this bench couldn't run from it). `again` says this player's own lifted
+ * wires weren't in it, so the unit changed once more here and has to be sent on.
+ */
+export function adoptUnit(r: BenchRun, u: SharedUnit, me: string): { readonly changes: readonly UnitChange[]; readonly newer: boolean; readonly again: boolean } | null {
+  if (r.fixed) return null;
+  const kit = r.kit;
+  const lift = Object.entries(u.lift ?? {});
+  let newer = false;
+  try {
+    if (!Number.isInteger(u.rev) || u.rev < 0 || typeof u.by !== "string" || typeof u.hold !== "boolean" || !SHARED_SPEEDS.includes(u.speed) || !Number.isFinite(u.since)) return null;
+    if (none(u.s) || typeof u.s !== "object" || Array.isArray(u.s) || !fits(r.s, u.s, { left: 20000 })) return null;
+    if (none(u.controls) || typeof u.controls !== "object" || Object.keys(u.controls).sort().join() !== Object.keys(r.controls).sort().join() || !fits(r.controls, u.controls, { left: 2000 })) return null;
+    for (const k of Object.keys(r.controls)) if (typeof u.controls[k] !== typeof r.controls[k] || Array.isArray(u.controls[k]) !== Array.isArray(r.controls[k])) return null;
+    // A control that is a word (a mode) is set to one this unit has, never to anything else.
+    const words = controlWords(kit);
+    for (const [k, v] of Object.entries(u.controls as Record<string, unknown>)) if (typeof v === "string" && v !== r.controls[k] && !words.get(k)?.has(v)) return null;
+    const wire = (w: unknown) => typeof w === "string" && Object.prototype.hasOwnProperty.call(kit.wires, w);
+    if (!Array.isArray(u.controls.lifted) || !u.controls.lifted.every(wire)) return null;
+    if (lift.length > 8 || !lift.every(([id, ws]) => /^[a-z0-9]{10}$/.test(id) && Array.isArray(ws) && ws.every(wire))) return null;
+    // Would this bench run from there? Everything the screen asks of a unit, tried before anything is kept.
+    const time = kit.unit.time(u.s) as number;
+    const next = kit.unit.step(u.s, r.parts, u.controls, TICK);
+    if (!Number.isFinite(time) || time < 0 || !Number.isFinite(kit.unit.time(next) as number)) return null;
+    newer = u.rev > r.rev || (u.rev === r.rev && u.by > r.revBy);
+    const ahead = u.rev === r.rev && u.by === r.revBy && time > timeOf(r) + sharedSlack(r.speed) / 2;
+    if (!newer && !ahead) return null;
+    kit.unit.sightKey(kit.unit.sight(u.s));
+    kit.unit.lockedOut(u.s);
+    kit.volts(u.s);
+    kit.phaseWords(u.s, u.controls);
+    kit.signs(u.s, true);
+    kit.powered(u.controls);
+    kit.working(u.s);
+    for (const t of kit.toggles as readonly { label: (c: Any) => string; on: (c: Any) => boolean }[]) if (typeof t.label(u.controls) !== "string" || typeof t.on(u.controls) !== "boolean") return null;
+    measureBench({ ...r, s: u.s, controls: u.controls });
+  } catch {
+    return null;
+  }
+  const before: UnitFace = { controls: r.controls, hold: r.hold, speed: r.speed };
+  // Power came back on (anything but the call): the wires go back on, the same as when this player does it.
+  const turnedOn = (kit.toggles as readonly { id: string; on: (c: Any) => boolean }[]).some((t) => t.id !== "call" && t.on(u.controls) && !t.on(before.controls));
+  r.s = u.s;
+  r.controls = u.controls;
+  r.hold = u.hold;
+  r.speed = u.speed;
+  r.rev = u.rev;
+  r.revBy = u.by;
+  r.mates = Object.fromEntries(lift.filter(([id]) => id !== me).map(([id, ws]) => [id, [...ws].sort()]));
+  r.sceneNow = keyOf(r);
+  r.sceneSince = Math.min(Math.max(0, u.since), timeOf(r));
+  r.lastRead = Math.min(r.lastRead, timeOf(r));
+  if (turnedOn) r.liftWires = false;
+  const had = (r.controls as Controls).lifted.join();
+  reliftBench(r);
+  const again = (r.controls as Controls).lifted.join() !== had;
+  recordBench(r, false);
+  return { changes: unitChanges(kit, before, { controls: u.controls, hold: u.hold, speed: u.speed }), newer, again };
 }
 
 export function gradeBench(r: BenchRun) {

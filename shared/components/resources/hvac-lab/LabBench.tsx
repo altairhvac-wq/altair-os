@@ -227,6 +227,9 @@ function Bench({ kit, fault, mode, onClose, onAnother, onTry, daily = false, onF
   const [backOn, setBackOn] = useState(false);
   const lockout = useRef<{ readonly done: boolean; readonly missed: readonly string[]; readonly record: LockRecord } | null>(null);
   const flipSwitch = useRef<(() => void) | null>(null);
+  // The power switches that were on when this player began to make it safe: on a crew's shared unit they go back on
+  // with the repair, so the rest of the crew isn't left with a dead unit.
+  const powerWas = useRef<readonly string[]>([]);
   const scoreNow = () => {
     const s = solved.current ?? { seconds: (Date.now() - opened) / 1000, proven: false, readings: 0 };
     return { s, score: scoreCall({ wrong: wrongs.current, labelOf, hints: hintsUsed.current, proven: s.proven, unsafe: screen.unsafe, shown: peeked.current, seconds: s.seconds, ...(lockout.current ? { lockout: lockout.current } : {}) }) };
@@ -264,9 +267,10 @@ function Bench({ kit, fault, mode, onClose, onAnother, onTry, daily = false, onF
   // every step of a call also goes out with its unit and call number (shared/lib/hvac-lab/analytics.ts).
   const callNo = fault ? kit.callNumber(fault.id) : 0;
   const counted = Boolean(fault) && mode !== "tour" && mode !== "watch";
-  // A crew in a room works this call together: readings cross between them and count as proof for all (LabCrew.tsx).
+  // A crew in a room works this call together, on one unit: a switch one flips, all see; readings cross between them
+  // and count as proof for all (LabCrew.tsx).
   const toolModes = useMemo(() => (kit.tools as readonly { readonly mode: string }[]).map((t) => t.mode), [kit]);
-  const mates = useCrew({ on: crew && counted, unit: kit.id, call: callNo, tools: toolModes, log: screen.log, adopt: actions.adopt });
+  const mates = useCrew({ on: crew && counted, unit: kit.id, call: callNo, tools: toolModes, log: screen.log, adopt: actions.adopt, bench: actions, noun: kit.noun });
   const sendLab = useCallback(
     (...args: Parameters<typeof labLabels>) => {
       for (const label of labLabels(...args)) trackEngagement("calculator_used", label, { repeat: true });
@@ -503,6 +507,7 @@ function Bench({ kit, fault, mode, onClose, onAnother, onTry, daily = false, onF
     setSafe(null);
     setHeld(null);
     setLockOn(false);
+    if (mates.live) for (const id of powerWas.current) actions.setToggle(id, true);
     actions.repair();
     // Straight to the heat: the customer is waiting.
     actions.setSpeed(12);
@@ -514,6 +519,7 @@ function Bench({ kit, fault, mode, onClose, onAnother, onTry, daily = false, onF
     close();
   };
   const makeSafe = (zone: Zone) => {
+    powerWas.current = (kit.toggles as readonly { id: string; on: (c: unknown) => boolean }[]).filter((t) => t.id !== "call" && t.on(screen.controls)).map((t) => t.id);
     actions.clearLeads();
     actions.setLift(false);
     actions.setHold(false);

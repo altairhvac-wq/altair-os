@@ -67,7 +67,9 @@ jobs:
   verify:
     name: Verifier suite
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    # The suite runs its scripts one after another and had grown to about 14.5 minutes: one more script cancelled it
+    # at the old 15-minute limit (2026-12-26), which reads as a failed check. The same room the build job has.
+    timeout-minutes: 25
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4

@@ -2,24 +2,52 @@
 
 import { MessageCircle, Users } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
-import { type LogEntry, type SharedEntry, shareEntry } from "@/shared/lib/hvac-lab/engine/bench";
+import { type LogEntry, type SharedEntry, type SharedUnit, type UnitChange, shareEntry, sharedSlack } from "@/shared/lib/hvac-lab/engine/bench";
 import { COLORS, playerName } from "@/shared/lib/hvac-lab/player";
-import { READINGS_MAX, SAYINGS, pack, unpackEntry } from "@/shared/lib/hvac-lab/room";
+import { READINGS_MAX, SAYINGS, pack, unpackEntry, unpackUnit } from "@/shared/lib/hvac-lab/room";
 import { PlayerBadge } from "./PlayerBadge";
 import { onRoom, roomNote, roomNow, sendRoom, useRoom } from "./roomClient";
+import type { useBench } from "./useBench";
 
 /**
- * The crew inside a call (2026-12-26): every reading a player takes is sent to the others and lands in their notebook
- * as evidence, a mate's readings are tagged with their name, and the crew can say one of a few fixed lines to each
- * other. The bench itself is each player's own; only the readings and these few words cross.
+ * The crew inside a call (2026-12-26): they work on one unit. Each player has their own meter and leads; the unit
+ * underneath is the same one, so a switch one player flips, a wire they lift or a pause they press happens on every
+ * screen, with a line saying who did it. Every reading a player takes is sent to the others and lands in their
+ * notebook as evidence, tagged with their name, and the crew can say one of a few fixed lines to each other.
+ *
+ * A player who has made the repair is on their own repaired unit from then on; the rest of the crew keeps working.
  */
 
 const SEND_EVERY = 1500;
+/** A change to the unit goes out after this long, so a run of quick changes is one message. */
+const UNIT_SEND_AFTER = 250;
+const BEAT_EVERY = 2500;
+type BenchUnit = Pick<ReturnType<typeof useBench>["actions"], "share" | "unit" | "clock" | "adoptUnit">;
+
+/** What a mate did to the unit, in a line. A switch is called out the way its own label reads ("Disconnect pulled"). */
+function changeWords(noun: string, who: string, c: UnitChange): string | null {
+  switch (c.kind) {
+    case "toggle":
+      // A button that springs back (reset, start a defrost) is announced when it is pressed, not when it lets go.
+      return !c.on && (c.id === "reset" || c.id === "manualDefrost") ? null : `${who}: ${c.label}.`;
+    case "lift":
+      return c.on ? `${who} lifted the wires off a part.` : `${who} put the wires back on.`;
+    case "setting":
+      return `${who} changed a setting.`;
+    case "hold":
+      return c.on ? `${who} paused the ${noun}.` : `${who} started the ${noun} again.`;
+    case "speed":
+      return `${who} set the speed to ${c.speed}\u00d7.`;
+  }
+}
+
 const sig = (e: LogEntry) => `${String(e.value)}|${e.span?.to ?? ""}|${e.when}`;
 
-export function useCrew({ on, unit, call, tools, log, adopt }: { readonly on: boolean; readonly unit: string; readonly call: number; readonly tools: readonly string[]; readonly log: readonly LogEntry[]; readonly adopt: (entries: readonly SharedEntry[], from: string) => boolean }) {
+export function useCrew({ on, unit, call, tools, log, adopt, bench, noun }: { readonly on: boolean; readonly unit: string; readonly call: number; readonly tools: readonly string[]; readonly log: readonly LogEntry[]; readonly adopt: (entries: readonly SharedEntry[], from: string) => boolean; readonly bench: BenchUnit; /** "furnace", "air handler". */ readonly noun: string }) {
   const room = useRoom();
   const live = on && room.status === "open" && room.me !== null;
+  /** Which of the host's calls this is: the same call started again is a new unit. */
+  const n = room.call?.n ?? 0;
   const logNow = useRef(log);
   useEffect(() => {
     logNow.current = log;
@@ -52,6 +80,84 @@ export function useCrew({ on, unit, call, tools, log, adopt }: { readonly on: bo
     }, SEND_EVERY);
     return () => window.clearInterval(id);
   }, [call, live, unit]);
+
+  // One unit for the whole crew (engine/bench.ts): this player's changes go out, a mate's come in, and a browser that
+  // fell behind (a sheet was open, the tab was hidden, it joined late) is brought up by whoever is ahead.
+  useEffect(() => {
+    const me = roomNow().me?.id;
+    if (!live || !me || n < 1) return;
+    const here = { unit, call, n };
+    let timer = 0;
+    let sentAt = 0;
+    // This player's own newest change, until it is sent (it is kept even if they make the repair in the meantime).
+    let mine: SharedUnit | null = null;
+    const sendUnit = () => {
+      timer = 0;
+      const u = mine ?? bench.unit();
+      mine = null;
+      if (!u || roomNow().crew.length < 2) return;
+      sentAt = Date.now();
+      sendRoom({ t: "unit", ...here, u: pack(u) });
+    };
+    const soon = (ms: number) => {
+      if (!timer) timer = window.setTimeout(sendUnit, ms);
+    };
+    bench.share(me, (u) => {
+      mine = u;
+      soon(UNIT_SEND_AFTER);
+    });
+    const beat = () => {
+      const c = bench.clock();
+      // (Not from a hidden tab: its unit stands still, and every beat would have the crew send it the unit again.)
+      if (c.fixed || c.paused || document.hidden || roomNow().crew.length < 2) return;
+      sendRoom({ t: "beat", ...here, rev: c.rev, by: c.by, time: c.time });
+    };
+    const seen = () => {
+      if (!document.hidden) beat();
+    };
+    document.addEventListener("visibilitychange", seen);
+    const off = onRoom((e, from) => {
+      if ((e.t !== "unit" && e.t !== "beat") || e.unit !== unit || e.call !== call || e.n !== n) return;
+      const c = bench.clock();
+      if (c.fixed) return;
+      if (e.t === "beat") {
+        // They are behind this player (an older unit, or the same one earlier in its run): send them this one, after a
+        // short random wait so a whole crew doesn't answer at once.
+        const behind = c.rev > e.rev || (c.rev === e.rev && c.by > e.by) || (c.rev === e.rev && c.by === e.by && !c.paused && !c.hold && c.time > e.time + sharedSlack(c.speed));
+        if (behind && Date.now() - sentAt > 1200) soon(60 + Math.random() * 340);
+        return;
+      }
+      const u = unpackUnit(e.u);
+      const got = u ? bench.adoptUnit(u) : null;
+      if (!u || !got) return;
+      // Joining a call already under way brings the whole unit at once: there is nothing to call out.
+      if (!got.newer || (c.rev === 0 && u.rev > 2)) return;
+      const author = roomNow().crew.find((m) => m.id === u.by) ?? from;
+      for (const change of got.changes.slice(0, 3)) {
+        const text = changeWords(noun, playerName(author), change);
+        if (text) roomNote(author.id, text);
+      }
+    });
+    const first = window.setTimeout(beat, 400);
+    const every = window.setInterval(beat, BEAT_EVERY);
+    // Back from a sheet (the customer's call, the answer) or another tab: say where this unit is at once, so the crew
+    // brings it up.
+    let wasPaused = bench.clock().paused;
+    const watch = window.setInterval(() => {
+      const paused = bench.clock().paused;
+      if (wasPaused && !paused) beat();
+      wasPaused = paused;
+    }, 300);
+    return () => {
+      off();
+      document.removeEventListener("visibilitychange", seen);
+      bench.share(null);
+      window.clearTimeout(timer);
+      window.clearTimeout(first);
+      window.clearInterval(every);
+      window.clearInterval(watch);
+    };
+  }, [bench, call, live, n, noun, unit]);
 
   const mates = live ? room.crew.filter((m) => m.id !== room.me?.id) : [];
   return {
@@ -90,6 +196,7 @@ export function CrewPanel() {
           <MessageCircle aria-hidden="true" className="h-4 w-4 text-[#c2a05a]" /> Say
         </button>
       </div>
+      <p className="mt-1 text-[12.5px] leading-snug text-[#a89c88]">One unit, your own meter. What anyone switches, the whole crew sees.</p>
       <ul className="mt-2 flex flex-wrap gap-1.5">
         {mates.length === 0 ? <li className="text-[13px] text-[#a89c88]">Nobody else is here yet. Share the key {room.key}.</li> : null}
         {mates.map((m) => (
