@@ -362,6 +362,40 @@ check("a lock holds whatever turns the switch (the tray, the picture, a reset), 
 check("leaving the call takes this player's lock off, and a leaver's lock is dropped", /useEffect\(\(\) => \(\) => bench\.setLock\(\[\]\), \[bench\]\);/.test(crew) && /bench\.crewIs\(present\.split\(","\)\)/.test(crew));
 check("a repaired bench sends and takes no unit", /shared\.current && !run\.current\.fixed \? shareUnit/.test(hook) && /if \(!sh \|\| r\.fixed\) return;/.test(hook));
 
+// 9. The host picks the call (2026-12-27), and the bench on a laptop screen (the six things the Lab's film found).
+{
+  const { readFileSync } = await import("node:fs");
+  const src = (f) => readFileSync(`shared/components/resources/hvac-lab/${f}`, "utf8").replace(/\r\n/g, "\n");
+  const roomView = src("LabRoom.tsx");
+  const home = src("LabHome.tsx");
+  for (const kit of KITS) {
+    const list = kit.faults.map((f) => ({ id: f.id, n: kit.callNumber(f.id), said: String(kit.complaint(f)) }));
+    check(`${kit.id}: every call the host can pick has its own number, opens that call, and has the customer's words`, new Set(list.map((c) => c.n)).size === list.length && list.every((c) => Number.isInteger(c.n) && c.n > 0 && kit.faultForCall(c.n)?.id === c.id && c.said.length > 8));
+  }
+  // (The list shows only what the customer says on the phone, which every player hears when the call opens: never the fault's name or why.)
+  check("the host's list has every call of the unit, and 'any call' first", !/\.(name|why|answer)\b/.test(roomView.slice(roomView.indexOf("lab-room-call"), roomView.indexOf("</select>"))) && /<option value=\{0\}>Any call/.test(roomView) && /kit\.faults[\s\S]{0,160}kit\.callNumber\(f\.id\)[\s\S]{0,80}kit\.complaint\(/.test(roomView) && /onStart\(unit, call\)/.test(roomView));
+  check("changing the unit forgets the call picked for the last one", /setUnit\(u\.id\); setCall\(0\);/.test(roomView));
+  check("a pick that is not a call of the unit falls back to a draw", /picked && k\.faultForCall\(picked\) \? picked : \(k\.callNumber\(pickCall\(/.test(home));
+  check("only the host is shown the list", roomView.indexOf("lab-room-call") > roomView.indexOf(": host ? (") && roomView.indexOf("lab-room-call") < roomView.indexOf("picks the call` : \"Waiting for the host\""));
+
+  const css = src("lab.module.css");
+  const tail = css.slice(css.indexOf("the unit's column, by its width"));
+  const benchView = src("LabBench.tsx");
+  const leads = src("LeadLayer.tsx");
+  const zoom = src("ZoomBox.tsx");
+  check("the old one-size rule for a narrow column is gone", !/@container work \(max-width: 830px\)/.test(css));
+  check("on a laptop the tabs get their own row and short names", /@container work \(max-width: 960px\) \{\s*\.bar1 \{\s*flex-direction: column;/.test(tail) && /\.bar1 \.views \.long,\s*\.tray \.controls \.toggle > \.long \{\s*display: none;/.test(tail));
+  check("the meter never shrinks under its screen and buttons", /@container work \(min-width: 801px\) \{[\s\S]*?\.tray \.meter \{\s*min-width: 538px;[\s\S]*?\.tray \.meter:has\(\.fpBench\) \{\s*min-width: 430px;/.test(tail) && /\.tray \.meter \{\s*min-width: 494px;/.test(tail));
+  check("in a narrow column the switches go under the meter and wrap", /@container work \(max-width: 800px\) \{[\s\S]*?\.tray \.controls \{\s*display: flex;\s*flex-wrap: wrap;/.test(tail));
+  check("a crew mate's lock takes its switch's row to itself", /\.tray \.controls \.toggle\.lockedOut \{\s*grid-column: 1 \/ -1;/.test(tail) && /\.toggle \.lockedBy \.long \{\s*overflow: hidden;\s*text-overflow: ellipsis;/.test(tail));
+  check("tabs that do not fit slide, never run under the start-up signs", /\.bar1 \.views \{\s*overflow-x: auto;/.test(tail) && /data-stack=\{crowded \? "" : undefined\}/.test(benchView) && /\.bar1\[data-stack\] \{\s*flex-direction: column;/.test(tail));
+  check("a lead's side is written over its holster", /\.tray \.holsters em \{\s*order: -1;/.test(tail));
+  check("on a computer the schematic's zoom buttons are in its heading", /createPortal\(keys, keysIn\)/.test(zoom) && /keysIn=\{wide \? paperKeys : null\}/.test(benchView) && /<span ref=\{setPaperKeys\} className=\{styles\.paperKeys\} \/>/.test(benchView) && /\.paper \.paperKeys \.zoomKeys \{\s*position: static;/.test(tail));
+  check("a press on a zoom button in the heading never drags the drawing or places a lead", /onPointerDown=\{keysIn \? own : undefined\}/.test(zoom) && /onContextMenu=\{keysIn \? own : undefined\}/.test(zoom));
+  check("a lead out on the unit lies along the bench's edge, not across the meter", /data-meter-case/.test(benchView) && /const edge = meterTop - \(lead === "red" \? 9 : 4\);/.test(leads) && /if \(meterTop !== null && \(held \|\| point\)\)/.test(leads) && /wide\.matches \? root\.querySelector\("\[data-meter-case\]"\)/.test(leads));
+  check("the score report gives the whole range a held reading showed", /value: heldValue\(e\)/.test(benchView) && /<b>\{e\.label\}<\/b> \{heldValue\(e\)\}/.test(benchView) && /low !== high && all\.length === s\.seen\.length \? `\$\{low\} to \$\{high\} \$\{s\.unit\}`/.test(src("CallReplay.tsx")));
+}
+
 for (const n of notes.slice(0, 25)) console.log(`  note  ${n}`);
 for (const f of failures) console.log(`  FAIL  ${f}`);
 console.log(`${passed}/${passed + failures.length} checks passed (${calls} calls on ${KITS.length} units, ${toggles} switch flips; the largest unit is ${biggest} characters)`);

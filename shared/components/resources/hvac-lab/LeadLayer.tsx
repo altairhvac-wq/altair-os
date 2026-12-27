@@ -65,12 +65,16 @@ export function LeadLayer({ bench, mode, red, black, view, onOver, onDrop, onVie
   useEffect(() => {
     let frame = 0;
     const still = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    // A computer or a wide tablet: the meter lies under the picture.
+    const wide = window.matchMedia("(min-width: 1021px)");
     const draw = (now: number) => {
       frame = requestAnimationFrame(draw);
       const root = bench.current;
       if (!root) return;
       const home = root.getBoundingClientRect();
       const stage = root.querySelector("[data-stage]")?.getBoundingClientRect();
+      const meterBox = wide.matches ? root.querySelector("[data-meter-case]")?.getBoundingClientRect() : null;
+      const meterTop = meterBox && meterBox.height ? meterBox.top - home.top : null;
       const at = (el: Element | null) => {
         const r = el?.getBoundingClientRect();
         return r && r.width ? { x: r.left + r.width / 2 - home.left, y: r.top + r.height / 2 - home.top, top: r.top - home.top, bottom: r.bottom - home.top } : null;
@@ -145,12 +149,28 @@ export function LeadLayer({ bench, mode, red, black, view, onOver, onDrop, onVie
         // the meter's jack from below (owner 2026-12-23: "the wires need to look good").
         const span = Math.hypot(tail.x - jack.x, tail.y - jack.y);
         const floor = root.clientHeight - 4;
-        const low = Math.min(floor, Math.max(tail.y, jack.y) + Math.max(26, Math.min(110, span * 0.2)));
-        const c1x = tail.x - Math.sin(angle) * 18 + (jack.x - tail.x) * 0.12;
-        const c1y = tail.y + (low - tail.y) * 1.28;
-        const c2x = jack.x + (tail.x - jack.x) * 0.1;
-        const c2y = jack.y + (low - jack.y) * 1.28;
-        const d = `M${tail.x.toFixed(1)} ${tail.y.toFixed(1)}C${c1x.toFixed(1)} ${c1y.toFixed(1)} ${c2x.toFixed(1)} ${c2y.toFixed(1)} ${jack.x.toFixed(1)} ${jack.y.toFixed(1)}`;
+        const n = (v: number) => v.toFixed(1);
+        let d: string;
+        if (meterTop !== null && (held || point)) {
+          // A lead that is out on the unit hangs down to the bench, lies along its edge, and loops into its jack from the
+          // side. It never sags across the meter's screen or the lockout steps (seen in the Lab's film, 2026-12-27).
+          const edge = meterTop - (lead === "red" ? 9 : 4);
+          const side = tail.x >= jack.x ? 1 : -1;
+          const turn = jack.x + 14 * side;
+          const above = tail.y < edge - 8;
+          const c1x = above ? tail.x - Math.sin(angle) * 18 + (turn - tail.x) * 0.12 : tail.x - Math.sin(angle) * 14;
+          const c1y = above ? edge : tail.y + 18;
+          const c2x = turn + (tail.x - turn) * 0.35;
+          const loop = side > 0 ? `${n(turn - 30)} ${n(edge)} ${n(jack.x - 24)} ${n(jack.y - 16)}` : `${n(turn)} ${n(edge + 24)} ${n(jack.x - 22)} ${n(jack.y - 10)}`;
+          d = `M${n(tail.x)} ${n(tail.y)}C${n(c1x)} ${n(c1y)} ${n(c2x)} ${n(edge)} ${n(turn)} ${n(edge)}C${loop} ${n(jack.x)} ${n(jack.y)}`;
+        } else {
+          const low = Math.min(floor, Math.max(tail.y, jack.y) + Math.max(26, Math.min(110, span * 0.2)));
+          const c1x = tail.x - Math.sin(angle) * 18 + (jack.x - tail.x) * 0.12;
+          const c1y = tail.y + (low - tail.y) * 1.28;
+          const c2x = jack.x + (tail.x - jack.x) * 0.1;
+          const c2y = jack.y + (low - jack.y) * 1.28;
+          d = `M${n(tail.x)} ${n(tail.y)}C${n(c1x)} ${n(c1y)} ${n(c2x)} ${n(c2y)} ${n(jack.x)} ${n(jack.y)}`;
+        }
         cable.setAttribute("d", d);
         shadow.setAttribute("d", d);
         shines.current[lead]?.setAttribute("d", d);

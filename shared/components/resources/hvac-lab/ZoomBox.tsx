@@ -1,7 +1,8 @@
 "use client";
 
 import { Maximize2, Minus, Plus } from "lucide-react";
-import { type CSSProperties, type ReactNode, useCallback, useEffect, useRef, useState } from "react";
+import { type CSSProperties, type ReactNode, type SyntheticEvent, useCallback, useEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import type { Hand } from "@/shared/lib/hvac-lab/points";
 import styles from "./lab.module.css";
 
@@ -24,6 +25,7 @@ export function ZoomBox({
   onPoint,
   onTap,
   onLeave,
+  keysIn,
 }: {
   readonly width: number;
   readonly height: number;
@@ -42,6 +44,8 @@ export function ZoomBox({
   /** A click or tap that wasn't a drag, and which lead it is for. */
   readonly onTap?: (x: number, y: number, hand: Hand) => void;
   readonly onLeave?: () => void;
+  /** Somewhere outside the picture for the zoom buttons (the schematic's heading), so they never cover the drawing. */
+  readonly keysIn?: HTMLElement | null;
 }) {
   const box = useRef<HTMLDivElement>(null);
   const [size, setSize] = useState({ w: 1, h: 1 });
@@ -121,6 +125,21 @@ export function ZoomBox({
 
   const touches = useRef(new Map<number, { x: number; y: number }>());
   const moved = useRef(false);
+  // (Moved outside the picture, the buttons are still this box's children to React: a press on one must not start a drag or place a lead.)
+  const own = (e: SyntheticEvent) => e.stopPropagation();
+  const keys = (
+    <div className={styles.zoomKeys} onClick={own} onPointerDown={keysIn ? own : undefined} onPointerMove={keysIn ? own : undefined} onPointerUp={keysIn ? own : undefined} onContextMenu={keysIn ? own : undefined} onWheel={keysIn ? own : undefined}>
+      <button type="button" aria-label="Zoom in" onClick={() => zoomAt(1.6)}>
+        <Plus aria-hidden="true" size={17} />
+      </button>
+      <button type="button" aria-label="Zoom out" onClick={() => zoomAt(1 / 1.6)} disabled={view.k <= 1.01}>
+        <Minus aria-hidden="true" size={17} />
+      </button>
+      <button type="button" aria-label="Show the whole picture" onClick={() => setView({ k: 1, x: 0, y: 0 })} disabled={view.k <= 1.01}>
+        <Maximize2 aria-hidden="true" size={15} />
+      </button>
+    </div>
+  );
   return (
     <div
       ref={box}
@@ -186,17 +205,7 @@ export function ZoomBox({
         {children}
       </div>
       {overlay}
-      <div className={styles.zoomKeys} onClick={(e) => e.stopPropagation()}>
-        <button type="button" aria-label="Zoom in" onClick={() => zoomAt(1.6)}>
-          <Plus aria-hidden="true" size={17} />
-        </button>
-        <button type="button" aria-label="Zoom out" onClick={() => zoomAt(1 / 1.6)} disabled={view.k <= 1.01}>
-          <Minus aria-hidden="true" size={17} />
-        </button>
-        <button type="button" aria-label="Show the whole picture" onClick={() => setView({ k: 1, x: 0, y: 0 })} disabled={view.k <= 1.01}>
-          <Maximize2 aria-hidden="true" size={15} />
-        </button>
-      </div>
+      {keysIn ? createPortal(keys, keysIn) : keys}
     </div>
   );
 }

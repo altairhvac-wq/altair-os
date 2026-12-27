@@ -1,7 +1,7 @@
 "use client";
 
 import { ArrowLeft, ArrowRight, Check, ChevronRight, Fan, Flame, List, Lock, MessageCircle, RotateCcw, Undo2, Volume2, VolumeX, X } from "lucide-react";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { trackEngagement } from "@/shared/lib/analytics/client";
 import { LAB_RETURN_LABEL, type LabStage, labLabels, labLeftLabel, labAppStepLabel } from "@/shared/lib/hvac-lab/analytics";
 import { runningApp } from "@/shared/components/pwa/running-app";
@@ -75,6 +75,27 @@ function entryRange(e: LogEntry): string | null {
   return low === high ? `held ${held}, never changed` : `held ${held}, ${low} to ${high}`;
 }
 
+/**
+ * What a reading showed while the leads stayed on, for the score report: one number, or the lowest and highest it
+ * settled at. An igniter that got 120 volts and then lost them reads "0.0 to 119.7 V AC", not the 0.0 it ended on.
+ */
+function heldValue(e: LogEntry): string {
+  const one = entryValue(e) || String(e.value);
+  if (wordsOnly(e.test.tool) || !e.span || !Number.isFinite(e.span.min) || !Number.isFinite(e.span.max)) return one;
+  const low = formatValue(e.test.tool, e.span.min);
+  const high = formatValue(e.test.tool, e.span.max);
+  return low === high ? one : `${low} to ${high} ${e.unit}`;
+}
+
+/** A computer or a wide tablet: the unit, the schematic and the meter are all on screen at once. */
+const WIDE = "(min-width: 1021px)";
+const watchWide = (onChange: () => void) => {
+  const query = window.matchMedia(WIDE);
+  query.addEventListener("change", onChange);
+  return () => query.removeEventListener("change", onChange);
+};
+const useWide = () => useSyncExternalStore(watchWide, () => window.matchMedia(WIDE).matches, () => true);
+
 const NOWHERE: readonly Point[] = [];
 
 /** Readings as they are written on the schematic: the newest of each, where it was taken. */
@@ -147,6 +168,23 @@ function Bench({ kit, fault, mode, onClose, onAnother, onTry, daily = false, onF
   const [showSuspects, setShowSuspects] = useState(mode === "help");
   const [showCodes, setShowCodes] = useState(true);
   const [showPower, setShowPower] = useState(mode === "tour");
+  // The schematic's zoom buttons go in its heading on a computer (a phone keeps them in the drawing's empty corner).
+  const [paperKeys, setPaperKeys] = useState<HTMLElement | null>(null);
+  const wide = useWide();
+  // The section tabs and the start-up signs share a row while both fit. A unit with more tabs than the row holds (the
+  // heat pump's 13 on a 1536 wide screen) gets them on a row of their own, so no tab hides behind the fade.
+  const bar = useRef<HTMLDivElement>(null);
+  const [crowded, setCrowded] = useState(false);
+  useEffect(() => {
+    const row = bar.current;
+    if (!row || typeof ResizeObserver === "undefined") return;
+    const across = (list: Element | undefined) => (list ? [...list.children].reduce((n, c) => n + c.getBoundingClientRect().width + 4, 0) : 0);
+    const check = () => setCrowded(across(row.children[0]) + across(row.children[1]) + 16 > row.clientWidth);
+    const watch = new ResizeObserver(check);
+    watch.observe(row);
+    check();
+    return () => watch.disconnect();
+  }, [kit.id]);
   const [showLog, setShowLog] = useState(false);
   const [over, setOver] = useState<Over | null>(null);
   // The sound switch is the player's own setting: it is remembered for the next call.
@@ -483,7 +521,7 @@ function Bench({ kit, fault, mode, onClose, onAnother, onTry, daily = false, onF
       .filter((x) => !(x.reading as LogEntry).quiet)
       .map((x) => {
         const e = x.reading as LogEntry;
-        return { label: e.label, value: entryValue(e) || String(e.value), out: x.out.map((o) => (o as Fault).name), showed: kit.evidence.isAbnormal(x.reading as never) };
+        return { label: e.label, value: heldValue(e), out: x.out.map((o) => (o as Fault).name), showed: kit.evidence.isAbnormal(x.reading as never) };
       });
     if (fault && pick && pick !== fault.answer) wrongs.current = [...wrongs.current, pick];
     if (fault && pick === fault.answer) solved.current = { seconds: (Date.now() - opened) / 1000, proven: g.proven, readings: g.steps.filter((x) => !(x.reading as LogEntry).quiet).length };
@@ -699,7 +737,7 @@ function Bench({ kit, fault, mode, onClose, onAnother, onTry, daily = false, onF
 
       <div className={`${styles.columns} ${side ? styles.withSide : ""}`} inert={sheet !== "none"}>
         <section className={styles.work} aria-label={`The ${kit.noun}`}>
-          <div className={styles.bar1}>
+          <div ref={bar} className={styles.bar1} data-stack={crowded ? "" : undefined}>
             <div className={`${styles.views} ${kit.views.length > 6 ? styles.manyViews : ""}`} role="group" aria-label="Choose a section">
               {canTool ? (
                 <button type="button" data-view="tool" aria-pressed={toolOpen} className={styles.view3d} onClick={() => setToolOpen(true)}>
@@ -875,9 +913,10 @@ function Bench({ kit, fault, mode, onClose, onAnother, onTry, daily = false, onF
                 </>
               )}
             </span>
+            <span ref={setPaperKeys} className={styles.paperKeys} />
             <Toggle small on={showPower} onClick={() => setShowPower(!showPower)} label="Show live wires" />
           </h2>
-          <ZoomBox width={spec.schematicSize.width} height={spec.schematicSize.height} label="Wiring diagram" max={4} onTap={tapPaper}>
+          <ZoomBox width={spec.schematicSize.width} height={spec.schematicSize.height} label="Wiring diagram" max={4} onTap={tapPaper} keysIn={wide ? paperKeys : null}>
             <spec.Schematic
               red={redNode} black={blackNode} volts={showPower ? screen.volts : null} circuit={f.circuit ?? f} over={over} onOver={setOver} notes={notes}
               glow={stop && (stop.test.tool === "volts" || stop.test.tool === "ohms") ? [stop.test.a, stop.test.b] : (focus?.nodes ?? hintNodes)}
@@ -1056,7 +1095,7 @@ function Meter({ screen, actions, plain, fieldpiece = false }: { readonly plain:
       {fieldpiece ? (
         <FieldpieceBench screen={screen} actions={actions} tools={tools} tool={tool} under={under} twoLead={twoLead} words={words} name={name} />
       ) : (
-      <div className={styles.case}>
+      <div className={styles.case} data-meter-case>
         <div className={`${styles.lcd} ${screen.danger ? styles.danger : ""}`}>
           <p>
             <span>
@@ -1131,7 +1170,7 @@ function FieldpieceBench({ screen, actions, tools, tool, under, twoLead, words, 
       {meterOn ? (
         <FieldpieceMeter mode={screen.mode} value={screen.value} danger={screen.danger} tools={tools} setMode={actions.setMode} onIdle={setIdle} />
       ) : (
-        <div className={styles.case} style={{ flex: "0 1 320px", gridTemplateColumns: "minmax(0, 1fr)", paddingLeft: 36 }}>
+        <div className={styles.case} data-meter-case style={{ flex: "0 1 320px", gridTemplateColumns: "minmax(0, 1fr)", paddingLeft: 36 }}>
           <div className={`${styles.lcd} ${screen.danger ? styles.danger : ""}`} style={{ minWidth: 0 }}>
             <p>
               <span>{tool?.title ?? ""}</span>
@@ -1311,7 +1350,7 @@ function ResultSheet({
                 const e = s.reading as LogEntry;
                 return (
                   <li key={e.id} className={styles.mark}>
-                    <b>{e.label}</b> {entryValue(e) || String(e.value)}
+                    <b>{e.label}</b> {heldValue(e)}
                     <em>
                       ruled out {s.ruledOut} more
                     </em>

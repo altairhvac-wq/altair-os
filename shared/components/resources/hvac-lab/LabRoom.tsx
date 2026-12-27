@@ -11,8 +11,9 @@ import { countAction, labLink } from "./labActions";
 import { isHost, leaveRoom, openRoom, showMe, useRoom } from "./roomClient";
 
 /**
- * The room (2026-12-26): make one and hand out its key, or type a key to join. The host picks the unit and starts the
- * call; it opens for everyone in the room.
+ * The room (2026-12-26): make one and hand out its key, or type a key to join. The host picks the unit, and the call
+ * if they want a certain one (2026-12-27: a teacher or a lead wants the capacitor call, not a draw), and starts it; it
+ * opens for everyone in the room. The list shows what the customer says, never the answer.
  */
 
 const ring = "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#e8d9ac] focus-visible:ring-offset-2 focus-visible:ring-offset-[#080907]";
@@ -23,8 +24,8 @@ export function LabRoom({ units, kits, hints, onHints, onStart, onCard }: {
   readonly kits: Readonly<Record<string, AnyKit>>;
   readonly hints: boolean;
   readonly onHints: (on: boolean) => void;
-  /** The host starts a call on this unit. */
-  readonly onStart: (unit: string) => void;
+  /** The host starts a call on this unit: the one they picked, or (0) one drawn the way calls come in. */
+  readonly onStart: (unit: string, call: number) => void;
   /** Opens the player's own card (to pick a call sign). */
   readonly onCard: () => void;
 }) {
@@ -33,6 +34,8 @@ export function LabRoom({ units, kits, hints, onHints, onStart, onCard }: {
   const [typed, setTyped] = useState("");
   const ready = units.filter((u) => u.ready);
   const [unit, setUnit] = useState(() => (ready.some((u) => u.id === player.last) ? player.last : (ready[0]?.id ?? "furnace")));
+  // The call the host picked for this unit; 0 is "any call".
+  const [call, setCall] = useState(0);
   // The crew sees a call sign or badge changed while in the room.
   useEffect(() => {
     showMe(player);
@@ -141,12 +144,28 @@ export function LabRoom({ units, kits, hints, onHints, onStart, onCard }: {
             <ul role="radiogroup" aria-label="Unit" className="mt-2.5 grid grid-cols-2 gap-1.5 sm:grid-cols-3">
               {ready.map((u) => (
                 <li key={u.id}>
-                  <button type="button" role="radio" aria-checked={unit === u.id} onClick={() => setUnit(u.id)} className={`min-h-11 w-full rounded-lg border px-2 text-[13.5px] font-semibold leading-tight ${ring} ${unit === u.id ? "border-[#c2a05a] bg-[#c2a05a]/15 text-[#fff9ea]" : "border-[rgba(230,227,220,0.16)] text-[#c9bfae] hover:border-[rgba(230,227,220,0.4)]"}`}>
+                  <button type="button" role="radio" aria-checked={unit === u.id} onClick={() => { setUnit(u.id); setCall(0); }} className={`min-h-11 w-full rounded-lg border px-2 text-[13.5px] font-semibold leading-tight ${ring} ${unit === u.id ? "border-[#c2a05a] bg-[#c2a05a]/15 text-[#fff9ea]" : "border-[rgba(230,227,220,0.16)] text-[#c9bfae] hover:border-[rgba(230,227,220,0.4)]"}`}>
                     {u.name}
                   </button>
                 </li>
               ))}
             </ul>
+            {kit ? (
+              <label className="mt-3 block text-[13.5px] font-semibold text-[#c9bfae]">
+                Which call
+                <select value={call} onChange={(e) => setCall(Number(e.target.value))} data-cta="lab-room-call" className={`mt-1 block min-h-11 w-full rounded-lg border border-[rgba(230,227,220,0.22)] bg-[#14120e] px-2.5 text-[14.5px] font-medium text-[#fff9ea] ${ring}`}>
+                  <option value={0}>Any call, the way they come in</option>
+                  {(kit.faults as readonly { readonly id: string }[])
+                    .map((f) => ({ n: kit.callNumber(f.id), said: String(kit.complaint(f as never)) }))
+                    .sort((a, b) => a.n - b.n)
+                    .map((c) => (
+                      <option key={c.n} value={c.n}>
+                        Call {c.n}: {c.said.length > 64 ? `${c.said.slice(0, 62).trimEnd()}\u2026` : c.said}
+                      </option>
+                    ))}
+                </select>
+              </label>
+            ) : null}
             <div className="mt-3 flex flex-wrap items-center justify-between gap-3">
               <button type="button" role="switch" aria-checked={hints} onClick={() => onHints(!hints)} className={`inline-flex min-h-10 items-center gap-2 rounded-lg px-1 text-[13.5px] text-[#c9bfae] ${ring}`}>
                 Hints for the crew
@@ -155,7 +174,7 @@ export function LabRoom({ units, kits, hints, onHints, onStart, onCard }: {
                 </span>
                 <span className="w-6 text-left font-semibold text-[#fff9ea]">{hints ? "On" : "Off"}</span>
               </button>
-              <button type="button" onClick={() => onStart(unit)} disabled={!kit} data-cta="lab-room-start" className={gold}>
+              <button type="button" onClick={() => onStart(unit, call)} disabled={!kit} data-cta="lab-room-start" className={gold}>
                 <Play aria-hidden="true" className="h-5 w-5 fill-current" /> {room.call ? "Start another call" : "Start the call"}
               </button>
             </div>
