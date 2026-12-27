@@ -42,6 +42,25 @@ export const TOOL_JOBS: readonly ToolJob[] = [
     picks: ["fluke-902-fc", "testo-550s", "fieldpiece-mg44", "fieldpiece-sdmn6", "yellow-jacket-60613", "veto-tech-mct"],
     more: { href: "/tools/guides/refrigerant-diagnostic-tools", label: "Refrigerant and vacuum tools, step by step" },
   },
+  // By the call (owner's redesign brief, 2026-12-26: "Shop by bag and by call"). Added 2026-12-27.
+  {
+    id: "maintenance",
+    label: "Maintenance",
+    answer: "A tune-up is mostly looking, cleaning and measuring: the capacitor, the amps, the temperature split and the drain. Carry a small pouch in and leave the big bag in the truck.",
+    picks: ["klein-cl320kit", "klein-646m", "klein-et05", "klein-69140", "diversitech-gg-1", "veto-mb"],
+  },
+  {
+    id: "nocool",
+    label: "No-cool call",
+    answer: "Most no-cool calls are power, a capacitor, a contactor or airflow, not refrigerant. Prove the power, test the parts, check the filter and the temperature split. Probes or gauges come last, and only with your EPA 608 card.",
+    picks: ["klein-cl320kit", "master-lock-410red", "klein-646m", "klein-et05", "klein-69140", "fieldpiece-jl3kh6"],
+  },
+  {
+    id: "noheat",
+    label: "No-heat call",
+    answer: "Follow the order the furnace starts in: call for heat, inducer, pressure switch, igniter, gas, flame, blower. A meter checks each step, and a manometer checks the pressure switch and the gas. An analyzer comes later, with training.",
+    picks: ["klein-cl320kit", "klein-ncvt3p", "klein-69410", "fieldpiece-sdmn6", "klein-32527", "fieldpiece-cat85"],
+  },
   {
     id: "electrical",
     label: "Electrical",
@@ -50,10 +69,18 @@ export const TOOL_JOBS: readonly ToolJob[] = [
     more: { href: "/tools/guides/hvac-electrical-troubleshooting-tools", label: "Electrical troubleshooting tools, in order of use" },
   },
   {
+    // (Its id is still "refrigerant": videos link to /tools?for=refrigerant.)
     id: "refrigerant",
-    label: "Refrigerant",
-    answer: "Get your EPA 608 card first: you need it to put gauges on a system. Then buy gauges, a service wrench and a micron gauge. The scale, pump and recovery machine are usually the shop's to buy.",
-    picks: ["testo-550s", "yellow-jacket-60613", "fieldpiece-mg44", "fieldpiece-sr47", "fieldpiece-vp67", "fieldpiece-mr45"],
+    label: "Charging",
+    answer: "Get your EPA 608 card first: you need it to put gauges on a system. Charge is set by superheat or subcooling and proven by weight, so you need pressures, line temperatures and a scale. The scale is usually the shop's to buy.",
+    picks: ["testo-550s", "klein-69140", "yellow-jacket-60613", "yellow-jacket-19306", "fieldpiece-sr47", "fieldpiece-jl3kh6"],
+    more: { href: "/tools/guides/refrigerant-diagnostic-tools", label: "Refrigerant and vacuum tools, step by step" },
+  },
+  {
+    id: "evac",
+    label: "Vacuum and recovery",
+    answer: "Recover into a tank on a scale. Then pull the cores, pull a vacuum, and prove it with a micron gauge that holds. All of it takes an EPA 608 card, and most shops supply the pump and the machine.",
+    picks: ["fieldpiece-mr45", "fieldpiece-sr47", "appion-mgavct", "fieldpiece-vp67", "fieldpiece-mg44", "southwire-2588sw0002"],
     more: { href: "/tools/guides/refrigerant-diagnostic-tools", label: "Refrigerant and vacuum tools, step by step" },
   },
   {
@@ -64,9 +91,9 @@ export const TOOL_JOBS: readonly ToolJob[] = [
   },
   {
     id: "install",
-    label: "Installs",
-    answer: "Cut square, set it level, flare it right, torque it, then prove the vacuum. The flaring tool and torque wrench only pay off if you install mini splits most weeks.",
-    picks: ["ridgid-150", "klein-1202s", "klein-935r", "fieldpiece-mg44", "navac-nef6l2", "navac-ntw1"],
+    label: "Install and braze",
+    answer: "Cut square, ream it, and braze with nitrogen flowing. Flare it right, torque it, then prove the vacuum. The flaring tool and torque wrench only pay off if you install mini splits most weeks.",
+    picks: ["ridgid-150", "milwaukee-48-22-4255", "western-vn-500", "navac-nef6l2", "navac-ntw1", "fieldpiece-mg44"],
   },
   {
     id: "commercial",
