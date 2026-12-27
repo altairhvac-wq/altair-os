@@ -115,7 +115,7 @@ export const BAG_NEEDS: readonly BagNeed[] = [
 
   // Refrigerant, vacuum and air
   need("charge", "gauges", "Digital manifold", "spend", "This is where a wrong reading costs a compressor. Buy for the refrigerants you will see, A2L included.", "testo-550s", { ...shop, other: { slug: "fieldpiece-sm482v", when: "four ports and a built-in vacuum gauge" } }),
-  need("charge", "analog-manifold", "Analog manifold", "save", "A plain analog set still charges a system, and nothing in it needs a battery.", "yellow-jacket-42036", shop),
+  need("charge", "analog-manifold", "Analog manifold", "spend", "The plain way to read pressures, with nothing in it that needs a battery. Buy the one made for A2L refrigerants.", "yellow-jacket-42036", shop),
   need("charge", "probes", "Wireless probes", "spend", "Probes read pressure and temperature with no hoses to lose refrigerant through.", "fieldpiece-jl3kh6", shop),
   need("charge", "pipe-clamp", "Wireless pipe clamp", "spend", "Line temperature is half of superheat and subcooling. A clamp that reads right matters.", "fieldpiece-jl3pc"),
   need("charge", "scale", "Refrigerant scale", "spend", "Charge is weighed, and the scale is the proof.", "fieldpiece-sr47", shop),
