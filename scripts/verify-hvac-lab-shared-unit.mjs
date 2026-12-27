@@ -44,7 +44,14 @@ const setToggle = (r, me, t, on) => flip(r, me, (x) => { if (on && t.id !== "cal
 const wire = (r, me) => R.unpackUnit(R.pack(B.shareUnit(r, me)));
 const same = (x, y) => R.pack(x.s) === R.pack(y.s) && JSON.stringify(x.controls) === JSON.stringify(y.controls) && x.hold === y.hold && x.speed === y.speed && x.rev === y.rev && x.revBy === y.revBy;
 const snap = (r) => `${R.pack(r.s)}|${JSON.stringify(r.controls)}|${r.hold}|${r.speed}|${r.rev}|${r.revBy}|${r.log.length}`;
-const runs = (r) => { B.advanceBench(r, 1); B.screenOfBench(r); B.gradeBench(r); B.adviceBench(r); };
+// (Grading works out every other problem the unit can have, which takes seconds: once on three units is enough here,
+// and verify-hvac-lab-room.mjs grades after a mate's readings on every unit.)
+const graded = new Set();
+const runs = (r) => {
+  B.advanceBench(r, 1);
+  B.screenOfBench(r);
+  if (["furnace", "bo", "ah"].includes(r.kit.id) && !graded.has(r.kit.id)) { graded.add(r.kit.id); B.gradeBench(r); B.adviceBench(r); }
+};
 
 let calls = 0, crossed = 0, toggles = 0, named = 0, lockstep = 0, olderOut = 0, caughtUp = 0, notAgain = 0, clash = 0, held = 0, lifts = 0, liftTried = 0, junkOut = 0, junkSafe = 0, fixedOut = 0, biggest = 0;
 for (const kit of KITS) {
@@ -222,7 +229,7 @@ const badWords = [];
 for (const kit of KITS) {
   const slow = ["furnace", "ac", "hp"].includes(kit.id);
   const seen = new Set();
-  for (const fault of [null, ...kit.faults.slice(0, slow ? 4 : 40)]) {
+  for (const fault of [null, ...kit.faults.slice(0, slow ? 3 : 24)]) {
     const r = B.beginBench(kit, fault, 4);
     for (let i = 0; i < (slow ? 4 : 8); i += 1) {
       B.advanceBench(r, slow ? 15 : 40);

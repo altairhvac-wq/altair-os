@@ -133,7 +133,7 @@ node --experimental-strip-types --import ./scripts/lib/ts-alias-loader-register.
 
 `verify-hvac-lab-room.mjs` takes about a minute: on all ten units it proves a call by its own walkthrough, sends the
 readings across as a room would, and checks a mate who took no readings is proven by them.
-`verify-hvac-lab-shared-unit.mjs` takes about a minute too: on all eleven units two benches share one unit through
+`verify-hvac-lab-shared-unit.mjs` takes about 15 seconds: on all eleven units two benches share one unit through
 every switch, a clash, a pause, lifted wires, a player who fell behind, and units that are not well made.
 
 By hand, in a browser:
