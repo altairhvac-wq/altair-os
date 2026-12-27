@@ -5,7 +5,8 @@ import { ArrowRight, Check, ClipboardList } from "lucide-react";
 import { HomepageNav } from "@/shared/components/homepage/HomepageNav";
 import { MarketingFooter } from "@/shared/components/marketing/MarketingFooter";
 import { VIDEO_PAGE_PATH } from "@/shared/lib/site/commercial-video";
-import { TrialButtonLabel } from "@/shared/components/marketing/FoundingOfferContext";
+import { OfferWords, TrialButtonLabel } from "@/shared/components/marketing/FoundingOfferContext";
+import { SAAS_TRIAL_CONFIG } from "@/lib/saas-billing/catalog";
 
 /**
  * Server-rendered frame and content blocks for the two tool pages
@@ -527,7 +528,8 @@ export function ProductBand({
     >
       <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-[#c2a05a]">Altair Operating System</p>
       <p className="mt-2 text-xl font-semibold text-[#fff9ea] sm:text-2xl">{headline}</p>
-      <p className="mt-2 max-w-3xl text-sm leading-relaxed text-[#c9bfae]">{text}</p>
+      {/* "Free for 14 days" in a band's sentence reads "Free for 6 months" while the founding offer is open. */}
+      <p className="mt-2 max-w-3xl text-sm leading-relaxed text-[#c9bfae]"><OfferWords text={text} days={SAAS_TRIAL_CONFIG.durationDays} /></p>
       <div className="mt-5 flex flex-col gap-3 sm:flex-row sm:flex-wrap">
         <Link
           href={softwareHref}

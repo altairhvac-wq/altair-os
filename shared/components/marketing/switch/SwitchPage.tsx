@@ -3,7 +3,7 @@ import { CalendarCheck, Check } from "lucide-react";
 import { SAAS_TRIAL_CONFIG } from "@/lib/saas-billing/catalog";
 import { HomepageNav } from "@/shared/components/homepage/HomepageNav";
 import { FoundingOfferRibbon } from "@/shared/components/marketing/FoundingOfferBlocks";
-import { FoundingOfferProvider, FreeLength, OfferSwitch, TrialButtonLabel } from "@/shared/components/marketing/FoundingOfferContext";
+import { FoundingOfferProvider, FreeLength, OfferSwitch, OfferWords, TrialButtonLabel } from "@/shared/components/marketing/FoundingOfferContext";
 import { MarketingFooter } from "@/shared/components/marketing/MarketingFooter";
 import { SwitchAppTabs } from "@/shared/components/marketing/switch/SwitchAppTabs";
 import { NextStep } from "@/shared/components/site/NextStep";
@@ -147,12 +147,12 @@ export function SwitchPage({ bookingUrl, offer = null }: { bookingUrl: string | 
               {SWITCH_FAQ.map((entry) => (
                 <details key={entry.id} className={`group ${TONE.light.card}`}>
                   <summary className="flex min-h-12 cursor-pointer list-none items-center justify-between gap-4 px-5 py-3.5 text-[15px] font-semibold text-[#14120e] [&::-webkit-details-marker]:hidden">
-                    {entry.question}
+                    <OfferWords text={entry.question} days={trialDays} />
                     <span aria-hidden="true" className="text-xl leading-none text-[#77591B] transition-transform group-open:rotate-45">
                       +
                     </span>
                   </summary>
-                  <p className="px-5 pb-4 text-[14.5px] leading-relaxed text-stone-600">{entry.answer}</p>
+                  <p className="px-5 pb-4 text-[14.5px] leading-relaxed text-stone-600"><OfferWords text={entry.answer} days={trialDays} /></p>
                 </details>
               ))}
             </div>

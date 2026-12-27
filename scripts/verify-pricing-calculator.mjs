@@ -146,7 +146,7 @@ for (const file of SOURCES) {
 // ---------------------------------------------------------------- FAQ = JSON-LD
 console.log("FAQ and structured data");
 const pricingRoute = read("app/(marketing)/pricing/page.tsx");
-check("pricing FAQPage is built from PRICING_FAQ", /buildFaqPageStructuredData\(PRICING_FAQ\)/.test(pricingRoute));
+check("pricing FAQPage is built from PRICING_FAQ", /buildFaqPageStructuredData\(PRICING_FAQ, offer\)/.test(pricingRoute));
 check("pricing page renders PRICING_FAQ", /items=\{PRICING_FAQ\}/.test(read("shared/components/pricing/PricingPageView.tsx")));
 check("pricing FAQ ids unique", new Set(pricingPage.PRICING_FAQ.map((f) => f.id)).size === pricingPage.PRICING_FAQ.length);
 const routes = {
@@ -161,7 +161,7 @@ check("software template renders content.faq", /items=\{content\.faq\}/.test(tem
 for (const [path, file] of Object.entries(routes)) {
   const src = read(file);
   const content = software.SOFTWARE_PAGE_CONTENT[path];
-  check(`${path}: FAQPage from CONTENT.faq, one FAQPage`, /buildFaqPageStructuredData\(CONTENT\.faq\)/.test(src) && (src.match(/buildFaq/g) ?? []).length === 2 && !/buildFaqStructuredData\(\)/.test(src));
+  check(`${path}: FAQPage from CONTENT.faq, one FAQPage`, /buildFaqPageStructuredData\(CONTENT\.faq, offer\)/.test(src) && (src.match(/buildFaq/g) ?? []).length === 2 && !/buildFaqStructuredData\(\)/.test(src));
   check(`${path}: content path matches`, content?.path === path);
   check(`${path}: FAQ ids unique, at least 5`, content && new Set(content.faq.map((f) => f.id)).size === content.faq.length && content.faq.length >= 5);
   check(`${path}: has steps, features and tools`, content && content.steps.length >= 4 && content.features.length >= 6 && content.tools.length >= 4);

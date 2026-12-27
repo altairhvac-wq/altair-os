@@ -5,7 +5,7 @@ import { ArrowRight, Check, CircleSlash, PlayCircle } from "lucide-react";
 import { HomepageNav } from "@/shared/components/homepage/HomepageNav";
 import { CallRequestForm } from "@/shared/components/marketing/CallRequestForm";
 import { FoundingOfferRibbon } from "@/shared/components/marketing/FoundingOfferBlocks";
-import { FoundingOfferProvider, FreeLength, OfferSwitch, TrialButtonLabel } from "@/shared/components/marketing/FoundingOfferContext";
+import { FoundingOfferProvider, FreeLength, OfferSwitch, OfferWords, TrialButtonLabel } from "@/shared/components/marketing/FoundingOfferContext";
 import { MarketingFaqSection } from "@/shared/components/marketing/MarketingFaqSection";
 import { MarketingFooter } from "@/shared/components/marketing/MarketingFooter";
 import { PhoneShot } from "@/shared/components/marketing/PhoneShot";
@@ -304,7 +304,7 @@ export function SoftwareLandingPage({
           <div className="mx-auto max-w-6xl">
             <p className={eyebrow("light")}>How it works</p>
             <h2 id="steps-heading" className={h2("light")}>
-              {content.stepsHeading}
+              <OfferWords text={content.stepsHeading} days={trialDays} />
             </h2>
             <p className="mt-2 text-xs text-stone-500 sm:hidden">Swipe through the steps.</p>
             <ol className={`mt-6 space-y-8 sm:mt-10 sm:space-y-12 ${swipeRow}`}>

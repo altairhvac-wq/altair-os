@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { ArrowRight, CalendarClock, Mail } from "lucide-react";
+import { getFoundingOffer } from "@/lib/offers/founding-offer";
 import { getLiveOnboardingInfo } from "@/lib/onboarding/live-onboarding";
 import { SAAS_TRIAL_CONFIG } from "@/lib/saas-billing/catalog";
 import { HomepageNav } from "@/shared/components/homepage/HomepageNav";
@@ -15,7 +16,7 @@ import { NEXT_STEPS } from "@/shared/lib/site/next-steps";
 import { PUBLIC_SITE_NAME, PUBLIC_SITE_ORIGIN, buildPublicSocialMetadata } from "@/shared/lib/site/public-site";
 import { buildFaqPageStructuredData } from "@/shared/lib/site/structured-data";
 import { SUPPORT_EMAIL } from "@/shared/lib/site/support";
-import { TrialButtonLabel } from "@/shared/components/marketing/FoundingOfferContext";
+import { FoundingOfferProvider, TrialButtonLabel } from "@/shared/components/marketing/FoundingOfferContext";
 
 // 31 + " · Altair Operating System" = 57 characters; the description is 145.
 const TITLE = "Contact Us and Common Questions";
@@ -27,6 +28,9 @@ export const metadata: Metadata = {
   description: DESCRIPTION,
   ...buildPublicSocialMetadata({ path: CONTACT_PATH, title: `Contact ${PUBLIC_SITE_NAME}`, description: DESCRIPTION }),
 };
+
+// The founding offer comes from the database: rebuilt at most every five minutes, as the pricing page is.
+export const revalidate = 300;
 
 const focusRing =
   "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#c2a05a]/55 focus-visible:ring-offset-2 focus-visible:ring-offset-[#080907]";
@@ -65,13 +69,16 @@ function buildContactPageStructuredData(): Record<string, unknown> {
  *     before signing up. Without that setting the card asks for a demo
  *     through the form instead. No phone number, by the owner's choice.
  */
-export default function ContactPage() {
+export default async function ContactPage() {
+  // The open founding offer, if any (2026-12-27): the "credit card" answer and its question data say it.
+  const offer = await getFoundingOffer();
   const trialDays = SAAS_TRIAL_CONFIG.durationDays;
   const bookingUrl = getLiveOnboardingInfo().joinUrl;
   return (
+    <FoundingOfferProvider offer={offer}>
     <div className="mc-homepage relative flex min-h-dvh flex-col overflow-x-clip bg-[#080907] text-[#f3ebdd]">
       <JsonLdScript data={buildContactPageStructuredData()} />
-      <JsonLdScript data={buildFaqPageStructuredData(CONTACT_FAQ)} />
+      <JsonLdScript data={buildFaqPageStructuredData(CONTACT_FAQ, offer)} />
       <HomepageNav />
       <main className="relative flex-1">
         <div className={`${BAND.hero} px-5 pb-16 pt-28 sm:px-8 sm:pb-20 sm:pt-36`}>
@@ -225,5 +232,6 @@ export default function ContactPage() {
       </main>
       <MarketingFooter />
     </div>
+    </FoundingOfferProvider>
   );
 }

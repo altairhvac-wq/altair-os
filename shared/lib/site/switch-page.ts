@@ -1,3 +1,5 @@
+import { SAAS_TRIAL_CONFIG } from "@/lib/saas-billing/catalog";
+
 /**
  * /switch: how to move from another field-service app (or QuickBooks or a
  * spreadsheet) to Altair Operating System, one tab per app (2026-11-26).
@@ -431,7 +433,7 @@ export const SWITCH_FAQ: readonly { readonly id: string; readonly question: stri
     id: "both",
     question: "Can I run Altair and my old app side by side?",
     answer:
-      "Yes. The trial is 14 days with no credit card. Import your lists, run real jobs in Altair, collect the old balances, and cancel the old app when you’re sure.",
+      `Yes. The trial is ${SAAS_TRIAL_CONFIG.durationDays} days with no credit card. Import your lists, run real jobs in Altair, collect the old balances, and cancel the old app when you’re sure.`,
   },
   {
     id: "not-carried",

@@ -1,5 +1,6 @@
 "use client";
 
+import { FreeLength } from "@/shared/components/marketing/FoundingOfferContext";
 import { startTransition, useActionState, useEffect, useId, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { ArrowLeft, ArrowRight, Check, Eye, EyeOff, Mail, Sparkles, UserCheck, Globe2 } from "lucide-react";
@@ -959,7 +960,7 @@ function SuccessScreen({ message }: { readonly message: string }) {
           <p className="mt-3 text-sm font-semibold text-stone-900">While you wait: the calls from your listing need somewhere to go.</p>
           <p className="mt-1.5 text-sm leading-relaxed text-stone-600">
             Altair Operating System is scheduling, estimates, invoices and time tracking for trade shops. If it fits how
-            you work, try it free for 14 days. No credit card.
+            you work, try it free for <FreeLength>14 days</FreeLength>. No credit card.
           </p>
           <Link href="/signup" data-cta="directory-success-trial" className={`mt-4 ${dirSecondaryButton} gap-2`}>
             Start a free trial <ArrowRight aria-hidden="true" className="h-4 w-4" />

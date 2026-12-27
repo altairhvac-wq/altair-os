@@ -11,6 +11,7 @@ import {
   PUBLIC_SITE_ORIGIN,
 } from "@/shared/lib/site/public-site";
 import { SITE_FAQ } from "@/shared/lib/site/faq";
+import { offerTrialNote, offerWords, type FoundingOffer } from "@/shared/lib/site/founding-offer";
 import { YOUTUBE_CHANNELS } from "@/shared/lib/resources/youtube-feed";
 import { ABOUT_PATH, COMPANY_FACTS, FOUNDER } from "@/shared/lib/site/about";
 
@@ -81,8 +82,9 @@ export function buildOrganizationStructuredData(): Record<string, unknown> {
  * description in the pricing page's own words rather than a separate
  * zero-price Offer, because a "$0 plan" is not something the site sells.
  */
-export function buildSoftwareApplicationStructuredData(): Record<string, unknown> {
-  const trialNote = `${SAAS_TRIAL_CONFIG.durationDays}-day free trial. No credit card required to start.`;
+export function buildSoftwareApplicationStructuredData(offer: FoundingOffer | null = null): Record<string, unknown> {
+  // The open founding offer, when the page read one: the page under this data says "6 months free".
+  const trialNote = offerTrialNote(offer, SAAS_TRIAL_CONFIG.durationDays);
 
   return {
     "@context": "https://schema.org",
@@ -126,17 +128,25 @@ export function buildFaqStructuredData(): Record<string, unknown> {
  * FAQPage JSON-LD for a page that renders its OWN questions (the invoicing
  * page, the calculators). Pass the same list the page shows, never a second
  * copy, and render only one FAQPage per page.
+ *
+ * `offer`: pass the open founding offer ONLY on a page whose questions talk
+ * about our trial and whose visible answers go through `OfferWords`. The data
+ * then reads "6 months" where the page does. Left out, every answer is used
+ * as written, which is right for the calculators and guides: a "14 days" in
+ * one of their answers is not about our trial.
  */
 export function buildFaqPageStructuredData(
   items: readonly { readonly question: string; readonly answer: string }[],
+  offer: FoundingOffer | null = null,
 ): Record<string, unknown> {
+  const days = SAAS_TRIAL_CONFIG.durationDays;
   return {
     "@context": "https://schema.org",
     "@type": "FAQPage",
     mainEntity: items.map((item) => ({
       "@type": "Question",
-      name: item.question,
-      acceptedAnswer: { "@type": "Answer", text: item.answer },
+      name: offerWords(item.question, offer, days),
+      acceptedAnswer: { "@type": "Answer", text: offerWords(item.answer, offer, days) },
     })),
   };
 }

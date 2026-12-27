@@ -1,7 +1,10 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { ArrowRight, Calculator, PlayCircle, RotateCcw, Smartphone } from "lucide-react";
+import { getFoundingOffer } from "@/lib/offers/founding-offer";
 import { listPublicSaasCatalogPlans, SAAS_TRIAL_CONFIG } from "@/lib/saas-billing/catalog";
+import { FoundingOfferProvider } from "@/shared/components/marketing/FoundingOfferContext";
+import { offerWords } from "@/shared/lib/site/founding-offer";
 import { HomepageNav } from "@/shared/components/homepage/HomepageNav";
 import { BossShareButtons } from "@/shared/components/marketing/BossShareButtons";
 import { MarketingFaqSection } from "@/shared/components/marketing/MarketingFaqSection";
@@ -42,6 +45,9 @@ const lightEyebrow = `text-[11px] font-semibold uppercase tracking-[0.16em] ${TO
 const lightHeading = `mt-3 text-[1.5rem] font-semibold tracking-tight sm:text-[1.9rem] sm:leading-[1.2] ${TONE.light.heading}`;
 const lightLink = `${TONE.light.link} focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#a4823a]/60`;
 
+// The founding offer comes from the database: rebuilt at most every five minutes, as the pricing page is.
+export const revalidate = 300;
+
 /**
  * A page for the person in the truck (site audit 2026-11-12: most visitors
  * come from the HVAC training videos, and many of them are technicians, not
@@ -50,7 +56,10 @@ const lightLink = `${TONE.light.link} focus-visible:outline-none focus-visible:r
  * gives the two calculators about their own week, points them at the videos,
  * and makes it one tap to send the site to whoever does buy software.
  */
-export default function ForTechsPage() {
+export default async function ForTechsPage() {
+  // The open founding offer, if any (2026-12-27): the message a tech sends the boss, the questions
+  // and the question data all say what a new company really gets.
+  const offer = await getFoundingOffer();
   const prices = listPublicSaasCatalogPlans()
     .map((plan) => plan.monthlyPriceUsd)
     .filter((price): price is number => typeof price === "number");
@@ -62,11 +71,12 @@ export default function ForTechsPage() {
 
   // One short tag, so the link still looks like a link in a text message.
   const shareUrl = `${PUBLIC_SITE_ORIGIN}/?utm_source=tech-share`;
-  const shareMessage = `Worth a look for the shop: Altair Operating System. Jobs, dispatch, estimates and invoices in one place, and we would get our day on our phones. ${trialDays} days free, no credit card${fromPrice !== null ? `, then from $${fromPrice} a month` : ""}.`;
+  const shareMessage = offerWords(`Worth a look for the shop: Altair Operating System. Jobs, dispatch, estimates and invoices in one place, and we would get our day on our phones. ${trialDays} days free, no credit card${fromPrice !== null ? `, then from $${fromPrice} a month` : ""}.`, offer, trialDays);
 
   return (
+    <FoundingOfferProvider offer={offer}>
     <div className="mc-homepage relative flex min-h-dvh flex-col overflow-x-clip bg-[#080907] text-[#f3ebdd]">
-      <JsonLdScript data={buildFaqPageStructuredData(TECH_FAQ)} />
+      <JsonLdScript data={buildFaqPageStructuredData(TECH_FAQ, offer)} />
       <HomepageNav />
       <main className="relative flex-1">
         {/* ---------- hero ---------- */}
@@ -302,5 +312,6 @@ export default function ForTechsPage() {
       </main>
       <MarketingFooter />
     </div>
+    </FoundingOfferProvider>
   );
 }

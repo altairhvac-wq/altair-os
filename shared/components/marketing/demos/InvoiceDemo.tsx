@@ -1,5 +1,6 @@
 "use client";
 
+import { FreeLength } from "@/shared/components/marketing/FoundingOfferContext";
 import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { ArrowRight, Banknote, CalendarClock, CheckCircle2, CreditCard, Mail, Plus, Receipt, Trash2, Wrench } from "lucide-react";
@@ -573,7 +574,7 @@ export function InvoiceDemo() {
                     data-cta="invoicing-demo-done"
                     className={`inline-flex min-h-11 items-center justify-center gap-2 rounded-lg bg-[#A4823A] px-4 text-sm font-semibold text-[#080907] hover:bg-[#C2A05A] ${focusRing}`}
                   >
-                    Bill a real job, free for 14 days
+                    Bill a real job, free for <FreeLength>14 days</FreeLength>
                     <ArrowRight aria-hidden="true" className="h-4 w-4" />
                   </Link>
                   <Link

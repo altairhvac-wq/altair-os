@@ -56,7 +56,7 @@ export default async function SoftwareHomePage() {
       {/* Organization + SoftwareApplication/Offer, read from the same plan
           catalog and site constants the visible page renders. */}
       <JsonLdScript data={buildOrganizationStructuredData()} />
-      <JsonLdScript data={buildSoftwareApplicationStructuredData()} />
+      <JsonLdScript data={buildSoftwareApplicationStructuredData(offer)} />
       {/* The product tour in the hero; this page is its watch page. */}
       <JsonLdScript
         data={buildProductTourStructuredData({

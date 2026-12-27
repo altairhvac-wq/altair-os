@@ -10,7 +10,7 @@ import { AltairLogo } from "@/shared/components/brand/AltairLogo";
 import { HomepageNav } from "@/shared/components/homepage/HomepageNav";
 import { AuthLink } from "./AuthShell";
 import { GearMotif } from "./GearMotif";
-import { TrialButtonLabel } from "@/shared/components/marketing/FoundingOfferContext";
+import { FreeLength, OfferSwitch, TrialButtonLabel } from "@/shared/components/marketing/FoundingOfferContext";
 
 type LoginPageShellProps = {
   children: ReactNode;
@@ -82,9 +82,16 @@ export function LoginPageShell({ children, heroPanel, variant = "login" }: Login
               {landing ? "Welcome." : "Welcome back."}
             </WelcomeHeading>
             <p className="mt-3 text-sm leading-6 text-slate-400">
-              {landing
-                ? "Sign in, or start a free 14-day trial. No credit card."
-                : "Sign in to access your operating center."}
+              {landing ? (
+                <>
+                  <OfferSwitch when="closed">Sign in, or start a free 14-day trial. No credit card.</OfferSwitch>
+                  <OfferSwitch when="open">
+                    Sign in, or start with <FreeLength>14 days</FreeLength> free. No credit card.
+                  </OfferSwitch>
+                </>
+              ) : (
+                "Sign in to access your operating center."
+              )}
             </p>
 
             <section
