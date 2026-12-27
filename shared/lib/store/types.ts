@@ -83,7 +83,7 @@ export type ToolProduct = {
 };
 
 export const RETAILERS = {
-  amazon: { label: "Amazon", button: "Check price on Amazon", hosts: ["amazon.com", "www.amazon.com", "amzn.to"] },
+  amazon: { label: "Amazon", button: "View on Amazon", hosts: ["amazon.com", "www.amazon.com", "amzn.to"] },
   trutech: { label: "TruTech Tools", button: "See it at TruTech Tools", hosts: ["trutechtools.com", "www.trutechtools.com"] },
   homedepot: { label: "The Home Depot", button: "See it at The Home Depot", hosts: ["homedepot.com", "www.homedepot.com"] },
   supplyhouse: { label: "SupplyHouse", button: "See it at SupplyHouse", hosts: ["supplyhouse.com", "www.supplyhouse.com"] },

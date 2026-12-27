@@ -4,14 +4,27 @@ import Link from "next/link";
 import { Check, Search, X } from "lucide-react";
 import { useDeferredValue, useMemo, useState } from "react";
 import { useOwnedTools } from "@/shared/hooks/useOwnedTools";
+import { shelfBadge } from "@/shared/lib/store/badges";
 import { toolPath } from "@/shared/lib/store/paths";
-import { TOOL_CATEGORIES } from "@/shared/lib/store/types";
+import { TIERS, TIERS_CHECKED } from "@/shared/lib/store/tiers";
+import { TOOL_CATEGORIES, type ToolCategory } from "@/shared/lib/store/types";
 import { BuyButton } from "./BuyButton";
-import { type StoreCard, storeEyebrow, storeInk, storeRing, storeTitle } from "./StoreParts";
+import { BadgePill, type StoreCard, storeInk, storeRing, storeTitle, TierMark } from "./StoreParts";
 
 const ORDER: readonly StoreCard["stage"][] = ["first", "next", "later"];
+/** A shelf's name on a chip a thumb can hit. */
+const CHIP: Readonly<Record<ToolCategory, string>> = { meters: "Meters", refrigerant: "Refrigerant", vacuum: "Vacuum", airflow: "Air and gas", hand: "Hand tools", install: "Install", bags: "Bags", books: "Books" };
+/** "2026-12-26" as "December 2026": the month the tiers were checked. */
+const CHECKED = new Date(`${TIERS_CHECKED}T12:00:00Z`).toLocaleDateString("en-US", { month: "long", year: "numeric", timeZone: "UTC" });
 
-/** Every tool in one plain list, by shelf, with a search box, on the dark olive band. It is all in the page from the start, so it reads without JavaScript. */
+/**
+ * Every tool in one plain list, by shelf, with a search box, on the dark olive band. It is all in the page from the
+ * start, so it reads without JavaScript.
+ *
+ * Owner's redesign brief (2026-12-26): the six at the top of the store are not sold a second time down here, they are
+ * marked "In Start Here"; nothing is tagged "New"; and on a phone a row of chips stays under the menu, so any shelf is
+ * one tap away from anywhere in the list.
+ */
 const ink = storeInk.dark;
 export function StoreShelf({ items }: { readonly items: readonly StoreCard[] }) {
   const [typed, setTyped] = useState("");
@@ -30,6 +43,7 @@ export function StoreShelf({ items }: { readonly items: readonly StoreCard[] }) 
     const list = found.filter((i) => i.category === c.id).sort((x, y) => ORDER.indexOf(x.stage) - ORDER.indexOf(y.stage));
     return list.length ? [{ ...c, list }] : [];
   });
+  const tiered = items.some((i) => i.tier !== null);
   return (
     <section aria-labelledby="shelf-title" id="shelf" className="scroll-mt-24">
       <div className="flex flex-wrap items-end justify-between gap-x-6 gap-y-3">
@@ -51,33 +65,55 @@ export function StoreShelf({ items }: { readonly items: readonly StoreCard[] }) 
           ) : null}
         </div>
       </div>
+      {tiered ? (
+        <p className={`mt-3 max-w-[46rem] text-[13.5px] leading-relaxed ${ink.body}`}>
+          <b className={`font-semibold ${ink.strong}`}>{TIERS[1].mark}</b> is {TIERS[1].words}, <b className={`font-semibold ${ink.strong}`}>{TIERS[2].mark}</b> is {TIERS[2].words}, <b className={`font-semibold ${ink.strong}`}>{TIERS[3].mark}</b> is {TIERS[3].words}: the listed price at the maker or an authorized shop, checked in {CHECKED}. The price you pay is the shop&rsquo;s.
+        </p>
+      ) : null}
       <p className="sr-only" aria-live="polite">{query ? `${found.length} of ${items.length} tools` : ""}</p>
       {shelves.length ? (
-        <div className="mt-7 gap-x-12 lg:columns-2">
-          {shelves.map((c) => (
-            <section key={c.id} aria-labelledby={`shelf-${c.id}`} className="mb-9 break-inside-avoid">
-              <h3 id={`shelf-${c.id}`} className={`text-[17px] font-semibold tracking-tight ${ink.head}`}>{c.label}</h3>
-              <p className={`mt-0.5 text-[14.5px] ${ink.body}`}>{c.text}</p>
-              <ul className="mt-2.5 divide-y divide-[rgba(230,227,220,0.1)] border-y border-[rgba(230,227,220,0.1)]">
-                {c.list.map((item) => (
-                  <li key={item.slug} className="flex items-center gap-3 py-2">
-                    <Link href={toolPath(item.slug)} className={`group min-w-0 flex-1 rounded-sm py-1 ${storeRing.dark}`}>
-                      <span className="block text-[15.5px] font-semibold leading-snug text-[#f3ebdd] group-hover:text-[#e8d9ac]">
-                        {item.category === "books" ? item.name : item.kind}
-                        {item.isNew ? <span className={`ml-2 ${storeEyebrow} ${ink.accent}`}>New</span> : null}
-                      </span>
-                      <span className={`flex items-center gap-1.5 text-[14px] leading-snug ${ink.body}`}>
-                        {have.includes(item.slug) ? <><Check aria-hidden="true" className="h-3.5 w-3.5 shrink-0 text-emerald-400" /><span className="font-medium text-emerald-300">In your bag</span><span aria-hidden="true">&middot;</span></> : null}
-                        {item.category === "books" ? item.kind : item.name}
-                      </span>
-                    </Link>
-                    <BuyButton link={item.buy[0]} slug={item.slug} name={item.name} place="shelf" look="plain" tone="dark" short />
-                  </li>
-                ))}
-              </ul>
-            </section>
-          ))}
-        </div>
+        <>
+          <nav aria-label="Jump to a kind of tool" className="sticky top-16 z-20 -mx-4 mt-5 border-y border-[rgba(230,227,220,0.1)] bg-[#0e120d]/95 px-4 backdrop-blur sm:top-[4.25rem] sm:-mx-8 sm:px-8 lg:static lg:mx-0 lg:border-0 lg:bg-transparent lg:px-0 lg:backdrop-blur-none">
+            <ul className="flex gap-2 overflow-x-auto py-2.5 [scrollbar-width:none] lg:flex-wrap lg:overflow-visible lg:py-0 [&::-webkit-scrollbar]:hidden">
+              {shelves.map((c) => (
+                <li key={c.id} className="shrink-0">
+                  <a href={`#shelf-${c.id}`} className={`inline-flex min-h-11 items-center rounded-full border border-[rgba(230,227,220,0.22)] bg-[rgba(14,17,13,0.6)] px-4 text-[14px] font-semibold text-[#f3ebdd] hover:border-[#c2a05a]/60 ${storeRing.dark}`}>
+                    {CHIP[c.id]}
+                  </a>
+                </li>
+              ))}
+            </ul>
+          </nav>
+          <div className="mt-7 gap-x-12 lg:columns-2">
+            {shelves.map((c) => (
+              <section key={c.id} id={`shelf-${c.id}`} aria-labelledby={`shelf-${c.id}-title`} className="mb-9 scroll-mt-36 break-inside-avoid lg:scroll-mt-24">
+                <h3 id={`shelf-${c.id}-title`} className={`text-[17px] font-semibold tracking-tight ${ink.head}`}>{c.label}</h3>
+                <p className={`mt-0.5 text-[14.5px] ${ink.body}`}>{c.text}</p>
+                <ul className="mt-2.5 divide-y divide-[rgba(230,227,220,0.1)] border-y border-[rgba(230,227,220,0.1)]">
+                  {c.list.map((item) => {
+                    const badge = shelfBadge(item.slug);
+                    return (
+                      <li key={item.slug} className="flex items-center gap-3 py-2">
+                        <Link href={toolPath(item.slug)} className={`group min-w-0 flex-1 rounded-sm py-1 ${storeRing.dark}`}>
+                          <span className="flex flex-wrap items-center gap-x-2 gap-y-1 text-[15.5px] font-semibold leading-snug text-[#f3ebdd] group-hover:text-[#e8d9ac]">
+                            {item.category === "books" ? item.name : item.kind}
+                            {badge ? <BadgePill badge={badge} /> : null}
+                          </span>
+                          <span className={`flex flex-wrap items-center gap-x-1.5 text-[14px] leading-snug ${ink.body}`}>
+                            {have.includes(item.slug) ? <><Check aria-hidden="true" className="h-3.5 w-3.5 shrink-0 text-emerald-400" /><span className="font-medium text-emerald-300">In your bag</span><span aria-hidden="true">&middot;</span></> : null}
+                            {item.category === "books" ? item.kind : item.name}
+                            {item.tier ? <><span aria-hidden="true">&middot;</span><TierMark tier={item.tier} /></> : null}
+                          </span>
+                        </Link>
+                        <BuyButton link={item.buy[0]} slug={item.slug} name={item.name} place="shelf" look="plain" tone="dark" short />
+                      </li>
+                    );
+                  })}
+                </ul>
+              </section>
+            ))}
+          </div>
+        </>
       ) : (
         <p className={`mt-7 border-y py-6 text-[16px] ${ink.line} ${ink.body}`}>
           Nothing here matches that. Try the kind of tool, like &ldquo;meter&rdquo;, or tell us below what to add.

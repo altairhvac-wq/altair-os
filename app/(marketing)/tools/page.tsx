@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { ArrowRight, Check, FlaskConical, GraduationCap } from "lucide-react";
 import { loadStore } from "@/lib/store/overrides";
+import { DoNotBuyYet } from "@/shared/components/resources/store/DoNotBuyYet";
 import { BagLink } from "@/shared/components/resources/store/StoreBag";
 import { StoreHelper } from "@/shared/components/resources/store/StoreHelper";
 import { StoreBand, StoreChrome, StoreDisclosure, storeEyebrow, storeHeadline, storeInk, storeLink, storeRing, storeTitle, toCards } from "@/shared/components/resources/store/StoreParts";
@@ -33,6 +34,18 @@ import { toolName } from "@/shared/lib/store/types";
  * The site's own bands (shared/lib/site/bands.ts), top to bottom: a dark first screen with the question, warm cream
  * for the tools it answers with, dark olive for the whole list, warm cream for the guides and the questions, and one
  * gold band that sends people to the Lab and the School. See shared/components/site/altair-look.ts.
+ *
+ * ============ A STORE YOU CAN SHOP IN 30 SECONDS (owner's redesign brief, 2026-12-26) ============
+ * "Right now our tool page is unacceptable and I wouldn't even know what to buy." The advice was good, but the page
+ * read like an annotated list. Phase 1 of the redesign, top to bottom:
+ *   1. The headline, "ask your shop first", and three doors: I am in school, First service job, I run calls solo.
+ *   2. The six tools that door opens, as cards: a square picture slot, one badge, what it is, buy it if, skip it if,
+ *      its price tier and one button. "First service job" is the Start Here six.
+ *   3. "Do not buy these yet": gauges, a vacuum pump, a recovery machine and a scale, and why.
+ *   4. Every tool, by shelf, with chips that stay under the menu on a phone. The Start Here six are marked there, not
+ *      sold twice. Nothing is tagged "New".
+ * Photos are real or they are not there: a tool with no photo we may use shows a tile that says "Photo coming"
+ * (shared/lib/store/photos.ts). Kits, ladders, filters and new tools are Phase 2.
  *
  * Built on the server from the catalog and the owner's links, refreshed hourly and on every save at Platform > Tool store.
  */
@@ -107,19 +120,23 @@ export default async function ToolStorePage() {
               <BagLink />
             </div>
             <h1 className={`${storeHeadline} mt-4 max-w-3xl ${dark.head}`}>HVAC tools worth buying, and what to skip.</h1>
+            <p className={`mt-4 max-w-2xl text-[16px] leading-relaxed sm:text-[17px] ${dark.strong}`}>Ask your shop what it supplies first. Then buy what leaves your pocket every hour.</p>
           </header>
         }
-        disclosure={<StoreDisclosure money={money} className="max-w-2xl" />}
+        notice={<StoreDisclosure money={money} tone="dark" brief />}
+        disclosure={<StoreDisclosure money={money} tone="dark" className="max-w-2xl" />}
         after={
-          <ul className={`mt-9 grid grid-cols-2 gap-x-6 gap-y-3 border-t pt-6 lg:grid-cols-4 ${light.line}`}>
+          <ul className={`mt-9 grid grid-cols-2 gap-x-6 gap-y-3 border-t pt-6 lg:grid-cols-4 ${dark.line}`}>
             {promises.map((p) => (
-              <li key={p} className={`flex gap-2 text-[14.5px] leading-snug ${light.strong}`}>
-                <Check aria-hidden="true" className="mt-[3px] h-4 w-4 shrink-0 text-[#a4823a]" /> {p}
+              <li key={p} className={`flex gap-2 text-[14.5px] leading-snug ${dark.strong}`}>
+                <Check aria-hidden="true" className="mt-[3px] h-4 w-4 shrink-0 text-[#c2a05a]" /> {p}
               </li>
             ))}
           </ul>
         }
       />
+
+      <DoNotBuyYet items={cards} />
 
       <StoreBand kind="olive" width="app">
         <StoreShelf items={cards} />

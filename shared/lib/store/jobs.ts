@@ -36,6 +36,13 @@ export const TOOL_JOBS: readonly ToolJob[] = [
     more: { href: "/tools/guides/hvac-apprentice-tool-list", label: "The full first-month list, and what can wait" },
   },
   {
+    id: "solo",
+    label: "Running calls solo",
+    answer: "You find it and fix it on your own now. Get your EPA 608 card before you buy anything for refrigerant. Then: a meter you trust all day, gauges, a micron gauge, a manometer, a service wrench and a bag that closes.",
+    picks: ["fluke-902-fc", "testo-550s", "fieldpiece-mg44", "fieldpiece-sdmn6", "yellow-jacket-60613", "veto-tech-mct"],
+    more: { href: "/tools/guides/refrigerant-diagnostic-tools", label: "Refrigerant and vacuum tools, step by step" },
+  },
+  {
     id: "electrical",
     label: "Electrical",
     answer: "Warn, measure, lock, prove. A tester tells you something is live, a meter tells you where the voltage stops, and a lock keeps it off while your hands are in.",
@@ -78,6 +85,18 @@ export const TOOL_JOBS: readonly ToolJob[] = [
 ];
 
 export const jobById = (id: string): ToolJob | undefined => TOOL_JOBS.find((j) => j.id === id);
+
+/**
+ * The three doors at the top of the store (owner's redesign brief, 2026-12-26): who is buying, in their own words. Each
+ * opens one of the lists above. The other lists are still there (a video about contactors links to /tools?for=electrical)
+ * and sit under the cards as "more short lists".
+ */
+export const STORE_DOORS: readonly { readonly job: string; readonly label: string; readonly hint: string; readonly title: string; /** Over the cards, where the list's own answer would repeat the line above the doors. */ readonly lead?: string }[] = [
+  { job: "school", label: "I am in school", hint: "Six to get through a first class.", title: "For school" },
+  { job: "start", label: "First service job", hint: "The six that leave your pocket every hour.", title: "Start here", lead: "Six tools, in the order to buy them: a meter, drivers, a stripper, your own lock and a small bag. Gauges and a vacuum pump can wait." },
+  { job: "solo", label: "I run calls solo", hint: "What you carry when nobody is coming to help.", title: "Running calls solo" },
+];
+export const doorByJob = (job: string) => STORE_DOORS.find((d) => d.job === job);
 
 /** Things people ask for that we don't carry. Ids are counted, so never reuse one for something else. */
 export const STORE_WANTS: readonly { readonly id: string; readonly label: string }[] = [
