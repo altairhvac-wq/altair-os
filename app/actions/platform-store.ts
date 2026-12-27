@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { getCurrentUser } from "@/lib/database/auth";
 import { canAccessPlatformAdmin } from "@/lib/database/platform-admin";
+import { OWN_PHOTO_MAX_BYTES, removeOwnPhoto, saveOwnPhoto } from "@/lib/store/own-photos";
 import { removeLink, saveAmazonTag, saveLink, saveListing, type StoreWrite } from "@/lib/store/overrides";
 import { toolBySlug } from "@/shared/lib/store/catalog";
 import { cleanRetailerUrl, isAmazonTag } from "@/shared/lib/store/links";
@@ -11,7 +12,7 @@ import { STORE_ADMIN_PATH, TOOLS_PATH } from "@/shared/lib/store/paths";
 import { isRetailerId, RETAILERS, MOVABLE_CATEGORIES, type ToolCategory } from "@/shared/lib/store/types";
 
 /**
- * The owner's side of the tool store: the Amazon tracking ID, the shop links, and which tools show.
+ * The owner's side of the tool store: the Amazon tracking ID, the shop links, which tools show, and our own photos.
  *
  * Platform admins only. Each action checks the session itself; the page being behind the platform layout is not the
  * authorization. Nothing here talks to Amazon or any other shop.
@@ -33,6 +34,42 @@ function answer(result: StoreWrite, success: string): StoreActionResult {
   revalidatePath(`/(marketing)${TOOLS_PATH}`, "layout");
   revalidatePath(STORE_ADMIN_PATH);
   return { success };
+}
+
+/** Every page under /tools shows the tools' pictures, so a new photo rebuilds all of them. */
+function photoChanged(): void {
+  revalidatePath(`/(marketing)${TOOLS_PATH}`, "layout");
+  revalidatePath(STORE_ADMIN_PATH);
+}
+
+/**
+ * The owner's own photo of a tool, taken on a phone. The form carries the tool's slug and one JPEG the browser has
+ * already cropped square and resized. Nothing in the form chooses where the file goes: the slug must be a tool in the
+ * catalog, and lib/store/own-photos.ts builds the path and checks the bytes.
+ */
+export async function saveStorePhotoAction(form: FormData): Promise<StoreActionResult> {
+  if (!(await admin())) return { error: NOT_ALLOWED };
+  const slug = form.get("slug");
+  const tool = typeof slug === "string" ? toolBySlug(slug) : undefined;
+  if (!tool) return { error: "That tool is not in the store." };
+  const photo = form.get("photo");
+  if (!(photo instanceof Blob) || photo.size === 0) return { error: "No photo arrived. Please try again." };
+  if (photo.size > OWN_PHOTO_MAX_BYTES) return { error: "That photo is too large to save. Please take it again." };
+  const result = await saveOwnPhoto(tool.slug, new Uint8Array(await photo.arrayBuffer()));
+  if (result === "type") return { error: "That file is not a photo this page can use. Please take it again." };
+  if (result === "size") return { error: "That photo is too large to save. Please take it again." };
+  if (result !== "done") return { error: "The photo could not be saved just now. Please try again." };
+  photoChanged();
+  return { success: `Saved. The ${tool.model} shows your photo on the store.` };
+}
+
+export async function removeStorePhotoAction(input: { slug: string }): Promise<StoreActionResult> {
+  if (!(await admin())) return { error: NOT_ALLOWED };
+  const tool = typeof input?.slug === "string" ? toolBySlug(input.slug) : undefined;
+  if (!tool) return { error: "That tool is not in the store." };
+  if ((await removeOwnPhoto(tool.slug)) !== "done") return { error: "The photo could not be removed just now. Please try again." };
+  photoChanged();
+  return { success: `Removed the photo of the ${tool.model}.` };
 }
 
 export async function saveAmazonTagAction(input: { tag: string }): Promise<StoreActionResult> {
