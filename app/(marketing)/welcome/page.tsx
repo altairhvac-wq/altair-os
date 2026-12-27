@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { searchPublicListings } from "@/lib/directory/listings";
 import { getFoundingOffer } from "@/lib/offers/founding-offer";
 import { FrontDoor } from "@/shared/components/homepage/FrontDoor";
 import { JsonLdScript } from "@/shared/components/site/JsonLdScript";
@@ -7,7 +8,7 @@ import { buildOrganizationStructuredData } from "@/shared/lib/site/structured-da
 
 const TITLE = "Altair Operating System · HVAC Training, Tools and Shop Software";
 const DESCRIPTION =
-  "Free HVAC lessons, a troubleshooting simulator, field tools and a tool buying guide, plus the software that runs an HVAC shop. Built by an HVAC tech.";
+  "Free HVAC lessons, a troubleshooting simulator, field tools and a tool buying guide, free calculators for shop owners, and the software that runs an HVAC shop. Built by an HVAC tech.";
 
 export const metadata: Metadata = {
   // `absolute` opts the home page out of the root "%s · Altair Operating System" template: this title already leads
@@ -34,11 +35,12 @@ export const revalidate = 300;
  * Since 2026-12-25 this is the front door for everyone in HVAC (shared/components/homepage/FrontDoor.tsx). The
  * software's sales page, which used to be here, is /software.
  *
- * The one thing it reads is the open sign-up offer (migration 228), with the public key and no cookies, kept for five
- * minutes: the page is still served from the cache and is rebuilt in the background at most that often.
+ * It reads two things, neither with a cookie: the open sign-up offer (migration 228) and how many businesses the
+ * public directory lists. Both are kept for five minutes: the page is still served from the cache and is rebuilt in
+ * the background at most that often. If the directory cannot be read, the page says nothing about its size.
  */
 export default async function WelcomePage() {
-  const offer = await getFoundingOffer();
+  const [offer, directory] = await Promise.all([getFoundingOffer(), searchPublicListings({ trade: null, state: null, place: null, subOnly: false, page: 1 }, 1)]);
 
   return (
     <>
@@ -52,7 +54,7 @@ export default async function WelcomePage() {
           description: DESCRIPTION,
         }}
       />
-      <FrontDoor offer={offer} />
+      <FrontDoor offer={offer} directoryCount={directory.available ? directory.total : null} />
     </>
   );
 }
