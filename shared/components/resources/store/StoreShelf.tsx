@@ -79,7 +79,7 @@ export function StoreShelf({ items }: { readonly items: readonly StoreCard[] }) 
               ))}
             </ul>
           </nav>
-          <div className="mt-5 gap-x-12 sm:mt-7 lg:columns-2">
+          <div className="mt-5 gap-x-8 sm:mt-7 md:columns-2 lg:gap-x-12">
             {shelves.map((c) => (
               <section key={c.id} id={`shelf-${c.id}`} aria-labelledby={`shelf-${c.id}-title`} className="mb-9 scroll-mt-36 break-inside-avoid lg:scroll-mt-24">
                 <h3 id={`shelf-${c.id}-title`} className={`text-[17px] font-semibold tracking-tight ${ink.head}`}>{c.label}</h3>

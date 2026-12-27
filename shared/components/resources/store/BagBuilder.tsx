@@ -26,6 +26,9 @@ type Row = { readonly need: BagNeed; readonly pick: StoreCard; readonly other: S
  * truck, and one tap shows all of it. What is ticked is the same "My bag" the rest of the store uses, kept in this
  * browser only.
  *
+ * From tablet width up the pockets run in two columns (the owner looks at the site in a 790 px window), so twice as
+ * many rows are on a screen.
+ *
  * The rows start right under the menu: one small headline, the two views on one line, and the sentence Amazon needs.
  * (Owner, 2026-12-26: "The header needs to be compact and concise.") Everything else is after the list.
  */
@@ -55,7 +58,7 @@ export function BagBuilder({ items, intro, notice, after }: { readonly items: re
         <p className={`ml-auto text-right text-[13.5px] leading-tight tabular-nums ${ink.body}`} aria-live="polite"><b className={`font-semibold ${ink.strong}`}>{owned}</b> of {shown.length}<span className="hidden sm:inline"> in your bag</span></p>
       </div>
       {notice}
-      <div className="mt-3 gap-x-12 lg:columns-2">
+      <div className="mt-3 gap-x-8 md:columns-2 lg:gap-x-12">
         {pockets.map((p) => (
           <section key={p.id} aria-labelledby={`pocket-${p.id}`} className="mb-7 break-inside-avoid">
             <h2 id={`pocket-${p.id}`} className={`text-[15px] font-semibold uppercase tracking-[0.12em] ${ink.accent}`}>{p.label}</h2>
