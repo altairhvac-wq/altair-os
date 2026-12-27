@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
-  type BenchRun, type BenchScreen, type LogEntry, type SharedEntry, TICK, adoptBench, advanceBench, beginBench, gradeBench, modeForSpot, pointsOfTest, recordBench, reliftBench, sceneOfBench, screenOfBench, powerOffWords,
+  type BenchRun, type BenchScreen, type LogEntry, type SharedEntry, type SharedUnit, type UnitChange, TICK, adoptBench, adoptUnit, advanceBench, beginBench, clockOfBench, gradeBench, modeForSpot, pointsOfTest, recordBench, reliftBench, sceneOfBench, screenOfBench, shareUnit, powerOffWords,
 } from "@/shared/lib/hvac-lab/engine/bench";
 import { type AnyKit, type BaseFault, type BaseTest, callControls, type Hand, inSentence, type Point, pressSpot } from "@/shared/lib/hvac-lab/kit";
 
@@ -27,6 +27,10 @@ export function useBench(kit: AnyKit, initial: BaseFault | null, initialSpeed = 
   const advance = useCallback((seconds: number) => advanceBench(run.current, seconds), []);
 
   const paused = useRef(false);
+  // A crew's shared unit (LabCrew.tsx): who this player is in the room, and who to tell when they change the unit.
+  const shared = useRef<{ readonly me: string; readonly changed: (u: SharedUnit) => void } | null>(null);
+  // This player's newest switch flip, kept a moment: if a mate's change made at the same instant wins, it is done again.
+  const lastOwn = useRef<{ readonly rev: number; readonly at: number; readonly redo: (r: BenchRun) => void } | null>(null);
   useEffect(() => {
     let frame = 0;
     let last = performance.now();
@@ -49,10 +53,25 @@ export function useBench(kit: AnyKit, initial: BaseFault | null, initialSpeed = 
   const actions = useMemo(() => {
     const pointById = new Map((kit.points as readonly Point[]).map((p) => [p.id, p] as const));
     const two = (mode: string) => Boolean(kit.tools.find((t: { mode: string }) => t.mode === mode)?.twoLead);
-    const change = (fn: (r: BenchRun) => void, placed = false) => {
+    /** The unit as the crew shares it: its controls, whether it is paused, its speed. */
+    const face = (r: BenchRun) => `${JSON.stringify(r.controls)}|${r.hold}|${r.speed}`;
+    /** This player changed the shared unit: it counts as one more change, theirs, and the crew is told. */
+    const tell = (r: BenchRun, redo: ((r: BenchRun) => void) | null) => {
+      const sh = shared.current;
+      if (!sh || r.fixed) return;
+      r.rev += 1;
+      r.revBy = sh.me;
+      lastOwn.current = redo ? { rev: r.rev, at: Date.now(), redo } : null;
+      // (The unit as it is right now: a change made just before the repair still reaches the crew.)
+      sh.changed(shareUnit(r, sh.me));
+    };
+    /** `again`: doing it twice changes nothing more (a switch set on or off), so it can be redone after a mate's change. */
+    const change = (fn: (r: BenchRun) => void, placed = false, again = false) => {
+      const was = shared.current ? face(run.current) : "";
       fn(run.current);
       record(placed);
       refresh();
+      if (shared.current && face(run.current) !== was) tell(run.current, again ? fn : null);
     };
     const toggle = (id: string) => kit.toggles.find((t: { id: string }) => t.id === id);
     return {
@@ -129,20 +148,55 @@ export function useBench(kit: AnyKit, initial: BaseFault | null, initialSpeed = 
           if (!t) return;
           if (on && id !== "call") r.liftWires = false;
           r.controls = t.set(r.controls, on);
-        }),
+        }, false, true),
       setPower: (on: boolean) =>
         change((r) => {
           const t = toggle("power") ?? toggle("disconnect");
           if (!t) return;
           if (on) r.liftWires = false;
           r.controls = t.set(r.controls, on);
-        }),
-      setCall: (on: boolean) => change((r) => { r.controls = kit.call.set(r.controls, on); }),
+        }, false, true),
+      setCall: (on: boolean) => change((r) => { r.controls = kit.call.set(r.controls, on); }, false, true),
       /** Sets every control at once (a walkthrough's power-off test, or power back on after it). */
       setControls: (controls: unknown) => change((r) => { r.controls = controls; }),
-      setHold: (on: boolean) => change((r) => { r.hold = on; }),
-      setSpeed: (speed: number) => change((r) => { r.speed = speed; }),
+      setHold: (on: boolean) => change((r) => { r.hold = on; }, false, true),
+      setSpeed: (speed: number) => change((r) => { r.speed = speed; }, false, true),
       pause: (on: boolean) => { paused.current = on; },
+      /**
+       * A crew shares this unit: `changed` gets it each time this player changes it (LabCrew.tsx sends it on).
+       * Null: the unit is this player's own again.
+       */
+      share: (me: string | null, changed?: (u: SharedUnit) => void) => {
+        shared.current = me && changed ? { me, changed } : null;
+        lastOwn.current = null;
+      },
+      /** The unit as this player has it, to send to the crew. Null: not shared, or already repaired here. */
+      unit: (): SharedUnit | null => (shared.current && !run.current.fixed ? shareUnit(run.current, shared.current.me) : null),
+      /** Where this player's unit is: its change count, its own clock, and whether this player is looking away (a sheet is open). */
+      clock: () => ({ ...clockOfBench(run.current), paused: paused.current }),
+      /**
+       * Takes the crew's unit as a mate sent it, if it is newer or further along. Returns what changed, for the line
+       * the player sees; null if it wasn't taken.
+       */
+      adoptUnit: (u: SharedUnit): { readonly changes: readonly UnitChange[]; readonly newer: boolean } | null => {
+        const sh = shared.current;
+        if (!sh) return null;
+        const mine = lastOwn.current;
+        const got = adoptUnit(run.current, u, sh.me);
+        if (!got) return null;
+        const r = run.current;
+        // A mate's change made at the same moment as this player's won: this player's switch is flipped again on top of it.
+        const redo = got.newer && mine && mine.rev === u.rev && Date.now() - mine.at < 2500 ? mine.redo : null;
+        lastOwn.current = null;
+        const was = face(r);
+        if (redo) {
+          redo(r);
+          record(false);
+        }
+        if (got.again || face(r) !== was) tell(r, null);
+        refresh();
+        return got;
+      },
       /** Takes in a crew mate's readings on the same call. False: they made no sense to this unit, and none were kept. */
       adopt: (entries: readonly SharedEntry[], from: string) => {
         const kept = adoptBench(run.current, entries, from);

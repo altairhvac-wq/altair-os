@@ -1,9 +1,10 @@
 /**
  * Playing a call together (owner 2026-12-26: "some multi player ways with an invite key and they can both drop into the
  * trouble shooting together"). One player makes a room and gets a five-letter key; anyone with the key joins. The host
- * starts a call and it opens for the whole crew: the same unit with the same fault, each on their own screen. Every
- * reading anyone takes goes into everyone's notebook and counts as proof for all of them, so a crew can split the work
- * the way two techs would (one on line voltage, one on the low voltage side).
+ * starts a call and it opens for the whole crew: one unit with one fault, each player on their own screen with their
+ * own meter. What anyone switches, everyone's unit does (engine/bench.ts, "one unit, shared by a crew"). Every reading
+ * anyone takes goes into everyone's notebook and counts as proof for all of them, so a crew can split the work the way
+ * two techs would (one on line voltage, one on the low voltage side).
  *
  * How it travels: a passing message between the browsers in the room. Nothing is stored anywhere, there is no account,
  * and a call sign or a key is never written to analytics.
@@ -14,7 +15,7 @@
  *
  * Pure module.
  */
-import type { SharedEntry } from "@/shared/lib/hvac-lab/engine/bench";
+import type { SharedEntry, SharedUnit } from "@/shared/lib/hvac-lab/engine/bench";
 import { BADGES, type BadgeId, COLORS, type ColorId, cleanName, nameAllowed } from "@/shared/lib/hvac-lab/player";
 
 // ------------------------------------------------------------------ the key
@@ -80,15 +81,23 @@ export type RoomCall = { readonly unit: string; readonly call: number; readonly 
 export type RoomEvent =
   | ({ readonly t: "call" } & RoomCall)
   | { readonly t: "readings"; readonly unit: string; readonly call: number; readonly list: readonly string[] }
+  /** The crew's unit as the sender has it, packed: sent when they change it, or to bring up a mate who is behind. */
+  | { readonly t: "unit"; readonly unit: string; readonly call: number; readonly n: number; readonly u: string }
+  /** "This is where my unit is": its change count, who made the newest change, and its own clock. */
+  | { readonly t: "beat"; readonly unit: string; readonly call: number; readonly n: number; readonly rev: number; readonly by: string; readonly time: number }
   | { readonly t: "said"; readonly i: number }
   | { readonly t: "picked"; readonly right: boolean; readonly proven: boolean };
 
 export const READINGS_MAX = 6;
 /** One reading's evidence, packed: a real one is a few thousand characters. */
 export const ENTRY_MAX = 24000;
+/** A unit's whole state, packed: a real one is one or two thousand characters. */
+export const UNIT_MAX = 40000;
 
 const int = (n: unknown, min: number, max: number): n is number => typeof n === "number" && Number.isInteger(n) && n >= min && n <= max;
 const unitId = (u: unknown): u is string => typeof u === "string" && /^[a-z]{2,10}$/.test(u);
+/** Who made a change: a mate's id, or nobody yet. */
+const author = (a: unknown): a is string => typeof a === "string" && /^([a-z0-9]{10})?$/.test(a);
 
 /** A message as it arrived, checked. Null: not one of ours, or not well made. */
 export function readEvent(raw: unknown): RoomEvent | null {
@@ -100,6 +109,12 @@ export function readEvent(raw: unknown): RoomEvent | null {
     case "readings":
       return unitId(x.unit) && int(x.call, 1, 500) && Array.isArray(x.list) && x.list.length >= 1 && x.list.length <= READINGS_MAX && x.list.every((s) => typeof s === "string" && s.length <= ENTRY_MAX)
         ? { t: "readings", unit: x.unit, call: x.call, list: x.list as string[] }
+        : null;
+    case "unit":
+      return unitId(x.unit) && int(x.call, 1, 500) && int(x.n, 1, 100000) && typeof x.u === "string" && x.u.length <= UNIT_MAX ? { t: "unit", unit: x.unit, call: x.call, n: x.n, u: x.u } : null;
+    case "beat":
+      return unitId(x.unit) && int(x.call, 1, 500) && int(x.n, 1, 100000) && int(x.rev, 0, 1000000) && author(x.by) && typeof x.time === "number" && Number.isFinite(x.time) && x.time >= 0
+        ? { t: "beat", unit: x.unit, call: x.call, n: x.n, rev: x.rev, by: x.by, time: x.time }
         : null;
     case "said":
       return int(x.i, 0, SAYINGS.length - 1) ? { t: "said", i: x.i } : null;
@@ -164,4 +179,25 @@ export function unpackEntry(packed: string, tools: readonly string[]): SharedEnt
   const span = readSpan(x.span);
   if (span === null) return null;
   return { eid: x.eid, test: x.test, value: x.value, controls: x.controls, scene: x.scene, label: x.label, unit: x.unit, when: x.when, quiet: x.quiet === true, ...(span ? { span } : {}) } as SharedEntry;
+}
+
+/**
+ * The crew's unit as a mate sent it, unpacked and checked for its outline: a change count, who made the newest change,
+ * a state and controls that are objects, a speed, the lifted wires by mate. Whether this bench can run from it is the
+ * bench's to say (engine/bench.ts adoptUnit checks it against its own unit and tries it before keeping any of it).
+ */
+export function unpackUnit(packed: string): SharedUnit | null {
+  if (packed.length > UNIT_MAX) return null;
+  let raw: unknown;
+  try {
+    raw = unpack(packed);
+  } catch {
+    return null;
+  }
+  if (!raw || typeof raw !== "object" || Array.isArray(raw)) return null;
+  const x = raw as Record<string, unknown>;
+  const thing = (v: unknown): v is Record<string, unknown> => Boolean(v) && typeof v === "object" && !Array.isArray(v);
+  if (!int(x.rev, 0, 1000000) || !author(x.by) || !thing(x.s) || !thing(x.controls) || !thing(x.lift)) return null;
+  if (typeof x.since !== "number" || !Number.isFinite(x.since) || typeof x.hold !== "boolean" || typeof x.speed !== "number") return null;
+  return { rev: x.rev, by: x.by, s: x.s, controls: x.controls, since: x.since, hold: x.hold, speed: x.speed, lift: x.lift as SharedUnit["lift"] };
 }

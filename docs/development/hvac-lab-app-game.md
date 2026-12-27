@@ -60,23 +60,55 @@ open for anyone.
 ## Playing a call together
 
 `shared/lib/hvac-lab/room.ts` (the rules, pure), `roomClient.ts` (the connection), `LabRoom.tsx` (the lobby),
-`LabCrew.tsx` (inside a call), `adoptBench` in `engine/bench.ts`.
+`LabCrew.tsx` (inside a call), `adoptBench` and `adoptUnit` in `engine/bench.ts`.
 
 - One player makes a room and gets a five-letter key (no I, L, O, 0 or 1). Up to four join with the key, a link
   (`/hvac-lab?join=KEY`) or the scan code. The first in the room hosts and picks the call.
-- The call opens for the whole crew: the same unit with the same fault, each on their own screen and their own clock.
+- The call opens for the whole crew on **one unit**: each player has their own screen, meter and leads, and the unit
+  underneath is the same one. A switch one player flips, a wire they lift, a pause or a speed they set happens on
+  every screen, with a line saying who did it ("Sam: Disconnect pulled."). See "One shared unit" below.
 - **Every reading anyone takes goes into everyone's notebook**, tagged with who took it, and counts as proof for all
   of them (`adoptBench`). A crew can split the work the way two techs would.
 - Words between players are picked from a fixed list (`SAYINGS`). Nobody can type onto another player's screen.
 - An answer is announced as right or wrong, proven or not. Never which part.
 
+### One shared unit
+
+What crosses is the unit, never a player's meter: its state, its controls, whether it is paused, its speed, how long
+it has looked this way, and the wires each player has lifted (`SharedUnit`, about 2,000 characters packed).
+
+- **Who wins.** Every change to the unit counts up its `rev` and names who made it (`by`). A browser takes a unit
+  that is newer than its own (a higher `rev`; at the same `rev`, the higher `by`), so two changes made at the same
+  moment end the same way everywhere. The player whose change lost has their switch flipped again on top, so both
+  changes are kept (`useBench` `adoptUnit`).
+- **Keeping in step.** Each browser runs the unit itself between changes (it is the same unit from the same state, so
+  they run the same). Every 2.5 seconds each says where its unit is (a `beat`: rev, by, the unit's own clock). A
+  browser that is ahead of a beat sends its whole unit to bring the other up. That covers a player who had a sheet
+  open (the unit waits for them, then catches up), a hidden tab, and a late joiner. There is no host for this: the
+  player furthest along leads.
+- **The first to close the customer's call starts the unit.** The others join it where it is.
+- **Lifted wires** are kept per player. The unit has all of them off; power coming back on puts them all back.
+- **A repair is the player's own.** After a player names the part and repairs it, they are on their own repaired unit
+  and take nothing more from the crew; the rest keep working. Any power switch they turned off to make it safe goes
+  back on for the crew with the repair.
+- **Not trusted.** A unit from another browser is checked for its outline (`unpackUnit`), then against this bench's
+  own unit (the same kinds of values in the same places, only wires and controls this unit has), then tried for one
+  step with everything the screen asks of a unit, before any of it is kept (`adoptUnit`). What a mate did is said in
+  the Lab's own words from the unit's own switch labels.
+- **No words of their own.** Some of a unit's words reach the screen as they are (a fault code, an alarm). Every word
+  a real unit holds is one short code ("lockout", "E10", "FANFAIL"), so that is all a mate's unit may carry: letters
+  and digits only, no spaces, 24 at most, past the same filter as a call sign (`sharedWordOk`). A control that is a
+  word (a mode) can only be set to a value the unit's own calls and switches use. This is the same bar as a call
+  sign, not a higher one: a short made-up code can still be sent by someone who writes their own messages.
+
 **How it travels.** A Supabase Realtime broadcast channel with presence, on the site's own project, with the public
 anon key and no session. Nothing is written to the database and there is no table, migration or account. The
 library loads only when someone makes or joins a room. Each player in a room is one Realtime connection, which
 counts against the Supabase plan's limits (connections at once, and messages); a reading is about 700 characters and
-a player sends at most one message every 1.5 seconds.
+a player sends at most one readings message every 1.5 seconds, one beat every 2.5 seconds, and the unit when they
+change it (at most four a second).
 
-**What is trusted.** Nothing that arrives. `readEvent`, `readMate` and `unpackEntry` check every message's shape and
+**What is trusted.** Nothing that arrives. `readEvent`, `readMate`, `unpackEntry` and `unpackUnit` check every message's shape and
 sizes; a mate's readings are graded as a batch and dropped if the unit's own rules can't make sense of them; each
 mate is limited to 40 messages in 5 seconds. Anyone who has a room's key can join it and could send made-up
 readings to that room's crew. There is no leaderboard, so the only people it touches are the ones who shared a key.
@@ -95,11 +127,14 @@ readings to that room's crew. There is no leaderboard, so the only people it tou
 ```bash
 node --experimental-strip-types --import ./scripts/lib/ts-alias-loader-register.mjs scripts/verify-hvac-lab-player.mjs
 node --experimental-strip-types --import ./scripts/lib/ts-alias-loader-register.mjs scripts/verify-hvac-lab-room.mjs
+node --experimental-strip-types --import ./scripts/lib/ts-alias-loader-register.mjs scripts/verify-hvac-lab-shared-unit.mjs
 node --experimental-strip-types --import ./scripts/lib/ts-alias-loader-register.mjs scripts/verify-hvac-lab-analytics.mjs
 ```
 
 `verify-hvac-lab-room.mjs` takes about a minute: on all ten units it proves a call by its own walkthrough, sends the
 readings across as a room would, and checks a mate who took no readings is proven by them.
+`verify-hvac-lab-shared-unit.mjs` takes about a minute too: on all eleven units two benches share one unit through
+every switch, a clash, a pause, lifted wires, a player who fell behind, and units that are not well made.
 
 By hand, in a browser:
 
@@ -107,7 +142,8 @@ By hand, in a browser:
 2. Your card: type a call sign, pick a badge and a color, reload, and it is still there. Share the card.
 3. Finish a call, share it, open the link in a private window: the score to beat is said as the call opens.
 4. Two browsers (one private): make a room in one, join with the link in the other, start a call, take a reading in
-   one and find it in the other's readings with the name on it. Say something. Leave.
+   one and find it in the other's readings with the name on it. Say something. Flip a switch in one and watch it
+   flip in the other, with the line saying who did it. Leave.
 5. `/hvac-lab` with no `view`: the web page, exactly as before.
 
 Only a real installed app proves the first screen: install the Lab app and open it. A Chrome window started with
@@ -115,5 +151,6 @@ Only a real installed app proves the first screen: install the Lab app and open 
 
 ## Not built yet
 
-- One shared unit that every player's hands are on at once. Today each player has their own copy of the unit.
+- A lock that holds across players: one player's lock on a disconnect does not yet stop a mate from closing it.
+- Seeing where a mate's leads are on the picture.
 - Scores kept anywhere but the player's own device (no accounts, no leaderboard).
