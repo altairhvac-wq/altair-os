@@ -3,8 +3,10 @@
 import { MessageCircle, Users } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { type LogEntry, type SharedEntry, type SharedUnit, type UnitChange, shareEntry, sharedSlack } from "@/shared/lib/hvac-lab/engine/bench";
+import { inSentence } from "@/shared/lib/hvac-lab/kit";
 import { COLORS, playerName } from "@/shared/lib/hvac-lab/player";
 import { READINGS_MAX, SAYINGS, pack, unpackEntry, unpackUnit } from "@/shared/lib/hvac-lab/room";
+import { countAction } from "./labActions";
 import { PlayerBadge } from "./PlayerBadge";
 import { onRoom, roomNote, roomNow, sendRoom, useRoom } from "./roomClient";
 import type { useBench } from "./useBench";
@@ -22,11 +24,18 @@ const SEND_EVERY = 1500;
 /** A change to the unit goes out after this long, so a run of quick changes is one message. */
 const UNIT_SEND_AFTER = 250;
 const BEAT_EVERY = 2500;
-type BenchUnit = Pick<ReturnType<typeof useBench>["actions"], "share" | "unit" | "clock" | "adoptUnit">;
+type BenchUnit = Pick<ReturnType<typeof useBench>["actions"], "share" | "unit" | "clock" | "adoptUnit" | "setLock" | "crewIs">;
+/** A unit's switches, for their names. */
+type Switches = readonly { readonly id: string; readonly short: string }[];
+/** "the disconnect", "the HP breaker and the disconnect": the switches a lock is on, in a sentence. */
+const switchWords = (switches: Switches, ids: readonly string[]) =>
+  ids.map((id) => switches.find((t) => t.id === id)?.short).filter((x): x is string => Boolean(x)).map((short) => `the ${inSentence(short)}`).join(" and ") || "the power";
 
 /** What a mate did to the unit, in a line. A switch is called out the way its own label reads ("Disconnect pulled"). */
-function changeWords(noun: string, who: string, c: UnitChange): string | null {
+function changeWords(noun: string, who: string, c: UnitChange, switches: Switches): string | null {
   switch (c.kind) {
+    case "lock":
+      return c.on ? `${who} hung a lock on ${switchWords(switches, c.ids)}.` : `${who} took their lock off ${switchWords(switches, c.ids)}.`;
     case "toggle":
       // A button that springs back (reset, start a defrost) is announced when it is pressed, not when it lets go.
       return !c.on && (c.id === "reset" || c.id === "manualDefrost") ? null : `${who}: ${c.label}.`;
@@ -43,7 +52,7 @@ function changeWords(noun: string, who: string, c: UnitChange): string | null {
 
 const sig = (e: LogEntry) => `${String(e.value)}|${e.span?.to ?? ""}|${e.when}`;
 
-export function useCrew({ on, unit, call, tools, log, adopt, bench, noun }: { readonly on: boolean; readonly unit: string; readonly call: number; readonly tools: readonly string[]; readonly log: readonly LogEntry[]; readonly adopt: (entries: readonly SharedEntry[], from: string) => boolean; readonly bench: BenchUnit; /** "furnace", "air handler". */ readonly noun: string }) {
+export function useCrew({ on, unit, call, tools, log, adopt, bench, noun, switches }: { readonly on: boolean; readonly unit: string; readonly call: number; readonly tools: readonly string[]; readonly log: readonly LogEntry[]; readonly adopt: (entries: readonly SharedEntry[], from: string) => boolean; readonly bench: BenchUnit; /** "furnace", "air handler". */ readonly noun: string; readonly switches: Switches }) {
   const room = useRoom();
   const live = on && room.status === "open" && room.me !== null;
   /** Which of the host's calls this is: the same call started again is a new unit. */
@@ -81,6 +90,10 @@ export function useCrew({ on, unit, call, tools, log, adopt, bench, noun }: { re
     return () => window.clearInterval(id);
   }, [call, live, unit]);
 
+  // Leaving the call takes this player's lock off the crew's unit. (Declared before the effect below, so on the way
+  // out it runs first and that effect still has the line to send it on.)
+  useEffect(() => () => bench.setLock([]), [bench]);
+
   // One unit for the whole crew (engine/bench.ts): this player's changes go out, a mate's come in, and a browser that
   // fell behind (a sheet was open, the tab was hidden, it joined late) is brought up by whoever is ahead.
   useEffect(() => {
@@ -102,10 +115,21 @@ export function useCrew({ on, unit, call, tools, log, adopt, bench, noun }: { re
     const soon = (ms: number) => {
       if (!timer) timer = window.setTimeout(sendUnit, ms);
     };
-    bench.share(me, (u) => {
-      mine = u;
-      soon(UNIT_SEND_AFTER);
-    });
+    bench.share(
+      me,
+      (u) => {
+        mine = u;
+        soon(UNIT_SEND_AFTER);
+      },
+      // A lock stopped this player turning a switch on: they are told whose it is (their own needs no telling).
+      (ids, by) => {
+        const holder = roomNow().crew.find((m) => m.id !== me && by.includes(m.id));
+        if (!holder) return;
+        const name = playerName(holder);
+        roomNote(holder.id, `${name}\u2019s lock is on ${switchWords(switches, ids)}. It stays off until ${name} takes it off.`);
+        countAction("lock-held");
+      },
+    );
     const beat = () => {
       const c = bench.clock();
       // (Not from a hidden tab: its unit stands still, and every beat would have the crew send it the unit again.)
@@ -133,9 +157,12 @@ export function useCrew({ on, unit, call, tools, log, adopt, bench, noun }: { re
       // Joining a call already under way brings the whole unit at once: there is nothing to call out.
       if (!got.newer || (c.rev === 0 && u.rev > 2)) return;
       const author = roomNow().crew.find((m) => m.id === u.by) ?? from;
-      for (const change of got.changes.slice(0, 3)) {
-        const text = changeWords(noun, playerName(author), change);
-        if (text) roomNote(author.id, text);
+      // (The last few: a lock, when there is one, is the last and so the one shown over the bench.)
+      for (const change of got.changes.slice(-3)) {
+        // (A lock is said of the player whose lock it is: one that came off because they left is not called out.)
+        const who = change.kind === "lock" ? roomNow().crew.find((m) => m.id === change.who) : author;
+        const text = who && who.id !== me ? changeWords(noun, playerName(who), change, switches) : null;
+        if (who && text) roomNote(who.id, text);
       }
     });
     const first = window.setTimeout(beat, 400);
@@ -149,6 +176,11 @@ export function useCrew({ on, unit, call, tools, log, adopt, bench, noun }: { re
       wasPaused = paused;
     }, 300);
     return () => {
+      // (Leaving the call took this player's lock off just before this, below: it is sent before the line goes quiet.)
+      if (mine) {
+        window.clearTimeout(timer);
+        sendUnit();
+      }
       off();
       document.removeEventListener("visibilitychange", seen);
       bench.share(null);
@@ -157,7 +189,13 @@ export function useCrew({ on, unit, call, tools, log, adopt, bench, noun }: { re
       window.clearInterval(every);
       window.clearInterval(watch);
     };
-  }, [bench, call, live, n, noun, unit]);
+  }, [bench, call, live, n, noun, switches, unit]);
+
+  // A lock whose owner has left the room comes off: nobody is there to take it off.
+  const present = room.crew.map((m) => m.id).join();
+  useEffect(() => {
+    if (live && present) bench.crewIs(present.split(","));
+  }, [bench, live, present]);
 
   const mates = live ? room.crew.filter((m) => m.id !== room.me?.id) : [];
   return {
@@ -167,6 +205,13 @@ export function useCrew({ on, unit, call, tools, log, adopt, bench, noun }: { re
     tagOf: (from: string | undefined) => {
       const m = from ? room.crew.find((x) => x.id === from) : undefined;
       return from ? { name: m ? playerName(m) : "A mate", color: COLORS[m?.color ?? "brass"] } : null;
+    },
+    /** Who has a lock on a switch, for the tray: "Your lock", "Sam\u2019s lock", "2 locks". Null: none. */
+    lockWords: (holders: readonly string[] | undefined): string | null => {
+      if (!holders || holders.length === 0) return null;
+      if (holders.length > 1) return `${holders.length} locks`;
+      const m = room.crew.find((x) => x.id === holders[0]);
+      return holders[0] === "me" ? "Your lock" : `${m ? playerName(m) : "A mate"}\u2019s lock`;
     },
     /** Tells the crew this player sent an answer. Never which part: only right or wrong, proven or not. */
     announce: (right: boolean, proven: boolean) => {
@@ -240,9 +285,10 @@ export function CrewToast() {
   if (room.status !== "open" || !newest || newest.id <= seen || newest.from === room.me?.id) return null;
   const m = room.crew.find((x) => x.id === newest.from);
   return (
-    <p role="status" className="pointer-events-none fixed left-1/2 top-[4.5rem] z-[70] flex max-w-[92vw] -translate-x-1/2 items-center gap-2 rounded-full border border-[rgba(194,160,90,0.6)] bg-[rgba(12,14,10,0.94)] py-1.5 pl-1.5 pr-4 text-[14px] font-semibold text-[#fff9ea] shadow-[0_12px_30px_-10px_rgba(0,0,0,0.9)]">
-      {m ? <PlayerBadge player={m} size={26} /> : null}
-      <span className="min-w-0 truncate">{newest.text}</span>
+    <p role="status" className="pointer-events-none fixed left-1/2 top-[4.5rem] z-[70] flex w-max max-w-[92vw] -translate-x-1/2 items-center gap-2 rounded-[1.35rem] border border-[rgba(194,160,90,0.6)] bg-[rgba(12,14,10,0.94)] py-1.5 pl-1.5 pr-4 text-[14px] font-semibold text-[#fff9ea] shadow-[0_12px_30px_-10px_rgba(0,0,0,0.9)]">
+      {m ? <span className="shrink-0"><PlayerBadge player={m} size={26} /></span> : null}
+      {/* (Two lines at most: whose lock is on a switch has to be read whole on a phone.) */}
+      <span className="line-clamp-2 min-w-0 leading-snug">{newest.text}</span>
     </p>
   );
 }

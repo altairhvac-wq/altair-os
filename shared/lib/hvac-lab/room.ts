@@ -2,7 +2,8 @@
  * Playing a call together (owner 2026-12-26: "some multi player ways with an invite key and they can both drop into the
  * trouble shooting together"). One player makes a room and gets a five-letter key; anyone with the key joins. The host
  * starts a call and it opens for the whole crew: one unit with one fault, each player on their own screen with their
- * own meter. What anyone switches, everyone's unit does (engine/bench.ts, "one unit, shared by a crew"). Every reading
+ * own meter. What anyone switches, everyone's unit does, and a lock one player hangs holds that switch off for all of
+ * them (engine/bench.ts, "one unit, shared by a crew"). Every reading
  * anyone takes goes into everyone's notebook and counts as proof for all of them, so a crew can split the work the way
  * two techs would (one on line voltage, one on the low voltage side).
  *
@@ -199,5 +200,6 @@ export function unpackUnit(packed: string): SharedUnit | null {
   const thing = (v: unknown): v is Record<string, unknown> => Boolean(v) && typeof v === "object" && !Array.isArray(v);
   if (!int(x.rev, 0, 1000000) || !author(x.by) || !thing(x.s) || !thing(x.controls) || !thing(x.lift)) return null;
   if (typeof x.since !== "number" || !Number.isFinite(x.since) || typeof x.hold !== "boolean" || typeof x.speed !== "number") return null;
-  return { rev: x.rev, by: x.by, s: x.s, controls: x.controls, since: x.since, hold: x.hold, speed: x.speed, lift: x.lift as SharedUnit["lift"] };
+  // (A browser still on the page from before locks crossed sends none.)
+  return { rev: x.rev, by: x.by, s: x.s, controls: x.controls, since: x.since, hold: x.hold, speed: x.speed, lift: x.lift as SharedUnit["lift"], locks: (thing(x.locks) ? x.locks : {}) as SharedUnit["locks"] };
 }

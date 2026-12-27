@@ -45,7 +45,7 @@ const GUIDE: Readonly<Record<LockStep, string>> = {
   again: "Prove your meter once more.",
 };
 
-export function LockPanel({ kit, zone, screen, parts, guided, held, onHeld, onSwitch, onSpeed, onView, onAway, onLocked, onSound, onRepair, flipRef }: {
+export function LockPanel({ kit, zone, screen, parts, guided, held, onHeld, onSwitch, onSpeed, onView, onAway, onLocked, onSound, onRepair, flipRef, mateLock = null }: {
   readonly kit: AnyKit; readonly zone: Zone; readonly screen: Screen; readonly parts: unknown; readonly guided: boolean;
   readonly held: Held | null; readonly onHeld: (h: Held | null) => void;
   readonly onSwitch: (id: string, on: boolean) => void; readonly onSpeed: (speed: number) => void; readonly onView: (view: string) => void;
@@ -56,6 +56,8 @@ export function LockPanel({ kit, zone, screen, parts, guided, held, onHeld, onSw
   readonly onRepair: (s: LockState) => void;
   /** The switch in the picture itself, for units that have one. */
   readonly flipRef: RefObject<(() => void) | null>;
+  /** On a crew's shared unit, a mate's lock is on this disconnect too: what to say when this player tries to turn it on. */
+  readonly mateLock?: string | null;
 }) {
   const toggles = kit.toggles as readonly { readonly id: string; readonly on: (c: unknown) => boolean }[];
   const isOff = zone.off.every((id) => !toggles.find((t) => t.id === id)?.on(screen.controls));
@@ -91,6 +93,12 @@ export function LockPanel({ kit, zone, screen, parts, guided, held, onHeld, onSw
         onHeld({ on: "proving" });
         return void turn({ do: "meter" });
       case "switch": {
+        // One lock for each person: with a mate's lock on it, it stays off whatever this player does.
+        if (now.current.off && mateLock) {
+          setSaid((x) => ({ text: mateLock, ok: false, n: x.n + 1 }));
+          setSure(false);
+          return onSound("touch");
+        }
         const t = turn({ do: "switch", off: !now.current.off });
         if (zone.lock) onView(zone.lock.view);
         else onAway();
@@ -127,6 +135,21 @@ export function LockPanel({ kit, zone, screen, parts, guided, held, onHeld, onSw
     flipRef.current = () => press("switch");
     return () => { flipRef.current = null; };
   });
+
+  // On a crew's shared unit a mate can throw this switch too. The steps follow the switch as it really stands: turned
+  // back on, everything after it has to be done again. (With this player's lock on, nobody can turn it on.)
+  useEffect(() => {
+    if (isOff === now.current.off || now.current.locked) return;
+    const id = window.setTimeout(() => {
+      if (isOff === now.current.off || now.current.locked) return;
+      const t = lockTurn(zone, now.current, { do: "switch", off: isOff });
+      now.current = t.state;
+      setS(t.state);
+      setSaid((x) => ({ text: isOff ? "A crew mate turned it off." : "A crew mate turned it back on. Start again from the switch.", ok: isOff, n: x.n + 1 }));
+      setSure(false);
+    }, 400);
+    return () => window.clearTimeout(id);
+  }, [isOff, zone]);
 
   // The board's bus really runs down on the meter: the step is done when it gets there.
   const bus = zone.bleed?.kind === "bus" ? zone.bleed : null;
@@ -218,10 +241,10 @@ export function SwitchNow({ kit, view, controls }: { readonly kit: AnyKit; reado
 }
 
 /** The lock and tag, hanging by the shackle. The picture's own frame: 0.1 m wide, the hole 11.54% down. */
-export function LockAndTag({ at, faint }: { readonly at: Hang; /** Seen through while the leads are on the same picture. */ readonly faint: boolean }) {
+export function LockAndTag({ at, faint, whose = "Your lock", beside = false }: { readonly at: Hang; /** Seen through while the leads are on the same picture. */ readonly faint: boolean; /** Whose it is, on a crew's shared unit: "Sam’s lock". */ readonly whose?: string; /** A second lock on the same switch hangs beside the first. */ readonly beside?: boolean }) {
   return (
     // eslint-disable-next-line @next/next/no-img-element -- a cut-out laid on the zoomed picture
-    <img src={`/marketing/hvac-lab/off/${at.clip ? "lock-clip" : "lock"}.webp`} alt="Your lock and danger tag on the switch" draggable={false} className={`${styles.lockTag} ${faint ? styles.lockFaint : ""}`} style={{ left: pct(at.x), top: pct(at.y), width: pct(at.w) }} />
+    <img src={`/marketing/hvac-lab/off/${at.clip ? "lock-clip" : "lock"}.webp`} alt={`${whose} and danger tag on the switch`} draggable={false} className={`${styles.lockTag} ${faint ? styles.lockFaint : ""}`} style={{ left: pct(at.x + (beside ? at.w * 0.55 : 0)), top: pct(at.y), width: pct(at.w) }} />
   );
 }
 

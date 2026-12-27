@@ -6,6 +6,8 @@
  *  4. Two changes made at the same moment end the same way on both, with both changes kept.
  *  5. Pause and speed cross. Lifted wires are kept for each player, and go back on when power comes back.
  *  6. A unit that is not well made is never taken and never breaks a bench; a repaired bench takes none.
+ *  8. A lock one player hangs holds its switch off for the whole crew: nobody can turn it on, with two locks it stays
+ *     off until both are off, a lock is never lost when two changes cross, and a lock whose owner left comes off.
  *  7. Nobody's own words reach another player's screen: a unit's words are short codes only, past the call sign
  *     filter, and a control that is a word is only ever set to one the unit has. Every word a real unit holds passes.
  *
@@ -53,6 +55,7 @@ const runs = (r) => {
   if (["furnace", "bo", "ah"].includes(r.kit.id) && !graded.has(r.kit.id)) { graded.add(r.kit.id); B.gradeBench(r); B.adviceBench(r); }
 };
 
+let lockTried = 0, lockCrossed = 0, lockHeld = 0, lockBoth = 0, lockKept = 0, lockLeft = 0, lockJunk = 0;
 let calls = 0, crossed = 0, toggles = 0, named = 0, lockstep = 0, olderOut = 0, caughtUp = 0, notAgain = 0, clash = 0, held = 0, lifts = 0, liftTried = 0, junkOut = 0, junkSafe = 0, fixedOut = 0, biggest = 0;
 for (const kit of KITS) {
   for (const fault of kit.faults.slice(0, 3)) {
@@ -200,6 +203,69 @@ for (const kit of KITS) {
     if (out) junkOut += 1;
     if (safe) junkSafe += 1;
 
+    // A lock (one for each person). The switch it goes on: this unit's first power switch.
+    const sw = kit.toggles.find((t) => t.id !== "call" && t.on(kit.controls));
+    if (sw) {
+      lockTried += 1;
+      /** A change the way the bench hook makes it: the change, then any locked switch is held off. */
+      const act = (r, me, fn) => { let held = []; flip(r, me, (x) => { fn(x); held = B.holdLocks(x); }); return held; };
+      const la = B.beginBench(kit, fault, 4);
+      const lb = B.beginBench(kit, fault, 4);
+      B.advanceBench(la, 3);
+      B.advanceBench(lb, 3);
+      // The first player turns it off and hangs their lock: the mate's unit has the lock, by name.
+      setToggle(la, A, sw, false);
+      act(la, A, (x) => { x.lock = [sw.id]; });
+      const tookLock = B.adoptUnit(lb, wire(la, A), Bb);
+      const seen = tookLock?.changes.some((c) => c.kind === "lock" && c.on && c.who === A && c.ids.join() === sw.id) && JSON.stringify(lb.locks) === JSON.stringify({ [A]: [sw.id] }) && B.lockedOf(lb)[sw.id]?.join() === A && B.lockedOf(la)[sw.id]?.join() === "me" && B.screenOfBench(lb).locked[sw.id]?.join() === A;
+      if (seen && same(la, lb)) lockCrossed += 1;
+      else notes.push(`${tag}: a lock did not cross`);
+      // Nobody can turn it on: not the mate, not the one who hung it.
+      const heldB = act(lb, Bb, (x) => { x.controls = sw.set(x.controls, true); });
+      const heldA = act(la, A, (x) => { x.controls = sw.set(x.controls, true); });
+      if (heldB.join() === sw.id && heldA.join() === sw.id && !sw.on(lb.controls) && !sw.on(la.controls)) lockHeld += 1;
+      else notes.push(`${tag}: a locked switch was turned on`);
+      // The mate hangs theirs too. The first comes off: it stays off. The second comes off: it can go on.
+      act(lb, Bb, (x) => { x.lock = [sw.id]; });
+      B.adoptUnit(la, wire(lb, Bb), A);
+      const two = B.lockedOf(la)[sw.id]?.length === 2;
+      act(la, A, (x) => { x.lock = []; });
+      const off1 = B.adoptUnit(lb, wire(la, A), Bb);
+      const stillHeld = act(lb, Bb, (x) => { x.controls = sw.set(x.controls, true); }).join() === sw.id && !sw.on(lb.controls) && off1?.changes.some((c) => c.kind === "lock" && !c.on && c.who === A);
+      act(lb, Bb, (x) => { x.lock = []; });
+      const freed = act(lb, Bb, (x) => { x.controls = sw.set(x.controls, true); }).length === 0 && sw.on(lb.controls);
+      B.adoptUnit(la, wire(lb, Bb), A);
+      if (two && stillHeld && freed && same(la, lb) && Object.keys(la.locks).length === 0) lockBoth += 1;
+      else notes.push(`${tag}: two locks did not hold until both were off (two ${two}, held ${Boolean(stillHeld)}, freed ${freed})`);
+      // Two changes cross: the mate, not having seen the lock yet, turns the switch on (twice over, so theirs is the newer
+      // unit). The lock is still on where it was hung, the switch is off again, and the mate gets both back.
+      setToggle(la, A, sw, false);
+      B.adoptUnit(lb, wire(la, A), Bb);
+      act(la, A, (x) => { x.lock = [sw.id]; });
+      flip(lb, Bb, (x) => { x.speed = 12; });
+      flip(lb, Bb, (x) => { x.controls = sw.set(x.controls, true); });
+      const crossedOver = B.adoptUnit(la, wire(lb, Bb), A);
+      if (crossedOver?.again) { la.rev += 1; la.revBy = A; }
+      const backToB = B.adoptUnit(lb, wire(la, A), Bb);
+      if (crossedOver?.again && la.lock.join() === sw.id && !sw.on(la.controls) && backToB && !sw.on(lb.controls) && lb.locks[A]?.join() === sw.id && same(la, lb)) lockKept += 1;
+      else notes.push(`${tag}: a lock was lost when two changes crossed`);
+      // The one who hung it leaves the room: their lock comes off (the bench hook drops locks of players who are gone).
+      flip(lb, Bb, (x) => { x.locks = Object.fromEntries(Object.entries(x.locks).filter(([id]) => [Bb].includes(id))); });
+      if (act(lb, Bb, (x) => { x.controls = sw.set(x.controls, true); }).length === 0 && sw.on(lb.controls) && B.lockedOf(lb)[sw.id] === undefined) lockLeft += 1;
+      else notes.push(`${tag}: a lock stayed after its owner left`);
+      // Locks that are not well made are never taken; a unit from a page that knows no locks still is.
+      const base = B.shareUnit(lb, Bb);
+      const bad = [{ ...base, locks: { [A]: ["nope"] } }, { ...base, locks: { "bad id": [sw.id] } }, { ...base, locks: { [A]: "all" } }, { ...base, locks: Object.fromEntries(Array.from({ length: 9 }, (_, i) => [`aaaaaaaaa${i}`, [sw.id]])) }, { ...base, locks: { [A]: Array.from({ length: 40 }, () => sw.id) } }]
+        .map((u) => ({ ...u, rev: base.rev + 3 }));
+      const lc = B.beginBench(kit, fault, 4);
+      const refused = bad.every((u) => { const sent = R.unpackUnit(R.pack(u)); return !sent || B.adoptUnit(lc, sent, A) === null; });
+      const old = { ...base, rev: base.rev + 4 };
+      delete old.locks;
+      const fromOld = R.unpackUnit(R.pack(old));
+      if (refused && fromOld && JSON.stringify(fromOld.locks) === "{}" && B.adoptUnit(lc, fromOld, A) !== null && Object.keys(lc.locks).length === 0) lockJunk += 1;
+      else notes.push(`${tag}: locks that are not well made were taken, or an older page's unit was not`);
+    }
+
     // A player who has made the repair is on their own unit: it takes nothing more from the crew.
     const done = { ...B.beginBench(kit, null, 4), fault, parts: kit.goodParts, fixed: true };
     flip(a, A, (x) => { x.speed = 1; });
@@ -220,6 +286,16 @@ check("lifted wires are kept for each player and go back on with the power", lif
 check("a unit that is not well made is never taken", junkOut === calls, `${junkOut}/${calls}`);
 check("a unit that is not well made never breaks a bench", junkSafe === calls, `${junkSafe}/${calls}`);
 check("a repaired bench takes nothing more from the crew", fixedOut === calls, `${fixedOut}/${calls}`);
+check("a lock one player hangs is on the mate's unit, by name", lockCrossed === lockTried && lockTried > 20, `${lockCrossed}/${lockTried}`);
+check("nobody can turn a locked switch on, not even the one who hung the lock", lockHeld === lockTried, `${lockHeld}/${lockTried}`);
+check("with two locks on it, it stays off until both are off", lockBoth === lockTried, `${lockBoth}/${lockTried}`);
+check("a lock is never lost when two changes cross, and it puts the switch back off", lockKept === lockTried, `${lockKept}/${lockTried}`);
+check("a lock whose owner left the room comes off", lockLeft === lockTried, `${lockLeft}/${lockTried}`);
+check("locks that are not well made are never taken; a unit from an older page still is", lockJunk === lockTried, `${lockJunk}/${lockTried}`);
+{
+  const alone = B.beginBench(KITS[0], KITS[0].faults[0], 4);
+  check("alone, there are no locks on the unit and nothing is held", alone.lock.length === 0 && Object.keys(B.lockedOf(alone)).length === 0 && B.holdLocks(alone).length === 0 && Object.keys(B.screenOfBench(alone).locked).length === 0);
+}
 check("a unit fits in a message with room to spare", biggest > 0 && biggest < R.UNIT_MAX / 4, biggest);
 
 // 7. the words a real unit holds
@@ -249,7 +325,9 @@ const crew = fs.readFileSync("shared/components/resources/hvac-lab/LabCrew.tsx",
 const hook = fs.readFileSync("shared/components/resources/hvac-lab/useBench.ts", "utf8");
 check("a mate's unit is unpacked and checked before the bench sees it", /const u = unpackUnit\(e\.u\);\s*const got = u \? bench\.adoptUnit\(u\) : null;/.test(crew));
 check("messages for another call, or another round of this one, are ignored", /e\.unit !== unit \|\| e\.call !== call \|\| e\.n !== n/.test(crew));
-check("what a mate did is said in the Lab's own words, never theirs", /changeWords\(noun, playerName\(author\), change\)/.test(crew) && !/roomNote\([^)]*e\.u/.test(crew));
+check("what a mate did is said in the Lab's own words, never theirs", /changeWords\(noun, playerName\(who\), change, switches\)/.test(crew) && !/roomNote\([^)]*e\.u/.test(crew));
+check("a lock holds whatever turns the switch (the tray, the picture, a reset), and the player is told whose it is", /const held = holdLocks\(run\.current\);\s*if \(held\.length\) shared\.current\.held\?\.\(/.test(hook) && /lock is on \$\{switchWords\(switches, ids\)\}\. It stays off until/.test(crew));
+check("leaving the call takes this player's lock off, and a leaver's lock is dropped", /useEffect\(\(\) => \(\) => bench\.setLock\(\[\]\), \[bench\]\);/.test(crew) && /bench\.crewIs\(present\.split\(","\)\)/.test(crew));
 check("a repaired bench sends and takes no unit", /shared\.current && !run\.current\.fixed \? shareUnit/.test(hook) && /if \(!sh \|\| r\.fixed\) return;/.test(hook));
 
 for (const n of notes.slice(0, 25)) console.log(`  note  ${n}`);

@@ -93,6 +93,7 @@ export const LAB_ACTIONS = {
   "room-made": "Made a room to play together",
   "room-joined": "Joined someone's room",
   "room-call": "Played a call together",
+  "lock-held": "A crew mate's lock stopped them turning the power on",
 } as const;
 export type LabAction = keyof typeof LAB_ACTIONS;
 const DO_PREFIX = `${LAB_PREFIX}do-`;
