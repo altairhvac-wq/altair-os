@@ -71,6 +71,8 @@ for (const [name, list] of Object.entries(lists)) {
   ok(`${name}: with no offer, the question data is the list as written`, closed === JSON.stringify(buildFaqPageStructuredData(list, null)) && list.every((item) => closed.includes(JSON.stringify(item.answer).slice(1, -1))));
   ok(`${name}: the offer changes only the trial's length`, open.replaceAll("6 months free", "").replaceAll("6-month free period", "").replaceAll("free period runs 6 months", "").replaceAll("6 months", "").length <= closed.length);
 }
+ok("the /switch answer's typed trial length is the plan catalog's", SWITCH_FAQ.some((item) => item.answer.includes(`The trial is ${days} days with no credit card.`)));
+ok("/switch's content file still imports nothing (its own guard loads it alone)", !/^import /m.test(read("shared/lib/site/switch-page.ts")));
 ok("the lists really do talk about the trial (this check is looking at something)", trialAnswers >= 6, String(trialAnswers));
 ok("the pricing terms read the offer's length", CONTRACT_TERMS.every((t) => !standard.test(offerWords(`${t.title} ${t.text}`, offer, days))));
 
@@ -158,6 +160,7 @@ const allowed = [
   [/shared\/components\/auth\/LoginMarketingPanel\.tsx$/, /TRIAL_TRUST_TITLE = /], // printed through FreeLength
   [/shared\/components\/marketing\/MarketingFooter\.tsx$/, /label: "Start Your 14-Day Free Trial"/], // printed through TrialButtonLabel
   [/shared\/components\/site\/SitePageArticle\.tsx$/, /Free for 14 days, no credit card\."/], // handed to ProductBand, which prints it through OfferWords
+  [/shared\/lib\/site\/switch-page\.ts$/, /"Yes\. The trial is 14 days with no credit card\./], // printed through OfferWords; checked against the catalog above
   // Not our trial.
   [/shared\/lib\/site\/comparison-pages\.ts$/, /cells: \[ALTAIR_TRIAL, "14 days with full access to the Plus plan/], // Jobber's and Housecall Pro's own trials
   [/app\/\(marketing\)\/terms\/page\.tsx$/, /at least 14 days before/], // notice of a terms change
