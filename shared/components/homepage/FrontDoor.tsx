@@ -183,11 +183,13 @@ export function FrontDoor({ offer, directoryCount }: { readonly offer: FoundingO
                 <p className={`mt-3 max-w-xl text-[15px] leading-relaxed sm:text-base ${TONE.dark.body}`}>
                   Free HVAC lessons and a troubleshooting lab for techs. Free calculators for owners. And the software that runs the whole job, from first call to paid invoice.
                 </p>
-                <div className="mt-6 flex flex-wrap items-center gap-2.5">
-                  <Link href={HVAC_LAB_PATH} data-track="home-hero-lab" className={`${GOLD_PRIMARY_BUTTON} ${darkRing}`}>
-                    Take a service call, free <ArrowRight aria-hidden="true" className="h-4 w-4" />
+                {/* Side by side on a phone too (owner, 2026-12-20: "compact button rows", not stacked), so the words are shorter there. */}
+                <div className="mt-6 grid grid-cols-2 gap-2.5 sm:flex sm:flex-wrap sm:items-center">
+                  <Link href={HVAC_LAB_PATH} data-track="home-hero-lab" className={`${GOLD_PRIMARY_BUTTON} max-sm:px-3 max-sm:text-[13.5px] ${darkRing}`}>
+                    <span className="sm:hidden">Take a call, free</span>
+                    <span className="hidden sm:inline">Take a service call, free</span> <ArrowRight aria-hidden="true" className="h-4 w-4 shrink-0" />
                   </Link>
-                  <Link href="/how-it-works" data-track="home-hero-job" className={darkOutlineButton}>
+                  <Link href="/how-it-works" data-track="home-hero-job" className={`${darkOutlineButton} max-sm:px-3 max-sm:text-[13.5px]`}>
                     Watch one job run
                   </Link>
                 </div>
@@ -213,7 +215,7 @@ export function FrontDoor({ offer, directoryCount }: { readonly offer: FoundingO
                 {HOME_JOB_STOPS.map((stop) => (
                   <li key={stop.step} className="relative flex flex-col items-center gap-2 text-center">
                     <span aria-hidden="true" className="h-[11px] w-[11px] rounded-full border border-[#e3c57f] bg-[#0b0e0a] shadow-[0_0_10px_rgba(227,197,127,0.7)]" />
-                    <span className={`text-[12px] font-semibold uppercase tracking-[0.12em] sm:text-[13px] ${TONE.dark.strong}`}>{stop.step}</span>
+                    <span className={`text-[10.5px] font-semibold uppercase tracking-[0.05em] sm:text-[13px] sm:tracking-[0.12em] ${TONE.dark.strong}`}>{stop.step}</span>
                   </li>
                 ))}
               </ol>
@@ -243,14 +245,14 @@ export function FrontDoor({ offer, directoryCount }: { readonly offer: FoundingO
               {doors.map((door) => (
                 <li key={door.who} data-door className={`flex flex-col overflow-hidden ${TONE.light.card} ${TONE.light.cardHover} ${lift}`}>
                   <Link href={door.cta.href} data-track={`${door.cta.track}-picture`} tabIndex={-1} aria-hidden="true" className="block border-b border-[#e4d9c4] bg-[#0b0e0a]">
-                    <Shot picture={door.picture} sizes="(min-width: 1024px) 19rem, (min-width: 640px) 45vw, 92vw" className={`aspect-[16/10] w-full object-cover ${door.at}`} />
+                    <Shot picture={door.picture} sizes="(min-width: 1024px) 19rem, (min-width: 640px) 45vw, 92vw" className={`aspect-[2/1] w-full object-cover sm:aspect-[16/10] ${door.at}`} />
                   </Link>
                   <div className="flex flex-1 flex-col p-5">
                     <div className="flex items-start justify-between gap-3">
                       <h3 className={`text-[17px] font-semibold leading-snug ${TONE.light.heading}`}>{door.who}</h3>
                       <span className={`mt-0.5 shrink-0 ${door.tag === "free" ? freeTag : paidTag}`}>{door.tag === "free" ? "Free" : "Paid"}</span>
                     </div>
-                    <ul className="mt-3 space-y-1.5">
+                    <ul className="mt-3 flex-1 space-y-1.5">
                       {door.links.map((link) => (
                         <li key={link.href}>
                           <Link href={link.href} data-track={`${door.cta.track}-link`} className={`inline-flex min-h-8 items-center rounded-sm text-[14.5px] ${TONE.light.link} ${lightRing}`}>
@@ -259,7 +261,7 @@ export function FrontDoor({ offer, directoryCount }: { readonly offer: FoundingO
                         </li>
                       ))}
                     </ul>
-                    <Link href={door.cta.href} data-track={door.cta.track} className={`mt-auto ${inkButton}`}>
+                    <Link href={door.cta.href} data-track={door.cta.track} className={`mt-4 ${inkButton}`}>
                       {door.cta.label} <ArrowRight aria-hidden="true" className="h-4 w-4" />
                     </Link>
                   </div>
@@ -378,11 +380,11 @@ export function FrontDoor({ offer, directoryCount }: { readonly offer: FoundingO
                   </p>
                 ) : null}
               </div>
-              <div className="flex flex-wrap items-center gap-2.5">
-                <Link href="/signup" data-track="home-software-trial" className={`${GOLD_PRIMARY_BUTTON} focus-visible:ring-offset-[#f5efe3]`}>
-                  {trialButton} <ArrowRight aria-hidden="true" className="h-4 w-4" />
+              <div className="grid grid-cols-2 gap-2.5 sm:flex sm:flex-wrap sm:items-center">
+                <Link href="/signup" data-track="home-software-trial" className={`${GOLD_PRIMARY_BUTTON} max-sm:px-3 max-sm:text-[13.5px] focus-visible:ring-offset-[#f5efe3]`}>
+                  {trialButton} <ArrowRight aria-hidden="true" className="h-4 w-4 shrink-0 max-sm:hidden" />
                 </Link>
-                <Link href={SOFTWARE_HOME_PATH} data-track="home-software-see" className={LIGHT_SECONDARY_BUTTON}>
+                <Link href={SOFTWARE_HOME_PATH} data-track="home-software-see" className={`${LIGHT_SECONDARY_BUTTON} max-sm:px-3 max-sm:text-[13.5px]`}>
                   See the software
                 </Link>
               </div>
@@ -453,14 +455,14 @@ export function FrontDoor({ offer, directoryCount }: { readonly offer: FoundingO
                 </Link>
               </div>
 
-              <ul className="grid content-start gap-3">
+              <ul className="grid gap-3 lg:grid-rows-4">
                 {[
                   { n: lessons, unit: "lessons", title: "HVAC School", text: `${levels} levels, from foundations to chiller plants.`, href: SCHOOL_PATH, track: "home-tech-school" },
                   { n: epaQuestions + utahQuestions, unit: "practice questions", title: "Practice exams", text: `EPA 608 Core and Types I, II and III (${epaQuestions}). Utah H100 and Business and Law (${utahQuestions}).`, href: "/resources/epa-608-practice-test", track: "home-tech-exams", also: { href: "/utah/practice-exam", label: "The Utah practice exam", track: "home-tech-utah-exam" } },
                   { n: fieldTools.length, unit: "field calculators", title: "Field tools", text: "Superheat and subcooling, PT charts for R-410A, R-454B and R-32, leak rate, SEER to SEER2.", href: "/resources/superheat-subcooling-calculator", track: "home-tech-field" },
                   { n: tools, unit: "tools", title: "Tool store", text: "What to buy first and what to skip, with a whole-bag checklist.", href: TOOLS_PATH, track: "home-tech-tools" },
                 ].map((row) => (
-                  <li key={row.title} data-tech-row className={`${TONE.dark.card} ${TONE.dark.cardHover} ${lift}`}>
+                  <li key={row.title} data-tech-row className={`flex flex-col justify-center ${TONE.dark.card} ${TONE.dark.cardHover} ${lift}`}>
                     <Link href={row.href} data-track={row.track} className={`group grid grid-cols-[5.25rem_minmax(0,1fr)_auto] items-center gap-4 rounded-2xl p-4 sm:p-5 ${darkRing}`}>
                       <span>
                         <span className="ah-hero-display block text-[2.1rem] leading-none text-[#e3c57f]">{row.n}</span>
@@ -517,7 +519,7 @@ export function FrontDoor({ offer, directoryCount }: { readonly offer: FoundingO
               ))}
             </ol>
 
-            <div data-owner-groups className={`mt-8 grid gap-x-8 gap-y-6 border-t pt-7 sm:grid-cols-2 lg:grid-cols-4 ${TONE.light.divider}`}>
+            <div data-owner-groups className={`mt-8 grid grid-cols-2 gap-x-6 gap-y-6 border-t pt-7 lg:grid-cols-4 lg:gap-x-8 ${TONE.light.divider}`}>
               {ownerGroups.map((group) => (
                 <div key={group.name}>
                   <h3 className={`text-[15px] font-semibold ${TONE.light.heading}`}>{group.name}</h3>
@@ -622,7 +624,7 @@ export function FrontDoor({ offer, directoryCount }: { readonly offer: FoundingO
             <h2 id="home-index" className={`${h2} ${TONE.dark.heading}`}>
               Everything on Altair.
             </h2>
-            <div data-index className="mt-6 grid gap-x-8 gap-y-8 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-5">
+            <div data-index className="mt-6 grid grid-cols-2 gap-x-6 gap-y-8 md:grid-cols-3 lg:grid-cols-5 lg:gap-x-8">
               {index.map(({ group, top, rest }) => (
                 <div key={group.id}>
                   <h3 className="flex items-center gap-2">

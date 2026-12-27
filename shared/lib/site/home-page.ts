@@ -41,7 +41,7 @@ export const HOME_PICTURES = {
   lab: { src: "/marketing/home/lab-bench.webp", width: 2400, height: 1500, alt: "The HVAC Lab: a gas furnace control board with meter leads on R and C, the meter reading 26.1 volts AC, and the wiring schematic beside it" },
   school: { src: "/marketing/home/school.webp", width: 2400, height: 1200, alt: "The HVAC School front page: the first lesson's video, The 5 Types of HVAC Systems, with three places to start" },
   labor: { src: "/marketing/home/labor-rate.webp", width: 1280, height: 916, alt: "The labor rate workspace on its example shop: charge 121 dollars an hour, with 50 dollars paying the technician, 46.15 keeping the shop open and 24.04 profit" },
-  superheat: { src: "/marketing/home/superheat.webp", width: 2120, height: 680, alt: "The superheat and subcooling calculator on R-410A: 118 psig and 52 degrees gives 12.2 degrees of superheat, 340 psig and 95 degrees gives 9.6 degrees of subcooling" },
+  superheat: { src: "/marketing/home/superheat.webp", width: 2120, height: 616, alt: "The superheat and subcooling calculator on R-410A: 118 psig and 52 degrees gives 12.2 degrees of superheat, 340 psig and 95 degrees gives 9.6 degrees of subcooling" },
   dispatch: { src: "/marketing/screenshots/tour/dispatch-board.webp", width: 3840, height: 2160, alt: "Altair Operating System dispatch board: a map of today's jobs above a timeline with one row per technician" },
   techPhone: { src: "/marketing/screenshots/technician/tech-home.webp", width: 1179, height: 2097, alt: "The technician's phone: today's jobs in order" },
 } as const satisfies Record<string, HomePicture>;
