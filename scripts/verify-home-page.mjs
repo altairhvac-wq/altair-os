@@ -1,0 +1,96 @@
+/**
+ * The home page (owner's brief, 2026-12-27): "Every number on homepage must match its landing page", "Real screens
+ * only", "No footer-only major offer", one trial ask per place it belongs.
+ *
+ *   node --experimental-strip-types --no-warnings --import ./scripts/lib/ts-alias-loader-register.mjs scripts/verify-home-page.mjs
+ *
+ * Reads the code and the files only. It opens no page and touches no database.
+ */
+import { existsSync, readFileSync } from "node:fs";
+import { createRequire } from "node:module";
+import { HOME_JOB_STOPS, HOME_LAB_UNITS, HOME_PICTURES, homeIndexColumn, homeOwnerGroups } from "@/shared/lib/site/home-page.ts";
+import { SITE_MENU, SITE_MENU_PRICING } from "@/shared/lib/site/site-menu.ts";
+import { FIRST_TIME_PATH, hubTool } from "@/shared/lib/resources/tool-hub.ts";
+
+const sharp = createRequire(import.meta.url)("sharp");
+let passed = 0;
+let failed = 0;
+const ok = (name, good, detail = "") => {
+  if (good) passed += 1;
+  else {
+    failed += 1;
+    console.log(`  FAIL ${name}${detail ? `  ${detail}` : ""}`);
+  }
+};
+const read = (p) => readFileSync(p, "utf8").replace(/\r\n/g, "\n");
+const page = read("shared/components/homepage/FrontDoor.tsx");
+const route = read("app/(marketing)/welcome/page.tsx");
+// What a visitor can read: the code with its comments taken out.
+const code = page.replace(/\/\*[\s\S]*?\*\//g, "").replace(/^\s*\/\/.*$/gm, "");
+
+// ---- the Lab's units are the Lab's own
+const lab = read("shared/components/resources/hvac-lab/LabHome.tsx");
+const testing = [...(/const TESTING[^=]*= \[([^\]]*)\]/.exec(lab)?.[1] ?? "").matchAll(/"([a-z]+)"/g)].map((m) => m[1]);
+const labUnits = [...lab.matchAll(/\{ id: "([a-z]+)", name: "([^"]+)", detail: "[^"]*", image: "([^"]+)", ready: (true|false) \}/g)].map((m) => ({ id: m[1], name: m[2], image: m[3], ready: m[4] === "true" }));
+const open = labUnits.filter((u) => u.ready && !testing.includes(u.id));
+ok("the Lab's unit list was found", labUnits.length >= 10 && open.length >= 6, `${labUnits.length} units, ${open.length} open`);
+ok("the home page names exactly the units the Lab has open, in the Lab's order", HOME_LAB_UNITS.map((u) => u.id).join() === open.map((u) => u.id).join(), `${HOME_LAB_UNITS.map((u) => u.id).join()} vs ${open.map((u) => u.id).join()}`);
+ok("each unit shows the Lab's own picture of it", HOME_LAB_UNITS.every((u) => open.find((o) => o.id === u.id)?.image === u.image));
+ok("no unit still in testing is on the home page", HOME_LAB_UNITS.every((u) => !testing.includes(u.id)));
+
+// ---- real screens: every picture is a file, and its size is the size the page says
+const pictures = [...Object.values(HOME_PICTURES), ...HOME_JOB_STOPS.map((s) => s.picture)];
+for (const p of pictures) {
+  const file = `public${p.src}`;
+  const there = existsSync(file);
+  const meta = there ? await sharp(file).metadata() : null;
+  ok(`${p.src} is a file of the size the page gives`, there && meta.width === p.width && meta.height === p.height, there ? `${meta.width}x${meta.height}` : "missing");
+  ok(`${p.src} says what it shows`, p.alt.length >= 30 && !/screenshot of|image of|picture of/i.test(p.alt));
+}
+for (const u of HOME_LAB_UNITS) ok(`${u.image} is a file`, existsSync(`public${u.image}`));
+ok("a screen is wide enough to stay sharp at the size it is shown", Object.values(HOME_PICTURES).every((p) => p.width >= 1100));
+ok("no stock or generated picture: every picture is under the site's own marketing folders", pictures.every((p) => /^\/marketing\/(home|screenshots\/(tour|technician))\//.test(p.src)));
+
+// ---- every number is counted, none typed
+ok("no count is typed into the page", !/\b(52|91|418|201|619|22|17|10|39)\b(?!\s*(px|rem|%|vw|ms))/.test(code.replace(/className=\{?`[^`]*`\}?|className="[^"]*"|sizes="[^"]*"/g, "").replace(/\$121/g, "")), /.{30}\b(52|91|418|201|619|22|17|10|39)\b.{20}/.exec(code.replace(/className=\{?`[^`]*`\}?|className="[^"]*"|sizes="[^"]*"/g, "").replace(/\$121/g, ""))?.[0]);
+for (const source of ["openLessons().length", "SCHOOL_LEVELS.length", "TOOL_CATALOG.length", "PRACTICE_QUESTIONS.length", "EPA608_QUESTIONS.length", "INTERACTIVE_TOOL_COUNT", "HOME_LAB_UNITS.length", "pricedPlans()", "PRICING_FACTS.trialDays"]) ok(`the page counts from ${source}`, page.includes(source));
+ok("the start-here path is the tool hub's own, with its own minutes", FIRST_TIME_PATH.length === 3 && FIRST_TIME_PATH.every((s) => Number.isInteger(hubTool(s.toolId).minutes) && hubTool(s.toolId).minutes > 0) && /firstPath\.reduce\(\(sum, step\) => sum \+ step\.tool\.minutes, 0\)/.test(page));
+ok("the directory's size comes from the directory, and is left out when it cannot be read", /searchPublicListings\(/.test(route) && /directoryCount=\{directory\.available \? directory\.total : null\}/.test(route) && /\{directoryCount \? \(/.test(page));
+ok("the sign-up offer's seats and date come from the offer, and only while it is open", /offerSeatsLeft\(offer\)/.test(page) && /offerLastDay\(offer\)/.test(page) && /offerShowsSeatCount\(offer\)/.test(page) && /\{offer \? \(/.test(page));
+ok("the trial's length is the offer's or the standard trial's, never both", /offer \? `\$\{offerLength\(offer\)\} free, no credit card` : `\$\{PRICING_FACTS\.trialDays\} days free, no credit card`/.test(page) && !/14[- ]day|6 months/i.test(code));
+
+// ---- the page's ten parts, in the brief's order
+const marks = ['BAND.hero', 'id="home-doors"', 'id="home-show"', 'id="home-software"', 'id="home-techs"', 'id="home-owners"', 'id="home-directory"', 'id="home-who"', 'id="home-index"', 'aria-label="Where to start"'];
+const at = marks.map((m) => page.indexOf(m, page.indexOf("return (\n    <div")));
+ok("the ten parts are there, in order", at.every((x, i) => x > 0 && (i === 0 || x > at[i - 1])), at.join());
+ok("one headline", (code.match(/<h1 /g) ?? []).length === 1 && /Learn it\.[\s\S]{0,120}Practice it\.[\s\S]{0,120}Run the shop\./.test(code));
+ok("four doors, each with a picture, three links and one button", (code.match(/who: "/g) ?? []).length === 4 && (code.match(/links: \[menuLink\([^\]]*\]/g) ?? []).every((l) => (l.match(/menuLink\(/g) ?? []).length === 3) && (code.match(/picture: HOME_PICTURES\./g) ?? []).length === 4);
+ok("the doors say Free or Paid plainly", /door\.tag === "free" \? "Free" : "Paid"/.test(code) && (code.match(/tag: "free",/g) ?? []).length === 3 && (code.match(/tag: "paid",/g) ?? []).length === 1);
+ok("four showcase tabs, every panel in the page", (code.match(/id: "(call|lesson|price|job)",/g) ?? []).length === 4 && read("shared/components/homepage/HomeShowcase.tsx").includes('"sm:hidden"') && !/tabs\.filter|active === tab\.id \? tab\.panel/.test(read("shared/components/homepage/HomeShowcase.tsx")));
+ok("the software band shows the job in five stops", HOME_JOB_STOPS.length === 5 && HOME_JOB_STOPS.map((s) => s.step).join() === "Lead,Estimate,Dispatch,Work,Paid" && /One job\. Five stops\. One record\./.test(code));
+ok("the software's price, trial and setup call are in the page, not only the menu", /Plans from \{formatUsd\(fromPrice\)\}\/month/.test(code) && /Every feature on every plan\./.test(code) && /One-on-one setup call included\./.test(code));
+ok("the honest list is linked", /#not-yet/.test(code) && /what it does not do yet/.test(code));
+ok("the trial is asked for in the software band and the closing band only", (code.match(/href="\/signup"/g) ?? []).length === 2 && code.indexOf('href="/signup"') > code.indexOf('id="home-software"'));
+ok("the first screen's two buttons are the Lab and one job", /data-track="home-hero-lab"/.test(code) && /href="\/how-it-works" data-track="home-hero-job"/.test(code));
+ok("the owners' tools are grouped by job, three to a group", homeOwnerGroups(["Price your work", "Pay your team", "Get paid", "Plan the business"]).every((g) => g.links.length === 3));
+const columns = ["learn", "tools", "shop", "software", "company"].map((id) => homeIndexColumn(id));
+ok("the index has the footer's five groups, five links each, and loses none", columns.length === 5 && columns.every((c) => c.top.length <= 5 && c.top.length + c.rest.length === c.group.links.length + (c.group.more?.length ?? 0)));
+ok("the rest of each group is in the page behind View all, not on another page", /<details /.test(code) && /View all \{top\.length \+ rest\.length\}/.test(code));
+ok("both channels are on the page", /YOUTUBE_CHANNELS\.map/.test(code));
+ok("the owner's picture is the small file /about shows, never larger", /FOUNDER_PHOTO\.src/.test(code) && /sizes="200px"/.test(page) && /w-\[200px\]/.test(page));
+
+// ---- links
+const menu = new Set([...SITE_MENU.flatMap((g) => [...g.links, ...(g.more ?? [])].map((l) => l.href)), SITE_MENU_PRICING.href]);
+const linked = [...code.matchAll(/menuLink\("([^"]+)"/g)].map((m) => m[1]);
+ok("every menu link the page asks for is in the menu", linked.length >= 15 && linked.every((h) => menu.has(h)), linked.filter((h) => !menu.has(h)).join());
+ok("the old two-door picker is gone", !existsSync("shared/components/homepage/FrontDoorPicker.tsx") && !existsSync("shared/hooks/useFrontDoor.ts") && !/FrontDoorPicker|useFrontDoor/.test(page));
+
+// ---- the words
+const words = [...code.matchAll(/>([^<>{}]{12,})</g)].map((m) => m[1]).join(" ") + [...code.matchAll(/"([A-Z][^"]{20,})"/g)].map((m) => m[1]).join(" ");
+ok("the product is called by its name", !/Altair OS\b/.test(code));
+ok("no em dash", !code.includes("\u2014"));
+ok("no price or rating beyond the plan price and the example's own rate", !/\$\s?\d/.test(words.replace(/\$121/g, "")), /.{20}\$\s?\d.{10}/.exec(words.replace(/\$121/g, ""))?.[0]);
+ok("the example's rate in the words is the one in the picture", /\$121 an hour/.test(code) && HOME_PICTURES.labor.alt.includes("121 dollars an hour"));
+
+console.log(`Home page: ${passed} checks passed, ${failed} failed.`);
+process.exit(failed ? 1 : 0);
