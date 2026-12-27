@@ -55,7 +55,8 @@ export const BAG_NEEDS: readonly BagNeed[] = [
   // Meters and testers
   need("test", "clamp-meter", "Clamp meter", "spend", "Your diagnosis and your safety both ride on it. Buy a rated meter from a meter maker, once.", "klein-cl320kit", { ...day, other: { slug: "fieldpiece-sc680", when: "step up for rooftops and compressors that struggle to start" } }),
   need("test", "voltage-tester", "Voltage tester", "save", "It is a first look, never the proof. Your meter is the proof.", "klein-ncvt3p", day),
-  need("test", "lockout", "Lock and tag", "spend", "This is what keeps the power off while your hands are in the unit.", "master-lock-1457e410ka", day),
+  need("test", "lockout", "Lock and tag", "spend", "This is what keeps the power off while your hands are in the unit.", "master-lock-410red", { ...day, other: { slug: "master-lock-1457e410ka", when: "the whole kit, once you lock out breakers and plugs yourself" } }),
+  need("test", "lockout-tags", "Lockout tags", "save", "A lock with no tag does not say whose it is. Tags are cheap, so keep a few on you.", "master-lock-497a", day),
   need("test", "clip-leads", "Test leads with clips", "save", "Leads wear out. Plain ones with clips free up a hand.", "klein-69410"),
   need("test", "pipe-thermometer", "Pipe clamp thermometer", "save", "It plugs into the meter you already carry.", "klein-69140", day),
   need("test", "pocket-thermometer", "Pocket thermometer", "save", "Supply and return air is a quick check, and a pocket thermometer does it.", "klein-et05", day),

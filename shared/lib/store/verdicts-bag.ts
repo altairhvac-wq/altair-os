@@ -149,4 +149,13 @@ export const BAG_VERDICTS: Readonly<Record<string, Verdict>> = {
     skip: "Your nut drivers are magnetic and you rarely lose a screw.",
     instead: [{ slug: "klein-646m", text: "Magnetic nut drivers that hold the screw, so it doesn't fall in the first place." }],
   },
+  "master-lock-410red": {
+    buy: "Nobody has handed you a lock that only you can open.",
+    skip: "Your shop issues you a lock and tags. Use theirs.",
+    instead: [{ slug: "master-lock-1457e410ka", text: "The whole kit, with breaker and plug lockouts, for panels with no disconnect in sight." }],
+  },
+  "master-lock-497a": {
+    buy: "You hang a lock and nothing on it says whose it is.",
+    skip: "Your shop hands out its own tags. Use those.",
+  },
 };

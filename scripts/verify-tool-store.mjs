@@ -229,7 +229,7 @@ for (const u of UNITS) {
     ok(`${u} ${mode} has its tool`, none ? labToolFor(u, mode) === null : labToolFor(u, mode) !== null);
   }
 }
-ok("a tool shows once, in order, with the lockout last", toolsUsed("ac", ["volts", "ohms", "pressure", "look", "volts"], true).map((t) => t.slug).join() === "klein-cl320kit,testo-550s,master-lock-1457e410ka,fluke-prv240");
+ok("a tool shows once, in order, with the lockout last", toolsUsed("ac", ["volts", "ohms", "pressure", "look", "volts"], true).map((t) => t.slug).join() === "klein-cl320kit,testo-550s,master-lock-410red,fluke-prv240");
 ok("no lockout, no lock", toolsUsed("furnace", ["volts"], false).length === 1);
 ok("never more than four", toolsUsed("ah", ["volts", "static", "temperature"], true).length <= 4);
 const report = read("shared/components/resources/hvac-lab/CallReport.tsx");

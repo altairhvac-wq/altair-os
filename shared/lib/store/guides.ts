@@ -52,7 +52,7 @@ export const TOOL_GUIDES: readonly ToolGuide[] = [
       { slug: "klein-69140", why: "Turns your meter into a line temperature gauge." },
       { slug: "ridgid-150", why: "Square cuts, with a reamer and a spare wheel on board." },
       { slug: "yellow-jacket-60613", why: "Turns valve stems without ruining them." },
-      { slug: "master-lock-1457e410ka", why: "Your lock, your key, your hands." },
+      { slug: "master-lock-410red", why: "Your lock, your key, your hands." },
       { slug: "klein-tradesman-tote", why: "Small, open and hard-bottomed." },
       { slug: "klein-11055", why: "Strips thermostat wire without nicking it." },
       { slug: "klein-60159", why: "On before the panel comes off." },

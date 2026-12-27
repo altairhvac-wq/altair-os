@@ -44,4 +44,6 @@ export const BAG_TIERS: Readonly<Record<string, { readonly tier: 1 | 2 | 3; read
   "klein-450-200": { tier: 1, seen: "https://www.supplyhouse.com/Klein-Tools-450-200-7-3-4-Cable-Zip-Ties-50-lbs-Tensile-Black-Pack-of-100" },
   "ullman-htc-2": { tier: 1, seen: "https://ullmandevices.com/products/htc-2" },
   "ullman-ht-5": { tier: 1, seen: "https://ullmandevices.com/products/ht-5" },
+  "master-lock-410red": { tier: 1, seen: "https://www.masterlock.com/products/product/410RED" },
+  "master-lock-497a": { tier: 1, seen: "https://www.masterlock.com/products/product/497A" },
 };
