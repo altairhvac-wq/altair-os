@@ -3,6 +3,7 @@ import Link from "next/link";
 import { ArrowRight, Check, FlaskConical, GraduationCap } from "lucide-react";
 import { loadStore } from "@/lib/store/overrides";
 import { DoNotBuyYet } from "@/shared/components/resources/store/DoNotBuyYet";
+import { StoreLadders } from "@/shared/components/resources/store/StoreLadders";
 import { BagLink } from "@/shared/components/resources/store/StoreBag";
 import { StoreHelper } from "@/shared/components/resources/store/StoreHelper";
 import { StoreBand, StoreChrome, StoreDisclosure, storeDisplay, storeInk, storeLink, storeRing, storeTitle, toCards } from "@/shared/components/resources/store/StoreParts";
@@ -46,6 +47,7 @@ import { toolName } from "@/shared/lib/store/types";
  *      full-width picture on each card; the owner: "the space each one is taking up is too much... we can see a lot
  *      more than a couple tools at once". Six now fit on a computer screen and about three on a phone.)
  *   3. "Do not buy these yet": gauges, a vacuum pump, a recovery machine and a scale, and why.
+ *   3b. "When to step up": three ladders (meters, charging, bags), each rung with who it is for and when to skip it.
  *   4. Every tool, by shelf, with chips that stay under the menu on a phone. The Start Here six are marked there, not
  *      sold twice. Nothing is tagged "New".
  * Photos are real or they are not there: a tool with no photo we may use shows a tile that says "Photo coming"
@@ -146,6 +148,7 @@ export default async function ToolStorePage() {
       />
 
       <DoNotBuyYet items={cards} />
+      <StoreLadders items={cards} />
 
       <StoreBand kind="olive" width="app">
         <StoreShelf items={cards} />
