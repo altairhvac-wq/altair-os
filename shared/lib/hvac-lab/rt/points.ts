@@ -8,14 +8,14 @@ import type { Point, View } from "@/shared/lib/hvac-lab/kit";
 
 export const RT_VIEWS: readonly (View & { readonly picture: string })[] = [
   { id: "roof", label: "Rooftop unit", short: "Roof", alt: "The 40-ton rooftop unit on the library roof, service side", picture: "/marketing/hvac-lab/rt/roof" },
-  { id: "power", label: "Control panel: power", short: "Power", alt: "The control panel's power side: the disconnect, the phase monitor, the control transformer and the compressor contactors", picture: "/marketing/hvac-lab/rt/power" },
   { id: "controls", label: "Control panel: controller", short: "Controller", alt: "The controller and its display, the adapter board's compressor outputs, the drive's keypad and the sensor inputs", picture: "/marketing/hvac-lab/rt/controls" },
-  { id: "compressors", label: "Compressors", short: "Compressors", alt: "The three scroll compressors with their terminal boxes, the high pressure switches, the gauge ports and the filter drier", picture: "/marketing/hvac-lab/rt/compressors" },
-  { id: "condenser", label: "Condenser fans", short: "Condenser", alt: "The four condenser fans from above, with fan 1 and fan 2's leads", picture: "/marketing/hvac-lab/rt/condenser" },
+  { id: "power", label: "Control panel: power", short: "Power", alt: "The control panel's power side: the disconnect, the phase monitor, the control transformer and the compressor contactors", picture: "/marketing/hvac-lab/rt/power" },
+  { id: "drive", label: "Drive", short: "Drive", alt: "The supply fan's drive, its bypass contactors and its output terminals, from the back of the unit", picture: "/marketing/hvac-lab/rt/drive" },
   { id: "fan", label: "Supply fan", short: "Supply fan", alt: "The supply fan, its motor and belt, and the duct static port", picture: "/marketing/hvac-lab/rt/fan" },
   { id: "filters", label: "Filters and coil", short: "Filters", alt: "The filters and the evaporator coil with their pressure taps, the drain pan and the leak sensor", picture: "/marketing/hvac-lab/rt/filters" },
   { id: "economizer", label: "Economizer", short: "Economizer", alt: "The economizer: the outdoor air damper, its actuator and the outdoor air sensor", picture: "/marketing/hvac-lab/rt/economizer" },
-  { id: "drive", label: "Drive", short: "Drive", alt: "The supply fan's drive, its bypass contactors and its output terminals, from the back of the unit", picture: "/marketing/hvac-lab/rt/drive" },
+  { id: "compressors", label: "Compressors", short: "Compressors", alt: "The three scroll compressors with their terminal boxes, the high pressure switches, the gauge ports and the filter drier", picture: "/marketing/hvac-lab/rt/compressors" },
+  { id: "condenser", label: "Condenser fans", short: "Condenser", alt: "The four condenser fans from above, with fan 1 and fan 2's leads", picture: "/marketing/hvac-lab/rt/condenser" },
 ];
 
 export const RT_POINTS: readonly Point[] = [

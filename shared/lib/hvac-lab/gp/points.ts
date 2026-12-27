@@ -8,15 +8,15 @@ import type { Point, View } from "@/shared/lib/hvac-lab/kit";
 
 export const GP_VIEWS: readonly (View & { readonly picture: string })[] = [
   { id: "unit", label: "Outside", short: "Unit", alt: "The gas pack on its pad beside the house, ducts into the wall, the disconnect on the wall", picture: "/marketing/hvac-lab/gp/unit" },
+  { id: "tstat", label: "Thermostat", short: "T-stat", alt: "The thermostat's sub-base on the hallway wall, cover off", picture: "/marketing/hvac-lab/gp/tstat" },
   { id: "disconnect", label: "Disconnect", short: "Disc", alt: "The fused disconnect open: line lugs, the pull-out with two fuses, load lugs", picture: "/marketing/hvac-lab/gp/disconnect" },
   { id: "controls", label: "Control box", short: "Box", alt: "The control box with its door off: contactor, transformer, ignition board and dual run capacitor", picture: "/marketing/hvac-lab/gp/controls" },
   { id: "board", label: "Ignition board", short: "Board", alt: "The ignition control: the thermostat strip, the 3 A fuse, the red and amber lights", picture: "/marketing/hvac-lab/gp/board" },
-  { id: "burners", label: "Burners and gas valve", short: "Gas", alt: "The heating section, door off: the gas valve and its pressure taps, the burners, the spark igniter and flame sensor, the rollout switch", picture: "/marketing/hvac-lab/gp/burners" },
   { id: "inducer", label: "Inducer", short: "Draft", alt: "The inducer, the pressure switch and its hose, and the primary limit", picture: "/marketing/hvac-lab/gp/inducer" },
+  { id: "burners", label: "Burners and gas valve", short: "Gas", alt: "The heating section, door off: the gas valve and its pressure taps, the burners, the spark igniter and flame sensor, the rollout switch", picture: "/marketing/hvac-lab/gp/burners" },
+  { id: "blower", label: "Blower", short: "Blower", alt: "The blower section from the back, panel off: the blower, the indoor coil and the filter rack", picture: "/marketing/hvac-lab/gp/blower" },
   { id: "compressor", label: "Compressor", short: "Comp", alt: "The compressor section, door off: the compressor's terminals, the gauge ports and the pressure switches", picture: "/marketing/hvac-lab/gp/compressor" },
   { id: "fan", label: "Condenser fan", short: "Fan", alt: "The condenser fan from above, guard off", picture: "/marketing/hvac-lab/gp/fan" },
-  { id: "blower", label: "Blower", short: "Blower", alt: "The blower section from the back, panel off: the blower, the indoor coil and the filter rack", picture: "/marketing/hvac-lab/gp/blower" },
-  { id: "tstat", label: "Thermostat", short: "T-stat", alt: "The thermostat's sub-base on the hallway wall, cover off", picture: "/marketing/hvac-lab/gp/tstat" },
 ];
 
 export const GP_POINTS: readonly Point[] = [

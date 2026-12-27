@@ -9,14 +9,14 @@ import type { Point, View } from "@/shared/lib/hvac-lab/kit";
 
 export const AC_VIEWS: readonly (View & { readonly picture: string })[] = [
   { id: "outside", label: "Outside", short: "Unit", alt: "The condenser beside the house, with the disconnect on the wall", picture: "/marketing/hvac-lab/ac/outside" },
+  { id: "thermostat", label: "Thermostat", short: "T-stat", alt: "The thermostat base on the wall with its cover off", picture: "/marketing/hvac-lab/wall" },
+  { id: "board", label: "Furnace board", short: "Board", alt: "The furnace control board and thermostat strip", picture: "/marketing/hvac-lab/board" },
   { id: "disconnect", label: "Disconnect", short: "Disc", alt: "The fused disconnect open: line lugs, the pull-out with two fuses, load lugs", picture: "/marketing/hvac-lab/ac/disconnect" },
   { id: "control", label: "Controls", short: "Box", alt: "The control box: contactor and dual run capacitor", picture: "/marketing/hvac-lab/ac/control" },
   { id: "compressor", label: "Compressor", short: "Comp", alt: "The compressor with its terminal cover off: C, S and R", picture: "/marketing/hvac-lab/ac/compressor" },
   { id: "fan", label: "Fan", short: "Fan", alt: "The condenser fan and motor from above, guard off", picture: "/marketing/hvac-lab/ac/fan" },
   { id: "valves", label: "Valves", short: "Valves", alt: "The service valves, line set, filter drier and pressure switches", picture: "/marketing/hvac-lab/ac/valves" },
   { id: "indoor", label: "Indoor coil", short: "Coil", alt: "The furnace with its cased evaporator coil open: A-coil, TXV, drain pan and float switch", picture: "/marketing/hvac-lab/ac/indoor" },
-  { id: "board", label: "Furnace board", short: "Board", alt: "The furnace control board and thermostat strip", picture: "/marketing/hvac-lab/board" },
-  { id: "thermostat", label: "Thermostat", short: "T-stat", alt: "The thermostat base on the wall with its cover off", picture: "/marketing/hvac-lab/wall" },
 ];
 
 export const AC_POINTS: readonly Point[] = [

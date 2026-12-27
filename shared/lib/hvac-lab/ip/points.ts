@@ -7,11 +7,11 @@ import type { Point, View } from "@/shared/lib/hvac-lab/kit";
 
 export const IP_VIEWS: readonly (View & { readonly picture: string })[] = [
   { id: "unit", label: "Unit", short: "Unit", alt: "The IntelliPak rooftop unit, service side: the outdoor air hood, the air handler doors and the condenser", picture: "/marketing/hvac-lab/ip/unit" },
+  { id: "td7", label: "TD7", short: "TD7", alt: "The main control box: the Symbio 800 controller and the TD7 touchscreen", picture: "/marketing/hvac-lab/ip/td7" },
   { id: "controls", label: "Control panel", short: "Panel", alt: "The air handler control panel: power supply 6TA4, the LLIDs, and the humidity LLID 6KF20 with its J4 and J5", picture: "/marketing/hvac-lab/ip/controls" },
   { id: "intake", label: "OA intake", short: "Intake", alt: "Inside the outdoor air intake: the outdoor humidity sensor 6BM1 (an RHPX), the temperature sensor 6BT1, and the plug 6XP100 / 6XJ100", picture: "/marketing/hvac-lab/ip/intake" },
   { id: "rhpx", label: "RHPX open", short: "RHPX", alt: "The RHPX with its lid off: its terminal block (VIN-, VIN+, OUT 1, OUT 2, TEMP+, TEMP-) and its five DIP switches", picture: "/marketing/hvac-lab/ip/rhpx" },
   { id: "return", label: "Return", short: "Return", alt: "The return air humidity sensor 6BM2 with its cover off: its + and - terminals", picture: "/marketing/hvac-lab/ip/return" },
-  { id: "td7", label: "TD7", short: "TD7", alt: "The main control box: the Symbio 800 controller and the TD7 touchscreen", picture: "/marketing/hvac-lab/ip/td7" },
 ];
 
 export const IP_POINTS: readonly Point[] = [

@@ -8,13 +8,13 @@ import type { Point, View } from "@/shared/lib/hvac-lab/kit";
 
 export const BO_VIEWS: readonly (View & { readonly picture: string })[] = [
   { id: "room", label: "Boiler room", short: "Room", alt: "The basement: the boiler, its chimney, the near-boiler piping and the expansion tank", picture: "/marketing/hvac-lab/bo/room" },
-  { id: "control", label: "Control", short: "Control", alt: "The boiler's control with its door off: the display and the terminal strip", picture: "/marketing/hvac-lab/bo/control" },
-  { id: "burners", label: "Burners and gas valve", short: "Burners", alt: "The burners with the jacket door off: the gas valve and its taps, the pilot and the rollout switch", picture: "/marketing/hvac-lab/bo/burners" },
-  { id: "top", label: "Damper and draft hood", short: "Damper", alt: "The vent damper, its actuator and plug, and the spill switch at the draft hood", picture: "/marketing/hvac-lab/bo/top" },
-  { id: "side", label: "Gauge and cutoff", short: "Gauge", alt: "The left side: the pressure and temperature gauge, the low-water cutoff, the boiler sensor and the relief valve", picture: "/marketing/hvac-lab/bo/side" },
-  { id: "piping", label: "Piping", short: "Piping", alt: "The near-boiler piping: the air separator, the expansion tank, the fill valve, the circulator, a supply valve and the aux limit", picture: "/marketing/hvac-lab/bo/piping" },
-  { id: "switch", label: "Service switch", short: "Switch", alt: "The boiler's service switch at the top of the stairs", picture: "/marketing/hvac-lab/bo/switch" },
   { id: "tstat", label: "Thermostat", short: "T-stat", alt: "The thermostat's two-wire sub-base, cover off", picture: "/marketing/hvac-lab/bo/tstat" },
+  { id: "switch", label: "Service switch", short: "Switch", alt: "The boiler's service switch at the top of the stairs", picture: "/marketing/hvac-lab/bo/switch" },
+  { id: "control", label: "Control", short: "Control", alt: "The boiler's control with its door off: the display and the terminal strip", picture: "/marketing/hvac-lab/bo/control" },
+  { id: "piping", label: "Piping", short: "Piping", alt: "The near-boiler piping: the air separator, the expansion tank, the fill valve, the circulator, a supply valve and the aux limit", picture: "/marketing/hvac-lab/bo/piping" },
+  { id: "side", label: "Gauge and cutoff", short: "Gauge", alt: "The left side: the pressure and temperature gauge, the low-water cutoff, the boiler sensor and the relief valve", picture: "/marketing/hvac-lab/bo/side" },
+  { id: "top", label: "Damper and draft hood", short: "Damper", alt: "The vent damper, its actuator and plug, and the spill switch at the draft hood", picture: "/marketing/hvac-lab/bo/top" },
+  { id: "burners", label: "Burners and gas valve", short: "Burners", alt: "The burners with the jacket door off: the gas valve and its taps, the pilot and the rollout switch", picture: "/marketing/hvac-lab/bo/burners" },
 ];
 
 export const BO_POINTS: readonly Point[] = [
