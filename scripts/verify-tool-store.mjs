@@ -12,7 +12,7 @@ import { DEALER_BUTTON, amazonSearchUrl, buildStore, buyRel, cleanRetailerUrl, i
 import { AMAZON_PAGES } from "@/shared/lib/store/amazon-pages.ts";
 import { TOOL_PHOTOS, missingPhotos, photoSource, toolPhoto2Src, toolPhotoSrc } from "@/shared/lib/store/photos.ts";
 import { NOT_YET, START_HERE, listBadge, shelfBadge } from "@/shared/lib/store/badges.ts";
-import { BAG_NEEDS, BAG_POCKETS, SPEND_WORDS, bagNeedOf, callOf } from "@/shared/lib/store/bag.ts";
+import { BAG_NEEDS, BAG_POCKETS, BAG_QUESTIONS, SPEND_WORDS, bagNeedOf, callOf } from "@/shared/lib/store/bag.ts";
 import { BAG_TOOLS } from "@/shared/lib/store/catalog-bag.ts";
 import { PRO_TOOLS } from "@/shared/lib/store/catalog-pro.ts";
 import { TIERS, TIERS_CHECKED, TOOL_TIERS, tierOf } from "@/shared/lib/store/tiers.ts";
@@ -133,6 +133,9 @@ ok("the card, the full list and the tool's page show the call", /<CallMark /.tes
 const builder = read("shared/components/resources/store/BagBuilder.tsx");
 const order = ["{intro}", 'aria-label="Which bag to show"', "{notice}", "pockets.map", "{after}"].map((m) => builder.indexOf(m, builder.indexOf("return (")));
 ok("the bag's list starts under the menu: one headline, the two views, the Amazon line, then the first need", order.every((x, i) => x > 0 && (i === 0 || x > order[i - 1])) && (read("app/(marketing)/tools/bag/page.tsx").match(/<h1 /g) ?? []).length === 1 && /intro=\{<h1 /.test(read("app/(marketing)/tools/bag/page.tsx")), order.join());
+ok("the bag answers its three questions from its own list, on the page and for search engines", BAG_QUESTIONS.length === 3 && BAG_QUESTIONS.every((q) => q.question.endsWith("?") && q.answer.length > 80 && q.answer.length < 900 && !/undefined|,,|  /.test(q.answer)) && /buildFaqPageStructuredData\(BAG_QUESTIONS\)/.test(read("app/(marketing)/tools/bag/page.tsx")) && read("app/(marketing)/tools/bag/page.tsx").indexOf("bag-questions") > read("app/(marketing)/tools/bag/page.tsx").indexOf("after={"), BAG_QUESTIONS.map((q) => q.answer.length).join());
+ok("every guide ends by pointing at the whole bag", /href: TOOL_BAG_PATH, label: "Build your whole bag"/.test(read("app/(marketing)/tools/guides/[guide]/page.tsx")));
+ok("nothing we now carry is still on the wish list", !STORE_WANTS.some((w) => w.id === "nitrogen"));
 ok("the store's front page leads to the whole bag right after the six", /<\/ol>\s*\{\/\* The whole bag[^]*?href=\{TOOL_BAG_PATH\}/.test(read("shared/components/resources/store/StoreHelper.tsx")));
 ok("a tool the maker dropped sends its old page to the new one", /source: "\/tools\/navac-nef6lm"[^]*?destination: "\/tools\/navac-nef6l2"/.test(read("next.config.ts")) && !toolBySlug("navac-nef6lm") && Boolean(toolBySlug("navac-nef6l2")));
 
