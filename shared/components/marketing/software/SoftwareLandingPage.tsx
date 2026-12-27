@@ -14,6 +14,7 @@ import { SHOWCASE_ITEMS } from "@/shared/components/marketing/SeeAltairInActionS
 import { NextStep } from "@/shared/components/site/NextStep";
 import { PRICING_FACTS, formatUsd, pricedPlans } from "@/shared/lib/pricing/plan-calculator";
 import { VIDEO_PAGE_PATH } from "@/shared/lib/site/commercial-video";
+import { ALTAIR_COLUMN } from "@/shared/lib/site/comparison-pages";
 import type { FoundingOffer } from "@/shared/lib/site/founding-offer";
 import { SOFTWARE_PAGES, SOFTWARE_PAGE_ORDER, type SoftwarePagePath } from "@/shared/lib/site/internal-links";
 import type { NextStepItem } from "@/shared/lib/site/next-steps";
@@ -450,7 +451,8 @@ export function SoftwareLandingPage({
                         </th>
                         {row.cells.map((cell, index) => (
                           <td key={index} className={`px-4 py-3 leading-relaxed ${index === 0 ? "bg-[rgba(164,130,58,0.08)] text-[#f3ebdd]" : "text-[#c9bfae]"}`}>
-                            {cell}
+                            {/* Our column takes the open offer's words. A competitor's trial length is theirs and is never swapped. */}
+                            {index === ALTAIR_COLUMN ? <OfferWords text={cell} days={trialDays} /> : cell}
                           </td>
                         ))}
                       </tr>

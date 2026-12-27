@@ -96,6 +96,7 @@ for (const path of COMPARISON_PAGE_PATHS) {
 const comparison = read("shared/components/marketing/ComparisonPage.tsx");
 ok("the comparison table swaps only our column (desktop)", comparison.includes("{index === ALTAIR_COLUMN ? altairWords(cell) : cell}"));
 ok("the comparison table swaps only our column (phone)", comparison.includes("{columnIndex === ALTAIR_COLUMN ? altairWords(row.cells[columnIndex]) : row.cells[columnIndex]}"));
+ok("the invoicing page's small table swaps only our column", read("shared/components/marketing/software/SoftwareLandingPage.tsx").includes("{index === ALTAIR_COLUMN ? <OfferWords text={cell} days={trialDays} /> : cell}"));
 ok("our column is the first one", ALTAIR_COLUMN === 0 && COMPARISON_PAGE_PATHS.every((p) => getComparisonPage(p).table.columns[0] === "Altair"));
 
 // ---- search-result text
