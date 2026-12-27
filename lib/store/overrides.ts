@@ -1,6 +1,7 @@
 import "server-only";
 
 import type { SupabaseClient } from "@supabase/supabase-js";
+import { readOwnPhotos } from "@/lib/store/own-photos";
 import { createServiceRoleClient } from "@/lib/supabase/service";
 import { TOOL_CATALOG } from "@/shared/lib/store/catalog";
 import { buildStore, isAmazonTag } from "@/shared/lib/store/links";
@@ -66,9 +67,10 @@ export async function readStoreOverrides(): Promise<StoreRead> {
   }
 }
 
-/** The shelf the public pages show. */
+/** The shelf the public pages show, each tool with our own photo of it when there is one. */
 export async function loadStore(): Promise<readonly StoreItem[]> {
-  return buildStore(TOOL_CATALOG, (await readStoreOverrides()).overrides);
+  const [read, photos] = await Promise.all([readStoreOverrides(), readOwnPhotos()]);
+  return buildStore(TOOL_CATALOG, read.overrides).map((item) => (photos[item.slug] ? { ...item, photo: photos[item.slug] } : item));
 }
 
 export type StoreWrite = "done" | "not_installed" | "failed";

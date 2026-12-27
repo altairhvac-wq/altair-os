@@ -81,15 +81,29 @@ export function StoreDisclosure({ money, tone = "light", brief = false, classNam
 }
 
 /**
+ * The picture we may show for a tool, or null. The owner's own photo (taken on a phone at Platform > Tool store, a
+ * square, served from our storage) comes first; then a file in the repo that photos.ts vouches for.
+ */
+export const pictureOf = (item: { readonly slug: string; readonly photo?: string }): { readonly src: string; readonly own: boolean } | null =>
+  item.photo ? { src: item.photo, own: true } : TOOL_PHOTOS[item.slug] ? { src: toolPhotoSrc(item.slug), own: false } : null;
+
+/**
  * The real photo, on white the way the makers shoot them. Nothing at all when we have no photo we may use. On the dark
  * first screen the plate gets a thin gold edge and sits in the band's warm light.
  */
-export function ToolPicture({ item, sizes, tone = "light", className = "", lead = false }: { readonly item: Pick<StoreItem, "slug" | "maker" | "model" | "name">; readonly sizes: string; readonly tone?: StoreTone; readonly className?: string; readonly lead?: boolean }) {
-  if (!TOOL_PHOTOS[item.slug]) return null;
+export function ToolPicture({ item, sizes, tone = "light", className = "", lead = false }: { readonly item: Pick<StoreItem, "slug" | "maker" | "model" | "name" | "photo">; readonly sizes: string; readonly tone?: StoreTone; readonly className?: string; readonly lead?: boolean }) {
+  const picture = pictureOf(item);
+  if (!picture) return null;
   return (
     <div className={`rounded-xl border bg-white ${tone === "dark" ? "border-[#c2a05a]/45 shadow-[0_30px_70px_-34px_rgba(194,160,90,0.55)]" : "border-[#e4d9c4]"} ${className}`}>
       <div className="relative h-full w-full">
-        <Image src={toolPhotoSrc(item.slug)} alt={toolName(item)} fill sizes={sizes} preload={lead} className="object-contain" />
+        {picture.own ? (
+          // Our own photo, already a small square, served from our storage.
+          // eslint-disable-next-line @next/next/no-img-element
+          <img src={picture.src} alt={toolName(item)} loading={lead ? "eager" : "lazy"} decoding="async" className="absolute inset-0 h-full w-full rounded-lg object-contain" />
+        ) : (
+          <Image src={picture.src} alt={toolName(item)} fill sizes={sizes} preload={lead} className="object-contain" />
+        )}
       </div>
     </div>
   );
@@ -120,14 +134,15 @@ export function BuySkip({ verdict, size = "card", tone = "light" }: { readonly v
 export const lower = (s: string) => (/^(I|[A-Z]{2,})\b/.test(s) ? s : s[0].toLowerCase() + s.slice(1));
 
 /** What a card needs. The shelf is a client component, so it gets this and not the whole entry. */
-export type StoreCard = { readonly name: string; readonly verdict: Verdict; readonly tier: PriceTier | null; /** "Cheap is fine" or "Spend here", for a tool that is in the whole bag. */ readonly call: SpendCall | null } & Pick<StoreItem, "slug" | "maker" | "model" | "kind" | "category" | "stage" | "training" | "commercial" | "bestFor" | "buy">;
+export type StoreCard = { readonly name: string; readonly verdict: Verdict; readonly tier: PriceTier | null; /** "Cheap is fine" or "Spend here", for a tool that is in the whole bag. */ readonly call: SpendCall | null } & Pick<StoreItem, "slug" | "maker" | "model" | "kind" | "category" | "stage" | "training" | "commercial" | "bestFor" | "buy" | "photo">;
 /** (No "New" tag: the owner's brief, 2026-12-26, called it meaningless. A tool is here because it earns its place, not because it is recent.) */
-export const toCard = ({ slug, name, maker, model, kind, category, stage, training, commercial, bestFor, buy }: StoreItem): StoreCard => ({
+export const toCard = ({ slug, name, maker, model, kind, category, stage, training, commercial, bestFor, buy, photo }: StoreItem): StoreCard => ({
   name: toolName({ name, maker, model }),
   verdict: VERDICTS[slug],
   tier: tierOf(slug),
   call: callOf(slug),
   slug, maker, model, kind, category, stage, training, commercial, bestFor, buy,
+  ...(photo ? { photo } : {}),
 });
 
 export const toCards = (items: readonly StoreItem[]): readonly StoreCard[] => items.map(toCard);
@@ -155,13 +170,17 @@ export function ToolPlate({ item, heading: H = "h3" }: { readonly item: StoreCar
  * tool fills most of it. With no photo we may use, the same tile says "Photo coming" (the tool's name is right beside
  * it). Never a drawing and never somebody else's picture.
  */
-export function PhotoSlot({ item, sizes, lead = false }: { readonly item: Pick<StoreCard, "slug" | "name" | "kind" | "category">; readonly sizes: string; readonly lead?: boolean }) {
-  const photo = TOOL_PHOTOS[item.slug];
+export function PhotoSlot({ item, sizes, lead = false }: { readonly item: Pick<StoreCard, "slug" | "name" | "kind" | "category" | "photo">; readonly sizes: string; readonly lead?: boolean }) {
+  const picture = pictureOf(item);
   const what = item.category === "books" ? item.name : `${item.name}, ${item.kind}`;
   return (
     <div className="relative aspect-square w-full overflow-hidden rounded-lg bg-[#efe8da]">
-      {photo ? (
-        <Image src={toolPhotoSrc(item.slug)} alt={what} fill sizes={sizes} preload={lead} loading={lead ? undefined : "lazy"} className="object-contain p-[10%]" />
+      {picture?.own ? (
+        // Our own photo fills the square: it was cropped to one when it was taken.
+        // eslint-disable-next-line @next/next/no-img-element
+        <img src={picture.src} alt={what} loading={lead ? "eager" : "lazy"} decoding="async" className="absolute inset-0 h-full w-full object-cover" />
+      ) : picture ? (
+        <Image src={picture.src} alt={what} fill sizes={sizes} preload={lead} loading={lead ? undefined : "lazy"} className="object-contain p-[10%]" />
       ) : (
         <div role="img" aria-label={`${what}. Photo coming.`} className="absolute inset-0 flex flex-col items-center justify-center gap-1 px-1.5 text-center">
           <Camera aria-hidden="true" className="h-[18px] w-[18px] text-[#a4823a]" strokeWidth={1.6} />
@@ -169,6 +188,28 @@ export function PhotoSlot({ item, sizes, lead = false }: { readonly item: Pick<S
         </div>
       )}
     </div>
+  );
+}
+
+/**
+ * The small picture at the start of a row in a list (a shelf, a pocket of the bag). A row stays as short as it was:
+ * the picture is no taller than the row's two lines. A list shows it once any of its tools has a photo (`hold`), so
+ * the names stay in one line down the page; a tool still waiting for its photo gets the plain tile.
+ */
+export function RowPhoto({ item, hold = false }: { readonly item: Pick<StoreCard, "slug" | "photo">; /** Keep the space when this tool has no photo yet. */ readonly hold?: boolean }) {
+  const picture = pictureOf(item);
+  if (!picture && !hold) return null;
+  return (
+    <span aria-hidden="true" data-row-photo={picture ? "yes" : "coming"} className="relative block h-12 w-12 shrink-0 overflow-hidden rounded-md bg-[#efe8da]">
+      {picture?.own ? (
+        // eslint-disable-next-line @next/next/no-img-element
+        <img src={picture.src} alt="" loading="lazy" decoding="async" className="absolute inset-0 h-full w-full object-cover" />
+      ) : picture ? (
+        <Image src={picture.src} alt="" fill sizes="48px" loading="lazy" className="object-contain p-[8%]" />
+      ) : (
+        <Camera className="absolute inset-0 m-auto h-4 w-4 text-[#a4823a]" strokeWidth={1.6} />
+      )}
+    </span>
   );
 }
 
@@ -260,7 +301,7 @@ export function ProductCard({ item, place, note, heading }: { readonly item: Sto
   const short = makerBuying(item.maker).short;
   return (
     <article className={`flex h-full flex-col p-5 ${storeCard.light}`}>
-      {TOOL_PHOTOS[item.slug] ? (
+      {pictureOf(item) ? (
         <Link href={toolPath(item.slug)} tabIndex={-1} aria-hidden="true" className="mb-4 block">
           <ToolPicture item={item} sizes="(min-width: 1024px) 350px, (min-width: 640px) 45vw, 90vw" className="aspect-[6/4] p-3" />
         </Link>

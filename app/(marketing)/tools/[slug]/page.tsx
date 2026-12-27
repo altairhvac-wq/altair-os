@@ -16,7 +16,7 @@ import { SPECS_CHECKED, TOOL_CATALOG, toolBySlug, toolName } from "@/shared/lib/
 import { guidesWith } from "@/shared/lib/store/guides";
 import { storeMoney } from "@/shared/lib/store/links";
 import { makerBuying } from "@/shared/lib/store/makers";
-import { TOOL_PHOTOS } from "@/shared/lib/store/photos";
+import { OWN_PHOTO_CREDIT, TOOL_PHOTOS } from "@/shared/lib/store/photos";
 import { TOOL_BAG_PATH, TOOLS_PATH, toolGuidePath, toolPath } from "@/shared/lib/store/paths";
 import { VERDICTS } from "@/shared/lib/store/verdicts";
 import { bagNeedOf } from "@/shared/lib/store/bag";
@@ -55,7 +55,7 @@ export default async function ToolPage({ params }: Props) {
   if (!item) notFound();
   const name = toolName(item);
   const maker = makerBuying(item.maker);
-  const photo = TOOL_PHOTOS[item.slug];
+  const photo = item.photo ? { credit: OWN_PHOTO_CREDIT } : TOOL_PHOTOS[item.slug];
   const lessons = openLessons().filter((l) => item.lessons.includes(l.slug));
   const guides = guidesWith(item.slug);
   const verdict = VERDICTS[item.slug];
