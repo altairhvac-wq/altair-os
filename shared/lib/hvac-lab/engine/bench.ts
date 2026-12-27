@@ -514,6 +514,9 @@ export function adoptUnit(r: BenchRun, u: SharedUnit, me: string): { readonly ch
     return null;
   }
   const before: UnitFace = { controls: r.controls, hold: r.hold, speed: r.speed, locks: allLocks(r, me) };
+  // How this bench looked, and for how long, before the mate's unit took its place (see sceneSince below).
+  const lookBefore = r.sceneNow;
+  const ageBefore = timeOf(r) - r.sceneSince;
   // Power came back on (anything but the call): the wires go back on, the same as when this player does it.
   const turnedOn = (kit.toggles as readonly { id: string; on: (c: Any) => boolean }[]).some((t) => t.id !== "call" && t.on(u.controls) && !t.on(before.controls));
   r.s = u.s;
@@ -530,13 +533,19 @@ export function adoptUnit(r: BenchRun, u: SharedUnit, me: string): { readonly ch
   const mineHeld = r.lock.length > 0 && (r.kit.toggles as readonly { id: string; on: (c: Any) => boolean; set: (c: Any, on: boolean) => Any }[]).some((t) => r.lock.includes(t.id) && t.on(r.controls));
   if (mineHeld) for (const t of r.kit.toggles as readonly { id: string; on: (c: Any) => boolean; set: (c: Any, on: boolean) => Any }[]) if (r.lock.includes(t.id) && t.on(r.controls)) r.controls = t.set(r.controls, false);
   const lockAgain = mineHeld || theirsOfMine !== [...r.lock].sort().join();
-  r.sceneNow = keyOf(r);
-  r.sceneSince = Math.min(Math.max(0, u.since), timeOf(r));
   r.lastRead = Math.min(r.lastRead, timeOf(r));
   if (turnedOn) r.liftWires = false;
   const had = (r.controls as Controls).lifted.join();
   reliftBench(r);
   const again = (r.controls as Controls).lifted.join() !== had || lockAgain;
+  // The stopwatch for "how long has it looked this way". It is read once this bench's own lifted wires are back on the
+  // unit that arrived, because a mate's copy can be a moment behind on them.
+  r.sceneNow = keyOf(r);
+  const since = Math.min(Math.max(0, u.since), timeOf(r));
+  // The same look as a moment ago: this bench has watched it at least as long as it had, so the stopwatch never runs
+  // backwards. Without this, every unit that arrived cut a reading being held into pieces too short to count, and a
+  // call could not be proven in a room (found while filming, 2026-12-27: "Right. Now prove it." with the proof on screen).
+  r.sceneSince = r.sceneNow === lookBefore ? Math.min(since, Math.max(0, timeOf(r) - ageBefore)) : since;
   recordBench(r, false);
   return { changes: unitChanges(kit, before, { controls: u.controls, hold: u.hold, speed: u.speed, locks: u.locks ?? {} }), newer, again };
 }

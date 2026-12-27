@@ -274,6 +274,38 @@ for (const kit of KITS) {
     else notes.push(`${tag}: a repaired bench took the crew's unit`);
   }
 }
+// ---- a reading being held is not cut up by the crew's unit arriving (found while filming a room, 2026-12-27: with the
+// proof on screen the answer page said "Right. Now prove it." and "0 readings taken")
+{
+  const kit = KITS.find((k) => k.id === "ac");
+  const fault = kit.faults.find((f) => f.id === "ac-cap-herm");
+  const proves = (behind) => {
+    const a = B.beginBench(kit, fault, 1), b = B.beginBench(kit, fault, 1);
+    B.advanceBench(a, 30); B.advanceBench(b, 30.5);
+    const adv = B.adviceBench(a);
+    // The mate kills the power; this player takes it, lifts the wires and puts the leads on.
+    for (const t of kit.toggles) if (t.id !== "call" && t.on(b.controls)) b.controls = t.set(b.controls, false);
+    b.rev += 1; b.revBy = Bb; B.recordBench(b, false);
+    B.adoptUnit(a, wire(b, Bb), A);
+    a.liftWires = true;
+    if (adv.test) B.placeTestBench(a, adv.test);
+    B.reliftBench(a); B.recordBench(a, true);
+    if (!behind) { a.rev += 1; a.revBy = A; B.advanceBench(b, 0.4); B.adoptUnit(b, wire(a, A), Bb); }
+    let taken = 0;
+    for (let k = 0; k < 5; k += 1) {
+      B.advanceBench(a, 1.2); B.advanceBench(b, 1.7);
+      // The mate runs a little ahead, and on its screen the unit has looked this way for less time.
+      const u = wire(b, Bb); u.since = Math.max(0, kit.unit.time(u.s) - 0.7);
+      if (B.adoptUnit(a, u, A)) taken += 1;
+    }
+    const g = B.gradeBench(a);
+    return { ok: Boolean(adv.test) && taken >= 4 && g.proven && a.log.filter((e) => !e.from).length === 1, note: `taken ${taken}, proven ${g.proven}, own readings ${a.log.filter((e) => !e.from).length}` };
+  };
+  const inStep = proves(false), late = proves(true);
+  check("a reading held while the crew's unit keeps arriving stays one reading, and proves the call", inStep.ok, inStep.note);
+  check("the same when the mate is a moment behind on this player's lifted wires", late.ok, late.note);
+}
+
 check("a switch one player flips happens on the other's unit, on every unit", crossed === toggles && toggles > 0, `${crossed}/${toggles}`);
 check("the mate is told which switch, in its own words", named === calls, `${named}/${calls}`);
 check("after a change, both units run the same", lockstep === calls, `${lockstep}/${calls}`);
