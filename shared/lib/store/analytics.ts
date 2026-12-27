@@ -7,6 +7,7 @@ import { RETAILERS } from "./types";
  * opt-outs. A click is a click: nothing here knows whether anybody bought anything. Only the retailer's own report does.
  *
  * Labels: store-visit-<source>, store-back, store-open-<tool>, store-lab-<tool>, store-go-<place>-<tool>-<retailer>,
+ * store-cart-<day|whole> (the bag's "Add to Amazon cart" button, by which bag was showing),
  * and what people tell us with a tap: store-job-<job>, store-have-<tool>, store-want-<thing>. Those three are the
  * market research: what work brings people here, what they already own, and what they came for and didn't find.
  *
@@ -35,6 +36,9 @@ export const STORE_BACK_LABEL = `${STORE_PREFIX}back`;
 export const storeOpenLabel = (slug: string) => `${STORE_PREFIX}open-${slug}`;
 export const storeLabLabel = (slug: string) => `${STORE_PREFIX}lab-${slug}`;
 export const storeGoLabel = (place: StorePlace, slug: string, retailer: string) => `${STORE_PREFIX}go-${place}-${slug}-${retailer}`;
+
+/** The bag's one button that offers several tools to the shopper's Amazon cart. */
+export const storeCartLabel = (whole: boolean) => `${STORE_PREFIX}cart-${whole ? "whole" : "day"}`;
 
 export const storeJobLabel = (job: string) => `${STORE_PREFIX}job-${job}`;
 export const storeHaveLabel = (slug: string) => `${STORE_PREFIX}have-${slug}`;

@@ -72,6 +72,40 @@ function withTag(url: string, tag: string | null): string {
   return `https://www.amazon.com${parsed.pathname.replace(/\/$/, "")}/ref=nosim?tag=${encodeURIComponent(tag)}`;
 }
 
+/** Our own tagged link to one Amazon product, exactly as `withTag` writes it. */
+const TAGGED_PAGE = /^https:\/\/www\.amazon\.com\/dp\/([A-Z0-9]{10})\/ref=nosim\?tag=([a-z0-9-]+)$/i;
+
+export type AmazonCart = { readonly url: string; /** How many different products the link carries. */ readonly count: number };
+
+/**
+ * One link that offers several tools to the shopper's Amazon cart at once (owner, 2026-12-27: "does our cart actually
+ * build your cart in amazon, can you bring it over?").
+ *
+ * It is Amazon's own documented form for Associates, the "Add to Cart form": /gp/aws/cart/add.html with AssociateTag
+ * and one ASIN.n / Quantity.n pair for each product. Amazon shows the shopper the list and they confirm it there, so
+ * nothing is added without their say.
+ *
+ * A tool can ride only when its button is our tagged link to its exact Amazon page. A search link, a short amzn.to
+ * link, a link with no tracking ID, and any maker that keeps off Amazon are left out: those keep their own button.
+ * Fewer than two tools is not a cart, so the answer is null and the page shows nothing.
+ */
+export function amazonCartLink(links: readonly (BuyLink | undefined)[]): AmazonCart | null {
+  let tag: string | null = null;
+  const asins: string[] = [];
+  for (const link of links) {
+    if (!link || link.retailer !== "amazon" || !link.exact || link.program !== "active") continue;
+    const found = TAGGED_PAGE.exec(link.url);
+    if (!found) continue;
+    const asin = found[1].toUpperCase();
+    tag ??= found[2];
+    if (found[2] !== tag || asins.includes(asin)) continue;
+    asins.push(asin);
+  }
+  if (!tag || asins.length < 2) return null;
+  const pairs = asins.map((asin, i) => `ASIN.${i + 1}=${asin}&Quantity.${i + 1}=1`).join("&");
+  return { url: `https://www.amazon.com/gp/aws/cart/add.html?AssociateTag=${encodeURIComponent(tag)}&${pairs}`, count: asins.length };
+}
+
 /** The button for a maker that keeps its tools off Amazon. */
 export const DEALER_BUTTON = "Find a dealer";
 
