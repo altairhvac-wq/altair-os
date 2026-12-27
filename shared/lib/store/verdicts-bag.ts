@@ -7,15 +7,15 @@ import type { Verdict } from "./verdicts";
  * Pure data.
  */
 export const BAG_VERDICTS: Readonly<Record<string, Verdict>> = {
-  "husky-246340150": {
+  "husky-246340100": {
     buy: "You're starting out and want fixed screwdrivers beside your multi-bit driver.",
-    skip: "You need insulated drivers, or you can't get to a Home Depot. It's sold nowhere else.",
+    skip: "You need insulated drivers, or you don't shop at The Home Depot. It's sold nowhere else.",
     instead: [{ slug: "klein-85076", text: "Seven drivers with cushioned handles, and Klein's page names every tip type in the set." }],
   },
   "klein-85076": {
     buy: "You want full-size fixed drivers for every day, with cushioned handles.",
     skip: "Your 11-in-1 already turns every screw you meet. Seven more drivers is weight.",
-    instead: [{ slug: "husky-246340150", text: "Fifteen pieces with a lifetime warranty, sold at The Home Depot only." }],
+    instead: [{ slug: "husky-246340100", text: "Ten drivers for less, replaced free if one fails, sold at The Home Depot only." }],
   },
   "klein-612-4": {
     buy: "You wire thermostats or land wires on control boards.",

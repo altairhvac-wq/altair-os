@@ -63,7 +63,7 @@ export const BAG_NEEDS: readonly BagNeed[] = [
   need("test", "proving-unit", "Proving unit", "spend", "Only when a site makes you prove your meter where there is nothing live to test it on.", "fluke-prv240"),
 
   // Screwdrivers, bits and drills
-  need("drive", "screwdrivers", "Screwdriver set", "save", "They get lost, loaned out and used as pry bars. Husky replaces a broken one free at any Home Depot.", "husky-246340150", { ...day, other: { slug: "klein-85076", when: "step up if you want fewer, longer-lasting drivers with cabinet tips" } }),
+  need("drive", "screwdrivers", "Screwdriver set", "save", "They get lost, loaned out and used as pry bars. Husky replaces a broken one free at any Home Depot.", "husky-246340100", { ...day, other: { slug: "klein-85076", when: "step up if you want cushioned handles and cabinet tips for deep-set screws" } }),
   need("drive", "multi-bit", "Multi-bit driver", "save", "One driver in your pocket covers most panel and control screws.", "klein-32527", day),
   need("drive", "nut-drivers", "Nut drivers, 1/4 and 5/16 in.", "save", "Those two sizes open almost every panel. Magnetic ones hold the screw you would have dropped.", "klein-646m", day),
   need("drive", "terminal-driver", "Small flathead for terminals", "save", "Control terminals take a small flat tip. The right one costs a few dollars and saves a stripped screw.", "klein-612-4", day),

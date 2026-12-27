@@ -64,7 +64,7 @@ export function BagBuilder({ items, intro, notice, after }: { readonly items: re
                 const { need, pick, other } = row;
                 const mine = owns(row);
                 return (
-                  <li key={need.id} data-need={need.id} className="flex gap-3 py-2.5">
+                  <li key={need.id} data-need={need.id} className="flex gap-3 py-2">
                     <button
                       type="button"
                       aria-pressed={mine}
@@ -85,18 +85,19 @@ export function BagBuilder({ items, intro, notice, after }: { readonly items: re
                         {need.askShop ? <span className="text-[12.5px] font-semibold text-amber-200">Ask your shop first</span> : null}
                       </p>
                       <p className={`mt-0.5 text-[13.5px] leading-snug ${ink.body}`}>{need.why}</p>
-                      <div className="mt-1.5 flex items-center gap-3">
+                      {/* Our pick and its button share a line. The other rung goes under them at full width, so a phone row stays short. */}
+                      <div className="mt-1 flex items-center gap-3">
                         <p className="min-w-0 flex-1 text-[14px] leading-snug">
                           <Link href={toolPath(pick.slug)} className={`rounded-sm font-semibold text-[#f3ebdd] underline decoration-[rgba(230,227,220,0.3)] underline-offset-4 hover:text-[#e8d9ac] ${storeRing.dark}`}>{pick.name}</Link>
-                          {pick.tier ? <> <TierMark tier={pick.tier} /></> : null}
-                          {other && need.other ? (
-                            <span className={`block text-[13px] ${ink.body}`}>
-                              Or the <Link href={toolPath(other.slug)} className={`rounded-sm font-semibold text-[#e6dccb] underline decoration-[rgba(230,227,220,0.3)] underline-offset-4 hover:text-[#e8d9ac] ${storeRing.dark}`}>{other.name}</Link>: {need.other.when}.
-                            </span>
-                          ) : null}
+                          {pick.tier ? <span className="whitespace-nowrap"> <TierMark tier={pick.tier} /></span> : null}
                         </p>
                         {mine ? null : <BuyButton link={pick.buy[0]} slug={pick.slug} name={pick.name} place="bag" look="plain" tone="dark" short />}
                       </div>
+                      {other && need.other ? (
+                        <p className={`mt-1 text-[13px] leading-snug ${ink.body}`}>
+                          Or the <Link href={toolPath(other.slug)} className={`rounded-sm font-semibold text-[#e6dccb] underline decoration-[rgba(230,227,220,0.3)] underline-offset-4 hover:text-[#e8d9ac] ${storeRing.dark}`}>{other.name}</Link>: {need.other.when}.
+                        </p>
+                      ) : null}
                     </div>
                   </li>
                 );

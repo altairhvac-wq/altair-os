@@ -13,7 +13,7 @@
  * Pure data.
  */
 export const BAG_TIERS: Readonly<Record<string, { readonly tier: 1 | 2 | 3; readonly seen: string }>> = {
-  "husky-246340150": { tier: 1, seen: "https://www.homedepot.com/p/Husky-Screwdriver-Set-15-Piece-246340150/204663546" },
+  "husky-246340100": { tier: 1, seen: "https://www.homedepot.com/p/Husky-Screwdriver-Set-10-Piece-246340100/204364644" },
   "klein-85076": { tier: 1, seen: "https://www.supplyhouse.com/Klein-Tools-85076-7-Piece-Screwdriver-Set-Slotted-and-Phillips" },
   "klein-612-4": { tier: 1, seen: "https://www.supplyhouse.com/Klein-Tools-612-4-KLEIN-1-8-x-4-Cabinet-Tipped-Terminal-Block-Screwdriver" },
   "milwaukee-48-32-4537": { tier: 1, seen: "https://www.supplyhouse.com/Milwaukee-48-32-4537-5-Piece-Bit-Holder-w-Carabiner" },
