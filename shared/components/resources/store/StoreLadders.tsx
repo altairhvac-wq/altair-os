@@ -37,8 +37,8 @@ export function StoreLadders({ items }: { readonly items: readonly StoreCard[] }
                 {l.rungs.map(({ step, item }, i) => (
                   <li key={item.slug} className="flex flex-col">
                     <p className="text-[11.5px] font-semibold uppercase tracking-[0.12em] text-[#77591B]">{i + 1}. {step}</p>
-                    <Link href={toolPath(item.slug)} className={`mt-1 rounded-sm text-[15.5px] font-semibold leading-snug text-[#14120e] underline decoration-[#d9cdb3] underline-offset-4 hover:text-[#77591B] ${storeRing.light}`}>{item.name}</Link>
-                    <p className={`mt-0.5 flex flex-wrap items-center gap-x-2 text-[13px] ${ink.body}`}>
+                    <Link href={toolPath(item.slug)} className={`inline-flex min-h-11 items-center rounded-sm text-[15.5px] font-semibold leading-snug text-[#14120e] underline decoration-[#d9cdb3] underline-offset-4 hover:text-[#77591B] ${storeRing.light}`}>{item.name}</Link>
+                    <p className={`-mt-1.5 flex flex-wrap items-center gap-x-2 text-[13px] ${ink.body}`}>
                       {item.tier ? <TierMark tier={item.tier} tone="light" /> : null}
                       {item.call ? <CallMark call={item.call} tone="light" /> : null}
                     </p>
