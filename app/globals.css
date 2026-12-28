@@ -1453,6 +1453,94 @@ a[href] {
   }
 }
 
+/* Home page job line (shared/components/homepage/FrontDoor.tsx, 2026-12-27).
+   The gold line draws itself once from Lead to Paid, and each stop lights as
+   the line reaches it. Every animation ends in the state the markup already
+   has, so a browser that plays nothing shows the finished line. --i is the
+   stop's place, 0 to 4; 0.36s is the line's 1.45s divided over four gaps.
+   [data-motion="armed"] is set by HomeJobFlowMotion only while the line is
+   off screen, so the drawing can wait for a visitor to scroll to it.
+   Two rules learned on the preview (2026-12-27):
+   - Fill is "backwards", never "both" or "forwards": when an animation ends
+     it lets go completely and the element is painted as if it had never
+     moved. A held end state keeps the element on its own layer.
+   - The labels brighten by colour, not opacity. Fading text with opacity
+     gives it softer edges on an ordinary (non-retina) Windows screen. */
+.home-job-line {
+  transform-origin: left center;
+  animation: home-job-draw 1.45s cubic-bezier(0.45, 0.05, 0.55, 0.95) 0.35s backwards;
+}
+
+.home-job-dot {
+  animation: home-job-dot 0.55s ease-out backwards;
+  animation-delay: calc(0.35s + var(--i, 0) * 0.36s);
+}
+
+.home-job-label {
+  animation: home-job-label 0.55s ease-out backwards;
+  animation-delay: calc(0.35s + var(--i, 0) * 0.36s);
+}
+
+[data-motion="armed"] .home-job-line {
+  animation: none;
+  transform: scaleX(0);
+}
+
+[data-motion="armed"] .home-job-dot {
+  animation: none;
+  opacity: 0.35;
+  transform: scale(0.7);
+}
+
+[data-motion="armed"] .home-job-label {
+  animation: none;
+  color: rgba(243, 235, 221, 0.45);
+}
+
+@keyframes home-job-draw {
+  from {
+    transform: scaleX(0);
+  }
+
+  to {
+    transform: scaleX(1);
+  }
+}
+
+@keyframes home-job-dot {
+  from {
+    opacity: 0.35;
+    transform: scale(0.7);
+  }
+
+  55% {
+    opacity: 1;
+    transform: scale(1.3);
+  }
+
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+/* No "to": it ends at the label's own colour, whatever the band gives it. */
+@keyframes home-job-label {
+  from {
+    color: rgba(243, 235, 221, 0.45);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .home-job-line,
+  .home-job-dot,
+  .home-job-label {
+    animation: none !important;
+    opacity: 1 !important;
+    transform: none !important;
+  }
+}
+
 /* Product stage — brightest plane; subtle lift in brightness/contrast */
 .ah-hero-product-image {
   filter: brightness(1.09) contrast(1.05);

@@ -1,7 +1,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import { ArrowRight, ExternalLink } from "lucide-react";
-import type { ReactNode } from "react";
+import type { CSSProperties, ReactNode } from "react";
 import { MarketingFooter } from "@/shared/components/marketing/MarketingFooter";
 import { PRICING_FACTS, formatUsd, pricedPlans } from "@/shared/lib/pricing/plan-calculator";
 import { RESOURCES_PATH } from "@/shared/lib/resources/catalog";
@@ -20,7 +20,9 @@ import { TOOL_CATALOG } from "@/shared/lib/store/catalog";
 import { TOOLS_PATH } from "@/shared/lib/store/paths";
 import { DIRECTORY_LIST_PATH, DIRECTORY_PATH } from "@/shared/types/directory";
 import { HomepageNav } from "./HomepageNav";
+import { HomeJobFlowMotion } from "./HomeJobFlowMotion";
 import { HomeShowcase } from "./HomeShowcase";
+import { HomeSoftwareStickyBar } from "./HomeSoftwareStickyBar";
 
 /**
  * The home page: the front door for everyone in HVAC.
@@ -86,6 +88,11 @@ function menuLink(href: string, label?: string): { readonly href: string; readon
 }
 
 type Door = { readonly who: string; readonly tag: "free" | "paid"; readonly picture: HomePicture; readonly at: string; readonly links: readonly { readonly href: string; readonly label: string }[]; readonly cta: { readonly href: string; readonly label: string; readonly track: string } };
+
+/** Ids the two small client pieces look for (HomeJobFlowMotion, HomeSoftwareStickyBar). `software` is also the band's link target. */
+const JOB_FLOW_ID = "home-job-flow";
+const SOFTWARE_BAND_ID = "software";
+const SOFTWARE_TRIAL_ID = "home-software-trial";
 
 export function FrontDoor({ offer, directoryCount }: { readonly offer: FoundingOffer | null; /** Published listings, or null when the directory could not be read. */ readonly directoryCount: number | null }) {
   const lessons = openLessons().length;
@@ -208,17 +215,23 @@ export function FrontDoor({ offer, directoryCount }: { readonly offer: FoundingO
               </div>
             </div>
 
-            {/* One job through the software, as a thin gold line. */}
-            <div className="mt-9 sm:mt-11" data-job-flow>
+            {/* One job through the software, as a thin gold line. It draws itself once, Lead to Paid, each stop
+                lighting as the line reaches it: plain CSS (.home-job-* in app/globals.css) that ends exactly as it
+                is written here, and does nothing for a visitor who asked for less motion. See HomeJobFlowMotion. */}
+            <div id={JOB_FLOW_ID} className="mt-9 sm:mt-11" data-job-flow>
               <p className="sr-only">One job in the software goes through five stops:</p>
-              <ol className="relative grid grid-cols-5 before:absolute before:left-[10%] before:right-[10%] before:top-[5px] before:h-px before:bg-[linear-gradient(90deg,rgba(194,160,90,0.15),#c2a05a_18%,#e3c57f_50%,#c2a05a_82%,rgba(194,160,90,0.15))]">
-                {HOME_JOB_STOPS.map((stop) => (
-                  <li key={stop.step} className="relative flex flex-col items-center gap-2 text-center">
-                    <span aria-hidden="true" className="h-[11px] w-[11px] rounded-full border border-[#e3c57f] bg-[#0b0e0a] shadow-[0_0_10px_rgba(227,197,127,0.7)]" />
-                    <span className={`text-[10.5px] font-semibold uppercase tracking-[0.05em] sm:text-[13px] sm:tracking-[0.12em] ${TONE.dark.strong}`}>{stop.step}</span>
+              <div className="relative">
+              <span aria-hidden="true" className="home-job-line pointer-events-none absolute left-[10%] right-[10%] top-[5px] h-px bg-[linear-gradient(90deg,rgba(194,160,90,0.15),#c2a05a_18%,#e3c57f_50%,#c2a05a_82%,rgba(194,160,90,0.15))]" />
+              <ol className="relative grid grid-cols-5">
+                {HOME_JOB_STOPS.map((stop, i) => (
+                  <li key={stop.step} data-job-stop style={{ "--i": i } as CSSProperties} className="relative flex flex-col items-center gap-2 text-center">
+                    <span aria-hidden="true" className="home-job-dot h-[11px] w-[11px] rounded-full border border-[#e3c57f] bg-[#0b0e0a] shadow-[0_0_10px_rgba(227,197,127,0.7)]" />
+                    <span className={`home-job-label text-[10.5px] font-semibold uppercase tracking-[0.05em] sm:text-[13px] sm:tracking-[0.12em] ${TONE.dark.strong}`}>{stop.step}</span>
                   </li>
                 ))}
               </ol>
+              </div>
+              <HomeJobFlowMotion flowId={JOB_FLOW_ID} />
             </div>
 
             {/* Proof in numbers: each one counted from the list its own page is built from, and each a link to that page. */}
@@ -333,7 +346,7 @@ export function FrontDoor({ offer, directoryCount }: { readonly offer: FoundingO
         </section>
 
         {/* ---------- 4. the software ---------- */}
-        <section id="software" aria-labelledby="home-software" className={`${BAND.light} ${pad} scroll-mt-20`}>
+        <section id={SOFTWARE_BAND_ID} aria-labelledby="home-software" className={`${BAND.light} ${pad} scroll-mt-20`}>
           <div className={wrap}>
             <div className="flex flex-wrap items-center gap-2.5">
               <p className={`${eyebrow} ${TONE.light.eyebrow}`}>Altair Operating System</p>
@@ -381,7 +394,7 @@ export function FrontDoor({ offer, directoryCount }: { readonly offer: FoundingO
                 ) : null}
               </div>
               <div className="grid grid-cols-2 gap-2.5 sm:flex sm:flex-wrap sm:items-center">
-                <Link href="/signup" data-track="home-software-trial" className={`${GOLD_PRIMARY_BUTTON} max-sm:px-3 max-sm:text-[13.5px] focus-visible:ring-offset-[#f5efe3]`}>
+                <Link id={SOFTWARE_TRIAL_ID} href="/signup" data-track="home-software-trial" className={`${GOLD_PRIMARY_BUTTON} max-sm:px-3 max-sm:text-[13.5px] focus-visible:ring-offset-[#f5efe3]`}>
                   {trialButton} <ArrowRight aria-hidden="true" className="h-4 w-4 shrink-0 max-sm:hidden" />
                 </Link>
                 <Link href={SOFTWARE_HOME_PATH} data-track="home-software-see" className={`${LIGHT_SECONDARY_BUTTON} max-sm:px-3 max-sm:text-[13.5px]`}>
@@ -687,6 +700,8 @@ export function FrontDoor({ offer, directoryCount }: { readonly offer: FoundingO
           </div>
         </section>
       </main>
+      {/* Phones only, and only while the software band is being read: the same trial button, one tap away. */}
+      <HomeSoftwareStickyBar sectionId={SOFTWARE_BAND_ID} buttonId={SOFTWARE_TRIAL_ID} label={trialButton} note="No credit card to start" />
       <MarketingFooter />
     </div>
   );

@@ -92,5 +92,31 @@ ok("no em dash", !code.includes("\u2014"));
 ok("no price or rating beyond the plan price and the example's own rate", !/\$\s?\d/.test(words.replace(/\$121/g, "")), /.{20}\$\s?\d.{10}/.exec(words.replace(/\$121/g, ""))?.[0]);
 ok("the example's rate in the words is the one in the picture", /\$121 an hour/.test(code) && HOME_PICTURES.labor.alt.includes("121 dollars an hour"));
 
+// ---- motion on the job line (owner, 2026-12-27): plain CSS that ends as the page is written, and nothing for reduced motion
+const css = read("app/globals.css");
+const motion = read("shared/components/homepage/HomeJobFlowMotion.tsx");
+ok("the job line, its five dots and labels carry the motion classes", /className="home-job-line /.test(page) && /className="home-job-dot /.test(page) && /\`home-job-label /.test(page) && /style=\{\{ "--i": i \} as CSSProperties\}/.test(page));
+ok("the line is not a list item (five stops stay five)", !/<li[^>]*home-job-line/.test(page) && /<span aria-hidden="true" className="home-job-line /.test(page));
+for (const name of ["home-job-draw", "home-job-dot"]) {
+  const frames = new RegExp(`@keyframes ${name} \\{([\\s\\S]*?)\\n\\}\\n`).exec(css)?.[1] ?? "";
+  ok(`${name} ends in the state the page already has`, /to \{[^}]*(transform: scaleX\(1\)|opacity: 1)/.test(frames), frames.slice(-80));
+}
+ok("the label animation has no end frame of its own (it ends at the label's own colour) and never fades text with opacity", /@keyframes home-job-label \{\s*from \{\s*color: [^;]+;\s*\}\s*\}/.test(css));
+ok("every job-line animation holds its start during the wait and lets go when it ends (fill backwards)", (css.match(/animation: home-job-(draw|dot|label) [^;]*\bbackwards;/g) ?? []).length === 3 && !/animation: home-job-[^;]*\b(both|forwards);/.test(css));
+ok("reduced motion turns all three off and shows the finished line", /@media \(prefers-reduced-motion: reduce\) \{\s*\.home-job-line,\s*\.home-job-dot,\s*\.home-job-label \{\s*animation: none !important;\s*opacity: 1 !important;\s*transform: none !important;/.test(css));
+ok("the helper only arms the line while it is off screen", /if \(onScreen\) return;\s*\n\s*flow\.setAttribute\("data-motion", "armed"\)/.test(motion) && /prefers-reduced-motion: reduce/.test(motion) && /removeAttribute\("data-motion"\)/.test(motion));
+ok("the helper is on the page and points at the line", /<HomeJobFlowMotion flowId=\{JOB_FLOW_ID\} \/>/.test(page) && /<div id=\{JOB_FLOW_ID\}[^>]*data-job-flow>/.test(page));
+ok("the whole job line moves for under five seconds", 0.35 + 4 * 0.36 + 0.55 < 5 && /animation-delay: calc\(0\.35s \+ var\(--i, 0\) \* 0\.36s\)/.test(css));
+
+// ---- sticky phone button in the software band (brief: "sticky bottom CTA only in software section")
+const sticky = read("shared/components/homepage/HomeSoftwareStickyBar.tsx");
+ok("the sticky bar is on the page once, tied to the software band and its own button", (page.match(/<HomeSoftwareStickyBar /g) ?? []).length === 1 && /sectionId=\{SOFTWARE_BAND_ID\} buttonId=\{SOFTWARE_TRIAL_ID\} label=\{trialButton\}/.test(page));
+ok("the band and its trial button carry those ids", /<section id=\{SOFTWARE_BAND_ID\}/.test(page) && /<Link id=\{SOFTWARE_TRIAL_ID\} href="\/signup" data-track="home-software-trial"/.test(page) && /const SOFTWARE_BAND_ID = "software";/.test(page));
+ok("phones only", /\bsm:hidden\b/.test(sticky) && /fixed inset-x-0 bottom-0/.test(sticky));
+ok("hidden while the band's own button is on screen, and outside the band", /setShow\(inBand && !buttonSeen\)/.test(sticky));
+ok("when hidden it cannot be tapped or tabbed to", /pointer-events-none translate-y-full/.test(sticky) && /tabIndex=\{show \? 0 : -1\}/.test(sticky) && /aria-hidden=\{!show\}/.test(sticky));
+ok("it clears the iPhone's home bar and is a full-size tap target", /env\(safe-area-inset-bottom\)/.test(sticky) && /min-h-11/.test(sticky));
+ok("it says what the band's button says", /\{label\}/.test(sticky) && !/14|months/i.test(sticky.replace(/\/\*[\s\S]*?\*\//g, "")));
+
 console.log(`Home page: ${passed} checks passed, ${failed} failed.`);
 process.exit(failed ? 1 : 0);
