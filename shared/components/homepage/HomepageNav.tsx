@@ -1,6 +1,7 @@
 "use client";
 
-import { GOLD_PRIMARY_BUTTON, GOLD_PRIMARY_BUTTON_SMALL } from "@/shared/lib/site/bands";
+import { GOLD_PRIMARY_BUTTON } from "@/shared/lib/site/bands";
+import { AP_BUTTON } from "@/shared/lib/site/premium";
 import { useCallback, useEffect, useId, useRef, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
@@ -252,7 +253,7 @@ export function HomepageNav() {
   // and nothing in the bar may wrap. Before adding or lengthening a name, measure both widths.
   const topLink = (active: boolean) =>
     [
-      "inline-flex min-h-10 shrink-0 items-center gap-1 whitespace-nowrap rounded-md px-2 text-[14px] font-medium transition-colors duration-200 motion-reduce:transition-none min-[1360px]:px-3",
+      "inline-flex min-h-10 shrink-0 items-center gap-1 whitespace-nowrap rounded-md px-2 text-[14px] font-medium transition-colors duration-200 motion-reduce:transition-none min-[1360px]:px-3 min-[1540px]:text-[15.5px]",
       active ? "text-[#fff9ea]" : "text-[#f3ebdd]/85 hover:text-[#fff9ea]",
       focusRing,
     ].join(" ");
@@ -274,14 +275,14 @@ export function HomepageNav() {
     >
       {/* Every public page has this header, so this is the one place that asks whether the offer is open. */}
       <FoundingOfferLookup />
-      <div className="relative mx-auto flex h-16 max-w-[94rem] items-center justify-between gap-3 px-5 sm:h-[4.5rem] sm:px-8 xl:gap-4 xl:px-12">
+      <div className="relative mx-auto flex h-16 max-w-[99rem] items-center justify-between gap-3 px-5 sm:h-[4.5rem] sm:px-8 xl:gap-4 xl:px-12">
         {/* The real logo, larger (brief: "significantly more prominent while retaining our actual logo"). */}
-        <Link href="/" data-nav-logo className={`relative z-10 mr-8 shrink-0 rounded-sm xl:mr-10 min-[1440px]:mr-7 ${focusRing}`} aria-label="Altair home">
+        <Link href="/" data-nav-logo className={`relative z-10 mr-8 shrink-0 rounded-sm xl:mr-10 min-[1440px]:mr-7 min-[1540px]:mr-[6.25rem] ${focusRing}`} aria-label="Altair home">
           <span className="block min-[1440px]:hidden">
             <AltairLogo variant="white" size="md" showWordmark className="origin-left scale-[1.3] xl:scale-[1.42]" />
           </span>
           <span className="hidden min-[1440px]:block">
-            <AltairLogo variant="white" size="lg" showWordmark className="origin-left scale-[1.18]" />
+            <AltairLogo variant="white" size="lg" showWordmark className="origin-left scale-[1.18] min-[1540px]:scale-[1.6]" />
           </span>
         </Link>
 
@@ -343,7 +344,7 @@ export function HomepageNav() {
           </Link>
           {/* The offer is for the business software, and the button says so (brief: "must clearly communicate that it applies to the business software"). */}
           <span className="hidden shrink-0 md:block">
-          <Link href="/signup" data-cta="nav" data-nav-offer className={`${GOLD_PRIMARY_BUTTON_SMALL} !min-h-11 flex-col !gap-[3px] whitespace-nowrap !py-1 leading-none ${focusRing}`}>
+          <Link href="/signup" data-cta="nav" data-nav-offer className={`${AP_BUTTON.primarySmall} !min-h-11 flex-col !gap-[3px] whitespace-nowrap py-1 leading-none ${focusRing}`}>
             <span className="text-[13.5px] font-semibold">
               <TrialButtonLabel size="short">Free 14-Day Trial</TrialButtonLabel>
             </span>

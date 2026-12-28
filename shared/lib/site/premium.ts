@@ -59,13 +59,13 @@ export const AP_BUTTON = {
 /** Surfaces. */
 export const AP_SURFACE = {
   /** The page's dark ground, with one soft warm light behind whatever sits on the right. */
-  hero: "relative isolate bg-ap-bg bg-[radial-gradient(48%_60%_at_74%_38%,rgba(212,175,88,0.16)_0%,rgba(212,175,88,0.04)_48%,transparent_76%)]",
+  hero: "relative isolate bg-ap-bg bg-[radial-gradient(48%_60%_at_74%_38%,rgba(212,175,88,0.18)_0%,rgba(212,175,88,0.05)_48%,transparent_76%),radial-gradient(30%_46%_at_18%_26%,rgba(176,128,52,0.13)_0%,transparent_70%)]",
   dark: "bg-ap-bg text-ap-text",
   dark2: "bg-ap-bg-2 text-ap-text",
   cream: "bg-[linear-gradient(180deg,#f7f2e8_0%,#f3ecdd_100%)] text-ap-ink",
   /** A raised panel on the dark ground: the application window, a menu. Fine gold edge, deep shadow, a little light. */
   panel:
-    "rounded-2xl border border-ap-gold/55 bg-[#0d0f0c] shadow-[0_0_0_1px_rgba(212,175,88,0.1),0_34px_80px_-34px_rgba(0,0,0,0.95),0_0_70px_-26px_rgba(212,175,88,0.34)]",
+    "rounded-2xl border border-ap-gold/75 bg-[#0d0f0c] shadow-[0_0_0_1px_rgba(212,175,88,0.14),0_34px_80px_-34px_rgba(0,0,0,0.95),0_0_74px_-16px_rgba(212,175,88,0.46)]",
   /** A quieter raised block inside a panel. */
   inset: "rounded-xl border border-ap-text/12 bg-ap-surface/80",
   /** A card on cream. */
@@ -77,4 +77,4 @@ export const AP_SURFACE = {
 } as const;
 
 /** The widest a page's content runs, and its side padding. Wider than the old 80rem column: the brief's mockups fill a desktop. */
-export const AP_WRAP = "mx-auto w-full max-w-[94rem] px-5 sm:px-8 xl:px-12";
+export const AP_WRAP = "mx-auto w-full max-w-[99rem] px-5 sm:px-8 xl:px-12";

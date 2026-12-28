@@ -102,9 +102,18 @@ ok("the example's rate in the words is the one in the picture", /\$121 an hour/.
   const { homeLabShowcase } = await import("@/shared/lib/site/home-lab-showcase-build.ts");
   const { FURNACE_KIT } = await import("@/shared/lib/hvac-lab/kits/furnace.ts");
   const units = homeLabShowcase();
-  ok("the showcase carries four units: furnace, rooftop unit, boiler, chiller", units.map((u) => u.id).join() === "furnace,rt,bo,ch");
+  ok("the showcase carries the owner's two units, furnace first: furnace and chiller", units.map((u) => u.id).join() === "furnace,ch");
   ok("every showcase unit is one the Lab has open", units.every((u) => HOME_LAB_UNITS.some((h) => h.id === u.id)));
   for (const u of units) {
+    {
+      const file = `public${u.overview.src}`;
+      const there = existsSync(file) && u.overview.alt.length > 20;
+      ok(`${u.id}: the approved overview picture is a file with words for it`, there, file);
+      if (there) {
+        const meta = await sharp(file).metadata();
+        ok(`${u.id}: the overview picture is the frame's own shape, so none of it is cut off`, Math.abs(meta.width / meta.height - 120 / 53) < 0.005 && meta.width >= 2000, `${meta.width}x${meta.height}`);
+      }
+    }
     ok(`${u.id}: the healthy unit is doing its job`, u.doing.length > 0 && u.signs.some((sg) => sg.on));
     ok(`${u.id}: five readings, each with a value`, u.readings.length === 5 && u.readings.every((r) => r.label && r.value !== "" && r.value !== "NaN"));
     ok(`${u.id}: the counts are real and not small`, u.counts.views >= 5 && u.counts.points >= 40 && u.counts.faults >= 20);
@@ -129,10 +138,11 @@ ok("the example's rate in the words is the one in the picture", /\$121 an hour/.
   ok("the furnace's flame reading on the page is the furnace's own", units[0].readings[0].value === Number(flame).toFixed(1), `${units[0].readings[0].value} vs ${flame}`);
 }
 const builder = read("shared/lib/site/home-lab-showcase-build.ts");
+ok("the picture frame has the overview pictures' shape, and the overview is listed first", /sm:aspect-\[120\/53\]/.test(showcase) && /const parts = \[\{ id: OVERVIEW, label: "Overview"/.test(showcase) && /useState<string>\(OVERVIEW\)/.test(showcase));
 ok("no reading, count or coordinate is typed in the showcase's data file", !/value: "|reads: "|x: 0\.|faults: \d/.test(builder));
 ok("the simulator stays on the server: the page reaches it through a server-only file", /^import "server-only";/.test(read("shared/lib/site/home-lab-showcase.ts")) && /from "@\/shared\/lib\/site\/home-lab-showcase";/.test(page));
 ok("no simulator code in the browser: the client pieces import only types from it", [showcase, hero, pathsFile].every((src) => !/from "@\/shared\/lib\/hvac-lab\//.test(src)) && /import type \{ ShowcaseUnit \} from/.test(showcase) && !/^import \{[^}]*\} from "@\/shared\/lib\/site\/home-lab-showcase/m.test(showcase));
-ok("every showcase control does something: unit, part, ring, step, and two links into the Lab", /onChange=\{\(event\) => chooseUnit/.test(showcase) && /onClick=\{\(\) => chooseView\(v\.id\)\}/.test(showcase) && /onClick=\{\(\) => setSpotId/.test(showcase) && /onClick=\{\(\) => chooseStep\(s\.id\)\}/.test(showcase) && (showcase.match(/href=\{unit\.href\}/g) ?? []).length === 2);
+ok("every showcase control does something: unit, part, ring, step, and two links into the Lab", /onChange=\{\(event\) => chooseUnit/.test(showcase) && /onClick=\{\(\) => chooseView\(part\.id\)\}/.test(showcase) && /onClick=\{\(\) => setSpotId/.test(showcase) && /onClick=\{\(\) => chooseStep\(s\.id\)\}/.test(showcase) && (showcase.match(/href=\{unit\.href\}/g) ?? []).length === 2);
 ok("the ecosystem strip's numbers are counted, not typed", /detail: `\$\{lessons\} lessons`/.test(code) && /\$\{HOME_LAB_UNITS\.length\} equipment types/.test(code) && /\$\{utahQuestions \+ epaQuestions\} practice questions/.test(code) && /\$\{tools\} tools/.test(code) && !/detail: "\d/.test(code));
 ok("\"Veteran-Owned\" cannot reach production until the owner confirms it", /const showVeteran = FOUNDER\.veteranOwned \?\? process\.env\.VERCEL_ENV !== "production";/.test(code) && /veteranOwned: (undefined|true|false) as boolean \| undefined,/.test(read("shared/lib/site/about.ts")));
 ok("the product keeps its name on the new pieces", [hero, pathsFile, showcase, read("shared/components/homepage/HomepageNav.tsx"), read("shared/components/site/SiteSearch.tsx")].every((src) => !/Altair OS\b/.test(src.replace(/\/\*[\s\S]*?\*\//g, "").replace(/^\s*\/\/.*$/gm, ""))));

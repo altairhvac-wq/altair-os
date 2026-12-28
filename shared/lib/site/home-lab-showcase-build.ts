@@ -1,8 +1,6 @@
 import { type AnyKit, type Point, pointName } from "@/shared/lib/hvac-lab/kit";
-import { BO_KIT } from "@/shared/lib/hvac-lab/kits/bo";
 import { CH_KIT } from "@/shared/lib/hvac-lab/kits/ch";
 import { FURNACE_KIT } from "@/shared/lib/hvac-lab/kits/furnace";
-import { RT_KIT } from "@/shared/lib/hvac-lab/kits/rt";
 import { HVAC_LAB_PATH } from "@/shared/lib/site/hvac-lab-path";
 
 /**
@@ -14,6 +12,8 @@ import { HVAC_LAB_PATH } from "@/shared/lib/site/hvac-lab-path";
  *
  * So this file runs the Lab's own units ON THE SERVER, with nothing wrong with them, until they are doing their job,
  * and hands the page plain data:
+ *   - the first picture of each unit is the showcase render the owner approved (2026-12-28: the gas furnace in the
+ *     Altair HVAC Lab, and the Altair chiller). Only those two units are shown: he chose them for the home page;
  *   - the pictures are the Lab's own views of each unit, and the sections are the Lab's own tabs, in the Lab's order;
  *   - every hotspot is one of the Lab's real test points, at the Lab's own coordinates on that picture;
  *   - every reading is what the Lab's meter reads at that point on the healthy, running unit;
@@ -40,14 +40,20 @@ export type ShowcaseSpot = {
   readonly reads: string;
 };
 export type ShowcaseView = { readonly id: string; readonly label: string; /** The Lab's own short name for the section, which it uses on a phone. */ readonly short: string; readonly src: string; readonly alt: string; readonly spots: readonly ShowcaseSpot[] };
+export type ShowcaseOverview = {
+  readonly src: string;
+  readonly alt: string;
+  /** How far across the picture a narrow screen keeps looking (CSS object-position), so the unit stays in view. */
+  readonly keep: string;
+};
 export type ShowcaseUnit = {
   readonly id: string;
+  /** The showcase render: what the unit looks like, before any part of it is opened. */
+  readonly overview: ShowcaseOverview;
   readonly name: string;
   readonly noun: string;
   /** Where "take a call on this unit" goes. */
   readonly href: string;
-  /** How the first picture sits in its frame: a unit on a plain black ground is shown whole; a room is allowed to fill it. */
-  readonly fit: "contain" | "cover";
   /** "Heating", "Cooling", "Firing", "Running": the Lab's own words for what the healthy unit is doing. */
   readonly doing: string;
   readonly signs: readonly { readonly name: string; readonly value: string; readonly on: boolean }[];
@@ -61,12 +67,16 @@ export type ShowcaseUnit = {
 
 /** One line of the readings panel: which tool, on which of the Lab's points, and the short name the panel gives it. */
 type ReadingSpec = { readonly label: string; readonly mode: string; readonly red: string; readonly black?: string; readonly digits: number };
-type UnitSpec = { readonly kit: AnyKit; readonly fit: "contain" | "cover"; readonly readings: readonly ReadingSpec[] };
+type UnitSpec = { readonly kit: AnyKit; readonly overview: ShowcaseOverview; readonly readings: readonly ReadingSpec[] };
 
 const UNITS: readonly UnitSpec[] = [
   {
     kit: FURNACE_KIT,
-    fit: "contain",
+    overview: {
+      src: "/marketing/hero/lab-furnace.webp",
+      alt: "A gas furnace with its burner door off and four burners lit, in the Altair HVAC Lab beside a tool chest with a meter and gauges",
+      keep: "78% 50%",
+    },
     readings: [
       { label: "Flame sensor", mode: "microamps", red: "flame", digits: 1 },
       { label: "Supply air", mode: "temperature", red: "supplyTemp", digits: 0 },
@@ -76,30 +86,12 @@ const UNITS: readonly UnitSpec[] = [
     ],
   },
   {
-    kit: RT_KIT,
-    fit: "cover",
-    readings: [
-      { label: "Discharge air", mode: "temperature", red: "dischargeAir", digits: 0 },
-      { label: "Suction pressure", mode: "pressure", red: "portSuction", digits: 0 },
-      { label: "Discharge pressure", mode: "pressure", red: "portDischarge", digits: 0 },
-      { label: "Supply duct static", mode: "static", red: "portDuct", digits: 2 },
-      { label: "Outdoor air", mode: "temperature", red: "outdoorAir", digits: 0 },
-    ],
-  },
-  {
-    kit: BO_KIT,
-    fit: "cover",
-    readings: [
-      { label: "Supply water", mode: "temperature", red: "supplyPipe", digits: 0 },
-      { label: "Return water", mode: "temperature", red: "returnPipe", digits: 0 },
-      { label: "Boiler pressure", mode: "pressure", red: "gauge", digits: 0 },
-      { label: "Flame rod", mode: "microamps", red: "rod", digits: 1 },
-      { label: "Manifold gas", mode: "gas", red: "tap_manifold", digits: 1 },
-    ],
-  },
-  {
     kit: CH_KIT,
-    fit: "cover",
+    overview: {
+      src: "/marketing/hero/lab-chiller.webp",
+      alt: "A water-cooled centrifugal chiller with its Altair control panel, standing in an industrial equipment hall",
+      keep: "50% 50%",
+    },
     readings: [
       { label: "Chilled water out", mode: "temperature", red: "probeLcw", digits: 1 },
       { label: "Chilled water in", mode: "temperature", red: "probeEcw", digits: 1 },
@@ -145,7 +137,7 @@ function shown(value: number | string, digits: number, unit: string): { readonly
   return { value: text, unit };
 }
 
-function buildUnit({ kit, fit, readings }: UnitSpec): ShowcaseUnit {
+function buildUnit({ kit, overview, readings }: UnitSpec): ShowcaseUnit {
   const state = runHealthy(kit);
 
   const read = (mode: string, red: Point, black: Point | null, digits: number) => {
@@ -193,7 +185,7 @@ function buildUnit({ kit, fit, readings }: UnitSpec): ShowcaseUnit {
     name: kit.name,
     noun: kit.noun,
     href: `${HVAC_LAB_PATH}?unit=${kit.id}`,
-    fit,
+    overview,
     doing: kit.phaseWords(state, kit.controls),
     signs: kit.signs(state, false).map((sign) => ({ name: sign.name, value: sign.value, on: sign.on })),
     readings: readings.map((spec) => ({ label: spec.label, ...read(spec.mode, pointOf(kit, spec.red), spec.black ? pointOf(kit, spec.black) : null, spec.digits) })),
@@ -206,7 +198,7 @@ function buildUnit({ kit, fit, readings }: UnitSpec): ShowcaseUnit {
 
 let built: readonly ShowcaseUnit[] | null = null;
 
-/** The four units the showcase can show, each run once per server start (the models are the same every time). */
+/** The units the showcase can show, each run once per server start (the models are the same every time). */
 export function homeLabShowcase(): readonly ShowcaseUnit[] {
   built ??= UNITS.map(buildUnit);
   return built;
