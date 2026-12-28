@@ -225,9 +225,15 @@ export function HomepageNav() {
 
   const openPanel = SITE_MENU.find((group) => group.id === openGroup) ?? null;
 
+  // ============ THE BAR HAS TO FIT ON ONE LINE (measured 2026-12-27) ============
+  // Logo + menu + buttons need about 944 px at 1024 wide and 1153 px at 1280 wide (where
+  // "Talk to the tech" and the long button appear), and the bar has 944 and 1152 px to give.
+  // Renaming "Tools" to "Field Tools" used up the last 35 px, and the names broke onto two lines.
+  // So: the side padding of each name is 8 px until 1360 wide (48 px back), 12 px from there up,
+  // and nothing in the bar may wrap. Before adding or lengthening a name, measure both widths.
   const topLink = (active: boolean) =>
     [
-      "inline-flex min-h-10 items-center gap-1 rounded-md px-3 text-[14px] font-medium transition-colors duration-200 motion-reduce:transition-none",
+      "inline-flex min-h-10 shrink-0 items-center gap-1 whitespace-nowrap rounded-md px-2 text-[14px] font-medium transition-colors duration-200 motion-reduce:transition-none min-[1360px]:px-3",
       active ? "text-[#fff9ea]" : "text-[#f3ebdd]/85 hover:text-[#fff9ea]",
       focusRing,
     ].join(" ");
@@ -307,21 +313,21 @@ export function HomepageNav() {
             href={TALK_PATH}
             data-track="nav-talk"
             aria-current={pathname === TALK_PATH ? "page" : undefined}
-            className={`hidden items-center gap-1.5 rounded-sm px-2 py-1.5 text-[14px] font-medium text-[#f3ebdd]/80 transition-colors duration-200 hover:text-[#fff9ea] motion-reduce:transition-none xl:inline-flex ${focusRing}`}
+            className={`hidden shrink-0 items-center gap-1.5 whitespace-nowrap rounded-sm px-2 py-1.5 text-[14px] font-medium text-[#f3ebdd]/80 transition-colors duration-200 hover:text-[#fff9ea] motion-reduce:transition-none xl:inline-flex ${focusRing}`}
           >
             <PhoneCall aria-hidden="true" className="h-3.5 w-3.5 text-[#c2a05a]" />
             Talk to the tech
           </Link>
           <Link
             href="/login"
-            className={`rounded-sm px-2 py-1.5 text-[14px] font-medium text-[#f3ebdd]/80 transition-colors duration-200 hover:text-[#fff9ea] motion-reduce:transition-none ${focusRing}`}
+            className={`shrink-0 whitespace-nowrap rounded-sm px-2 py-1.5 text-[14px] font-medium text-[#f3ebdd]/80 transition-colors duration-200 hover:text-[#fff9ea] motion-reduce:transition-none ${focusRing}`}
           >
             Sign In
           </Link>
           <Link
             href="/signup"
             data-cta="nav"
-            className={`${GOLD_PRIMARY_BUTTON_SMALL} ${focusRing}`}
+            className={`${GOLD_PRIMARY_BUTTON_SMALL} shrink-0 whitespace-nowrap ${focusRing}`}
           >
             <span className="xl:hidden">
               <TrialButtonLabel size="short">Free 14-Day Trial</TrialButtonLabel>
