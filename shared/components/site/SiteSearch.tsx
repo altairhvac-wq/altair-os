@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
 import { ArrowRight, Search, X } from "lucide-react";
+import { SITE_SEARCH_INDEX_PATH } from "@/shared/lib/site/site-search-path";
 
 /**
  * The search in the site's header (owner's redesign brief, 2026-12-27: the navigation gives "clear access to...
@@ -23,7 +24,7 @@ import { ArrowRight, Search, X } from "lucide-react";
 /** [what it is called, where it is, which part of the site, one line about it] */
 type Row = readonly [label: string, href: string, group: string, text: string];
 
-const INDEX_URL = "/site-search-index.json";
+const INDEX_URL = SITE_SEARCH_INDEX_PATH;
 const MOST = 9;
 
 let cached: readonly Row[] | null = null;

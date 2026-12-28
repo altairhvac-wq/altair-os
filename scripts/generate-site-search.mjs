@@ -18,10 +18,11 @@ import { openLessons, schoolLessonPath } from "@/shared/lib/resources/school.ts"
 import { HOME_LAB_UNITS } from "@/shared/lib/site/home-page.ts";
 import { HVAC_LAB_PATH } from "@/shared/lib/site/hvac-lab-path.ts";
 import { SITE_MENU, SITE_MENU_PRICING } from "@/shared/lib/site/site-menu.ts";
+import { SITE_SEARCH_INDEX_PATH } from "@/shared/lib/site/site-search-path.ts";
 import { TOOL_CATALOG, toolName } from "@/shared/lib/store/catalog.ts";
 import { toolPath } from "@/shared/lib/store/paths.ts";
 
-const FILE = "public/site-search-index.json";
+const FILE = `public${SITE_SEARCH_INDEX_PATH}`;
 
 export function buildSiteSearchIndex() {
   /** [what it is called, where it is, which part of the site, one line about it] */

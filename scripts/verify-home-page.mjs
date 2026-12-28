@@ -142,6 +142,7 @@ ok("no em dash on the new pieces", [hero, pathsFile, showcase].every((src) => !s
   const run = spawnSync(process.execPath, ["--experimental-strip-types", "--no-warnings", "--import", "./scripts/lib/ts-alias-loader-register.mjs", "scripts/generate-site-search.mjs", "--check"], { encoding: "utf8" });
   ok("the header search's list is up to date with the menu, the lessons and the tools", run.status === 0, (run.stderr || run.stdout).trim().slice(0, 200));
 }
+ok("the request boundary serves the search list to signed-out visitors, by its exact path", /^\s*SITE_SEARCH_INDEX_PATH,$/m.test(read("lib/supabase/middleware.ts")) && /SITE_SEARCH_INDEX_PATH = "\/site-search-index\.json"/.test(read("shared/lib/site/site-search-path.ts")));
 ok("the header search fetches its list only when opened", /if \(!open\) return;[\s\S]{0,120}fetch\(INDEX_URL\)/.test(read("shared/components/site/SiteSearch.tsx").replace(/inputRef\.current\?\.focus\(\);\s*if \(!cached\) \{\s*let gone = false;/, "")) || /if \(!cached\) \{[\s\S]{0,60}fetch\(INDEX_URL\)/.test(read("shared/components/site/SiteSearch.tsx")));
 
 // ---- motion on the job line (owner, 2026-12-27): plain CSS that ends as the page is written, and nothing for reduced motion
