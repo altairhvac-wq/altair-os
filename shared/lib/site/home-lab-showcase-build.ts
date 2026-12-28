@@ -26,7 +26,7 @@ import { HVAC_LAB_PATH } from "@/shared/lib/site/hvac-lab-path";
  * a reading the Lab cannot take.
  */
 
-export type ShowcaseReading = { readonly label: string; readonly value: string; readonly unit: string };
+export type ShowcaseReading = { readonly icon: ReadingIcon; readonly label: string; readonly value: string; readonly unit: string };
 export type ShowcaseSpot = {
   readonly id: string;
   /** "Air temperature, Supply": the Lab's own name for the place. */
@@ -46,8 +46,18 @@ export type ShowcaseOverview = {
   /** How far across the picture a narrow screen keeps looking (CSS object-position), so the unit stays in view. */
   readonly keep: string;
 };
+export type ReadingIcon = "flame" | "supply" | "return" | "pressure" | "volts" | "amps" | "water";
+/** The unit's wiring diagram, pictured from the Lab itself: plain, and with "Show live wires" on. */
+export type ShowcaseWiring = { readonly plain: string; readonly live: string; readonly width: number; readonly height: number };
+/** One call the Lab can give on this unit: its number and the customer's own words. Never the answer. */
+export type ShowcaseCall = { readonly n: number; readonly words: string };
+
 export type ShowcaseUnit = {
   readonly id: string;
+  /** The name in the unit menu: "Furnace", "Chiller". */
+  readonly menu: string;
+  readonly wiring: ShowcaseWiring;
+  readonly calls: readonly ShowcaseCall[];
   /** The showcase render: what the unit looks like, before any part of it is opened. */
   readonly overview: ShowcaseOverview;
   readonly name: string;
@@ -66,38 +76,42 @@ export type ShowcaseUnit = {
 };
 
 /** One line of the readings panel: which tool, on which of the Lab's points, and the short name the panel gives it. */
-type ReadingSpec = { readonly label: string; readonly mode: string; readonly red: string; readonly black?: string; readonly digits: number };
-type UnitSpec = { readonly kit: AnyKit; readonly overview: ShowcaseOverview; readonly readings: readonly ReadingSpec[] };
+type ReadingSpec = { readonly icon: ReadingIcon; readonly label: string; readonly mode: string; readonly red: string; readonly black?: string; readonly digits: number };
+type UnitSpec = { readonly kit: AnyKit; readonly menu: string; readonly wiring: ShowcaseWiring; readonly overview: ShowcaseOverview; readonly readings: readonly ReadingSpec[] };
 
 const UNITS: readonly UnitSpec[] = [
   {
     kit: FURNACE_KIT,
+    menu: "Furnace",
+    wiring: { plain: "/marketing/hero/furnace-wiring.webp", live: "/marketing/hero/furnace-schematic.webp", width: 1000, height: 1740 },
     overview: {
       src: "/marketing/hero/lab-furnace.webp",
       alt: "A gas furnace with its burner door off and four burners lit, in the Altair HVAC Lab beside a tool chest with a meter and gauges",
-      keep: "78% 50%",
+      keep: "16% 50%",
     },
     readings: [
-      { label: "Flame sensor", mode: "microamps", red: "flame", digits: 1 },
-      { label: "Supply air", mode: "temperature", red: "supplyTemp", digits: 0 },
-      { label: "Return air", mode: "temperature", red: "returnTemp", digits: 0 },
-      { label: "Manifold gas", mode: "pressure", red: "gasOut", digits: 1 },
-      { label: "Control, R to C", mode: "volts", red: "r", black: "c", digits: 1 },
+      { icon: "flame", label: "Flame Sense", mode: "microamps", red: "flame", digits: 1 },
+      { icon: "supply", label: "Supply Temp", mode: "temperature", red: "supplyTemp", digits: 0 },
+      { icon: "return", label: "Return Temp", mode: "temperature", red: "returnTemp", digits: 0 },
+      { icon: "pressure", label: "Gas Pressure", mode: "pressure", red: "gasOut", digits: 1 },
+      { icon: "volts", label: "24V Control", mode: "volts", red: "r", black: "c", digits: 1 },
     ],
   },
   {
     kit: CH_KIT,
+    menu: "Chiller",
+    wiring: { plain: "/marketing/hero/chiller-wiring.webp", live: "/marketing/hero/chiller-schematic.webp", width: 1000, height: 1580 },
     overview: {
       src: "/marketing/hero/lab-chiller.webp",
       alt: "A water-cooled centrifugal chiller with its Altair control panel, standing in an industrial equipment hall",
-      keep: "50% 50%",
+      keep: "8% 50%",
     },
     readings: [
-      { label: "Chilled water out", mode: "temperature", red: "probeLcw", digits: 1 },
-      { label: "Chilled water in", mode: "temperature", red: "probeEcw", digits: 1 },
-      { label: "Evaporator pressure", mode: "pressure", red: "gaugeEvap", digits: 1 },
-      { label: "Condenser pressure", mode: "pressure", red: "gaugeCond", digits: 1 },
-      { label: "Compressor motor", mode: "amps", red: "ampMotorA", digits: 0 },
+      { icon: "water", label: "CHW Supply", mode: "temperature", red: "probeLcw", digits: 1 },
+      { icon: "return", label: "CHW Return", mode: "temperature", red: "probeEcw", digits: 1 },
+      { icon: "pressure", label: "Evap Pressure", mode: "pressure", red: "gaugeEvap", digits: 1 },
+      { icon: "pressure", label: "Cond Pressure", mode: "pressure", red: "gaugeCond", digits: 1 },
+      { icon: "amps", label: "Motor Amps", mode: "amps", red: "ampMotorA", digits: 0 },
     ],
   },
 ];
@@ -137,7 +151,7 @@ function shown(value: number | string, digits: number, unit: string): { readonly
   return { value: text, unit };
 }
 
-function buildUnit({ kit, overview, readings }: UnitSpec): ShowcaseUnit {
+function buildUnit({ kit, menu, wiring, overview, readings }: UnitSpec): ShowcaseUnit {
   const state = runHealthy(kit);
 
   const read = (mode: string, red: Point, black: Point | null, digits: number) => {
@@ -180,15 +194,30 @@ function buildUnit({ kit, overview, readings }: UnitSpec): ShowcaseUnit {
   }
   const example = kit.faults[0];
 
+  // A call from each part of the unit that sounds different on the phone, in the customer's words.
+  const calls: ShowcaseCall[] = [];
+  for (const section of kit.sections) {
+    for (const fault of kit.faults.filter((f) => f.section === section.id)) {
+      const words = kit.complaint(fault);
+      if (calls.length < 4 && !calls.some((c) => c.words === words)) {
+        calls.push({ n: kit.callNumber(fault.id), words });
+        break;
+      }
+    }
+  }
+
   return {
     id: kit.id,
+    menu,
+    wiring,
+    calls,
     name: kit.name,
     noun: kit.noun,
     href: `${HVAC_LAB_PATH}?unit=${kit.id}`,
     overview,
     doing: kit.phaseWords(state, kit.controls),
     signs: kit.signs(state, false).map((sign) => ({ name: sign.name, value: sign.value, on: sign.on })),
-    readings: readings.map((spec) => ({ label: spec.label, ...read(spec.mode, pointOf(kit, spec.red), spec.black ? pointOf(kit, spec.black) : null, spec.digits) })),
+    readings: readings.map((spec) => ({ icon: spec.icon, label: spec.label, ...read(spec.mode, pointOf(kit, spec.red), spec.black ? pointOf(kit, spec.black) : null, spec.digits) })),
     views,
     counts: { views: kit.views.length, points: kit.points.length, faults: kit.faults.length },
     problems,

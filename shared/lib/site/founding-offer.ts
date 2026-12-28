@@ -148,9 +148,10 @@ export function offerTrialNote(offer: FoundingOffer | null, days: number): strin
 }
 
 /** The trial buttons while the offer is open. */
-export function offerButtonLabel(offer: FoundingOffer, size: "full" | "short" = "full"): string {
+export function offerButtonLabel(offer: FoundingOffer, size: "full" | "short" | "get" = "full"): string {
   const length = `${offer.freeMonths} ${offer.freeMonths === 1 ? "Month" : "Months"}`;
-  return size === "short" ? `${length} Free` : `Claim ${length} Free`;
+  // "get" is the top bar's wording in the owner's design.
+  return size === "short" ? `${length} Free` : `${size === "get" ? "Get" : "Claim"} ${length} Free`;
 }
 
 /**

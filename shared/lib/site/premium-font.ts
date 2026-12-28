@@ -1,23 +1,24 @@
-import { Playfair_Display } from "next/font/google";
+import { Inter_Tight, Source_Serif_4 } from "next/font/google";
 
 /**
- * The premium heading face (owner's redesign brief, 2026-12-27: "a sophisticated, bold editorial serif for major
- * headings... Evaluate fonts such as Playfair Display or Libre Baskerville").
+ * The two faces of the premium design, chosen by setting candidates beside the owner's mockup at its own size
+ * (2026-12-28, after he rejected a build that used Playfair Display: "It clearly isn't the same").
  *
- * Playfair Display is the one: its bold weight has the high contrast and the ball terminals of the brief's mockups,
- * and it is a variable font, so 600 to 800 arrive in one file. Libre Baskerville has no weight between 400 and 700
- * and reads wider, which pushed the two-line headline onto three lines at laptop widths.
+ *   Source Serif 4  the headline and the section headings: the mockup's bracketed, fairly narrow bold serif.
+ *   Inter Tight     the menu, buttons and words: the mockup's slightly narrow sans.
  *
- * Body text stays on the site's existing sans (Geist). The brief asks for "a clean, highly readable sans-serif such
- * as Inter"; Geist is that style and is already downloaded on every page, so adding Inter would cost a second font
- * download for no visible change.
- *
- * Loaded only by the pages that put `premiumHeading.variable` on their wrapper, so a page that has not been moved to
- * the new look does not download it. The `font-ap-display` utility (app/globals.css) reads the variable.
+ * Both are variable fonts, so every weight is one file. Loaded only by what puts their `variable` class on an element:
+ * the home page's wrapper and the top bar. `font-ap-display` and `font-ap-ui` (app/globals.css) read them.
  */
-export const premiumHeading = Playfair_Display({
+export const premiumHeading = Source_Serif_4({
   subsets: ["latin"],
-  weight: ["600", "700", "800"],
+  axes: ["opsz"],
   variable: "--font-altair-heading",
+  display: "swap",
+});
+
+export const premiumUi = Inter_Tight({
+  subsets: ["latin"],
+  variable: "--font-altair-ui",
   display: "swap",
 });

@@ -1,0 +1,742 @@
+/*
+ * The Lab window on the home page, built in the units of the owner's desktop design (2026-12-28). In that design the
+ * window is 850 x 418, so --s is one of its pixels and every size below is a number read off the design. It scales
+ * with whatever width it is given. Under 600 px of width it takes the phone design's shape instead (last block).
+ */
+.window {
+  container-type: inline-size;
+  width: 100%;
+  min-width: 0;
+}
+
+.frame {
+  --s: calc(100cqw / 850);
+  --edge: rgba(236, 226, 204, 0.16);
+  --gold: linear-gradient(180deg, #f8dc8e 0%, #e3bb5c 55%, #c8993f 100%);
+  position: relative;
+  height: calc(418 * var(--s));
+  border: 1px solid #e2bd70;
+  border-radius: calc(16 * var(--s));
+  background: #0c0d0c;
+  box-shadow:
+    0 0 0 1px rgba(212, 175, 88, 0.18),
+    0 0 calc(34 * var(--s)) calc(1 * var(--s)) rgba(232, 182, 84, 0.34),
+    0 calc(30 * var(--s)) calc(60 * var(--s)) calc(-30 * var(--s)) #000;
+  color: #f7f2e6;
+  font-family: var(--font-altair-ui), var(--font-geist-sans), system-ui, sans-serif;
+  text-align: left;
+}
+.window:fullscreen {
+  display: flex;
+  align-items: center;
+  background: #070807;
+  padding: 2vmin;
+}
+.frame button,
+.frame a,
+.frame select {
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
+}
+.frame button:focus-visible,
+.frame a:focus-visible,
+.frame select:focus-visible {
+  outline: 2px solid #f2d58a;
+  outline-offset: 2px;
+}
+
+/* ---- top bar ---- */
+.top {
+  position: absolute;
+  inset: 0 0 auto 0;
+  height: calc(53 * var(--s));
+  border-bottom: 1px solid var(--edge);
+}
+.brand {
+  position: absolute;
+  left: calc(30 * var(--s));
+  top: 0;
+  display: flex;
+  height: 100%;
+  align-items: center;
+  gap: calc(5 * var(--s));
+  white-space: nowrap;
+  font-family: var(--font-altair-heading), Georgia, serif;
+  line-height: 1;
+}
+.brand svg {
+  width: calc(27 * var(--s));
+  height: calc(27 * var(--s));
+}
+.brandName {
+  font-size: calc(23 * var(--s));
+  font-weight: 700;
+}
+.brandLab {
+  margin-left: calc(9 * var(--s));
+  font-size: calc(23.5 * var(--s));
+  font-style: italic;
+  font-weight: 700;
+  color: #f0cd79;
+}
+.unit {
+  position: absolute;
+  left: calc(286 * var(--s));
+  top: calc(12 * var(--s));
+  display: flex;
+  width: calc(204 * var(--s));
+  height: calc(29 * var(--s));
+  align-items: center;
+  border: 1px solid rgba(236, 226, 204, 0.45);
+  border-radius: calc(7 * var(--s));
+  background: #121311;
+  padding: 0 calc(28 * var(--s)) 0 calc(12 * var(--s));
+}
+.unit:focus-within {
+  outline: 2px solid #f2d58a;
+  outline-offset: 2px;
+}
+/* The real menu lies over the words, unseen, so it opens and is read like any other menu. */
+.unit select {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  width: 100%;
+  height: 100%;
+  appearance: none;
+  opacity: 0;
+  border: 0;
+  background: #121311;
+}
+.unitShown {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  font-size: max(10px, calc(12.6 * var(--s)));
+  font-weight: 600;
+}
+.unit svg {
+  pointer-events: none;
+  position: absolute;
+  right: calc(9 * var(--s));
+  top: 50%;
+  width: calc(15 * var(--s));
+  height: calc(15 * var(--s));
+  transform: translateY(-50%);
+}
+.tools {
+  position: absolute;
+  right: calc(22 * var(--s));
+  top: 0;
+  display: flex;
+  height: 100%;
+  align-items: center;
+  gap: calc(10 * var(--s));
+}
+.tool {
+  display: inline-flex;
+  width: calc(30 * var(--s));
+  height: calc(30 * var(--s));
+  align-items: center;
+  justify-content: center;
+  border: 0;
+  border-radius: calc(7 * var(--s));
+  background: none;
+  padding: 0;
+}
+.tool:hover,
+.tool[aria-expanded="true"] {
+  color: #f2d58a;
+}
+.tool svg {
+  width: calc(21 * var(--s));
+  height: calc(21 * var(--s));
+}
+.popover {
+  position: absolute;
+  right: calc(14 * var(--s));
+  top: calc(50 * var(--s));
+  z-index: 40;
+  width: calc(280 * var(--s));
+  min-width: 13rem;
+  border: 1px solid rgba(226, 189, 112, 0.7);
+  border-radius: calc(10 * var(--s));
+  background: #14150f;
+  padding: calc(12 * var(--s)) calc(14 * var(--s));
+  box-shadow: 0 16px 40px #000;
+  font-size: max(11px, calc(13 * var(--s)));
+  line-height: 1.45;
+}
+.popover ul {
+  margin: 0;
+  padding-left: 1.1em;
+  list-style: disc;
+}
+.popover label {
+  display: flex;
+  align-items: center;
+  gap: 0.6em;
+  min-height: 2.4em;
+  cursor: pointer;
+}
+
+/* ---- side menu ---- */
+.side {
+  position: absolute;
+  left: 0;
+  top: calc(53 * var(--s));
+  width: calc(171 * var(--s));
+  height: calc(300 * var(--s));
+  margin: 0;
+  border-right: 1px solid var(--edge);
+}
+.side ul {
+  display: flex;
+  flex-direction: column;
+  gap: calc(3 * var(--s));
+  margin: 0;
+  padding: calc(15 * var(--s)) calc(10 * var(--s)) 0 calc(11 * var(--s));
+  list-style: none;
+}
+.side button {
+  display: flex;
+  width: 100%;
+  height: calc(37 * var(--s));
+  align-items: center;
+  gap: calc(17 * var(--s));
+  border: 0;
+  border-radius: calc(7 * var(--s));
+  background: none;
+  padding: 0 calc(10 * var(--s)) 0 calc(21 * var(--s));
+  white-space: nowrap;
+  font-size: max(10.5px, calc(13.6 * var(--s)));
+  font-weight: 600;
+  text-align: left;
+}
+.side button:hover {
+  background: rgba(236, 226, 204, 0.08);
+}
+.side button svg {
+  flex: none;
+  width: calc(20 * var(--s));
+  height: calc(20 * var(--s));
+}
+.side button[aria-pressed="true"] {
+  background: linear-gradient(180deg, #c99f46 0%, #9c772f 100%);
+  box-shadow: inset 0 1px 0 rgba(255, 240, 200, 0.35);
+}
+
+/* ---- the picture and what lies on it ---- */
+.picture {
+  position: absolute;
+  left: calc(171 * var(--s));
+  right: 0;
+  top: calc(53 * var(--s));
+  height: calc(300 * var(--s));
+  overflow: hidden;
+  background: #000;
+}
+.overview {
+  object-fit: cover;
+}
+/* The Lab's own pictures are 11 by 10, and the rings are fractions of that shape. */
+.view {
+  position: absolute;
+  left: calc(54 * var(--s));
+  top: 0;
+  width: calc(330 * var(--s));
+  height: calc(300 * var(--s));
+}
+.view[data-centred="true"] {
+  left: calc(50% - 165 * var(--s));
+}
+.viewImage {
+  object-fit: contain;
+}
+.ring {
+  position: absolute;
+  z-index: 10;
+  display: flex;
+  width: max(28px, calc(36 * var(--s)));
+  height: max(28px, calc(36 * var(--s)));
+  transform: translate(-50%, -50%);
+  align-items: center;
+  justify-content: center;
+  border: 0;
+  border-radius: 999px;
+  background: none;
+  padding: 0;
+}
+.ring span {
+  display: block;
+  width: calc(16 * var(--s));
+  height: calc(16 * var(--s));
+  min-width: 10px;
+  min-height: 10px;
+  border: 2px solid #ffe3a0;
+  border-radius: 999px;
+  background: rgba(212, 175, 88, 0.25);
+  box-shadow:
+    0 0 0 3px rgba(11, 13, 11, 0.55),
+    0 0 14px rgba(255, 214, 120, 0.8);
+}
+.ring[aria-pressed="true"] span {
+  transform: scale(1.3);
+  background: rgba(212, 175, 88, 0.6);
+}
+.parts {
+  position: absolute;
+  left: calc(8 * var(--s));
+  top: calc(8 * var(--s));
+  z-index: 15;
+  display: flex;
+  max-width: calc(424 * var(--s));
+  flex-wrap: wrap;
+  gap: calc(4 * var(--s));
+}
+.parts button {
+  flex: none;
+  height: max(22px, calc(24 * var(--s)));
+  border: 1px solid rgba(236, 226, 204, 0.3);
+  border-radius: 999px;
+  background: rgba(10, 11, 10, 0.82);
+  padding: 0 calc(10 * var(--s));
+  white-space: nowrap;
+  font-size: max(10px, calc(12 * var(--s)));
+  font-weight: 600;
+}
+.parts button[aria-pressed="true"] {
+  border-color: #e2bd70;
+  color: #f2d58a;
+}
+.said {
+  pointer-events: none;
+  position: absolute;
+  left: 0;
+  right: calc(239 * var(--s));
+  bottom: 0;
+  z-index: 20;
+  margin: 0;
+  background: linear-gradient(180deg, transparent, rgba(8, 9, 8, 0.95) 40%);
+  padding: calc(24 * var(--s)) calc(14 * var(--s)) calc(8 * var(--s));
+  font-size: max(11px, calc(13 * var(--s)));
+  line-height: 1.35;
+}
+.said:empty {
+  display: none;
+}
+.said b {
+  margin-right: 0.6em;
+  color: #f2d58a;
+}
+.picture[data-card="false"] .said {
+  right: 0;
+}
+
+/* ---- live readings, over the right of the picture ---- */
+.readings {
+  position: absolute;
+  right: calc(14 * var(--s));
+  top: calc(15 * var(--s));
+  z-index: 25;
+  width: calc(225 * var(--s));
+  height: calc(244 * var(--s));
+  margin: 0;
+  border: 1px solid rgba(236, 226, 204, 0.3);
+  border-radius: calc(10 * var(--s));
+  background: rgba(13, 15, 16, 0.955);
+  padding: calc(8 * var(--s)) calc(13 * var(--s)) 0;
+}
+.readingsHead {
+  display: flex;
+  height: calc(34 * var(--s));
+  align-items: center;
+  gap: calc(13 * var(--s));
+  margin: 0;
+  border-bottom: 1px solid var(--edge);
+  font-size: max(11px, calc(15.5 * var(--s)));
+  font-weight: 700;
+}
+.readingsHead svg {
+  width: calc(20 * var(--s));
+  height: calc(20 * var(--s));
+  color: #f0cd79;
+}
+.live {
+  margin-left: auto;
+  width: calc(10 * var(--s));
+  height: calc(10 * var(--s));
+  border-radius: 999px;
+  background: #4ade80;
+  box-shadow: 0 0 9px rgba(74, 222, 128, 0.9);
+}
+.readings dl {
+  margin: 0;
+}
+.reading {
+  display: flex;
+  height: calc(38.4 * var(--s));
+  align-items: center;
+  gap: calc(9 * var(--s));
+  border-bottom: 1px solid var(--edge);
+  white-space: nowrap;
+}
+.reading:last-child {
+  border-bottom: 0;
+}
+.reading svg {
+  flex: none;
+  width: calc(19 * var(--s));
+  height: calc(19 * var(--s));
+  color: #f0cd79;
+}
+.reading dt {
+  font-size: max(10px, calc(13 * var(--s)));
+  font-weight: 500;
+}
+.reading dd {
+  margin: 0 0 0 auto;
+  font-size: max(11px, calc(14.5 * var(--s)));
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+/* ---- the panels that take the picture's place ---- */
+.paper {
+  position: absolute;
+  inset: 0;
+  overflow-y: auto;
+  background: #f6f2e8;
+}
+.paper img {
+  display: block;
+  width: calc(500 * var(--s));
+  max-width: 100%;
+  height: auto;
+  margin: 0 auto;
+}
+.list {
+  position: absolute;
+  inset: 0;
+  overflow-y: auto;
+  background: rgba(10, 11, 10, 0.94);
+  padding: calc(18 * var(--s)) calc(26 * var(--s));
+  font-size: max(11.5px, calc(14 * var(--s)));
+  line-height: 1.4;
+}
+.list h3 {
+  margin: 0 0 calc(10 * var(--s));
+  font-family: var(--font-altair-heading), Georgia, serif;
+  font-size: max(15px, calc(22 * var(--s)));
+  font-weight: 700;
+}
+.list p {
+  margin: 0 0 calc(10 * var(--s));
+  color: rgba(247, 242, 230, 0.86);
+}
+.list ul {
+  display: grid;
+  gap: calc(7 * var(--s));
+  margin: 0 0 calc(12 * var(--s));
+  padding: 0;
+  list-style: none;
+}
+.list li {
+  border: 1px solid var(--edge);
+  border-radius: calc(8 * var(--s));
+  padding: calc(7 * var(--s)) calc(12 * var(--s));
+}
+.list li a {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: calc(12 * var(--s));
+  margin: calc(-7 * var(--s)) calc(-12 * var(--s));
+  border-radius: calc(8 * var(--s));
+  padding: calc(9 * var(--s)) calc(12 * var(--s));
+}
+.list li a:hover {
+  background: rgba(212, 175, 88, 0.14);
+}
+.list li b {
+  flex: none;
+  color: #f2d58a;
+}
+.action {
+  display: inline-flex;
+  min-height: max(32px, calc(36 * var(--s)));
+  align-items: center;
+  gap: 0.5em;
+  border-radius: calc(8 * var(--s));
+  background: var(--gold);
+  padding: 0 calc(18 * var(--s));
+  font-weight: 700;
+}
+.frame .action {
+  color: #17150d;
+}
+
+/* ---- bottom bar ---- */
+.bottom {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  top: calc(353 * var(--s));
+  border-top: 1px solid var(--edge);
+}
+.round {
+  position: absolute;
+  top: calc(10 * var(--s));
+  display: inline-flex;
+  width: calc(43 * var(--s));
+  height: calc(43 * var(--s));
+  align-items: center;
+  justify-content: center;
+  border: 0;
+  border-radius: 999px;
+  background: #1d1f1d;
+  padding: 0;
+}
+.round svg {
+  width: calc(19 * var(--s));
+  height: calc(19 * var(--s));
+  fill: currentColor;
+}
+.play {
+  left: calc(55 * var(--s));
+  border: calc(2.5 * var(--s)) solid #f7f2e6;
+  background: transparent;
+}
+.pause {
+  left: calc(116 * var(--s));
+}
+.round[aria-pressed="true"] {
+  color: #f2d58a;
+  border-color: #f2d58a;
+}
+.steps {
+  position: absolute;
+  left: calc(198 * var(--s));
+  top: calc(13 * var(--s));
+  display: grid;
+  width: calc(552 * var(--s));
+  height: calc(36 * var(--s));
+  grid-template-columns: 117fr 140fr 147fr 140fr;
+  margin: 0;
+  border: 1px solid rgba(236, 226, 204, 0.12);
+  border-radius: calc(9 * var(--s));
+  background: #161816;
+  padding: 0;
+  list-style: none;
+}
+.steps li {
+  min-width: 0;
+}
+.steps li + li button {
+  box-shadow: -1px 0 0 rgba(236, 226, 204, 0.1);
+}
+.steps button {
+  display: flex;
+  width: 100%;
+  height: 100%;
+  align-items: center;
+  justify-content: center;
+  gap: calc(9 * var(--s));
+  border: 0;
+  border-radius: calc(9 * var(--s));
+  background: none;
+  padding: 0;
+  white-space: nowrap;
+  font-size: max(10.5px, calc(14.5 * var(--s)));
+  font-weight: 700;
+}
+.steps button[aria-pressed="true"] {
+  background: var(--gold);
+  box-shadow: none;
+  color: #17150d;
+}
+.full {
+  position: absolute;
+  right: calc(30 * var(--s));
+  top: calc(16 * var(--s));
+  display: inline-flex;
+  width: calc(32 * var(--s));
+  height: calc(32 * var(--s));
+  align-items: center;
+  justify-content: center;
+}
+.full svg {
+  width: calc(23 * var(--s));
+  height: calc(23 * var(--s));
+}
+
+/* ============ PHONE (the owner's phone design): no readings card, a narrow side menu, the picture beside it ============ */
+@container (max-width: 599px) {
+  .frame {
+    --s: 1px;
+    height: auto;
+    border-radius: 14px;
+    display: grid;
+    grid-template-columns: 5.9rem minmax(0, 1fr);
+    grid-template-rows: auto 11.5rem auto;
+    overflow: hidden;
+  }
+  .top {
+    position: relative;
+    grid-column: 1 / -1;
+    display: flex;
+    height: 3rem;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem;
+    padding: 0 0.6rem;
+  }
+  .brand {
+    position: static;
+    gap: 0.25rem;
+  }
+  .brand svg {
+    display: none;
+  }
+  .brandName,
+  .brandLab {
+    font-size: 1.1rem;
+  }
+  .brandLab {
+    margin-left: 0.2rem;
+  }
+  .unit {
+    position: relative;
+    left: auto;
+    top: auto;
+    width: 10rem;
+    height: 2rem;
+    padding: 0 1.6rem 0 0.7rem;
+  }
+  .unitShown {
+    font-size: 12px;
+  }
+  .unitMore {
+    display: none;
+  }
+  .unit svg {
+    right: 0.5rem;
+    width: 14px;
+    height: 14px;
+  }
+  .tools,
+  .readings {
+    display: none;
+  }
+  .side {
+    position: static;
+    width: auto;
+    height: auto;
+  }
+  .side ul {
+    gap: 1px;
+    padding: 0.3rem 0.25rem;
+  }
+  .side button {
+    height: 1.75rem;
+    gap: 0.35rem;
+    padding: 0 0.3rem;
+    font-size: 10.5px;
+    border-radius: 6px;
+  }
+  .side button svg {
+    width: 13px;
+    height: 13px;
+  }
+  .picture {
+    position: relative;
+    left: auto;
+    top: auto;
+    height: auto;
+  }
+  .view,
+  .view[data-centred="true"] {
+    left: 50%;
+    top: 50%;
+    width: 100%;
+    height: auto;
+    aspect-ratio: 11 / 10;
+    transform: translate(-50%, -50%);
+  }
+  .said,
+  .picture[data-card="false"] .said {
+    right: 0;
+    padding: 1.4rem 0.6rem 0.4rem;
+    font-size: 11px;
+  }
+  .parts {
+    left: 0.3rem;
+    right: 0.3rem;
+    top: 0.3rem;
+    max-width: none;
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+  .paper img {
+    width: 100%;
+    max-width: 22rem;
+  }
+  .list {
+    padding: 0.7rem;
+    font-size: 11.5px;
+  }
+  .bottom {
+    position: relative;
+    top: auto;
+    grid-column: 1 / -1;
+    display: flex;
+    align-items: center;
+    gap: 0.35rem;
+    padding: 0.45rem 0.5rem;
+  }
+  .round,
+  .full {
+    position: static;
+    flex: none;
+    width: 2.1rem;
+    height: 2.1rem;
+  }
+  .round svg {
+    width: 14px;
+    height: 14px;
+  }
+  .play {
+    border-width: 2px;
+  }
+  .pause {
+    display: none;
+  }
+  .pause[data-showing="true"] {
+    display: inline-flex;
+  }
+  .play[data-showing="false"] {
+    display: none;
+  }
+  .full {
+    display: none;
+  }
+  .steps {
+    position: static;
+    width: auto;
+    flex: 1;
+    height: 2.1rem;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+  .steps button {
+    gap: 0.25rem;
+    font-size: 11px;
+  }
+}
+@container (max-width: 360px) {
+  .steps button span {
+    display: none;
+  }
+}

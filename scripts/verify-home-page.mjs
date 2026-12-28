@@ -60,17 +60,19 @@ ok("the sign-up offer's seats and date come from the offer, and only while it is
 ok("the trial's length is the offer's or the standard trial's, never both", /offer \? `\$\{offerLength\(offer\)\} free, no credit card` : `\$\{PRICING_FACTS\.trialDays\} days free, no credit card`/.test(page) && !/14[- ]day|6 months/i.test(code));
 
 // ---- the page's ten parts, in the brief's order
-const marks = ['<PremiumHero', '<AudiencePaths', 'id="home-show"', 'id="home-software"', 'id="home-techs"', 'id="home-owners"', 'id="home-directory"', 'id="home-who"', 'id="home-index"', 'aria-label="Where to start"'];
+const marks = ['<PremiumHero', '<HomeEcosystem', 'id="home-show"', 'id="home-software"', 'id="home-techs"', 'id="home-owners"', 'id="home-directory"', 'id="home-who"', 'id="home-index"', 'aria-label="Where to start"'];
 const at = marks.map((m) => page.indexOf(m, page.indexOf("return (\n    <div")));
 ok("the ten parts are there, in order", at.every((x, i) => x > 0 && (i === 0 || x > at[i - 1])), at.join());
 const hero = read("shared/components/homepage/premium/PremiumHero.tsx");
-const pathsFile = read("shared/components/homepage/premium/AudiencePaths.tsx");
+const pathsFile = read("shared/components/homepage/premium/HomeEcosystem.tsx");
 const showcase = read("shared/components/homepage/premium/LabShowcase.tsx");
 ok("one headline", (code.match(/<h1 /g) ?? []).length === 0 && (hero.match(/<h1 /g) ?? []).length === 1 && /Learn it\. Practice it\.[\s\S]{0,80}Run the shop\./.test(hero));
 const pathIds = [...code.matchAll(/id: "(students|technicians|owners)",/g)].map((m) => m[1]);
-ok("three paths: students, technicians, business owners, in that order", pathIds.join() === "students,technicians,owners" && (code.match(/who: "For /g) ?? []).length === 3);
-ok("each path has a real picture of ours, its links and one button", (code.match(/picture: (\{ \.\.\.)?HOME_PICTURES\./g) ?? []).length === 3 && (code.match(/cta: \{ href: [A-Z_]+, label: "/g) ?? []).length === 3 && (pathsFile.match(/path\.cta\.label/g) ?? []).length === 1);
-ok("no photograph of a person stands in for a real one (the brief's were drawn by an AI)", !/\.(jpg|jpeg|png)"/.test(code.slice(code.indexOf("const paths"), code.indexOf("const panel"))));
+ok("three cards: students, technicians, business owners, in that order", pathIds.join() === "students,technicians,owners" && [...code.matchAll(/who: "(Students|Technicians|Business Owners)",/g)].length === 3);
+ok("each card has a sentence, a shorter one for a phone, a picture and one button", (code.match(/\n      text: "/g) ?? []).length === 3 && (code.match(/shortText: "/g) ?? []).length === 3 && (code.match(/cta: \{ href: [A-Z_]+, label: "/g) ?? []).length === 3 && (pathsFile.match(/card\.cta\.label/g) ?? []).length === 1);
+// The three pictures cut from the owner's design hold drawn people. Production shows our own pictures until he decides.
+ok("the design's drawn pictures cannot reach production until the owner says so", /const CARD_PHOTOS_APPROVED: boolean = false;/.test(code) && /const drawn = CARD_PHOTOS_APPROVED \|\| process\.env\.VERCEL_ENV !== "production";/.test(code) && (code.match(/picture: drawn \? \{[^}]*\} : HOME_PICTURES\./g) ?? []).length === 3);
+for (const name of ["student", "technician", "owner"]) ok(`the ${name} card's picture is a file`, existsSync(`public/marketing/home/audience-${name}.webp`));
 ok("four showcase tabs, every panel in the page", (code.match(/id: "(call|lesson|price|job)",/g) ?? []).length === 4 && read("shared/components/homepage/HomeShowcase.tsx").includes('"sm:hidden"') && !/tabs\.filter|active === tab\.id \? tab\.panel/.test(read("shared/components/homepage/HomeShowcase.tsx")));
 ok("the software band shows the job in five stops", HOME_JOB_STOPS.length === 5 && HOME_JOB_STOPS.map((s) => s.step).join() === "Lead,Estimate,Dispatch,Work,Paid" && /One job\. Five stops\. One record\./.test(code));
 ok("the software's price, trial and setup call are in the page, not only the menu", /Plans from \{formatUsd\(fromPrice\)\}\/month/.test(code) && /Every feature on every plan\./.test(code) && /One-on-one setup call included\./.test(code));
@@ -87,7 +89,7 @@ ok("the owner's picture is the small file /about shows, never larger", /FOUNDER_
 // ---- links
 const menu = new Set([...SITE_MENU.flatMap((g) => [...g.links, ...(g.more ?? [])].map((l) => l.href)), SITE_MENU_PRICING.href]);
 const linked = [...code.matchAll(/menuLink\("([^"]+)"/g)].map((m) => m[1]);
-ok("every menu link the page asks for is in the menu", linked.length >= 15 && linked.every((h) => menu.has(h)), linked.filter((h) => !menu.has(h)).join());
+ok("every menu link the page asks for is in the menu", linked.length >= 10 && linked.every((h) => menu.has(h)), linked.filter((h) => !menu.has(h)).join());
 ok("the old two-door picker is gone", !existsSync("shared/components/homepage/FrontDoorPicker.tsx") && !existsSync("shared/hooks/useFrontDoor.ts") && !/FrontDoorPicker|useFrontDoor/.test(page));
 
 // ---- the words
@@ -138,15 +140,27 @@ ok("the example's rate in the words is the one in the picture", /\$121 an hour/.
   ok("the furnace's flame reading on the page is the furnace's own", units[0].readings[0].value === Number(flame).toFixed(1), `${units[0].readings[0].value} vs ${flame}`);
 }
 const builder = read("shared/lib/site/home-lab-showcase-build.ts");
-ok("the picture frame has the overview pictures' shape, and the overview is listed first", /sm:aspect-\[120\/53\]/.test(showcase) && /const parts = \[\{ id: OVERVIEW, label: "Overview"/.test(showcase) && /useState<string>\(OVERVIEW\)/.test(showcase));
+const windowCss = read("shared/components/homepage/premium/lab-window.module.css");
+ok("the window has the design's six places, Overview first and chosen", [...showcase.matchAll(/\{ id: "(?:overview|wiring|schematic|test|trouble|calls)", label: "([^"]+)", Icon:/g)].map((m) => m[1]).join() === "Overview,Wiring,Schematic,Test Points,Troubleshoot,Scenarios" && /useState<PartId>\("overview"\)/.test(showcase));
+ok("the four steps of a call, in order", [...showcase.matchAll(/\{ id: "(?:inspect|test|diagnose|repair)", label: "([^"]+)" \}/g)].map((m) => m[1]).join() === "Inspect,Test,Diagnose,Repair");
+ok("the picture frame has the overview pictures' shape at the design's size", /\.picture \{[^}]*left: calc\(171 \* var\(--s\)\);[^}]*height: calc\(300 \* var\(--s\)\);/.test(windowCss) && Math.abs((850 - 171) / 300 - 120 / 53) < 0.01);
 ok("no reading, count or coordinate is typed in the showcase's data file", !/value: "|reads: "|x: 0\.|faults: \d/.test(builder));
 ok("the simulator stays on the server: the page reaches it through a server-only file", /^import "server-only";/.test(read("shared/lib/site/home-lab-showcase.ts")) && /from "@\/shared\/lib\/site\/home-lab-showcase";/.test(page));
-ok("no simulator code in the browser: the client pieces import only types from it", [showcase, hero, pathsFile].every((src) => !/from "@\/shared\/lib\/hvac-lab\//.test(src)) && /import type \{ ShowcaseUnit \} from/.test(showcase) && !/^import \{[^}]*\} from "@\/shared\/lib\/site\/home-lab-showcase/m.test(showcase));
-ok("every showcase control does something: unit, part, ring, step, and two links into the Lab", /onChange=\{\(event\) => chooseUnit/.test(showcase) && /onClick=\{\(\) => chooseView\(part\.id\)\}/.test(showcase) && /onClick=\{\(\) => setSpotId/.test(showcase) && /onClick=\{\(\) => chooseStep\(s\.id\)\}/.test(showcase) && (showcase.match(/href=\{unit\.href\}/g) ?? []).length === 2);
-ok("the ecosystem strip's numbers are counted, not typed", /detail: `\$\{lessons\} lessons`/.test(code) && /\$\{HOME_LAB_UNITS\.length\} equipment types/.test(code) && /\$\{utahQuestions \+ epaQuestions\} practice questions/.test(code) && /\$\{tools\} tools/.test(code) && !/detail: "\d/.test(code));
+ok("no simulator code in the browser: the client pieces import only types from it", [showcase, hero, pathsFile].every((src) => !/from "@\/shared\/lib\/hvac-lab\//.test(src)) && /import type \{[^}]*\bShowcaseUnit\b[^}]*\} from "@\/shared\/lib\/site\/home-lab-showcase-build"/.test(showcase) && !/^import \{[^}]*\} from "@\/shared\/lib\/site\/home-lab-showcase/m.test(showcase));
+ok("every window control does something: unit, place, ring, step, play, pause, full screen, help and settings", /onChange=\{\(event\) => chooseUnit/.test(showcase) && /onClick=\{\(\) => openPart\(item\.id\)\}/.test(showcase) && /onClick=\{\(\) => setSpotId/.test(showcase) && /onClick=\{\(\) => chooseStep\(s\.id\)\}/.test(showcase) && /onClick=\{play\}/.test(showcase) && /onClick=\{\(\) => setPlaying\(false\)\}/.test(showcase) && /onClick=\{fullScreen\}/.test(showcase) && /setPopover\(popover === "help"/.test(showcase) && /setPopover\(popover === "settings"/.test(showcase));
+ok("the window leads into the Lab: the unit, a call to take, and the named calls", (showcase.match(/href=\{unit\.href\}/g) ?? []).length === 1 && (showcase.match(/href=\{`\$\{unit\.href\}&start=help`\}/g) ?? []).length === 2 && /href=\{`\$\{unit\.href\}&call=\$\{call\.n\}`\}/.test(showcase));
+ok("the ribbon's numbers are counted, not typed", /detail: `\$\{lessons\} Lessons`/.test(code) && /\$\{HOME_LAB_UNITS\.length\} Equipment Types/.test(code) && /\$\{utahQuestions \+ epaQuestions\} Practice Questions/.test(code) && /\$\{tools\} Tools/.test(code) && /formatUsd\(fromPrice\)/.test(code) && !/detail: "\d/.test(code));
 ok("\"Veteran-Owned\" cannot reach production until the owner confirms it", /const showVeteran = FOUNDER\.veteranOwned \?\? process\.env\.VERCEL_ENV !== "production";/.test(code) && /veteranOwned: (undefined|true|false) as boolean \| undefined,/.test(read("shared/lib/site/about.ts")));
 ok("the product keeps its name on the new pieces", [hero, pathsFile, showcase, read("shared/components/homepage/HomepageNav.tsx"), read("shared/components/site/SiteSearch.tsx")].every((src) => !/Altair OS\b/.test(src.replace(/\/\*[\s\S]*?\*\//g, "").replace(/^\s*\/\/.*$/gm, ""))));
 ok("no em dash on the new pieces", [hero, pathsFile, showcase].every((src) => !src.includes("\u2014")));
+{
+  // Every unit's wiring pictures and calls are the Lab's own, and the calls never give the answer away.
+  const { homeLabShowcase } = await import("@/shared/lib/site/home-lab-showcase-build.ts");
+  for (const u of homeLabShowcase()) {
+    ok(`${u.id}: the wiring and live wiring pictures are files`, existsSync(`public${u.wiring.plain}`) && existsSync(`public${u.wiring.live}`), u.wiring.plain);
+    ok(`${u.id}: four different calls, in the customer's words`, u.calls.length === 4 && new Set(u.calls.map((c) => c.words)).size === 4 && u.calls.every((c) => Number.isInteger(c.n) && c.n > 0 && c.words.length > 20));
+  }
+}
 {
   const { spawnSync } = await import("node:child_process");
   const run = spawnSync(process.execPath, ["--experimental-strip-types", "--no-warnings", "--import", "./scripts/lib/ts-alias-loader-register.mjs", "scripts/generate-site-search.mjs", "--check"], { encoding: "utf8" });

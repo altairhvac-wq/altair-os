@@ -22,8 +22,8 @@ import { DIRECTORY_LIST_PATH, DIRECTORY_PATH } from "@/shared/types/directory";
 import { homeLabShowcase } from "@/shared/lib/site/home-lab-showcase";
 import { premiumHeading } from "@/shared/lib/site/premium-font";
 import { HomepageNav } from "./HomepageNav";
-import { AudiencePaths, type AudiencePath } from "./premium/AudiencePaths";
-import { ECOSYSTEM_ICON, HERO_ICON, PremiumHero, type EcosystemItem, type HeroFact } from "./premium/PremiumHero";
+import { HomeEcosystem, type EcosystemCard, type EcosystemPlace } from "./premium/HomeEcosystem";
+import { HERO_ICON, PremiumHero, type HeroFact } from "./premium/PremiumHero";
 import { HomeJobFlowMotion } from "./HomeJobFlowMotion";
 import { HomeShowcase } from "./HomeShowcase";
 import { HomeSoftwareStickyBar } from "./HomeSoftwareStickyBar";
@@ -91,6 +91,13 @@ function menuLink(href: string, label?: string): { readonly href: string; readon
   throw new Error(`The home page links to ${href}, which is not in the site menu.`);
 }
 
+/**
+ * The three pictures on the first screen are cut from the owner's design: small, and the people in them are drawn.
+ * Preview builds show them so the page can be judged against the design; production shows our own real pictures until
+ * he says which photographs to use (his own, or new ones at full size). Set this true only on his word.
+ */
+const CARD_PHOTOS_APPROVED: boolean = false;
+
 /** Ids the two small client pieces look for (HomeJobFlowMotion, HomeSoftwareStickyBar). `software` is also the band's link target. */
 const JOB_FLOW_ID = "home-job-flow";
 const SOFTWARE_BAND_ID = "software";
@@ -126,47 +133,43 @@ export function FrontDoor({ offer, directoryCount }: { readonly offer: FoundingO
     { Icon: HERO_ICON.noAccount, top: "No Account", bottom: "Required" },
   ];
 
-  // Every part of the site, with a number counted from that part's own list (never typed).
-  const ecosystem: readonly EcosystemItem[] = [
-    { Icon: ECOSYSTEM_ICON.school, href: SCHOOL_PATH, name: "HVAC School", detail: `${lessons} lessons`, track: "home-eco-school" },
-    { Icon: ECOSYSTEM_ICON.lab, href: HVAC_LAB_PATH, name: "HVAC Lab", detail: `${HOME_LAB_UNITS.length} equipment types`, track: "home-eco-lab" },
-    { Icon: ECOSYSTEM_ICON.exams, href: "/resources/epa-608-practice-test", name: "Exam Prep", detail: `${utahQuestions + epaQuestions} practice questions`, track: "home-eco-exams" },
-    { Icon: ECOSYSTEM_ICON.fieldTools, href: "/resources/superheat-subcooling-calculator", name: "Field Tools", detail: `${fieldTools.length} calculators and charts`, track: "home-eco-field" },
-    { Icon: ECOSYSTEM_ICON.software, href: SOFTWARE_HOME_PATH, name: "Business Software", detail: fromPrice !== null ? `From ${formatUsd(fromPrice)}/month` : "Dispatch, estimate, invoice", track: "home-eco-software" },
-    { Icon: ECOSYSTEM_ICON.store, href: TOOLS_PATH, name: "Tool Store", detail: `${tools} tools`, track: "home-eco-store" },
-    { Icon: ECOSYSTEM_ICON.directory, href: DIRECTORY_PATH, name: "Contractor Directory", detail: directoryCount !== null ? `${directoryCount} ${directoryCount === 1 ? "business" : "businesses"}` : "Find or list a business", track: "home-eco-directory" },
-  ];
-
-  // Three paths. Every link is a page in the site's own menu (menuLink fails the build if one leaves it).
-  // The pictures are real: the School's front page, one of the Lab's own equipment views, the dispatch board.
-  const paths: readonly AudiencePath[] = [
+  // Three kinds of visitor, in the design's words. The phone design has a shorter sentence for three side by side.
+  const drawn = CARD_PHOTOS_APPROVED || process.env.VERCEL_ENV !== "production";
+  const cards: readonly EcosystemCard[] = [
     {
       id: "students",
-      who: "For students",
-      headline: "Build real HVAC skills.",
-      text: "Step-by-step lessons, simulators you can put a meter on, and practice for the exams.",
-      picture: { ...HOME_PICTURES.school, position: "left center" },
-      links: [menuLink(SCHOOL_PATH), { href: levelOne, label: "Interactive training" }, menuLink(HVAC_LAB_PATH, "Troubleshooting simulators"), menuLink("/resources/epa-608-practice-test", "EPA 608 exam prep")],
+      who: "Students",
+      text: "Build real skills with interactive labs, lessons, and exam prep.",
+      shortText: "Learn skills, practice on real equipment, and prep for exams.",
+      picture: drawn ? { src: "/marketing/home/audience-student.webp", alt: "A student in safety glasses looking over the equipment" } : HOME_PICTURES.school,
       cta: { href: SCHOOL_PATH, label: "Start Learning" },
     },
     {
       id: "technicians",
-      who: "For technicians",
-      headline: "Troubleshoot and level up.",
-      text: "Practice on real equipment, run fault calls, and keep the field calculators in your pocket.",
-      picture: HOME_PICTURES.rooftop,
-      links: [menuLink(HVAC_LAB_PATH), menuLink("/resources/superheat-subcooling-calculator", "Field calculators"), menuLink("/resources/pt-chart/r-454b", "PT charts"), menuLink(TOOLS_PATH, "Tool recommendations")],
+      who: "Technicians",
+      text: "Troubleshoot real equipment, practice scenarios, and sharpen your diagnostics.",
+      shortText: "Troubleshoot, run scenarios, and sharpen diagnostics.",
+      picture: drawn ? { src: "/marketing/home/audience-technician.webp", alt: "A technician reading a meter at an open electrical panel" } : HOME_PICTURES.rooftop,
       cta: { href: HVAC_LAB_PATH, label: "Enter the HVAC Lab" },
     },
     {
       id: "owners",
-      who: "For business owners",
-      headline: "Run and grow your shop.",
-      text: "Dispatch, estimate, invoice and get paid with business software built by a technician.",
-      picture: { ...HOME_PICTURES.dispatch, position: "left top" },
-      links: [menuLink("/hvac-dispatch-software"), menuLink("/hvac-estimating-software", "Estimating"), menuLink("/hvac-invoicing-software", "Invoicing"), { href: RESOURCES_PATH, label: "Business calculators" }, menuLink(SOFTWARE_HOME_PATH)],
+      who: "Business Owners",
+      text: "Run calls, estimates, dispatch, and invoicing with Altair Operating System.",
+      shortText: "Run calls, estimates, dispatch, and invoicing with our software.",
+      picture: drawn ? { src: "/marketing/home/audience-owner.webp", alt: "A laptop showing the Altair Operating System dispatch board" } : HOME_PICTURES.dispatch,
       cta: { href: SOFTWARE_HOME_PATH, label: "Explore the Software" },
     },
+  ];
+
+  // The places, in the design's order, each with a number counted from that place's own list (never typed).
+  const places: readonly EcosystemPlace[] = [
+    { id: "school", href: SCHOOL_PATH, name: "HVAC School", detail: `${lessons} Lessons` },
+    { id: "lab", href: HVAC_LAB_PATH, name: "HVAC Lab", detail: `${HOME_LAB_UNITS.length} Equipment Types` },
+    { id: "exams", href: "/resources/epa-608-practice-test", name: "Exam Prep", detail: `${utahQuestions + epaQuestions} Practice Questions` },
+    { id: "store", href: TOOLS_PATH, name: "Tool Store", detail: `${tools} Tools` },
+    { id: "software", href: SOFTWARE_HOME_PATH, name: "Business Software", short: "Software", detail: fromPrice !== null ? `From ${formatUsd(fromPrice)}/month` : "Dispatch to paid" },
+    { id: "directory", href: DIRECTORY_PATH, name: "Contractor Directory", short: "Directory", detail: directoryCount !== null ? `${directoryCount} ${directoryCount === 1 ? "Business" : "Businesses"}` : "Find or list a business" },
   ];
 
   const panel = (picture: HomePicture, text: string, cta: ReactNode, href: string, track: string, at = "object-left-top") => (
@@ -192,19 +195,17 @@ export function FrontDoor({ offer, directoryCount }: { readonly offer: FoundingO
     <div className={`${premiumHeading.variable} mc-homepage relative min-h-dvh overflow-x-clip bg-ap-bg text-[#f3ebdd]`}>
       <HomepageNav />
       <main className="relative">
-        {/* ---------- 1. the first screen (premium design, 2026-12-27): the headline, the Lab as a working application,
-            and one strip naming every part of the site ---------- */}
+        {/* ---------- 1. the first screen, as the owner's design draws it: the headline and the Lab as a working application ---------- */}
         <PremiumHero
           units={homeLabShowcase()}
           facts={facts}
-          ecosystem={ecosystem}
           labHref={HVAC_LAB_PATH}
           secondary={{ href: SOFTWARE_HOME_PATH, label: "Explore the Software" }}
           phoneOffer={offer ? { href: FOUNDING_OFFER_HREF, label: `Get ${offer.freeMonths} ${offer.freeMonths === 1 ? "Month" : "Months"} of Free Business Software` } : null}
         />
 
-        {/* ---------- 2. three paths, one for each kind of visitor ---------- */}
-        <AudiencePaths paths={paths} />
+        {/* ---------- 2. three cards, one for each kind of visitor, and one row naming every place ---------- */}
+        <HomeEcosystem cards={cards} places={places} />
 
         {/* ---------- 3. show it ---------- */}
         <section aria-labelledby="home-show" className={`${BAND.olive} ${pad}`}>

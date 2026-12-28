@@ -1,0 +1,976 @@
+/*
+ * The home page's first screen and the top bar, as the owner's three designs draw them (2026-12-28).
+ *
+ *   From 1280 px wide: the desktop design, 1672 x 941, built in its own pixels (--ap-u, app/globals.css), so the
+ *                      headline, the Lab window, the three cards and the row of places are all on the first screen.
+ *   640 to 1279:       the tablet design: words centred, the window, "Start where you fit." as three rows, then a
+ *                      dark band of tiles.
+ *   Under 640:         the phone design: the same, with the three cards side by side and the places as an icon row.
+ */
+
+/* The two faces (shared/lib/site/premium-font.ts). Declared on the elements that use them, where the variables exist. */
+.hero,
+.eco,
+.bar {
+  --serif: var(--font-altair-heading), var(--font-altair-display), Georgia, serif;
+  --sans: var(--font-altair-ui), var(--font-geist-sans), system-ui, sans-serif;
+}
+
+/* ============ THE FIRST HALF, ON DARK ============ */
+.hero {
+  position: relative;
+  isolation: isolate;
+  padding: calc(5.25rem + var(--safe-area-top, 0px)) 1.25rem 1.75rem;
+  background:
+    radial-gradient(46% 42% at 24% 24%, rgba(150, 108, 44, 0.3) 0%, transparent 70%),
+    radial-gradient(44% 56% at 74% 46%, rgba(190, 142, 60, 0.2) 0%, transparent 72%),
+    #0b0a08;
+  color: #f7f2e6;
+  font-family: var(--sans);
+}
+.copy {
+  display: flex;
+  max-width: 48rem;
+  flex-direction: column;
+  align-items: center;
+  margin: 0 auto;
+  text-align: center;
+}
+.pill {
+  border: 1.5px solid #cfa951;
+  border-radius: 999px;
+  margin: 0;
+  padding: 0.4rem 1.15rem;
+  font-size: 11.5px;
+  font-weight: 700;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: #f2d27c;
+}
+.headline {
+  margin: 0.9rem 0 0;
+  font-family: var(--serif);
+  font-size: clamp(2.1rem, 9vw, 4.25rem);
+  font-weight: 700;
+  line-height: 0.98;
+  color: #fbf7ec;
+}
+.headline span {
+  display: block;
+  white-space: nowrap;
+}
+.lead {
+  max-width: 36rem;
+  margin: 0.85rem 0 0;
+  font-size: clamp(1rem, 2.4vw, 1.25rem);
+  line-height: 1.45;
+  color: rgba(247, 242, 230, 0.94);
+  text-wrap: pretty;
+}
+.actions {
+  display: flex;
+  width: 100%;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.7rem;
+  margin-top: 1.2rem;
+}
+.primary,
+.secondary {
+  display: inline-flex;
+  min-height: 3.25rem;
+  align-items: center;
+  justify-content: center;
+  gap: 0.75rem;
+  border-radius: 8px;
+  padding: 0 1.4rem;
+  font-weight: 700;
+  white-space: nowrap;
+}
+.primary {
+  background: linear-gradient(180deg, #fbe29a 0%, #edc666 46%, #d2a343 100%);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 248, 220, 0.8),
+    0 10px 28px -12px rgba(232, 182, 84, 0.75);
+  color: #17140a;
+  font-size: 1.05rem;
+}
+.primary:hover {
+  filter: brightness(1.05);
+}
+.secondary {
+  border: 1.5px solid rgba(247, 242, 230, 0.55);
+  color: #f7f2e6;
+  font-size: 1rem;
+}
+.secondary:hover {
+  border-color: #f2d58a;
+  color: #f2d58a;
+}
+.primary svg,
+.secondary svg {
+  width: 1.15em;
+  height: 1.15em;
+  flex: none;
+}
+.offer {
+  display: none;
+}
+.facts {
+  display: grid;
+  width: 100%;
+  grid-auto-columns: 1fr;
+  grid-auto-flow: column;
+  margin: 1.35rem 0 0;
+  padding: 0;
+  list-style: none;
+}
+.facts li {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.3rem;
+  padding: 0 0.25rem;
+  font-size: 11px;
+  font-weight: 500;
+  line-height: 1.25;
+  text-align: center;
+}
+.facts li + li {
+  border-left: 1px solid rgba(247, 242, 230, 0.22);
+}
+.facts svg {
+  width: 24px;
+  height: 24px;
+  flex: none;
+  color: #e9bf5a;
+}
+.stage {
+  max-width: 53rem;
+  margin: 1.6rem auto 0;
+}
+
+@media (min-width: 640px) and (max-width: 1279px) {
+  .actions .secondary {
+    display: none;
+  }
+  .primary {
+    min-width: 33rem;
+    min-height: 3.9rem;
+    font-size: 1.35rem;
+  }
+  .stage {
+    max-width: 50rem;
+  }
+}
+
+@media (min-width: 640px) {
+  .facts {
+    display: flex;
+    width: auto;
+  }
+  .facts li {
+    flex-direction: row;
+    gap: 0.75rem;
+    padding: 0 1.25rem;
+    font-size: 13.5px;
+    text-align: left;
+    white-space: nowrap;
+  }
+  .facts svg {
+    width: 30px;
+    height: 30px;
+  }
+}
+
+@media (min-width: 768px) and (max-width: 1279px) {
+  .facts li {
+    padding: 0 1.6rem;
+    font-size: 15.5px;
+    line-height: 1.3;
+  }
+  .facts svg {
+    width: 38px;
+    height: 38px;
+  }
+}
+
+@media (max-width: 639px) {
+  .actions {
+    flex-direction: column;
+    gap: 0.55rem;
+    margin-top: 1rem;
+  }
+  .primary,
+  .secondary {
+    min-height: 2.9rem;
+  }
+  .facts {
+    margin-top: 1rem;
+  }
+  .stage {
+    margin-top: 1.1rem;
+  }
+  .secondary.hideOnPhone {
+    display: none;
+  }
+  .offer {
+    display: inline-flex;
+    border-color: #cfa951;
+    font-size: 0.93rem;
+    padding: 0 0.75rem;
+  }
+}
+
+@media (min-width: 1280px) {
+  .hero {
+    padding: calc(82 * var(--ap-u)) 0 0;
+    background:
+      radial-gradient(30% 56% at 27% 30%, rgba(160, 114, 44, 0.34) 0%, transparent 72%),
+      radial-gradient(38% 70% at 70% 50%, rgba(196, 146, 60, 0.2) 0%, transparent 74%),
+      #0b0a08;
+  }
+  .heroGrid {
+    display: grid;
+    width: calc(1672 * var(--ap-u));
+    height: calc(442 * var(--ap-u));
+    grid-template-columns: calc(89 * var(--ap-u)) calc(656 * var(--ap-u)) calc(850 * var(--ap-u)) calc(77 * var(--ap-u));
+    align-items: start;
+    margin: 0 auto;
+  }
+  .copy {
+    grid-column: 2;
+    grid-row: 1;
+    max-width: none;
+    align-items: flex-start;
+    margin: 0;
+    text-align: left;
+  }
+  .pill {
+    display: inline-flex;
+    height: calc(31 * var(--ap-u));
+    align-items: center;
+    margin-top: calc(19 * var(--ap-u));
+    padding: 0 calc(19 * var(--ap-u));
+    font-size: max(10px, calc(13 * var(--ap-u)));
+  }
+  .headline {
+    margin-top: calc(12 * var(--ap-u));
+    font-size: calc(78.5 * var(--ap-u));
+    line-height: calc(64 * var(--ap-u));
+  }
+  /* The two lines are tracked so each ends where the design's ends. */
+  .headline span:first-child {
+    letter-spacing: -0.022em;
+    word-spacing: 0.01em;
+  }
+  .headline span + span {
+    letter-spacing: 0.004em;
+  }
+  .lead {
+    width: calc(575 * var(--ap-u));
+    max-width: none;
+    margin-top: calc(11 * var(--ap-u));
+    font-size: max(13px, calc(20 * var(--ap-u)));
+    line-height: max(17px, calc(26 * var(--ap-u)));
+    letter-spacing: 0;
+  }
+  .actions {
+    width: auto;
+    flex-wrap: nowrap;
+    justify-content: flex-start;
+    gap: calc(19 * var(--ap-u));
+    margin-top: calc(18 * var(--ap-u));
+  }
+  .primary,
+  .secondary {
+    min-height: 0;
+    gap: calc(14 * var(--ap-u));
+    border-radius: calc(8 * var(--ap-u));
+    padding: 0;
+  }
+  .primary {
+    width: calc(368 * var(--ap-u));
+    height: calc(51 * var(--ap-u));
+    font-size: max(13px, calc(19.5 * var(--ap-u)));
+  }
+  .secondary {
+    width: calc(215 * var(--ap-u));
+    height: calc(49 * var(--ap-u));
+    font-size: max(12px, calc(16.2 * var(--ap-u)));
+  }
+  .facts {
+    margin-top: calc(28 * var(--ap-u));
+  }
+  .facts li {
+    gap: calc(17 * var(--ap-u));
+    padding: 0 calc(23 * var(--ap-u));
+    font-size: max(11px, calc(14 * var(--ap-u)));
+    line-height: 1.32;
+  }
+  .facts li:first-child {
+    padding-left: calc(3 * var(--ap-u));
+  }
+  .facts svg {
+    width: calc(33 * var(--ap-u));
+    height: calc(35 * var(--ap-u));
+  }
+  .stage {
+    grid-column: 3;
+    grid-row: 1;
+    max-width: none;
+    margin: calc(1 * var(--ap-u)) 0 0;
+  }
+}
+
+/* ============ THE SECOND HALF, ON CREAM: three kinds of people, then every place ============ */
+.eco {
+  color: #161410;
+  font-family: var(--sans);
+}
+.cream {
+  background: linear-gradient(180deg, #f2ead8 0%, #f8f3e7 30%, #f4eee0 100%);
+  padding: 1.5rem 1.25rem;
+}
+.inner {
+  max-width: 49rem;
+  margin: 0 auto;
+}
+.title {
+  margin: 0;
+  font-family: var(--serif);
+  font-size: clamp(1.75rem, 6.6vw, 2.5rem);
+  font-weight: 700;
+  line-height: 1.05;
+  letter-spacing: -0.015em;
+}
+.wide {
+  display: none;
+}
+.tagline {
+  display: none;
+}
+.cards {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.5rem;
+  margin: 0.9rem 0 0;
+  padding: 0;
+  list-style: none;
+}
+.card {
+  display: flex;
+  height: 100%;
+  flex-direction: column;
+  align-items: center;
+  border: 1px solid #e2d3b2;
+  border-radius: 12px;
+  background: linear-gradient(180deg, #fbf5e8 0%, #f1e7d0 100%);
+  box-shadow: 0 8px 20px -14px rgba(92, 68, 24, 0.55);
+  padding: 0.8rem 0.45rem 0.7rem;
+  text-align: center;
+}
+.card:hover {
+  border-color: #c99f46;
+}
+.photo {
+  display: none;
+}
+.icon {
+  width: 34px;
+  height: 34px;
+  color: #7a5310;
+}
+.who {
+  display: block;
+  margin-top: 0.4rem;
+  font-size: 0.875rem;
+  font-weight: 700;
+  line-height: 1.15;
+}
+.what {
+  display: block;
+  margin-top: 0.35rem;
+  font-size: 12px;
+  line-height: 1.4;
+}
+.go {
+  display: inline-flex;
+  width: 2.75rem;
+  height: 2rem;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid #d8c394;
+  border-radius: 999px;
+  margin-top: auto;
+}
+.body {
+  display: contents;
+}
+.go svg {
+  width: 17px;
+  height: 17px;
+}
+.goWords {
+  display: none;
+}
+.card .what {
+  margin-bottom: 0.6rem;
+}
+.card .whatFull {
+  display: none;
+}
+
+/* The places: a dark band under the cream on a phone and a tablet, one cream ribbon on a computer. */
+.places {
+  background: #0d0c09;
+  color: #f7f2e6;
+  padding: 1.1rem 0.5rem 1.3rem;
+}
+.placesHead {
+  text-align: center;
+}
+.placesHead p {
+  margin: 0;
+}
+.placesTitle {
+  font-family: var(--serif);
+  font-size: 1.55rem;
+  font-weight: 700;
+}
+.placesTag {
+  margin-top: 0.25rem;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.2em;
+  color: #d9b660;
+}
+.ribbon {
+  display: grid;
+  max-width: 53rem;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  margin: 0.9rem auto 0;
+  padding: 0;
+  list-style: none;
+}
+.ribbon li {
+  min-width: 0;
+}
+.ribbon li + li {
+  border-left: 1px solid rgba(247, 242, 230, 0.18);
+}
+.ribbon .deskOnly {
+  display: none;
+}
+.place {
+  display: flex;
+  height: 100%;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.45rem;
+  padding: 0.3rem 0.15rem;
+  text-align: center;
+}
+.place svg {
+  width: 30px;
+  height: 30px;
+  flex: none;
+  color: #e9bf5a;
+}
+.placeName {
+  display: block;
+  font-size: 11.5px;
+  font-weight: 700;
+  line-height: 1.2;
+}
+.placeFull,
+.placeDetail {
+  display: none;
+}
+.card:focus-visible,
+.place:focus-visible,
+.primary:focus-visible,
+.secondary:focus-visible {
+  outline: 2px solid #c99f46;
+  outline-offset: 2px;
+}
+
+/* Tablet: one row to a card, and a boxed tile to a place. */
+@media (min-width: 640px) {
+  .cream {
+    padding: 1.6rem 2rem 1.75rem;
+  }
+  .cards {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0.75rem;
+  }
+  .card {
+    display: grid;
+    grid-template-columns: 14rem 2.6rem minmax(0, 1fr) 2rem;
+    grid-template-rows: auto auto;
+    align-content: center;
+    align-items: center;
+    column-gap: 1rem;
+    padding: 0.3rem 1.4rem 0.3rem 0.3rem;
+    text-align: left;
+  }
+  .photo {
+    position: relative;
+    display: block;
+    grid-column: 1;
+    grid-row: 1 / span 2;
+    height: 6.25rem;
+    overflow: hidden;
+    border-radius: 9px;
+  }
+  .photo img {
+    object-fit: cover;
+    object-position: 50% 30%;
+  }
+  .icon {
+    grid-column: 2;
+    grid-row: 1 / span 2;
+    align-self: start;
+    margin-top: 1.1rem;
+  }
+  .who {
+    grid-column: 3;
+    grid-row: 1;
+    align-self: end;
+    margin: 0;
+    font-size: 1.4rem;
+  }
+  .card .what {
+    grid-column: 3;
+    grid-row: 2;
+    align-self: start;
+    max-width: 23rem;
+    margin: 0.25rem 0 0;
+    font-size: 1rem;
+  }
+  .card .whatFull {
+    display: block;
+  }
+  .card .whatShort {
+    display: none;
+  }
+  .go {
+    grid-column: 4;
+    grid-row: 1 / span 2;
+    width: auto;
+    height: auto;
+    border: 0;
+    margin: 0;
+    color: #a87d25;
+  }
+  .go svg {
+    width: 24px;
+    height: 24px;
+  }
+  .places {
+    padding: 1.5rem 2rem 2rem;
+  }
+  .placesTitle {
+    font-size: 2rem;
+  }
+  .ribbon {
+    gap: 0.75rem;
+    margin-top: 1.2rem;
+  }
+  .ribbon li + li {
+    border: 0;
+  }
+  .place {
+    justify-content: center;
+    gap: 0.7rem;
+    border: 1px solid rgba(217, 182, 96, 0.45);
+    border-radius: 10px;
+    background: rgba(247, 242, 230, 0.03);
+    padding: 1rem 0.3rem 0.8rem;
+  }
+  .place svg {
+    width: 36px;
+    height: 36px;
+  }
+  .placeName {
+    font-size: 0.95rem;
+  }
+  .placeShort {
+    display: none;
+  }
+  .placeFull {
+    display: inline;
+  }
+}
+
+/* Computer: the desktop design's second half. */
+@media (min-width: 1280px) {
+  .eco {
+    background: linear-gradient(180deg, #f2ead8 0%, #f8f3e7 30%, #f4eee0 100%);
+    min-height: calc(417 * var(--ap-u));
+  }
+  .cream {
+    background: none;
+    padding: 0;
+  }
+  .inner,
+  .ribbon {
+    width: calc(1672 * var(--ap-u));
+    max-width: none;
+    margin: 0 auto;
+  }
+  .inner {
+    padding: 0 calc(63 * var(--ap-u)) 0 calc(66 * var(--ap-u));
+  }
+  .narrow {
+    display: none;
+  }
+  .wide {
+    display: inline;
+  }
+  .title {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: calc(30 * var(--ap-u));
+    padding-top: calc(17 * var(--ap-u));
+    font-size: calc(45 * var(--ap-u));
+    line-height: calc(46 * var(--ap-u));
+    text-align: center;
+  }
+  .title::before,
+  .title::after {
+    content: "";
+    width: calc(204 * var(--ap-u));
+    height: 1px;
+    background: #b8923f;
+  }
+  .tagline {
+    display: flex;
+    justify-content: center;
+    gap: calc(14 * var(--ap-u));
+    margin: calc(8 * var(--ap-u)) 0 0;
+    padding: 0;
+    list-style: none;
+    font-size: max(10px, calc(15 * var(--ap-u)));
+    font-weight: 500;
+    line-height: calc(20 * var(--ap-u));
+    letter-spacing: 0.152em;
+  }
+  .tagline li + li::before {
+    content: "•";
+    margin-right: calc(14 * var(--ap-u));
+    color: #8a641b;
+  }
+  .cards {
+    grid-template-columns: 495fr 507fr 497fr;
+    gap: calc(22 * var(--ap-u));
+    margin-top: calc(23 * var(--ap-u));
+  }
+  .card {
+    display: grid;
+    height: calc(189 * var(--ap-u));
+    grid-template-columns: calc(212 * var(--ap-u)) minmax(0, 1fr);
+    grid-template-rows: minmax(0, 1fr);
+    column-gap: 0;
+    align-items: stretch;
+    overflow: hidden;
+    border-radius: calc(13 * var(--ap-u));
+    padding: 0;
+    text-align: left;
+  }
+  .photo {
+    grid-column: 1;
+    grid-row: 1;
+    height: auto;
+    border-radius: 0 calc(8 * var(--ap-u)) calc(8 * var(--ap-u)) 0;
+  }
+  .body {
+    display: grid;
+    grid-column: 2;
+    grid-row: 1;
+    min-width: 0;
+    grid-template-columns: calc(42 * var(--ap-u)) minmax(0, 1fr);
+    grid-template-rows: calc(36 * var(--ap-u)) minmax(0, 1fr) calc(39 * var(--ap-u));
+    column-gap: calc(15 * var(--ap-u));
+    align-items: center;
+    padding: calc(20 * var(--ap-u)) calc(10 * var(--ap-u)) calc(17 * var(--ap-u)) calc(17 * var(--ap-u));
+  }
+  .icon {
+    grid-area: 1 / 1;
+    align-self: center;
+    width: calc(42 * var(--ap-u));
+    height: calc(36 * var(--ap-u));
+    margin: 0;
+  }
+  .who {
+    grid-area: 1 / 2;
+    font-family: var(--serif);
+    font-size: calc(25.6 * var(--ap-u));
+    line-height: 1.1;
+    letter-spacing: -0.015em;
+    white-space: nowrap;
+  }
+  .card .what {
+    grid-area: 2 / 1 / 3 / 3;
+    align-self: start;
+    max-width: calc(232 * var(--ap-u));
+    margin: calc(9 * var(--ap-u)) 0 0 calc(10 * var(--ap-u));
+    font-size: max(11.5px, calc(15.7 * var(--ap-u)));
+    line-height: 1.29;
+    letter-spacing: 0;
+  }
+  .go {
+    grid-area: 3 / 1 / 4 / 3;
+    display: inline-flex;
+    justify-self: start;
+    height: calc(39 * var(--ap-u));
+    align-items: center;
+    gap: calc(14 * var(--ap-u));
+    margin-left: calc(10 * var(--ap-u));
+    border: 0;
+    border-radius: calc(8 * var(--ap-u));
+    background: linear-gradient(180deg, #fbe29a 0%, #edc666 50%, #d9ad4c 100%);
+    box-shadow: 0 6px 14px -8px rgba(140, 100, 30, 0.7);
+    padding: 0 calc(21 * var(--ap-u));
+    color: #17140a;
+    font-size: max(11.5px, calc(15.8 * var(--ap-u)));
+    font-weight: 700;
+    white-space: nowrap;
+  }
+  .goWords {
+    display: inline;
+  }
+  .go svg {
+    width: calc(19 * var(--ap-u));
+    height: calc(19 * var(--ap-u));
+  }
+  .places {
+    background: none;
+    color: #161410;
+    padding: calc(13 * var(--ap-u)) 0 calc(22 * var(--ap-u));
+  }
+  .placesHead {
+    display: none;
+  }
+  .ribbon {
+    display: flex;
+    width: calc(1543 * var(--ap-u));
+    height: calc(79 * var(--ap-u));
+    margin-left: max(calc(66 * var(--ap-u)), calc(50% - 770 * var(--ap-u)));
+    gap: 0;
+    border: 1px solid #e6d9bb;
+    border-radius: calc(13 * var(--ap-u));
+    background: linear-gradient(180deg, #fdf9ef 0%, #f6efdd 100%);
+    box-shadow: 0 8px 22px -16px rgba(92, 68, 24, 0.6);
+  }
+  .ribbon li {
+    flex: var(--w) 1 0;
+    padding: calc(12 * var(--ap-u)) 0;
+  }
+  .ribbon .deskOnly {
+    display: block;
+  }
+  .ribbon li + li {
+    border-left: 1px solid #ddcda8;
+  }
+  .place {
+    flex-direction: row;
+    justify-content: flex-start;
+    gap: calc(21 * var(--ap-u));
+    border: 0;
+    background: none;
+    padding: 0 0 0 calc(43 * var(--ap-u));
+    text-align: left;
+  }
+  .place:hover .placeName {
+    color: #8a641b;
+  }
+  .place svg {
+    width: calc(43 * var(--ap-u));
+    height: calc(43 * var(--ap-u));
+    color: #7a5310;
+  }
+  .placeName {
+    font-size: max(11.5px, calc(15.6 * var(--ap-u)));
+    white-space: nowrap;
+  }
+  .placeDetail {
+    display: block;
+    font-size: max(10.5px, calc(13.6 * var(--ap-u)));
+    line-height: 1.4;
+    white-space: nowrap;
+  }
+}
+
+/* ============ THE TOP BAR ============
+ * `.bar` on every public page: the design's lockup, order of names and faces.
+ * `.design` on the home page only: from 1280 px wide the bar is the design's own pixels, so it lines up with the
+ * first screen under it. Other pages keep the bar's usual height, which their own content is set below.
+ */
+.bar {
+  font-family: var(--sans);
+}
+.logo {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 0.55rem;
+  color: #fbf7ec;
+  white-space: nowrap;
+}
+.emblem {
+  display: block;
+  width: 40px;
+  height: 40px;
+}
+.emblem svg {
+  width: 100%;
+  height: 100%;
+}
+.wordmark {
+  display: block;
+  line-height: 1;
+}
+.name {
+  display: block;
+  font-family: var(--serif);
+  font-size: 21px;
+  font-weight: 700;
+  letter-spacing: 0.21em;
+}
+.sub {
+  display: block;
+  margin-top: 4px;
+  font-size: 7px;
+  font-weight: 700;
+  letter-spacing: 0.17em;
+}
+@media (max-width: 359px) {
+  .emblem {
+    width: 34px;
+    height: 34px;
+  }
+  .name {
+    font-size: 17px;
+  }
+  .sub {
+    font-size: 5.8px;
+  }
+}
+/* Tablet, home page: the design's larger lockup and icons, over the same column as the words. */
+@media (min-width: 640px) and (max-width: 1279px) {
+  .design .row {
+    max-width: 45.5rem;
+    padding: 0;
+  }
+  .design .emblem {
+    width: 60px;
+    height: 60px;
+  }
+  .design .name {
+    font-size: 36px;
+  }
+  .design .sub {
+    font-size: 11.6px;
+  }
+  .design .search svg {
+    width: 27px;
+    height: 27px;
+  }
+}
+
+@media (min-width: 1280px) {
+  .emblem {
+    width: 46px;
+    height: 46px;
+  }
+  .name {
+    font-size: 22px;
+  }
+  .sub {
+    font-size: 7.6px;
+  }
+
+  .design .row {
+    width: max(calc(1672 * var(--ap-u)), min(1248px, 100%));
+    max-width: none;
+    height: calc(82 * var(--ap-u));
+    align-items: flex-start;
+    justify-content: flex-start;
+    gap: 0;
+    padding: 0 calc(21 * var(--ap-u)) 0 calc(90 * var(--ap-u));
+  }
+  .design .logo {
+    height: calc(87 * var(--ap-u));
+    gap: calc(13 * var(--ap-u));
+    margin-right: calc(77 * var(--ap-u));
+  }
+  .design .emblem {
+    width: calc(75 * var(--ap-u));
+    height: calc(75 * var(--ap-u));
+  }
+  .design .name {
+    margin-left: calc(2 * var(--ap-u));
+    font-size: calc(36 * var(--ap-u));
+  }
+  .design .sub {
+    margin-top: calc(8 * var(--ap-u));
+    font-size: calc(12.6 * var(--ap-u));
+    letter-spacing: 0.128em;
+  }
+  .design .names,
+  .design .end {
+    height: calc(65 * var(--ap-u));
+    align-items: center;
+  }
+  .design .names {
+    gap: 0;
+  }
+  .design .names > * {
+    margin-left: calc(var(--gap) * var(--ap-u));
+    min-height: 0;
+    height: calc(40 * var(--ap-u));
+    gap: calc(9 * var(--ap-u));
+    padding: 0;
+    font-size: max(12.5px, calc(15.8 * var(--ap-u)));
+    font-weight: 600;
+    letter-spacing: -0.004em;
+    color: #fbf7ec;
+  }
+  .design .names svg {
+    width: calc(17 * var(--ap-u));
+    height: calc(17 * var(--ap-u));
+    opacity: 0.9;
+  }
+  .design .end {
+    margin-left: auto;
+    gap: calc(12 * var(--ap-u));
+  }
+  .design .search {
+    width: calc(40 * var(--ap-u));
+    height: calc(40 * var(--ap-u));
+    margin-right: calc(2 * var(--ap-u));
+  }
+  .design .search svg {
+    width: max(17px, calc(25 * var(--ap-u)));
+    height: max(17px, calc(25 * var(--ap-u)));
+  }
+  .design .signIn {
+    width: calc(86 * var(--ap-u));
+    height: calc(40 * var(--ap-u));
+    justify-content: center;
+    border-radius: calc(8 * var(--ap-u));
+    padding: 0;
+    font-size: max(12.5px, calc(16 * var(--ap-u)));
+  }
+  .design .offerButton {
+    width: calc(180 * var(--ap-u));
+    height: calc(42 * var(--ap-u));
+    min-height: 0 !important;
+    border-radius: calc(8 * var(--ap-u));
+    padding: 0;
+    font-size: max(12.5px, calc(16 * var(--ap-u)));
+  }
+}

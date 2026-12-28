@@ -170,7 +170,7 @@ export function useFoundingOffer(): FoundingOffer | null {
  * The words on a trial button: the offer's while it is open, otherwise the
  * button's own ("Start Your 14-Day Free Trial").
  */
-export function TrialButtonLabel({ children, size = "full" }: { children: ReactNode; size?: "full" | "short" }) {
+export function TrialButtonLabel({ children, size = "full" }: { children: ReactNode; size?: "full" | "short" | "get" }) {
   const offer = useFoundingOffer();
   return <>{offer ? offerButtonLabel(offer, size) : children}</>;
 }

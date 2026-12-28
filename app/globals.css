@@ -891,6 +891,7 @@
   /* The premium heading face (Playfair Display, loaded by shared/lib/site/premium-font.ts on the pages
      that use it) → the `font-ap-display` utility. Where the face is not loaded, the older display face. */
   --font-ap-display: var(--font-altair-heading), var(--font-altair-display), ui-serif, Georgia, "Times New Roman", serif;
+  --font-ap-ui: var(--font-altair-ui), var(--font-geist-sans), system-ui, sans-serif;
 
   /* Altair Design Foundation semantic tokens — see block above for values/docs. */
   --color-altair-stone: var(--altair-stone);
@@ -6054,4 +6055,13 @@ a[href] {
       opacity: 1;
     }
   }
+}
+
+/*
+ * One mockup pixel. The owner's desktop design is 1672 x 941, and from 1280 px wide the top bar and the home page's
+ * first screen are built in these units, so the whole design keeps its proportions and fits the window it is seen in.
+ * Never smaller than 0.72 px (words stay readable) and never larger than 1.15 px.
+ */
+:root {
+  --ap-u: clamp(0.72px, min(calc((100vw - 16px) / 1672), calc(100svh / 941)), 1.15px);
 }
