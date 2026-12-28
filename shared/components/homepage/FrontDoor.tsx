@@ -153,11 +153,11 @@ export function FrontDoor({ offer, directoryCount }: { readonly offer: FoundingO
       who: "Business Owners",
       text: "Run calls, estimates, dispatch, and invoicing with Altair Operating System.",
       shortText: "Run calls, estimates, dispatch, and invoicing with our software.",
-      // The owner's own picture from their library: a computer with a phone standing in front of it.
+      // The owner's pick (2026-12-28: "a business photo there of profits going through the roof"). The chart carries no figures.
       picture: {
-        src: "/marketing/home/audience-owner-devices.webp",
-        wideSrc: "/marketing/home/audience-owner-devices-wide.webp",
-        alt: "A laptop with a phone in front of it on a desk, showing a business dashboard and the day's jobs",
+        src: "/marketing/home/audience-owner-profit.webp",
+        wideSrc: "/marketing/home/audience-owner-profit-wide.webp",
+        alt: "A shop owner smiling at a laptop while a glowing chart climbs through the ceiling behind",
       },
       cta: { href: SOFTWARE_HOME_PATH, label: "Explore the Software" },
     },

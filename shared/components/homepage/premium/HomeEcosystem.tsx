@@ -14,10 +14,9 @@ import css from "./home-premium.module.css";
  * shares the first screen with the headline and the Lab window.
  *
  * The students' and technicians' pictures are cut from the owner's design until they are replaced (their own photographs,
- * or new ones made at full size). The business owners' picture is the owner's own choice (2026-12-28: a computer with a
- * phone in front of it; it is there to appeal to the visitor, not to document a screen). Its screens are part of the
- * artwork, not captures of the app. It comes in two cuts, because the computer card's frame is nearly square and the
- * tablet's is a wide strip.
+ * or new ones made at full size). The business owners' picture is the owner's own choice (2026-12-28: business going
+ * through the roof; it is there to appeal to the visitor, not to show a screen). It comes in two cuts, because the
+ * computer card's frame is nearly square and the tablet's is a wide strip.
  */
 
 export type EcosystemCard = {
