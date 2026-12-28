@@ -67,7 +67,9 @@ export const SITE_MENU: readonly SiteMenuGroup[] = [
   },
   {
     id: "tools",
-    label: "Tools",
+    // "Field Tools" since 2026-12-27 (owner: "Yes, rename it", from the home page brief): plain "Tools"
+    // sat beside "Run your shop", whose links are tools too. The footer column carries the same name.
+    label: "Field Tools",
     summary: "Field calculators, PT charts and the tools worth buying.",
     links: [
       { section: "On the job", href: "/resources/superheat-subcooling-calculator", label: "Superheat and subcooling", text: "R-410A, R-454B and R-32, from your gauge and clamp readings." },
