@@ -19,7 +19,11 @@ import { SITE_MENU, SITE_MENU_PRICING } from "@/shared/lib/site/site-menu";
 import { TOOL_CATALOG } from "@/shared/lib/store/catalog";
 import { TOOLS_PATH } from "@/shared/lib/store/paths";
 import { DIRECTORY_LIST_PATH, DIRECTORY_PATH } from "@/shared/types/directory";
+import { homeLabShowcase } from "@/shared/lib/site/home-lab-showcase";
+import { premiumHeading } from "@/shared/lib/site/premium-font";
 import { HomepageNav } from "./HomepageNav";
+import { AudiencePaths, type AudiencePath } from "./premium/AudiencePaths";
+import { ECOSYSTEM_ICON, HERO_ICON, PremiumHero, type EcosystemItem, type HeroFact } from "./premium/PremiumHero";
 import { HomeJobFlowMotion } from "./HomeJobFlowMotion";
 import { HomeShowcase } from "./HomeShowcase";
 import { HomeSoftwareStickyBar } from "./HomeSoftwareStickyBar";
@@ -61,8 +65,8 @@ const pad = "px-5 py-12 sm:px-8 sm:py-16";
 const darkRing = "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#c2a05a]/70 focus-visible:ring-offset-2 focus-visible:ring-offset-[#080907]";
 const lightRing = "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#a4823a]/60 focus-visible:ring-offset-2 focus-visible:ring-offset-[#f5efe3]";
 const eyebrow = "text-[11px] font-semibold uppercase tracking-[0.18em]";
-const h2 = "ah-hero-display text-[1.7rem] font-normal leading-[1.12] tracking-[-0.01em] sm:text-[2.1rem]";
-const h3 = "ah-hero-display text-[1.35rem] font-normal leading-[1.15] tracking-[-0.005em] sm:text-[1.5rem]";
+const h2 = "font-ap-display text-[1.75rem] font-semibold leading-[1.1] tracking-[-0.01em] sm:text-[2.3rem]";
+const h3 = "font-ap-display text-[1.3rem] font-semibold leading-[1.15] tracking-[-0.005em] sm:text-[1.5rem]";
 const darkOutlineButton = `inline-flex min-h-12 items-center justify-center gap-2 rounded-lg border border-[rgba(230,227,220,0.25)] px-6 py-3.5 text-sm font-semibold text-[#f3ebdd] transition-colors hover:border-[#c2a05a] ${darkRing}`;
 /** The filled button on a cream band, for a door that is not the page's main ask. */
 const inkButton = `inline-flex min-h-11 items-center justify-center gap-2 rounded-lg bg-[#14120e] px-5 py-3 text-sm font-semibold text-[#fff9ea] transition-colors hover:bg-[#2a2620] ${lightRing}`;
@@ -87,8 +91,6 @@ function menuLink(href: string, label?: string): { readonly href: string; readon
   throw new Error(`The home page links to ${href}, which is not in the site menu.`);
 }
 
-type Door = { readonly who: string; readonly tag: "free" | "paid"; readonly picture: HomePicture; readonly at: string; readonly links: readonly { readonly href: string; readonly label: string }[]; readonly cta: { readonly href: string; readonly label: string; readonly track: string } };
-
 /** Ids the two small client pieces look for (HomeJobFlowMotion, HomeSoftwareStickyBar). `software` is also the band's link target. */
 const JOB_FLOW_ID = "home-job-flow";
 const SOFTWARE_BAND_ID = "software";
@@ -111,46 +113,59 @@ export function FrontDoor({ offer, directoryCount }: { readonly offer: FoundingO
   const firstPathMinutes = firstPath.reduce((sum, step) => sum + step.tool.minutes, 0);
   const ownerGroups = homeOwnerGroups(["Price your work", "Pay your team", "Get paid", "Plan the business"]);
 
-  const proof: readonly { readonly n: number; readonly label: string; readonly href: string; readonly track: string }[] = [
-    { n: lessons, label: "free lessons", href: SCHOOL_PATH, track: "home-proof-lessons" },
-    { n: HOME_LAB_UNITS.length, label: "units to troubleshoot", href: HVAC_LAB_PATH, track: "home-proof-lab" },
-    { n: tools, label: "tools reviewed", href: TOOLS_PATH, track: "home-proof-tools" },
-    { n: INTERACTIVE_TOOL_COUNT, label: "free business tools", href: RESOURCES_PATH, track: "home-proof-business" },
-    { n: utahQuestions, label: "Utah exam questions", href: "/utah/practice-exam", track: "home-proof-utah" },
+  // The four short facts under the headline. Each is something the site already states and can show:
+  // the founder's ten years in the trade (/about), and that the School and the Lab are free with no sign-in.
+  // "Veteran-Owned" is in the owner's brief "after verifying [its] accuracy". He has not confirmed it in his own
+  // words yet, so it shows on preview builds for him to see and CANNOT reach production until FOUNDER.veteranOwned
+  // is set on his word (shared/lib/site/about.ts).
+  const showVeteran = FOUNDER.veteranOwned ?? process.env.VERCEL_ENV !== "production";
+  const facts: readonly HeroFact[] = [
+    ...(showVeteran ? [{ Icon: HERO_ICON.veteran, top: "Veteran-", bottom: "Owned" }] : []),
+    { Icon: HERO_ICON.technician, top: "Built by an", bottom: "HVAC Technician" },
+    { Icon: HERO_ICON.training, top: "Free Interactive", bottom: "Training" },
+    { Icon: HERO_ICON.noAccount, top: "No Account", bottom: "for Free Training" },
   ];
 
-  const doors: readonly Door[] = [
+  // Every part of the site, with a number counted from that part's own list (never typed).
+  const ecosystem: readonly EcosystemItem[] = [
+    { Icon: ECOSYSTEM_ICON.school, href: SCHOOL_PATH, name: "HVAC School", detail: `${lessons} lessons`, track: "home-eco-school" },
+    { Icon: ECOSYSTEM_ICON.lab, href: HVAC_LAB_PATH, name: "HVAC Lab", detail: `${HOME_LAB_UNITS.length} equipment types`, track: "home-eco-lab" },
+    { Icon: ECOSYSTEM_ICON.exams, href: "/resources/epa-608-practice-test", name: "Exam Prep", detail: `${utahQuestions + epaQuestions} practice questions`, track: "home-eco-exams" },
+    { Icon: ECOSYSTEM_ICON.fieldTools, href: "/resources/superheat-subcooling-calculator", name: "Field Tools", detail: `${fieldTools.length} calculators and charts`, track: "home-eco-field" },
+    { Icon: ECOSYSTEM_ICON.software, href: SOFTWARE_HOME_PATH, name: "Business Software", detail: fromPrice !== null ? `From ${formatUsd(fromPrice)}/month` : "Dispatch, estimate, invoice", track: "home-eco-software" },
+    { Icon: ECOSYSTEM_ICON.store, href: TOOLS_PATH, name: "Tool Store", detail: `${tools} tools`, track: "home-eco-store" },
+    { Icon: ECOSYSTEM_ICON.directory, href: DIRECTORY_PATH, name: "Contractor Directory", detail: directoryCount !== null ? `${directoryCount} ${directoryCount === 1 ? "business" : "businesses"}` : "Find or list a business", track: "home-eco-directory" },
+  ];
+
+  // Three paths. Every link is a page in the site's own menu (menuLink fails the build if one leaves it).
+  // The pictures are real: the School's front page, one of the Lab's own equipment views, the dispatch board.
+  const paths: readonly AudiencePath[] = [
     {
-      who: "I am learning HVAC",
-      tag: "free",
-      picture: HOME_PICTURES.school,
-      at: "object-left",
-      links: [menuLink(SCHOOL_PATH), menuLink(HVAC_LAB_PATH), menuLink("/resources/epa-608-practice-test")],
-      cta: { href: levelOne, label: "Start Level 1", track: "home-door-learn" },
+      id: "students",
+      who: "For students",
+      headline: "Build real HVAC skills.",
+      text: "Step-by-step lessons, simulators you can put a meter on, and practice for the exams.",
+      picture: { ...HOME_PICTURES.school, position: "left center" },
+      links: [menuLink(SCHOOL_PATH), { href: levelOne, label: "Interactive training" }, menuLink(HVAC_LAB_PATH, "Troubleshooting simulators"), menuLink("/resources/epa-608-practice-test", "EPA 608 exam prep")],
+      cta: { href: SCHOOL_PATH, label: "Start Learning" },
     },
     {
-      who: "I am on the equipment",
-      tag: "free",
-      picture: HOME_PICTURES.superheat,
-      at: "object-left-top",
-      links: [menuLink("/resources/superheat-subcooling-calculator", "Superheat calculator"), menuLink("/resources/pt-chart/r-454b", "PT charts"), menuLink(TOOLS_PATH)],
-      cta: { href: "/resources/superheat-subcooling-calculator", label: "Open field tools", track: "home-door-field" },
+      id: "technicians",
+      who: "For technicians",
+      headline: "Troubleshoot and level up.",
+      text: "Practice on real equipment, run fault calls, and keep the field calculators in your pocket.",
+      picture: HOME_PICTURES.rooftop,
+      links: [menuLink(HVAC_LAB_PATH), menuLink("/resources/superheat-subcooling-calculator", "Field calculators"), menuLink("/resources/pt-chart/r-454b", "PT charts"), menuLink(TOOLS_PATH, "Tool recommendations")],
+      cta: { href: HVAC_LAB_PATH, label: "Enter the HVAC Lab" },
     },
     {
-      who: "I own the shop and need numbers",
-      tag: "free",
-      picture: HOME_PICTURES.labor,
-      at: "object-top",
-      links: [menuLink(LABOR_WORKSPACE_PATH, "Labor rate"), menuLink("/resources/calculators/break-even"), menuLink("/insights/hvac-invoice-template")],
-      cta: { href: RESOURCES_PATH, label: "Run my numbers, free", track: "home-door-numbers" },
-    },
-    {
-      who: "I own the shop and need a system",
-      tag: "paid",
-      picture: HOME_PICTURES.dispatch,
-      at: "object-left-top",
-      links: [menuLink("/hvac-dispatch-software"), menuLink("/hvac-estimating-software"), menuLink("/hvac-invoicing-software")],
-      cta: { href: SOFTWARE_HOME_PATH, label: "See the software", track: "home-door-software" },
+      id: "owners",
+      who: "For business owners",
+      headline: "Run and grow your shop.",
+      text: "Dispatch, estimate, invoice and get paid with business software built by a technician.",
+      picture: { ...HOME_PICTURES.dispatch, position: "left top" },
+      links: [menuLink("/hvac-dispatch-software"), menuLink("/hvac-estimating-software", "Estimating"), menuLink("/hvac-invoicing-software", "Invoicing"), { href: RESOURCES_PATH, label: "Business calculators" }, menuLink(SOFTWARE_HOME_PATH)],
+      cta: { href: SOFTWARE_HOME_PATH, label: "Explore the Software" },
     },
   ];
 
@@ -174,115 +189,22 @@ export function FrontDoor({ offer, directoryCount }: { readonly offer: FoundingO
   const index = (["learn", "tools", "shop", "software", "company"] as const).map((id) => homeIndexColumn(id));
 
   return (
-    <div className="mc-homepage relative min-h-dvh overflow-x-clip bg-[#080907] text-[#f3ebdd]">
+    <div className={`${premiumHeading.variable} mc-homepage relative min-h-dvh overflow-x-clip bg-ap-bg text-[#f3ebdd]`}>
       <HomepageNav />
       <main className="relative">
-        {/* ---------- 1. the first screen: one headline, real screens, five counted numbers ---------- */}
-        <section className={`${BAND.hero} px-5 pb-10 pt-24 sm:px-8 sm:pb-14 sm:pt-28`}>
-          <div className={wrap}>
-            <div className="grid items-center gap-x-10 gap-y-9 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]">
-              <header>
-                <p className={`inline-flex items-center rounded-full border border-[rgba(194,160,90,0.35)] bg-[rgba(164,130,58,0.12)] px-3.5 py-1.5 ${eyebrow} text-[#e8d9ac]`}>For everyone in HVAC</p>
-                {/* Three short lines on a phone and beside the screens; one line on a tablet. The sizes are the landing page's own. */}
-                <h1 className="ah-hero-display mt-4 text-[2.2rem] font-normal leading-[1.12] tracking-[-0.015em] text-[#fff9ea] sm:text-[3rem] sm:leading-[1.08]">
-                  <span className="block sm:inline lg:block">Learn it.</span> <span className="block sm:inline lg:block">Practice it.</span> <span className="block sm:inline lg:block">Run the shop.</span>
-                </h1>
-                <p className={`mt-3 max-w-xl text-[15px] leading-relaxed sm:text-base ${TONE.dark.body}`}>
-                  Free HVAC lessons and a troubleshooting lab for techs. Free calculators for owners. And the software that runs the whole job, from first call to paid invoice.
-                </p>
-                {/* Side by side on a phone too (owner, 2026-12-20: "compact button rows", not stacked), so the words are shorter there. */}
-                <div className="mt-6 grid grid-cols-2 gap-2.5 sm:flex sm:flex-wrap sm:items-center">
-                  <Link href={HVAC_LAB_PATH} data-track="home-hero-lab" className={`${GOLD_PRIMARY_BUTTON} max-sm:px-3 max-sm:text-[13.5px] ${darkRing}`}>
-                    <span className="sm:hidden">Take a call, free</span>
-                    <span className="hidden sm:inline">Take a service call, free</span> <ArrowRight aria-hidden="true" className="h-4 w-4 shrink-0" />
-                  </Link>
-                  <Link href="/how-it-works" data-track="home-hero-job" className={`${darkOutlineButton} max-sm:px-3 max-sm:text-[13.5px]`}>
-                    Watch one job run
-                  </Link>
-                </div>
-              </header>
-              {/* The Lab on the left, the dispatch board over its corner, the tech's phone over that. All three are real screens. */}
-              <div className="relative mx-auto w-full max-w-[46rem] pb-[7%]">
-                <Link href={HVAC_LAB_PATH} data-track="home-hero-lab-picture" className={`block w-[82%] rounded-xl ${darkRing}`}>
-                  <Shot picture={HOME_PICTURES.lab} priority sizes="(min-width: 1024px) 38rem, 80vw" className={`w-full ${darkFrame}`} />
-                </Link>
-                <Link href={SOFTWARE_HOME_PATH} data-track="home-hero-software-picture" className={`absolute bottom-0 right-[7%] block w-[54%] rounded-xl ${darkRing}`}>
-                  <Shot picture={HOME_PICTURES.dispatch} priority sizes="(min-width: 1024px) 25rem, 52vw" className={`w-full ${darkFrame}`} />
-                </Link>
-                <div className="absolute bottom-[-3%] right-0 w-[14.5%]">
-                  <Shot picture={HOME_PICTURES.techPhone} sizes="(min-width: 1024px) 7rem, 14vw" className="w-full rounded-[0.7rem] border border-[rgba(194,160,90,0.45)] shadow-[0_20px_40px_-18px_rgba(0,0,0,0.95)] sm:rounded-[1rem]" />
-                </div>
-              </div>
-            </div>
+        {/* ---------- 1. the first screen (premium design, 2026-12-27): the headline, the Lab as a working application,
+            and one strip naming every part of the site ---------- */}
+        <PremiumHero
+          units={homeLabShowcase()}
+          facts={facts}
+          ecosystem={ecosystem}
+          labHref={HVAC_LAB_PATH}
+          secondary={{ href: SOFTWARE_HOME_PATH, label: "Explore the Software" }}
+          phoneOffer={offer ? { href: FOUNDING_OFFER_HREF, label: `Get ${offerLength(offer)} of Business Software Free` } : null}
+        />
 
-            {/* One job through the software, as a thin gold line. It draws itself once, Lead to Paid, each stop
-                lighting as the line reaches it: plain CSS (.home-job-* in app/globals.css) that ends exactly as it
-                is written here, and does nothing for a visitor who asked for less motion. See HomeJobFlowMotion. */}
-            <div id={JOB_FLOW_ID} className="mt-9 sm:mt-11" data-job-flow>
-              <p className="sr-only">One job in the software goes through five stops:</p>
-              <div className="relative">
-              <span aria-hidden="true" className="home-job-line pointer-events-none absolute left-[10%] right-[10%] top-[5px] h-px bg-[linear-gradient(90deg,rgba(194,160,90,0.15),#c2a05a_18%,#e3c57f_50%,#c2a05a_82%,rgba(194,160,90,0.15))]" />
-              <ol className="relative grid grid-cols-5">
-                {HOME_JOB_STOPS.map((stop, i) => (
-                  <li key={stop.step} data-job-stop style={{ "--i": i } as CSSProperties} className="relative flex flex-col items-center gap-2 text-center">
-                    <span aria-hidden="true" className="home-job-dot h-[11px] w-[11px] rounded-full border border-[#e3c57f] bg-[#0b0e0a] shadow-[0_0_10px_rgba(227,197,127,0.7)]" />
-                    <span className={`home-job-label text-[10.5px] font-semibold uppercase tracking-[0.05em] sm:text-[13px] sm:tracking-[0.12em] ${TONE.dark.strong}`}>{stop.step}</span>
-                  </li>
-                ))}
-              </ol>
-              </div>
-              <HomeJobFlowMotion flowId={JOB_FLOW_ID} />
-            </div>
-
-            {/* Proof in numbers: each one counted from the list its own page is built from, and each a link to that page. */}
-            <ul data-proof className={`mt-8 grid grid-cols-2 gap-x-6 gap-y-5 border-t pt-7 sm:grid-cols-5 ${TONE.dark.divider}`}>
-              {proof.map((item, i) => (
-                <li key={item.label} className={i === proof.length - 1 ? "col-span-2 sm:col-span-1" : ""}>
-                  <Link href={item.href} data-track={item.track} className={`group block rounded-sm ${darkRing}`}>
-                    <span className="ah-hero-display block text-[2.3rem] leading-none text-[#e3c57f] sm:text-[2.7rem]">{item.n}</span>
-                    <span className={`mt-1.5 block text-[13px] leading-snug group-hover:text-[#fff9ea] ${TONE.dark.body}`}>{item.label}</span>
-                  </Link>
-                </li>
-              ))}
-            </ul>
-          </div>
-        </section>
-
-        {/* ---------- 2. four doors ---------- */}
-        <section aria-labelledby="home-doors" className={`${BAND.light} ${pad}`}>
-          <div className={wrap}>
-            <h2 id="home-doors" className={`${h2} ${TONE.light.heading}`}>
-              What brings you here?
-            </h2>
-            <ul className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-              {doors.map((door) => (
-                <li key={door.who} data-door className={`flex flex-col overflow-hidden ${TONE.light.card} ${TONE.light.cardHover} ${lift}`}>
-                  <Link href={door.cta.href} data-track={`${door.cta.track}-picture`} tabIndex={-1} aria-hidden="true" className="block border-b border-[#e4d9c4] bg-[#0b0e0a]">
-                    <Shot picture={door.picture} sizes="(min-width: 1024px) 19rem, (min-width: 640px) 45vw, 92vw" className={`aspect-[2/1] w-full object-cover sm:aspect-[16/10] ${door.at}`} />
-                  </Link>
-                  <div className="flex flex-1 flex-col p-5">
-                    <div className="flex items-start justify-between gap-3">
-                      <h3 className={`text-[17px] font-semibold leading-snug ${TONE.light.heading}`}>{door.who}</h3>
-                      <span className={`mt-0.5 shrink-0 ${door.tag === "free" ? freeTag : paidTag}`}>{door.tag === "free" ? "Free" : "Paid"}</span>
-                    </div>
-                    <ul className="mt-3 flex-1 space-y-1.5">
-                      {door.links.map((link) => (
-                        <li key={link.href}>
-                          <Link href={link.href} data-track={`${door.cta.track}-link`} className={`inline-flex min-h-8 items-center rounded-sm text-[14.5px] ${TONE.light.link} ${lightRing}`}>
-                            {link.label}
-                          </Link>
-                        </li>
-                      ))}
-                    </ul>
-                    <Link href={door.cta.href} data-track={door.cta.track} className={`mt-4 ${inkButton}`}>
-                      {door.cta.label} <ArrowRight aria-hidden="true" className="h-4 w-4" />
-                    </Link>
-                  </div>
-                </li>
-              ))}
-            </ul>
-          </div>
-        </section>
+        {/* ---------- 2. three paths, one for each kind of visitor ---------- */}
+        <AudiencePaths paths={paths} />
 
         {/* ---------- 3. show it ---------- */}
         <section aria-labelledby="home-show" className={`${BAND.olive} ${pad}`}>
@@ -355,6 +277,24 @@ export function FrontDoor({ offer, directoryCount }: { readonly offer: FoundingO
             <h2 id="home-software" className={`mt-2 ${h2} ${TONE.light.heading}`}>
               One job. Five stops. One record.
             </h2>
+            {/* One job through the software, as a thin gold line over the five stops it names. It draws itself once, Lead to Paid, each stop
+                lighting as the line reaches it: plain CSS (.home-job-* in app/globals.css) that ends exactly as it
+                is written here, and does nothing for a visitor who asked for less motion. See HomeJobFlowMotion. */}
+            <div id={JOB_FLOW_ID} className="mx-auto mt-6 max-w-5xl sm:mt-7" data-job-flow>
+              <p className="sr-only">One job in the software goes through five stops:</p>
+              <div className="relative">
+              <span aria-hidden="true" className="home-job-line pointer-events-none absolute left-[10%] right-[10%] top-[5px] h-px bg-[linear-gradient(90deg,rgba(150,112,44,0.15),#96702c_18%,#d4af58_50%,#96702c_82%,rgba(150,112,44,0.15))]" />
+              <ol className="relative grid grid-cols-5">
+                {HOME_JOB_STOPS.map((stop, i) => (
+                  <li key={stop.step} data-job-stop style={{ "--i": i } as CSSProperties} className="relative flex flex-col items-center gap-2 text-center">
+                    <span aria-hidden="true" className="home-job-dot h-[11px] w-[11px] rounded-full border border-ap-gold-dark bg-[#fffdf8] shadow-[0_0_0_3px_rgba(212,175,88,0.22)]" />
+                    <span className={`home-job-label text-[10.5px] font-semibold uppercase tracking-[0.05em] sm:text-[13px] sm:tracking-[0.12em] text-[#3a3528]`}>{stop.step}</span>
+                  </li>
+                ))}
+              </ol>
+              </div>
+              <HomeJobFlowMotion flowId={JOB_FLOW_ID} />
+            </div>
             <ol data-stops className="-mx-5 mt-6 flex snap-x snap-mandatory gap-3 overflow-x-auto px-5 pb-2 [scrollbar-width:none] lg:mx-0 lg:grid lg:grid-cols-5 lg:gap-4 lg:overflow-visible lg:px-0 lg:pb-0 [&::-webkit-scrollbar]:hidden">
               {HOME_JOB_STOPS.map((stop, i) => (
                 <li key={stop.step} className={`flex w-[62%] shrink-0 snap-center flex-col overflow-hidden sm:w-[36%] lg:w-auto ${TONE.light.card}`}>

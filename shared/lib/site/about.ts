@@ -44,6 +44,12 @@ export const FOUNDER = {
    * small businesses". His number, in his words; change it only on his word.
    */
   yearsInTrade: 10,
+  /**
+   * "Veteran-Owned" on the home page. The owner’s redesign brief (2026-12-27) lists it "after verifying [its]
+   * accuracy", and nothing he has said in his own words confirms it yet, so it is undefined: the home page then shows
+   * it on preview builds only, never in production. Set it to true or false ONLY on his word.
+   */
+  veteranOwned: undefined as boolean | undefined,
 } as const;
 
 /**

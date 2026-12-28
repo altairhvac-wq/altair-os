@@ -43,6 +43,8 @@ export const HOME_PICTURES = {
   labor: { src: "/marketing/home/labor-rate.webp", width: 1280, height: 916, alt: "The labor rate workspace on its example shop: charge 121 dollars an hour, with 50 dollars paying the technician, 46.15 keeping the shop open and 24.04 profit" },
   superheat: { src: "/marketing/home/superheat.webp", width: 2120, height: 616, alt: "The superheat and subcooling calculator on R-410A: 118 psig and 52 degrees gives 12.2 degrees of superheat, 340 psig and 95 degrees gives 9.6 degrees of subcooling" },
   dispatch: { src: "/marketing/screenshots/tour/dispatch-board.webp", width: 3840, height: 2160, alt: "Altair Operating System dispatch board: a map of today's jobs above a timeline with one row per technician" },
+  /** One of the Lab’s own views of its rooftop unit: the three scroll compressors with the service ports. Our own render. */
+  rooftop: { src: "/marketing/hvac-lab/rt/compressors.webp", width: 1760, height: 1600, alt: "The HVAC Lab’s rooftop unit with its compressor section open: three scroll compressors and the refrigerant service ports" },
   techPhone: { src: "/marketing/screenshots/technician/tech-home.webp", width: 1179, height: 2097, alt: "The technician's phone: today's jobs in order" },
 } as const satisfies Record<string, HomePicture>;
 
