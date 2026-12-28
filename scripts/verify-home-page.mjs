@@ -8,7 +8,7 @@
  */
 import { existsSync, readFileSync } from "node:fs";
 import { createRequire } from "node:module";
-import { HOME_JOB_STOPS, HOME_LAB_UNITS, HOME_PICTURES, homeIndexColumn, homeOwnerGroups } from "@/shared/lib/site/home-page.ts";
+import { HOME_JOB_STOPS, HOME_LAB_UNITS, HOME_PICTURES, homeOwnerGroups } from "@/shared/lib/site/home-page.ts";
 import { SITE_MENU, SITE_MENU_PRICING } from "@/shared/lib/site/site-menu.ts";
 import { FIRST_TIME_PATH, hubTool } from "@/shared/lib/resources/tool-hub.ts";
 
@@ -60,7 +60,7 @@ ok("the sign-up offer's seats and date come from the offer, and only while it is
 ok("the trial's length is the offer's or the standard trial's, never both", /offer \? `\$\{offerLength\(offer\)\} free, no credit card` : `\$\{PRICING_FACTS\.trialDays\} days free, no credit card`/.test(page) && !/14[- ]day|6 months/i.test(code));
 
 // ---- the page's ten parts, in the brief's order
-const marks = ['<PremiumHero', '<HomeEcosystem', 'id="home-show"', 'id="home-software"', 'id="home-techs"', 'id="home-owners"', 'id="home-directory"', 'id="home-who"', 'id="home-index"', 'aria-label="Where to start"'];
+const marks = ['<PremiumHero', '<HomeEcosystem', 'id="home-techs"', 'id="home-school"', 'id="home-software"', 'id="home-field"', 'id="home-owners"', 'id="home-directory"', 'id="home-who"', 'aria-label="Where to start"'];
 const at = marks.map((m) => page.indexOf(m, page.indexOf("return (\n    <div")));
 ok("the ten parts are there, in order", at.every((x, i) => x > 0 && (i === 0 || x > at[i - 1])), at.join());
 const hero = read("shared/components/homepage/premium/PremiumHero.tsx");
@@ -73,16 +73,29 @@ ok("each card has a sentence, a shorter one for a phone, a picture and one butto
 // The three pictures cut from the owner's design hold drawn people. Production shows our own pictures until he decides.
 ok("the design's drawn pictures cannot reach production until the owner says so", /const CARD_PHOTOS_APPROVED: boolean = false;/.test(code) && /const drawn = CARD_PHOTOS_APPROVED \|\| process\.env\.VERCEL_ENV !== "production";/.test(code) && (code.match(/picture: drawn \? \{[^}]*\} : HOME_PICTURES\./g) ?? []).length === 3);
 for (const name of ["student", "technician", "owner"]) ok(`the ${name} card's picture is a file`, existsSync(`public/marketing/home/audience-${name}.webp`));
-ok("four showcase tabs, every panel in the page", (code.match(/id: "(call|lesson|price|job)",/g) ?? []).length === 4 && read("shared/components/homepage/HomeShowcase.tsx").includes('"sm:hidden"') && !/tabs\.filter|active === tab\.id \? tab\.panel/.test(read("shared/components/homepage/HomeShowcase.tsx")));
+// ---- the rooms under the first screen (owner's redesign brief, section 10): each shows the real thing
+ok("every unit the Lab has open is on the wall, each opening that unit", /const wall = HOME_LAB_UNITS\.map\(/.test(code) && /\{wall\.map\(\(unit\) => \(/.test(code) && /href=\{`\$\{HVAC_LAB_PATH\}\?unit=\$\{unit\.id\}`\}/.test(code));
+{
+  const { openLessons, SCHOOL_LEVELS } = await import("@/shared/lib/resources/school.ts");
+  const stills = [...(/const stills = \[([^\]]+)\]/.exec(code)?.[1] ?? "").matchAll(/"([a-z0-9-]+)"/g)].map((m) => m[1]);
+  ok("five stills from the School's own lessons, each an open lesson with its picture", stills.length === 5 && stills.every((slug) => openLessons().some((l) => l.slug === slug) && existsSync(`public/images/school/${slug}/1.webp`)), stills.join());
+  ok("the levels are the School's own, with their open lessons counted", /const ladder = SCHOOL_LEVELS\.map\(/.test(code) && /level\.lessons\.filter\(isOpen\)\.length/.test(code) && SCHOOL_LEVELS.length >= 5 && /level\.count === 0 \? "being made"/.test(code));
+  const school = read("app/(marketing)/school/page.tsx");
+  ok("a level's line lands on that level", /id=\{level\.id\}/.test(school) && /href=\{`\$\{SCHOOL_PATH\}#\$\{level\.id\}`\}/.test(code));
+}
+ok("the store's shelves and their counts come from the store's own list, and each lands on its shelf", /TOOL_CATEGORIES\.map\(/.test(code) && /TOOL_CATALOG\.filter\(\(t\) => t\.category === c\.id\)\.length/.test(code) && /#shelf-\$\{shelf\.id\}/.test(code) && /id=\{`shelf-\$\{c\.id\}`\}/.test(read("shared/components/resources/store/StoreShelf.tsx")));
 ok("the software band shows the job in five stops", HOME_JOB_STOPS.length === 5 && HOME_JOB_STOPS.map((s) => s.step).join() === "Lead,Estimate,Dispatch,Work,Paid" && /One job\. Five stops\. One record\./.test(code));
 ok("the software's price, trial and setup call are in the page, not only the menu", /Plans from \{formatUsd\(fromPrice\)\}\/month/.test(code) && /Every feature on every plan\./.test(code) && /One-on-one setup call included\./.test(code));
 ok("the honest list is linked", /#not-yet/.test(code) && /what it does not do yet/.test(code));
 ok("the trial is asked for in the software band and the closing band only", (code.match(/href="\/signup"/g) ?? []).length === 2 && code.indexOf('href="/signup"') > code.indexOf('id="home-software"'));
 ok("the first screen's two buttons are the Lab and the software", /href=\{labHref\} data-track="home-hero-lab"/.test(hero) && /href=\{secondary\.href\} data-track="home-hero-software"/.test(hero) && /labHref=\{HVAC_LAB_PATH\}/.test(code) && /secondary=\{\{ href: SOFTWARE_HOME_PATH,/.test(code));
 ok("the owners' tools are grouped by job, three to a group", homeOwnerGroups(["Price your work", "Pay your team", "Get paid", "Plan the business"]).every((g) => g.links.length === 3));
-const columns = ["learn", "tools", "shop", "software", "company"].map((id) => homeIndexColumn(id));
-ok("the index has the footer's five groups, five links each, and loses none", columns.length === 5 && columns.every((c) => c.top.length <= 5 && c.top.length + c.rest.length === c.group.links.length + (c.group.more?.length ?? 0)));
-ok("the rest of each group is in the page behind View all, not on another page", /<details /.test(code) && /View all \{top\.length \+ rest\.length\}/.test(code));
+{
+  // The footer is the page's index of everything: nothing in the menu may be missing from it.
+  const footer = new Set([...read("shared/components/marketing/MarketingFooter.tsx").matchAll(/href: "([^"]+)"/g)].map((m) => m[1]));
+  const missing = SITE_MENU.flatMap((g) => [...g.links, ...(g.more ?? [])]).filter((l) => !footer.has(l.href)).map((l) => l.href);
+  ok("the footer under the page lists every page the menu does", missing.length === 0 && /<MarketingFooter/.test(code), missing.join());
+}
 ok("both channels are on the page", /YOUTUBE_CHANNELS\.map/.test(code));
 ok("the owner's picture is the small file /about shows, never larger", /FOUNDER_PHOTO\.src/.test(code) && /sizes="200px"/.test(page) && /w-\[200px\]/.test(page));
 
@@ -172,7 +185,7 @@ ok("the header search fetches its list only when opened", /if \(!open\) return;[
 // ---- motion on the job line (owner, 2026-12-27): plain CSS that ends as the page is written, and nothing for reduced motion
 const css = read("app/globals.css");
 const motion = read("shared/components/homepage/HomeJobFlowMotion.tsx");
-ok("the job line, its five dots and labels carry the motion classes", /className="home-job-line /.test(page) && /className="home-job-dot /.test(page) && /\`home-job-label /.test(page) && /style=\{\{ "--i": i \} as CSSProperties\}/.test(page));
+ok("the job line, its five dots and labels carry the motion classes", /className="home-job-line /.test(page) && /className="home-job-dot /.test(page) && /home-job-label /.test(page) && /style=\{\{ "--i": i \} as CSSProperties\}/.test(page));
 ok("the line is not a list item (five stops stay five)", !/<li[^>]*home-job-line/.test(page) && /<span aria-hidden="true" className="home-job-line /.test(page));
 for (const name of ["home-job-draw", "home-job-dot"]) {
   const frames = new RegExp(`@keyframes ${name} \\{([\\s\\S]*?)\\n\\}\\n`).exec(css)?.[1] ?? "";

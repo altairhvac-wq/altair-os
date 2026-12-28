@@ -1,4 +1,4 @@
-import { SITE_MENU, type SiteMenuGroup } from "./site-menu";
+import { SITE_MENU } from "./site-menu";
 
 /**
  * What the home page shows that is not counted from another list: the Lab's units, and the pictures.
@@ -58,13 +58,6 @@ export const HOME_JOB_STOPS: readonly { readonly step: string; readonly text: st
   { step: "Work", text: "The tech finishes the work and its notes from the truck.", picture: { src: "/marketing/screenshots/technician/tech-complete-work.webp", width: 1179, height: 2097, alt: "The technician's phone on the screen that completes a job" }, tall: true },
   { step: "Paid", text: "The invoice goes out with a payment link and comes back paid.", picture: { src: "/marketing/screenshots/tour/invoice-paid-phone.webp", width: 1800, height: 1350, alt: "An invoice marked paid, with the payment recorded on it" } },
 ];
-
-/** A menu group's links, for the page's index: the first few shown, the rest behind "View all". */
-export function homeIndexColumn(id: SiteMenuGroup["id"], shown = 5): { readonly group: SiteMenuGroup; readonly top: SiteMenuGroup["links"]; readonly rest: readonly { readonly href: string; readonly label: string }[] } {
-  const group = SITE_MENU.find((g) => g.id === id);
-  if (!group) throw new Error(`No menu group ${id}`);
-  return { group, top: group.links.slice(0, shown), rest: [...group.links.slice(shown), ...(group.more ?? [])] };
-}
 
 /** The owner tools by the job they do, three to a group, from the menu's own sections. */
 export function homeOwnerGroups(names: readonly string[], each = 3): readonly { readonly name: string; readonly links: readonly { readonly href: string; readonly label: string }[] }[] {
