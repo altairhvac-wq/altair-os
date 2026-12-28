@@ -338,15 +338,19 @@ export function LabHome() {
         {forClass}
       </div>
 
-      <div className="grid gap-4 max-sm:hidden sm:gap-5">
-        {game}
+      <div className="grid gap-4 max-sm:hidden sm:gap-4">
+        {/* One line of buttons, then the equipment (owner: items start right under the menu). */}
+        <div className="grid items-stretch gap-3 lg:grid-cols-[minmax(0,1.55fr)_minmax(0,1fr)]">
+          {game}
+          <Ways row unit={kit.id} hints={hints} onHints={setHints} onWatch={() => start("watch")} onSim={() => start(sim)} />
+        </div>
         <Units unit={unitId} testing={testing} onPick={(u) => { setUnitId(u); setSection(null); }} />
         <div className="rounded-xl bg-[#f8f3e8] px-5 py-3 text-[14.5px] text-[#3b3527]">
           <h2 className="inline font-semibold text-[#14120e]">{brief.title}</h2> {brief.text} <span className="text-[#14120e]">{brief.quote}</span>
         </div>
 
-        <Ways unit={kit.id} hints={hints} onHints={setHints} onWatch={() => start("watch")} onSim={() => start(sim)} wide />
         <p className="-mt-1 flex flex-wrap items-center gap-x-5 gap-y-1 text-[14px] text-[#c9bfae]">
+          <HintsSwitch hints={hints} onHints={setHints} />
           <button type="button" onClick={() => front("room")} data-cta="hvac-lab-together" className={`inline-flex items-center gap-1.5 font-semibold text-[#e2c27e] underline-offset-4 hover:text-[#f7f3ea] hover:underline ${ring}`}>
             <Users aria-hidden="true" className="h-4 w-4 text-[#d4af58]" /> Play a call with a friend
           </button>
@@ -420,6 +424,14 @@ export function LabHome() {
           daily={open.daily === true}
           dare={dare && dare.id === open.fault ? dare.dare : undefined}
           crew={room.status === "open"}
+          // Another piece of equipment from the bench's own top bar: a new call on it. Not in a crew room (the host
+          // picks) or on a class sheet (the instructor did).
+          units={room.status === "open" || open.sheetCall ? undefined : UNITS.filter((u) => u.ready || u.id === open.unit)}
+          onUnit={(unit) => {
+            setUnitId(unit);
+            setSection(null);
+            start(open.mode, null, null, null, unit);
+          }}
           onFinished={open.sheetCall && sheet && sheet !== "new" ? (t) => setWork(saveTry(sheet, open.sheetCall as SheetCall, t)) : undefined}
           onClose={() => window.history.back()}
           onAnother={() => {
@@ -450,7 +462,18 @@ export function LabHome() {
 }
 
 /** The two ways in, side by side (owner 2026-12-20: phone buttons side by side, not stacked), and the hints switch. */
-function Ways({ unit, hints, onHints, onWatch, onSim, wide = false }: { readonly unit: string; readonly hints: boolean; readonly onHints: (on: boolean) => void; readonly onWatch: () => void; readonly onSim: () => void; /** "sm": compact on a phone, wide from a tablet up (the app's unit screen is one layout for both). */ readonly wide?: boolean | "sm" }) {
+function Ways({ unit, hints, onHints, onWatch, onSim, wide = false, row = false }: { readonly unit: string; readonly hints: boolean; readonly onHints: (on: boolean) => void; readonly onWatch: () => void; readonly onSim: () => void; /** "sm": compact on a phone, wide from a tablet up (the app's unit screen is one layout for both). */ readonly wide?: boolean | "sm"; /** The web page's one line: the two buttons alone, beside the rank and the day's call. */ readonly row?: boolean }) {
+  if (row)
+    return (
+      <div className="grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)] gap-3">
+        <button type="button" onClick={onWatch} data-cta="hvac-lab-watch" title={watchText(unit)} className={`flex min-h-[4.25rem] items-center justify-center gap-2 rounded-xl border border-[#d4af58] px-3 text-center font-semibold leading-tight text-[#f2d58a] hover:bg-[#d4af58]/15 ${ring}`}>
+          <Play aria-hidden="true" className="h-5 w-5 shrink-0" /> Watch troubleshooting
+        </button>
+        <button type="button" onClick={onSim} data-cta="hvac-lab-start" title={SIM_TEXT} className={`flex min-h-[4.25rem] items-center justify-center gap-2 rounded-xl bg-gradient-to-b from-[#f2d58a] to-[#c39a45] px-3 text-center text-[17px] font-semibold leading-tight text-[#14120e] shadow-[0_8px_24px_rgba(212,175,88,0.25)] hover:brightness-110 ${ring}`}>
+          <Wrench aria-hidden="true" className="h-5 w-5 shrink-0" /> Start simulator
+        </button>
+      </div>
+    );
   const big = wide === "sm" ? "min-h-[4.25rem] px-3 text-[15.5px] sm:min-h-[4.6rem] sm:px-5 sm:text-[17px]" : wide ? "min-h-[4.6rem] px-5 text-[17px]" : "min-h-[4.25rem] px-3 text-[15.5px]";
   const sub = wide === true ? "" : "max-sm:hidden";
   return (
@@ -465,14 +488,20 @@ function Ways({ unit, hints, onHints, onWatch, onSim, wide = false }: { readonly
           <span className={`text-[12.5px] font-medium leading-snug text-[#5a5141] ${sub}`}>{SIM_TEXT}</span>
         </button>
       </div>
-      <button type="button" role="switch" aria-checked={hints} onClick={() => onHints(!hints)} className={`ml-auto inline-flex min-h-[2.25rem] items-center gap-2 rounded-lg px-1 text-[13.5px] text-[#c9bfae] ${ring}`}>
-        <Lightbulb aria-hidden="true" className="h-4 w-4 text-[#d4af58]" /> Hints in the simulator
-        <span className={`relative h-5 w-9 rounded-full transition-colors ${hints ? "bg-[#d4af58]" : "bg-[rgba(230,227,220,0.22)]"}`}>
-          <span className={`absolute top-0.5 h-4 w-4 rounded-full bg-[#14120e] transition-[left] ${hints ? "left-[18px]" : "left-0.5"}`} />
-        </span>
-        <span className="w-6 text-left font-semibold text-[#f7f3ea]">{hints ? "On" : "Off"}</span>
-      </button>
+      <HintsSwitch hints={hints} onHints={onHints} />
     </div>
+  );
+}
+
+function HintsSwitch({ hints, onHints }: { readonly hints: boolean; readonly onHints: (on: boolean) => void }) {
+  return (
+    <button type="button" role="switch" aria-checked={hints} onClick={() => onHints(!hints)} className={`ml-auto inline-flex min-h-[2.25rem] items-center gap-2 rounded-lg px-1 text-[13.5px] text-[#c9bfae] ${ring}`}>
+      <Lightbulb aria-hidden="true" className="h-4 w-4 text-[#d4af58]" /> Hints in the simulator
+      <span className={`relative h-5 w-9 rounded-full transition-colors ${hints ? "bg-[#d4af58]" : "bg-[rgba(230,227,220,0.22)]"}`}>
+        <span className={`absolute top-0.5 h-4 w-4 rounded-full bg-[#14120e] transition-[left] ${hints ? "left-[18px]" : "left-0.5"}`} />
+      </span>
+      <span className="w-6 text-left font-semibold text-[#f7f3ea]">{hints ? "On" : "Off"}</span>
+    </button>
   );
 }
 
@@ -480,13 +509,13 @@ function Ways({ unit, hints, onHints, onWatch, onSim, wide = false }: { readonly
 function Units({ unit, testing, onPick }: { readonly unit: string; readonly testing: string | null; readonly onPick: (unit: string) => void }) {
   return (
     <section aria-labelledby="lab-units">
-      <div className="flex items-baseline justify-between">
+      <div className="flex items-baseline justify-between sm:sr-only">
         <h2 id="lab-units" className="text-[17px] font-semibold text-[#f7f3ea] sm:text-lg">
           Pick a unit to work on
         </h2>
         <span className="text-[12.5px] text-[#a89c88] sm:hidden">swipe {"\u2192"}</span>
       </div>
-      <ul className="-mx-4 mt-2.5 flex snap-x snap-mandatory gap-2.5 overflow-x-auto px-4 pb-1 [scrollbar-width:none] sm:mx-0 sm:grid sm:grid-cols-2 sm:overflow-visible sm:px-0">
+      <ul className="-mx-4 mt-2.5 sm:mt-0 flex snap-x snap-mandatory gap-2.5 overflow-x-auto px-4 pb-1 [scrollbar-width:none] sm:mx-0 sm:grid sm:grid-cols-3 sm:gap-3 sm:overflow-visible sm:px-0 lg:grid-cols-4 xl:grid-cols-6">
         {UNITS.map((u) => {
           const playable = u.ready || u.id === testing;
           const chosen = playable && unit === u.id;
@@ -499,14 +528,14 @@ function Units({ unit, testing, onPick }: { readonly unit: string; readonly test
                 aria-pressed={chosen}
                 onClick={() => onPick(u.id)}
                 data-cta={`hvac-lab-unit-${u.id}`}
-                className={`relative h-full w-full overflow-hidden rounded-2xl border text-left sm:flex sm:items-center sm:rounded-xl ${ring} ${chosen ? "border-[#d4af58]" : "border-[rgba(230,227,220,0.14)]"} bg-[#16140f] disabled:cursor-default`}
+                className={`relative h-full w-full overflow-hidden rounded-2xl border text-left sm:flex sm:flex-col sm:rounded-xl ${ring} ${chosen ? "border-[#d4af58] shadow-[0_0_0_1px_#d4af58,0_0_22px_rgba(212,175,88,0.28)]" : "border-[rgba(212,175,88,0.24)] enabled:hover:border-[#d4af58]/70"} bg-[#14150f] disabled:cursor-default`}
               >
-                <span className={`absolute left-2.5 top-2.5 z-[1] rounded-full px-2 py-0.5 text-[11.5px] font-bold sm:left-1.5 sm:top-1.5 sm:px-1.5 sm:text-[10.5px] ${u.ready ? "bg-[#8fd3b0] text-[#0e1a14]" : "bg-[#f2d58a] text-[#14120e]"}`}>
+                <span className={`absolute left-2.5 top-2.5 z-[1] rounded-full border border-[rgba(212,175,88,0.55)] px-2 py-0.5 text-[11.5px] font-bold ${u.ready ? "bg-[rgba(10,11,9,0.82)] text-[#f2d58a]" : "bg-[#f2d58a] text-[#14120e]"}`}>
                   {tag}
                 </span>
                 {/* eslint-disable-next-line @next/next/no-img-element -- small fixed cards; the furnace picture is already a sized webp */}
-                <img src={u.image} alt="" loading="lazy" className={`h-32 w-full bg-black object-cover sm:h-[4.5rem] sm:w-28 sm:shrink-0 ${playable ? "object-[50%_30%]" : "opacity-60 grayscale-[40%]"}`} />
-                <span className="block px-3 py-2.5 sm:py-1.5">
+                <img src={TILE_PICTURES[u.id]?.src ?? u.image} alt="" loading="lazy" style={{ objectPosition: TILE_PICTURES[u.id]?.at ?? "50% 30%" }} className={`h-32 w-full shrink-0 bg-black object-cover ${playable ? "" : "opacity-60 grayscale-[40%]"}`} />
+                <span className="block px-3 py-2.5 sm:py-2">
                   <span className="block font-semibold text-[#f7f3ea]">{u.name}</span>
                   <span className="block text-[12.5px] text-[#a89c88]">{playable ? u.detail : `${u.detail}. Coming soon.`}</span>
                 </span>
@@ -518,6 +547,12 @@ function Units({ unit, testing, onPick }: { readonly unit: string; readonly test
     </section>
   );
 }
+
+/** The home page's showcase pictures, where a unit has one. */
+const TILE_PICTURES: Readonly<Record<string, { readonly src: string; readonly at: string }>> = {
+  furnace: { src: "/marketing/hero/lab-furnace.webp", at: "16% 50%" },
+  ch: { src: "/marketing/hero/lab-chiller.webp", at: "12% 50%" },
+};
 
 const UNIT_NAMES: Readonly<Record<string, string>> = Object.fromEntries(UNITS.map((u) => [u.id, u.name]));
 
@@ -532,7 +567,7 @@ function GameStrip({ progress, onStart, onCard }: { readonly progress: ReturnTyp
     const id = window.setTimeout(() => setDay(dayNumber()), 0);
     return () => window.clearTimeout(id);
   }, []);
-  if (day === null) return <div className="h-[86px]" aria-hidden="true" />;
+  if (day === null) return <div className="h-[86px] sm:h-[4.25rem]" aria-hidden="true" />;
   const career = careerOf(progress.solved);
   const today = callOfTheDay(day);
   const doneToday = progress.streak.last === day;
@@ -542,7 +577,7 @@ function GameStrip({ progress, onStart, onCard }: { readonly progress: ReturnTyp
   const next = career.next;
   // What the next rank still needs, in the order a player can do something about it.
   const need = !next ? "" : career.proven < next.proven ? `${next.proven - career.proven} more to ${next.title}` : career.units < next.units ? `Try another unit for ${next.title}` : `${next.hard - career.hard} harder calls to ${next.title}`;
-  const cell = `flex min-h-[86px] min-w-0 flex-col justify-center overflow-hidden rounded-xl border px-2.5 py-2 text-left sm:px-3.5 ${ring}`;
+  const cell = `flex min-h-[86px] sm:min-h-[4.25rem] min-w-0 flex-col justify-center overflow-hidden rounded-xl border px-2.5 py-2 text-left sm:px-3.5 ${ring}`;
   const head = "text-[12px] font-semibold leading-tight sm:text-[13px]";
   const big = "text-[14.5px] font-semibold leading-tight text-[#f7f3ea] sm:text-base";
   const small = "mt-1 text-[12px] leading-tight text-[#c9bfae] sm:text-[13px]";
@@ -557,7 +592,7 @@ function GameStrip({ progress, onStart, onCard }: { readonly progress: ReturnTyp
         <span className={big}>{career.rank.title}</span>
         {next ? (
           <>
-            <span className="mt-1.5 h-1.5 overflow-hidden rounded-full bg-[rgba(230,227,220,0.12)]" aria-hidden="true">
+            <span className="mt-1.5 h-1.5 overflow-hidden rounded-full bg-[rgba(230,227,220,0.12)] sm:hidden" aria-hidden="true">
               <span className="block h-full rounded-full bg-[#d4af58]" style={{ width: `${Math.round(career.toNext * 100)}%` }} />
             </span>
             <span className={small}>{need}</span>
@@ -574,7 +609,7 @@ function GameStrip({ progress, onStart, onCard }: { readonly progress: ReturnTyp
         <span className={big}>{career.rank.title}</span>
         {next ? (
           <>
-            <span className="mt-1.5 h-1.5 overflow-hidden rounded-full bg-[rgba(230,227,220,0.12)]" aria-hidden="true">
+            <span className="mt-1.5 h-1.5 overflow-hidden rounded-full bg-[rgba(230,227,220,0.12)] sm:hidden" aria-hidden="true">
               <span className="block h-full rounded-full bg-[#d4af58]" style={{ width: `${Math.round(career.toNext * 100)}%` }} />
             </span>
             <span className={small}>{need}</span>

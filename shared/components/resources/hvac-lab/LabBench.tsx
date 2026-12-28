@@ -1,9 +1,12 @@
 "use client";
 
-import { ArrowLeft, ArrowRight, Check, ChevronRight, Fan, Flame, List, Lock, MessageCircle, RotateCcw, Undo2, Volume2, VolumeX, X } from "lucide-react";
-import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
+import {
+  AirVent, ArrowLeft, ArrowRight, Box, Cable, Check, ChevronDown, ChevronRight, CircuitBoard, Cog, Droplets, Fan, Flame, Gauge, House, Laptop, List, Lock, Maximize, MessageCircle, Minimize, Power, RotateCcw,
+  SlidersHorizontal, Smartphone, Snowflake, Thermometer, Undo2, Volume2, VolumeX, Wind, X,
+} from "lucide-react";
+import { createElement, useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { AltairLogo } from "@/shared/components/brand/AltairLogo";
-import { premiumHeading } from "@/shared/lib/site/premium-font";
+import { premiumHeading, premiumUi } from "@/shared/lib/site/premium-font";
 import { trackEngagement } from "@/shared/lib/analytics/client";
 import { LAB_RETURN_LABEL, type LabStage, labLabels, labLeftLabel, labAppStepLabel } from "@/shared/lib/hvac-lab/analytics";
 import { runningApp } from "@/shared/components/pwa/running-app";
@@ -100,6 +103,28 @@ const useWide = () => useSyncExternalStore(watchWide, () => window.matchMedia(WI
 
 const NOWHERE: readonly Point[] = [];
 
+/** The line icon beside each section in the side menu. A section not named here gets the control board's. */
+const SECTION_ICONS: readonly (readonly [RegExp, typeof House])[] = [
+  [/^(system|unit|roof|room|plant)$/, House],
+  [/^(tstat|wall|thermostat|subbase)$/, Thermometer],
+  [/^(power|switch|disconnect|disc|mcc)$/, Power],
+  [/^(burner|burners|heat|top)$/, Flame],
+  [/^(blower|fan|condenser|condensing)$/, Fan],
+  [/^(compressor|compressors|comp)$/, Cog],
+  [/^(valves|valve|side|td7)$/, Gauge],
+  [/^(drive)$/, SlidersHorizontal],
+  [/^(indoor|evaporator|sensor|filters|coils)$/, Snowflake],
+  [/^(chwPump|cwPump|piping|oil|evap)$/, Droplets],
+  [/^(intake|return|duct|mixing|economizer|inducer|outside)$/, Wind],
+  [/^(terminals|terminalsIn)$/, Cable],
+  [/^(head|inside|ah)$/, AirVent],
+  [/^(remote)$/, Smartphone],
+];
+const sectionIcon = (id: string) => SECTION_ICONS.find(([re]) => re.test(id))?.[1] ?? CircuitBoard;
+
+/** The equipment a call can be moved to from the bench's top bar. */
+type UnitChoice = { readonly id: string; readonly name: string };
+
 /** Readings as they are written on the schematic: the newest of each, where it was taken. */
 function notesFrom(kit: AnyKit, log: readonly LogEntry[]): readonly Note[] {
   const seen = new Set<string>();
@@ -133,7 +158,7 @@ const LINE_VOLTS: Readonly<Record<string, string | null>> = {
 /** What a unit with a fault isn't doing: "Something else is keeping this boiler from heating." */
 const doing = (missing: string) => (missing === "heat" ? "heating" : missing === "air" ? "moving air" : /cool|cold/.test(missing) ? "cooling" : "working right");
 
-export function LabBench(props: { readonly kit?: AnyKit; readonly fault: Fault | null; readonly mode: LabMode; readonly onClose: () => void; readonly onAnother: () => void; readonly onTry?: () => void; /** This is the Call of the Day. */ readonly daily?: boolean; /** A class sheet is waiting for this call's result. */ readonly onFinished?: (t: Try) => void; /** The score a friend dared this player to beat on this call. */ readonly dare?: Dare; /** The call is being worked by a crew in a room: readings are shared. */ readonly crew?: boolean }) {
+export function LabBench(props: { readonly kit?: AnyKit; readonly fault: Fault | null; readonly mode: LabMode; readonly onClose: () => void; readonly onAnother: () => void; readonly onTry?: () => void; /** This is the Call of the Day. */ readonly daily?: boolean; /** A class sheet is waiting for this call's result. */ readonly onFinished?: (t: Try) => void; /** The score a friend dared this player to beat on this call. */ readonly dare?: Dare; /** The call is being worked by a crew in a room: readings are shared. */ readonly crew?: boolean; /** Other equipment the learner can switch to, when a switch makes sense. */ readonly units?: readonly UnitChoice[]; readonly onUnit?: (unit: string) => void }) {
   const kit = props.kit ?? FURNACE_KIT;
   return (
     <KitContext.Provider value={kit}>
@@ -142,7 +167,7 @@ export function LabBench(props: { readonly kit?: AnyKit; readonly fault: Fault |
   );
 }
 
-function Bench({ kit, fault, mode, onClose, onAnother, onTry, daily = false, onFinished, dare, crew = false }: { readonly kit: AnyKit; readonly fault: Fault | null; readonly mode: LabMode; readonly onClose: () => void; readonly onAnother: () => void; readonly onTry?: () => void; /** This is the Call of the Day. */ readonly daily?: boolean; /** A class sheet is waiting for this call's result. */ readonly onFinished?: (t: Try) => void; readonly dare?: Dare; readonly crew?: boolean }) {
+function Bench({ kit, fault, mode, onClose, onAnother, onTry, daily = false, onFinished, dare, crew = false, units, onUnit }: { readonly kit: AnyKit; readonly fault: Fault | null; readonly mode: LabMode; readonly onClose: () => void; readonly onAnother: () => void; readonly onTry?: () => void; /** This is the Call of the Day. */ readonly daily?: boolean; /** A class sheet is waiting for this call's result. */ readonly onFinished?: (t: Try) => void; readonly dare?: Dare; readonly crew?: boolean; readonly units?: readonly UnitChoice[]; readonly onUnit?: (unit: string) => void }) {
   const furnace = kit.id === "furnace";
   const spec = useMemo(
     () => (furnace ? furnaceStage(WiringDiagram, DIAGRAM_SIZE) : kit.id === "hp" ? hpStage(HpWiringDiagram, HP_DIAGRAM_SIZE) : kit.id === "ms" ? msStage(MsWiringDiagram, MS_DIAGRAM_SIZE) : kit.id === "gp" ? gpStage(GpWiringDiagram, GP_DIAGRAM_SIZE) : kit.id === "bo" ? boStage(BoWiringDiagram, BO_DIAGRAM_SIZE) : kit.id === "rt" ? rtStage(RtWiringDiagram, RT_DIAGRAM_SIZE) : kit.id === "wi" ? wiStage(WiWiringDiagram, WI_DIAGRAM_SIZE) : kit.id === "ip" ? ipStage(IpWiringDiagram, IP_DIAGRAM_SIZE) : kit.id === "ch" ? chStage(ChWiringDiagram, CH_DIAGRAM_SIZE) : kit.id === "ah" ? ahStage(AhWiringDiagram, AH_DIAGRAM_SIZE) : acStage(AcWiringDiagram, AC_DIAGRAM_SIZE)),
@@ -667,7 +692,7 @@ function Bench({ kit, fault, mode, onClose, onAnother, onTry, daily = false, onF
               : "Click one of the marks to use it there.";
 
   return (
-    <div ref={root} role="dialog" aria-modal="true" aria-label="HVAC Lab bench" tabIndex={-1} className={`${styles.bench} ${premiumHeading.variable} ${mode === "live" ? styles.live : ""} ${watch ? styles.cinema : ""} ${styles[`tab_${tab}`]} ${safe ? styles.making : ""}`}>
+    <div ref={root} role="dialog" aria-modal="true" aria-label="HVAC Lab bench" tabIndex={-1} className={`${styles.bench} ${premiumHeading.variable} ${premiumUi.variable} ${mode === "live" ? styles.live : ""} ${watch ? styles.cinema : ""} ${styles[`tab_${tab}`]} ${safe ? styles.making : ""}`}>
       <header className={styles.top} inert={sheet !== "none"}>
         <button type="button" className={styles.leave} onClick={onClose} aria-label="Leave the lab">
           <X aria-hidden="true" size={19} />
@@ -676,6 +701,28 @@ function Bench({ kit, fault, mode, onClose, onAnother, onTry, daily = false, onF
           <AltairLogo variant="white" size="sm" showWordmark={false} />
           Altair <i>HVAC Lab</i>
         </p>
+        {units && onUnit && mode !== "tour" && !watch && !safe ? (
+          <label className={styles.unitPick}>
+            <span className={styles.srOnly}>Equipment</span>
+            <select
+              value={kit.id}
+              data-cta="hvac-lab-switch-unit"
+              onChange={(e) => {
+                const next = units.find((u) => u.id === e.target.value);
+                if (!next) return;
+                if (ownReadings && !done && !window.confirm(`Switch to the ${next.name.toLowerCase()}? This call will be left unfinished.`)) return;
+                onUnit(next.id);
+              }}
+            >
+              {units.map((u) => (
+                <option key={u.id} value={u.id}>
+                  {u.name}
+                </option>
+              ))}
+            </select>
+            <ChevronDown aria-hidden="true" size={14} />
+          </label>
+        ) : null}
         {fault ? (
           <button type="button" className={styles.callKey} onClick={() => setSheet(screen.fixed && done ? "tell" : "again")}>
             <MessageCircle aria-hidden="true" size={16} />
@@ -725,6 +772,7 @@ function Bench({ kit, fault, mode, onClose, onAnother, onTry, daily = false, onF
             </button>
           </div>
         ) : null}
+        <FullScreenKey />
       </header>
 
       <nav className={styles.phoneTabs} aria-label="Lab panels" inert={sheet !== "none"}>
@@ -744,28 +792,36 @@ function Bench({ kit, fault, mode, onClose, onAnother, onTry, daily = false, onF
             <div className={`${styles.views} ${kit.views.length > 6 ? styles.manyViews : ""}`} role="group" aria-label="Choose a section">
               {canTool ? (
                 <button type="button" data-view="tool" aria-pressed={toolOpen} className={styles.view3d} onClick={() => setToolOpen(true)}>
+                  <Laptop aria-hidden="true" size={17} className={styles.viewIcon} />
                   <span className={styles.long}>Laptop</span>
                   <span className={styles.short}>PC</span>
                 </button>
               ) : null}
               {can3d ? (
                 <button type="button" data-view="3d" aria-pressed={in3d} className={styles.view3d} onClick={() => setIn3d((x) => !x)}>
+                  <Box aria-hidden="true" size={17} className={styles.viewIcon} />
                   <span className={styles.long}>3D</span>
                   <span className={styles.short}>3D</span>
                 </button>
               ) : null}
               {(kit.views as readonly { id: string; label: string; short: string }[]).map((v) => (
                 <button key={v.id} type="button" data-view={v.id} aria-pressed={view === v.id} className={`${toolViews.has(v.id) ? styles.useful : ""} ${view !== v.id && tip?.points.some((p) => p.view === v.id && marked.has(p.id)) ? styles.marked : ""}`} onClick={() => setView(v.id)}>
+                  <SectionIcon id={v.id} />
                   <span className={styles.long}>{v.label}</span>
                   <span className={styles.short}>{v.short}</span>
                 </button>
               ))}
             </div>
-            <ol className={styles.sequence} aria-label="What you can see and hear, in the order it should happen">
-              {(kit.signs(f, showCodes) as readonly { name: string; value: string; on: boolean; spin?: number; mono?: boolean }[]).map((sg) => (
-                <Sign key={sg.name} name={sg.name} on={sg.on} value={sg.value} spin={sg.spin} mono={sg.mono} />
-              ))}
-            </ol>
+            <div className={styles.status}>
+              <p className={styles.statusHead} aria-hidden="true">
+                What you see <i />
+              </p>
+              <ol className={styles.sequence} aria-label="What you can see and hear, in the order it should happen">
+                {(kit.signs(f, showCodes) as readonly { name: string; value: string; on: boolean; spin?: number; mono?: boolean }[]).map((sg) => (
+                  <Sign key={sg.name} name={sg.name} on={sg.on} value={sg.value} spin={sg.spin} mono={sg.mono} />
+                ))}
+              </ol>
+            </div>
           </div>
           <div className={styles.stageWrap}>
             {in3d && spec.model3d && !safe ? (
@@ -873,6 +929,9 @@ function Bench({ kit, fault, mode, onClose, onAnother, onTry, daily = false, onF
               </p>
             ) : null}
           </div>
+          {mode !== "tour" && !watch ? (
+            <CallSteps at={safe || screen.fixed || sheet === "result" || sheet === "report" || sheet === "tell" ? 3 : sheet === "answer" ? 2 : ownReadings || screen.red ? 1 : 0} onDiagnose={!safe && !screen.fixed ? openAnswer : undefined} />
+          ) : null}
           <div className={`${styles.tray} ${safe ? styles.lockTray : ""}`} hidden={Boolean(watch)}>
             {watch ? null : <Meter screen={bench} actions={actions} plain={mode === "help" || mode === "tour"} fieldpiece={Boolean(spec.fieldpiece) && !(safe && window.matchMedia("(max-width: 1020px)").matches)} />}
             {safe ? (
@@ -1439,5 +1498,48 @@ function ResultSheet({
         </div>
       </div>
     </div>
+  );
+}
+
+function SectionIcon({ id }: { readonly id: string }) {
+  return createElement(sectionIcon(id), { "aria-hidden": true, size: 17, className: styles.viewIcon });
+}
+
+/** Where this call stands. Only "Diagnose" is a button: it is the same as "I found it". */
+function CallSteps({ at, onDiagnose }: { readonly at: number; readonly onDiagnose?: () => void }) {
+  return (
+    <ol className={styles.callSteps} aria-label="Where this call stands">
+      {["Inspect", "Test", "Diagnose", "Repair"].map((name, i) => (
+        <li key={name} data-state={i === at ? "now" : i < at ? "done" : "next"} aria-current={i === at ? "step" : undefined}>
+          {i === 2 && onDiagnose ? (
+            <button type="button" onClick={onDiagnose}>
+              <b>{i + 1}</b> {name}
+            </button>
+          ) : (
+            <span>
+              <b>{i + 1}</b> {name}
+            </span>
+          )}
+        </li>
+      ))}
+    </ol>
+  );
+}
+
+const canFull = () => typeof document !== "undefined" && document.fullscreenEnabled === true;
+const watchFull = (onChange: () => void) => {
+  document.addEventListener("fullscreenchange", onChange);
+  return () => document.removeEventListener("fullscreenchange", onChange);
+};
+
+/** Full screen, where the browser has it (an iPhone does not, so the button is not drawn there). */
+function FullScreenKey() {
+  const can = useSyncExternalStore(watchFull, canFull, () => false);
+  const full = useSyncExternalStore(watchFull, () => Boolean(document.fullscreenElement), () => false);
+  if (!can) return null;
+  return (
+    <button type="button" className={styles.fullKey} aria-pressed={full} aria-label={full ? "Leave full screen" : "Full screen"} onClick={() => void (full ? document.exitFullscreen() : document.documentElement.requestFullscreen())}>
+      {full ? <Minimize aria-hidden="true" size={17} /> : <Maximize aria-hidden="true" size={17} />}
+    </button>
   );
 }
