@@ -1,4 +1,4 @@
-import Image from "next/image";
+import Image, { getImageProps } from "next/image";
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { ArrowRight, BookOpen, ChartNoAxesColumn, FlaskConical, GraduationCap, Laptop, ListChecks, ShoppingCart, Users } from "lucide-react";
@@ -13,8 +13,11 @@ import css from "./home-premium.module.css";
  * button; then one row naming the places, each with a number counted from that place's own list. On a computer it all
  * shares the first screen with the headline and the Lab window.
  *
- * The three pictures are cut from the owner's design while he decides how to replace them (his own photographs, or new
- * ones made at full size). The laptop's screen is a real capture of the software's dispatch board.
+ * The students' and technicians' pictures are cut from the owner's design until they are replaced (their own photographs,
+ * or new ones made at full size). The business owners' picture is the owner's own choice (2026-12-28: a computer with a
+ * phone in front of it; it is there to appeal to the visitor, not to document a screen). Its screens are part of the
+ * artwork, not captures of the app. It comes in two cuts, because the computer card's frame is nearly square and the
+ * tablet's is a wide strip.
  */
 
 export type EcosystemCard = {
@@ -23,7 +26,8 @@ export type EcosystemCard = {
   readonly text: string;
   /** The phone design's shorter sentence, for three cards side by side. */
   readonly shortText: string;
-  readonly picture: { readonly src: string; readonly alt: string };
+  /** `wideSrc` is a second cut of the same picture for the tablet's wide strip, where one cut cannot serve both. */
+  readonly picture: { readonly src: string; readonly alt: string; readonly wideSrc?: string };
   readonly cta: { readonly href: string; readonly label: string };
 };
 
@@ -48,6 +52,19 @@ const PLACE_WIDTH = { school: 245, lab: 261, exams: 273, store: 203, software: 2
 
 const TAGLINE = ["Train", "Practice", "Certify (exam prep)", "Buy tools", "Run your business"] as const;
 
+function CardPicture({ picture }: { readonly picture: EcosystemCard["picture"] }) {
+  const common = { alt: picture.alt, fill: true, sizes: "(min-width: 1280px) 17vw, 14rem", quality: 90 } as const;
+  if (!picture.wideSrc) return <Image {...common} src={picture.src} alt={picture.alt} />;
+  const { props: computer } = getImageProps({ ...common, src: picture.src });
+  const { props: strip } = getImageProps({ ...common, src: picture.wideSrc });
+  return (
+    <picture>
+      <source media="(min-width: 1280px)" srcSet={computer.srcSet} sizes={computer.sizes} />
+      <img {...strip} alt={picture.alt} />
+    </picture>
+  );
+}
+
 export function HomeEcosystem({ cards, places }: { readonly cards: readonly EcosystemCard[]; readonly places: readonly EcosystemPlace[] }) {
   return (
     <div className={css.eco} data-ecosystem>
@@ -69,7 +86,7 @@ export function HomeEcosystem({ cards, places }: { readonly cards: readonly Ecos
               <li key={card.id}>
                 <Link href={card.cta.href} data-track={`home-path-${card.id}`} data-path={card.id} className={css.card}>
                   <span className={css.photo}>
-                    <Image src={card.picture.src} alt={card.picture.alt} fill sizes="(min-width: 1280px) 17vw, 14rem" quality={90} />
+                    <CardPicture picture={card.picture} />
                   </span>
                   <span className={css.body}>
                     {CARD_ICON[card.id](css.icon)}
