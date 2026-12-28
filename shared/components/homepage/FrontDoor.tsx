@@ -152,7 +152,7 @@ export function FrontDoor({ offer, directoryCount }: { readonly offer: FoundingO
       id: "owners",
       who: "Business Owners",
       text: "Run calls, estimates, dispatch, and invoicing with Altair Operating System.",
-      shortText: "Run calls, estimates, dispatch, and invoicing with our software.",
+      shortText: "Run calls, estimates, dispatch, and invoicing with Altair.",
       // The owner's pick (2026-12-28: "a business photo there of profits going through the roof"). The chart carries no figures.
       picture: {
         src: "/marketing/home/audience-owner-profit.webp",

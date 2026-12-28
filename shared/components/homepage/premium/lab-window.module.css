@@ -516,6 +516,10 @@
   color: #f2d58a;
   border-color: #f2d58a;
 }
+/* The phone design's "next step" button. A wider window has the four steps a click apart already. */
+.round.skip {
+  display: none;
+}
 .steps {
   position: absolute;
   left: calc(198 * var(--s));
@@ -580,14 +584,14 @@
     border-radius: 14px;
     display: grid;
     grid-template-columns: 5.9rem minmax(0, 1fr);
-    grid-template-rows: auto 11.5rem auto;
+    grid-template-rows: auto 11rem auto;
     overflow: hidden;
   }
   .top {
     position: relative;
     grid-column: 1 / -1;
     display: flex;
-    height: 3rem;
+    height: 2.75rem;
     align-items: center;
     justify-content: space-between;
     gap: 0.5rem;
@@ -720,15 +724,24 @@
   .play[data-showing="false"] {
     display: none;
   }
-  .full {
+  /* The phone design: play, next step, the four steps, and into the Lab. Five places down the side, as it draws them
+     (the calls are one tap away under Troubleshoot). */
+  .side li:nth-child(6) {
     display: none;
+  }
+  .round.skip {
+    display: inline-flex;
+    width: 1.9rem;
+  }
+  .full {
+    width: 1.7rem;
   }
   .steps {
     position: static;
     width: auto;
     flex: 1;
     height: 2.1rem;
-    grid-template-columns: repeat(4, minmax(0, 1fr));
+    grid-template-columns: 1.12fr 0.86fr 1.22fr 1.02fr;
   }
   .steps button {
     gap: 0.25rem;
@@ -736,6 +749,9 @@
   }
 }
 @container (max-width: 360px) {
+  .round.skip {
+    display: none;
+  }
   .steps button span {
     display: none;
   }

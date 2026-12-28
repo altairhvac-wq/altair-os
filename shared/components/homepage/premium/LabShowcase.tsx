@@ -20,6 +20,7 @@ import {
   Pause,
   Play,
   Settings,
+  SkipForward,
   Stethoscope,
   Thermometer,
   Waypoints,
@@ -173,6 +174,7 @@ export function LabShowcase({ units }: { readonly units: readonly ShowcaseUnit[]
     setPopover(null);
     setPlaying(true);
   };
+  const nextStep = () => chooseStep(STEPS[(STEPS.findIndex((s) => s.id === step) + 1) % STEPS.length].id);
   const fullScreen = () => {
     const element = root.current;
     if (document.fullscreenElement) void document.exitFullscreen();
@@ -424,6 +426,9 @@ export function LabShowcase({ units }: { readonly units: readonly ShowcaseUnit[]
           </button>
           <button type="button" className={`${css.round} ${css.pause}`} data-showing={playing} onClick={() => setPlaying(false)} aria-label="Pause the walk through">
             <Pause aria-hidden="true" />
+          </button>
+          <button type="button" className={`${css.round} ${css.skip}`} onClick={nextStep} aria-label="Next step of the call">
+            <SkipForward aria-hidden="true" />
           </button>
           <ol className={css.steps} aria-label="How a call goes">
             {STEPS.map((s, i) => (
