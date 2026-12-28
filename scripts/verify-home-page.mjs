@@ -49,7 +49,7 @@ for (const p of pictures) {
 }
 for (const u of HOME_LAB_UNITS) ok(`${u.image} is a file`, existsSync(`public${u.image}`));
 ok("a screen is wide enough to stay sharp at the size it is shown", Object.values(HOME_PICTURES).every((p) => p.width >= 1100));
-ok("no stock or generated picture: every picture is under the site's own marketing folders", pictures.every((p) => /^\/marketing\/(home|screenshots\/(tour|technician))\//.test(p.src)));
+ok("no stock or generated picture: every picture is under the site's own marketing folders", pictures.every((p) => /^\/marketing\/(home|hvac-lab|screenshots\/(tour|technician))\//.test(p.src)));
 
 // ---- every number is counted, none typed
 ok("no count is typed into the page", !/\b(52|91|418|201|619|22|17|10|39)\b(?!\s*(px|rem|%|vw|ms))/.test(code.replace(/className=\{?`[^`]*`\}?|className="[^"]*"|sizes="[^"]*"/g, "").replace(/\$121/g, "")), /.{30}\b(52|91|418|201|619|22|17|10|39)\b.{20}/.exec(code.replace(/className=\{?`[^`]*`\}?|className="[^"]*"|sizes="[^"]*"/g, "").replace(/\$121/g, ""))?.[0]);
@@ -60,18 +60,23 @@ ok("the sign-up offer's seats and date come from the offer, and only while it is
 ok("the trial's length is the offer's or the standard trial's, never both", /offer \? `\$\{offerLength\(offer\)\} free, no credit card` : `\$\{PRICING_FACTS\.trialDays\} days free, no credit card`/.test(page) && !/14[- ]day|6 months/i.test(code));
 
 // ---- the page's ten parts, in the brief's order
-const marks = ['BAND.hero', 'id="home-doors"', 'id="home-show"', 'id="home-software"', 'id="home-techs"', 'id="home-owners"', 'id="home-directory"', 'id="home-who"', 'id="home-index"', 'aria-label="Where to start"'];
+const marks = ['<PremiumHero', '<AudiencePaths', 'id="home-show"', 'id="home-software"', 'id="home-techs"', 'id="home-owners"', 'id="home-directory"', 'id="home-who"', 'id="home-index"', 'aria-label="Where to start"'];
 const at = marks.map((m) => page.indexOf(m, page.indexOf("return (\n    <div")));
 ok("the ten parts are there, in order", at.every((x, i) => x > 0 && (i === 0 || x > at[i - 1])), at.join());
-ok("one headline", (code.match(/<h1 /g) ?? []).length === 1 && /Learn it\.[\s\S]{0,120}Practice it\.[\s\S]{0,120}Run the shop\./.test(code));
-ok("four doors, each with a picture, three links and one button", (code.match(/who: "/g) ?? []).length === 4 && (code.match(/links: \[menuLink\([^\]]*\]/g) ?? []).every((l) => (l.match(/menuLink\(/g) ?? []).length === 3) && (code.match(/picture: HOME_PICTURES\./g) ?? []).length === 4);
-ok("the doors say Free or Paid plainly", /door\.tag === "free" \? "Free" : "Paid"/.test(code) && (code.match(/tag: "free",/g) ?? []).length === 3 && (code.match(/tag: "paid",/g) ?? []).length === 1);
+const hero = read("shared/components/homepage/premium/PremiumHero.tsx");
+const pathsFile = read("shared/components/homepage/premium/AudiencePaths.tsx");
+const showcase = read("shared/components/homepage/premium/LabShowcase.tsx");
+ok("one headline", (code.match(/<h1 /g) ?? []).length === 0 && (hero.match(/<h1 /g) ?? []).length === 1 && /Learn it\. Practice it\.[\s\S]{0,80}Run the shop\./.test(hero));
+const pathIds = [...code.matchAll(/id: "(students|technicians|owners)",/g)].map((m) => m[1]);
+ok("three paths: students, technicians, business owners, in that order", pathIds.join() === "students,technicians,owners" && (code.match(/who: "For /g) ?? []).length === 3);
+ok("each path has a real picture of ours, its links and one button", (code.match(/picture: (\{ \.\.\.)?HOME_PICTURES\./g) ?? []).length === 3 && (code.match(/cta: \{ href: [A-Z_]+, label: "/g) ?? []).length === 3 && (pathsFile.match(/path\.cta\.label/g) ?? []).length === 1);
+ok("no photograph of a person stands in for a real one (the brief's were drawn by an AI)", !/\.(jpg|jpeg|png)"/.test(code.slice(code.indexOf("const paths"), code.indexOf("const panel"))));
 ok("four showcase tabs, every panel in the page", (code.match(/id: "(call|lesson|price|job)",/g) ?? []).length === 4 && read("shared/components/homepage/HomeShowcase.tsx").includes('"sm:hidden"') && !/tabs\.filter|active === tab\.id \? tab\.panel/.test(read("shared/components/homepage/HomeShowcase.tsx")));
 ok("the software band shows the job in five stops", HOME_JOB_STOPS.length === 5 && HOME_JOB_STOPS.map((s) => s.step).join() === "Lead,Estimate,Dispatch,Work,Paid" && /One job\. Five stops\. One record\./.test(code));
 ok("the software's price, trial and setup call are in the page, not only the menu", /Plans from \{formatUsd\(fromPrice\)\}\/month/.test(code) && /Every feature on every plan\./.test(code) && /One-on-one setup call included\./.test(code));
 ok("the honest list is linked", /#not-yet/.test(code) && /what it does not do yet/.test(code));
 ok("the trial is asked for in the software band and the closing band only", (code.match(/href="\/signup"/g) ?? []).length === 2 && code.indexOf('href="/signup"') > code.indexOf('id="home-software"'));
-ok("the first screen's two buttons are the Lab and one job", /data-track="home-hero-lab"/.test(code) && /href="\/how-it-works" data-track="home-hero-job"/.test(code));
+ok("the first screen's two buttons are the Lab and the software", /href=\{labHref\} data-track="home-hero-lab"/.test(hero) && /href=\{secondary\.href\} data-track="home-hero-software"/.test(hero) && /labHref=\{HVAC_LAB_PATH\}/.test(code) && /secondary=\{\{ href: SOFTWARE_HOME_PATH,/.test(code));
 ok("the owners' tools are grouped by job, three to a group", homeOwnerGroups(["Price your work", "Pay your team", "Get paid", "Plan the business"]).every((g) => g.links.length === 3));
 const columns = ["learn", "tools", "shop", "software", "company"].map((id) => homeIndexColumn(id));
 ok("the index has the footer's five groups, five links each, and loses none", columns.length === 5 && columns.every((c) => c.top.length <= 5 && c.top.length + c.rest.length === c.group.links.length + (c.group.more?.length ?? 0)));
@@ -91,6 +96,53 @@ ok("the product is called by its name", !/Altair OS\b/.test(code));
 ok("no em dash", !code.includes("\u2014"));
 ok("no price or rating beyond the plan price and the example's own rate", !/\$\s?\d/.test(words.replace(/\$121/g, "")), /.{20}\$\s?\d.{10}/.exec(words.replace(/\$121/g, ""))?.[0]);
 ok("the example's rate in the words is the one in the picture", /\$121 an hour/.test(code) && HOME_PICTURES.labor.alt.includes("121 dollars an hour"));
+
+// ---- the premium first screen (owner's redesign brief, 2026-12-27): everything on the Lab showcase is the Lab's own
+{
+  const { homeLabShowcase } = await import("@/shared/lib/site/home-lab-showcase-build.ts");
+  const { FURNACE_KIT } = await import("@/shared/lib/hvac-lab/kits/furnace.ts");
+  const units = homeLabShowcase();
+  ok("the showcase carries four units: furnace, rooftop unit, boiler, chiller", units.map((u) => u.id).join() === "furnace,rt,bo,ch");
+  ok("every showcase unit is one the Lab has open", units.every((u) => HOME_LAB_UNITS.some((h) => h.id === u.id)));
+  for (const u of units) {
+    ok(`${u.id}: the healthy unit is doing its job`, u.doing.length > 0 && u.signs.some((sg) => sg.on));
+    ok(`${u.id}: five readings, each with a value`, u.readings.length === 5 && u.readings.every((r) => r.label && r.value !== "" && r.value !== "NaN"));
+    ok(`${u.id}: the counts are real and not small`, u.counts.views >= 5 && u.counts.points >= 40 && u.counts.faults >= 20);
+    ok(`${u.id}: every ring is on the picture`, u.views.every((v) => v.spots.every((sp) => sp.x > 0 && sp.x < 1 && sp.y > 0 && sp.y < 1 && sp.reads.length > 0)));
+    ok(`${u.id}: there is something to look at and somewhere to test`, u.views.some((v) => v.spots.some((sp) => sp.kind === "look")) && u.views.some((v) => v.spots.some((sp) => sp.kind === "test")));
+    for (const v of u.views) {
+      const file = `public${v.src}`;
+      const there = existsSync(file);
+      ok(`${u.id}/${v.id}: the picture is a file`, there, file);
+      if (there) {
+        const meta = await sharp(file).metadata();
+        // The rings are placed as fractions of this shape; a picture of another shape would put them in the wrong place.
+        ok(`${u.id}/${v.id}: the picture is 11 by 10`, Math.abs(meta.width / meta.height - 1.1) < 0.005, `${meta.width}x${meta.height}`);
+      }
+    }
+  }
+  // One reading taken again here, straight from the furnace, to prove the showcase is not carrying a typed number.
+  let f = FURNACE_KIT.unit.start(FURNACE_KIT.goodParts, FURNACE_KIT.controls);
+  for (let i = 0; i < 9000; i += 1) f = FURNACE_KIT.unit.step(f, FURNACE_KIT.goodParts, FURNACE_KIT.controls, 0.1);
+  const flamePoint = FURNACE_KIT.points.find((p) => p.id === "flame");
+  const flame = FURNACE_KIT.read(f, FURNACE_KIT.goodParts, FURNACE_KIT.testFor("microamps", flamePoint, null));
+  ok("the furnace's flame reading on the page is the furnace's own", units[0].readings[0].value === Number(flame).toFixed(1), `${units[0].readings[0].value} vs ${flame}`);
+}
+const builder = read("shared/lib/site/home-lab-showcase-build.ts");
+ok("no reading, count or coordinate is typed in the showcase's data file", !/value: "|reads: "|x: 0\.|faults: \d/.test(builder));
+ok("the simulator stays on the server: the page reaches it through a server-only file", /^import "server-only";/.test(read("shared/lib/site/home-lab-showcase.ts")) && /from "@\/shared\/lib\/site\/home-lab-showcase";/.test(page));
+ok("no simulator code in the browser: the client pieces import only types from it", [showcase, hero, pathsFile].every((src) => !/from "@\/shared\/lib\/hvac-lab\//.test(src)) && /import type \{ ShowcaseUnit \} from/.test(showcase) && !/^import \{[^}]*\} from "@\/shared\/lib\/site\/home-lab-showcase/m.test(showcase));
+ok("every showcase control does something: unit, part, ring, step, and two links into the Lab", /onChange=\{\(event\) => chooseUnit/.test(showcase) && /onClick=\{\(\) => chooseView\(v\.id\)\}/.test(showcase) && /onClick=\{\(\) => setSpotId/.test(showcase) && /onClick=\{\(\) => chooseStep\(s\.id\)\}/.test(showcase) && (showcase.match(/href=\{unit\.href\}/g) ?? []).length === 2);
+ok("the ecosystem strip's numbers are counted, not typed", /detail: `\$\{lessons\} lessons`/.test(code) && /\$\{HOME_LAB_UNITS\.length\} equipment types/.test(code) && /\$\{utahQuestions \+ epaQuestions\} practice questions/.test(code) && /\$\{tools\} tools/.test(code) && !/detail: "\d/.test(code));
+ok("\"Veteran-Owned\" cannot reach production until the owner confirms it", /const showVeteran = FOUNDER\.veteranOwned \?\? process\.env\.VERCEL_ENV !== "production";/.test(code) && /veteranOwned: (undefined as boolean \| undefined|true|false),/.test(read("shared/lib/site/about.ts")));
+ok("the product keeps its name on the new pieces", [hero, pathsFile, showcase, read("shared/components/homepage/HomepageNav.tsx"), read("shared/components/site/SiteSearch.tsx")].every((src) => !/Altair OS\b/.test(src.replace(/\/\*[\s\S]*?\*\//g, "").replace(/^\s*\/\/.*$/gm, ""))));
+ok("no em dash on the new pieces", [hero, pathsFile, showcase].every((src) => !src.includes("\u2014")));
+{
+  const { spawnSync } = await import("node:child_process");
+  const run = spawnSync(process.execPath, ["--experimental-strip-types", "--no-warnings", "--import", "./scripts/lib/ts-alias-loader-register.mjs", "scripts/generate-site-search.mjs", "--check"], { encoding: "utf8" });
+  ok("the header search's list is up to date with the menu, the lessons and the tools", run.status === 0, (run.stderr || run.stdout).trim().slice(0, 200));
+}
+ok("the header search fetches its list only when opened", /if \(!open\) return;[\s\S]{0,120}fetch\(INDEX_URL\)/.test(read("shared/components/site/SiteSearch.tsx").replace(/inputRef\.current\?\.focus\(\);\s*if \(!cached\) \{\s*let gone = false;/, "")) || /if \(!cached\) \{[\s\S]{0,60}fetch\(INDEX_URL\)/.test(read("shared/components/site/SiteSearch.tsx")));
 
 // ---- motion on the job line (owner, 2026-12-27): plain CSS that ends as the page is written, and nothing for reduced motion
 const css = read("app/globals.css");

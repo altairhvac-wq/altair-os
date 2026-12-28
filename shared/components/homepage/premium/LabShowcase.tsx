@@ -5,7 +5,7 @@ import Link from "next/link";
 import { useId, useState } from "react";
 import { ArrowRight, ChevronDown, Maximize2 } from "lucide-react";
 import { AltairLogo } from "@/shared/components/brand/AltairLogo";
-import type { ShowcaseUnit } from "@/shared/lib/site/home-lab-showcase";
+import type { ShowcaseUnit } from "@/shared/lib/site/home-lab-showcase-build";
 import { AP_BUTTON, AP_RING, AP_SURFACE } from "@/shared/lib/site/premium";
 
 /**

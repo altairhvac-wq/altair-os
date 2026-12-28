@@ -276,12 +276,12 @@ export function HomepageNav() {
       <FoundingOfferLookup />
       <div className="relative mx-auto flex h-16 max-w-[94rem] items-center justify-between gap-3 px-5 sm:h-[4.5rem] sm:px-8 xl:gap-4 xl:px-12">
         {/* The real logo, larger (brief: "significantly more prominent while retaining our actual logo"). */}
-        <Link href="/" data-nav-logo className={`relative z-10 shrink-0 rounded-sm ${focusRing}`} aria-label="Altair home">
+        <Link href="/" data-nav-logo className={`relative z-10 mr-8 shrink-0 rounded-sm xl:mr-10 min-[1440px]:mr-7 ${focusRing}`} aria-label="Altair home">
           <span className="block min-[1440px]:hidden">
-            <AltairLogo variant="white" size="md" showWordmark className="origin-left scale-[1.3]" />
+            <AltairLogo variant="white" size="md" showWordmark className="origin-left scale-[1.3] xl:scale-[1.42]" />
           </span>
           <span className="hidden min-[1440px]:block">
-            <AltairLogo variant="white" size="lg" showWordmark className="origin-left scale-[1.12]" />
+            <AltairLogo variant="white" size="lg" showWordmark className="origin-left scale-[1.18]" />
           </span>
         </Link>
 

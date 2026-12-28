@@ -1,7 +1,7 @@
 import Link from "next/link";
 import type { LucideIcon } from "lucide-react";
 import { ArrowRight, ClipboardCheck, FlaskConical, GraduationCap, Laptop, Medal, Play, ShoppingCart, Users, Wrench, Zap } from "lucide-react";
-import type { ShowcaseUnit } from "@/shared/lib/site/home-lab-showcase";
+import type { ShowcaseUnit } from "@/shared/lib/site/home-lab-showcase-build";
 import { AP_BUTTON, AP_RING, AP_SURFACE, AP_TYPE, AP_WRAP } from "@/shared/lib/site/premium";
 import { LabShowcase } from "./LabShowcase";
 
@@ -54,18 +54,19 @@ export function PremiumHero({
           <p className={`mt-4 max-w-[35rem] sm:mt-5 ${AP_TYPE.lead}`}>
             Free interactive HVAC training, realistic equipment simulators, field tools and business software, all on one platform.
           </p>
-          <div className="mt-6 flex w-full flex-col gap-3 sm:mt-7 sm:w-auto sm:flex-row sm:flex-wrap max-xl:sm:justify-center">
-            <Link href={labHref} data-track="home-hero-lab" className={`${AP_BUTTON.primary} ${AP_RING.dark}`}>
+          {/* Side by side from 640 px up. Between 1280 and 1440 the left column is at its narrowest, so the two are a little tighter there. */}
+          <div className="mt-6 flex w-full flex-col gap-3 sm:mt-7 sm:w-auto sm:flex-row sm:flex-wrap max-xl:sm:justify-center xl:flex-nowrap">
+            <Link href={labHref} data-track="home-hero-lab" className={`${AP_BUTTON.primary} xl:max-[1439px]:gap-2 xl:max-[1439px]:px-4 xl:max-[1439px]:text-[15px] ${AP_RING.dark}`}>
               <Play aria-hidden="true" className="h-[18px] w-[18px]" />
               Try the Free HVAC Simulator
               <ArrowRight aria-hidden="true" className="h-[18px] w-[18px]" />
             </Link>
-            <Link href={secondary.href} data-track="home-hero-software" className={`${AP_BUTTON.outline} ${phoneOffer ? "max-sm:hidden" : ""} ${AP_RING.dark}`}>
+            <Link href={secondary.href} data-track="home-hero-software" className={`${AP_BUTTON.outline} xl:max-[1439px]:gap-2 xl:max-[1439px]:px-4 xl:max-[1439px]:text-[15px] ${phoneOffer ? "max-sm:hidden" : ""} ${AP_RING.dark}`}>
               {secondary.label}
               <ArrowRight aria-hidden="true" className="h-[18px] w-[18px]" />
             </Link>
             {phoneOffer ? (
-              <Link href={phoneOffer.href} data-track="home-hero-offer" className={`${AP_BUTTON.outline} border-ap-gold/70 sm:hidden ${AP_RING.dark}`}>
+              <Link href={phoneOffer.href} data-track="home-hero-offer" className={`${AP_BUTTON.outline} border-ap-gold/70 px-3 text-[15px] sm:hidden ${AP_RING.dark}`}>
                 {phoneOffer.label}
               </Link>
             ) : null}
