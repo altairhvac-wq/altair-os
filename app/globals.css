@@ -1459,19 +1459,25 @@ a[href] {
    has, so a browser that plays nothing shows the finished line. --i is the
    stop's place, 0 to 4; 0.36s is the line's 1.45s divided over four gaps.
    [data-motion="armed"] is set by HomeJobFlowMotion only while the line is
-   off screen, so the drawing can wait for a visitor to scroll to it. */
+   off screen, so the drawing can wait for a visitor to scroll to it.
+   Two rules learned on the preview (2026-12-27):
+   - Fill is "backwards", never "both" or "forwards": when an animation ends
+     it lets go completely and the element is painted as if it had never
+     moved. A held end state keeps the element on its own layer.
+   - The labels brighten by colour, not opacity. Fading text with opacity
+     gives it softer edges on an ordinary (non-retina) Windows screen. */
 .home-job-line {
   transform-origin: left center;
-  animation: home-job-draw 1.45s cubic-bezier(0.45, 0.05, 0.55, 0.95) 0.35s both;
+  animation: home-job-draw 1.45s cubic-bezier(0.45, 0.05, 0.55, 0.95) 0.35s backwards;
 }
 
 .home-job-dot {
-  animation: home-job-dot 0.55s ease-out both;
+  animation: home-job-dot 0.55s ease-out backwards;
   animation-delay: calc(0.35s + var(--i, 0) * 0.36s);
 }
 
 .home-job-label {
-  animation: home-job-label 0.55s ease-out both;
+  animation: home-job-label 0.55s ease-out backwards;
   animation-delay: calc(0.35s + var(--i, 0) * 0.36s);
 }
 
@@ -1488,7 +1494,7 @@ a[href] {
 
 [data-motion="armed"] .home-job-label {
   animation: none;
-  opacity: 0.5;
+  color: rgba(243, 235, 221, 0.45);
 }
 
 @keyframes home-job-draw {
@@ -1518,13 +1524,10 @@ a[href] {
   }
 }
 
+/* No "to": it ends at the label's own colour, whatever the band gives it. */
 @keyframes home-job-label {
   from {
-    opacity: 0.5;
-  }
-
-  to {
-    opacity: 1;
+    color: rgba(243, 235, 221, 0.45);
   }
 }
 

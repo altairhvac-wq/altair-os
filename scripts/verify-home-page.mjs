@@ -97,11 +97,12 @@ const css = read("app/globals.css");
 const motion = read("shared/components/homepage/HomeJobFlowMotion.tsx");
 ok("the job line, its five dots and labels carry the motion classes", /className="home-job-line /.test(page) && /className="home-job-dot /.test(page) && /\`home-job-label /.test(page) && /style=\{\{ "--i": i \} as CSSProperties\}/.test(page));
 ok("the line is not a list item (five stops stay five)", !/<li[^>]*home-job-line/.test(page) && /<span aria-hidden="true" className="home-job-line /.test(page));
-for (const name of ["home-job-draw", "home-job-dot", "home-job-label"]) {
+for (const name of ["home-job-draw", "home-job-dot"]) {
   const frames = new RegExp(`@keyframes ${name} \\{([\\s\\S]*?)\\n\\}\\n`).exec(css)?.[1] ?? "";
   ok(`${name} ends in the state the page already has`, /to \{[^}]*(transform: scaleX\(1\)|opacity: 1)/.test(frames), frames.slice(-80));
 }
-ok("every job-line animation fills both ways (never a frame of the finished line before it starts)", (css.match(/animation: home-job-(draw|dot|label) [^;]*\bboth;/g) ?? []).length === 3);
+ok("the label animation has no end frame of its own (it ends at the label's own colour) and never fades text with opacity", /@keyframes home-job-label \{\s*from \{\s*color: [^;]+;\s*\}\s*\}/.test(css));
+ok("every job-line animation holds its start during the wait and lets go when it ends (fill backwards)", (css.match(/animation: home-job-(draw|dot|label) [^;]*\bbackwards;/g) ?? []).length === 3 && !/animation: home-job-[^;]*\b(both|forwards);/.test(css));
 ok("reduced motion turns all three off and shows the finished line", /@media \(prefers-reduced-motion: reduce\) \{\s*\.home-job-line,\s*\.home-job-dot,\s*\.home-job-label \{\s*animation: none !important;\s*opacity: 1 !important;\s*transform: none !important;/.test(css));
 ok("the helper only arms the line while it is off screen", /if \(onScreen\) return;\s*\n\s*flow\.setAttribute\("data-motion", "armed"\)/.test(motion) && /prefers-reduced-motion: reduce/.test(motion) && /removeAttribute\("data-motion"\)/.test(motion));
 ok("the helper is on the page and points at the line", /<HomeJobFlowMotion flowId=\{JOB_FLOW_ID\} \/>/.test(page) && /<div id=\{JOB_FLOW_ID\}[^>]*data-job-flow>/.test(page));
