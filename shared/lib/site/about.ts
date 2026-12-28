@@ -45,11 +45,10 @@ export const FOUNDER = {
    */
   yearsInTrade: 10,
   /**
-   * "Veteran-Owned" on the home page. The owner’s redesign brief (2026-12-27) lists it "after verifying [its]
-   * accuracy", and nothing he has said in his own words confirms it yet, so it is undefined: the home page then shows
-   * it on preview builds only, never in production. Set it to true or false ONLY on his word.
+   * "Veteran-Owned" on the home page. OWNER 2026-12-27, in his own words, after I asked him to confirm it:
+   * "Veteran-Owned is true!" Change it only on his word.
    */
-  veteranOwned: undefined as boolean | undefined,
+  veteranOwned: true as boolean | undefined,
 } as const;
 
 /**
