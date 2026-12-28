@@ -39,7 +39,7 @@ export type ShowcaseSpot = {
   /** What the healthy unit shows there: "111 °F", "The filter is clean." */
   readonly reads: string;
 };
-export type ShowcaseView = { readonly id: string; readonly label: string; readonly src: string; readonly alt: string; readonly spots: readonly ShowcaseSpot[] };
+export type ShowcaseView = { readonly id: string; readonly label: string; /** The Lab's own short name for the section, which it uses on a phone. */ readonly short: string; readonly src: string; readonly alt: string; readonly spots: readonly ShowcaseSpot[] };
 export type ShowcaseUnit = {
   readonly id: string;
   readonly name: string;
@@ -71,8 +71,8 @@ const UNITS: readonly UnitSpec[] = [
       { label: "Flame sensor", mode: "microamps", red: "flame", digits: 1 },
       { label: "Supply air", mode: "temperature", red: "supplyTemp", digits: 0 },
       { label: "Return air", mode: "temperature", red: "returnTemp", digits: 0 },
-      { label: "Manifold gas pressure", mode: "pressure", red: "gasOut", digits: 1 },
-      { label: "24 V control, R to C", mode: "volts", red: "r", black: "c", digits: 1 },
+      { label: "Manifold gas", mode: "pressure", red: "gasOut", digits: 1 },
+      { label: "Control, R to C", mode: "volts", red: "r", black: "c", digits: 1 },
     ],
   },
   {
@@ -94,18 +94,18 @@ const UNITS: readonly UnitSpec[] = [
       { label: "Return water", mode: "temperature", red: "returnPipe", digits: 0 },
       { label: "Boiler pressure", mode: "pressure", red: "gauge", digits: 0 },
       { label: "Flame rod", mode: "microamps", red: "rod", digits: 1 },
-      { label: "Manifold gas pressure", mode: "gas", red: "tap_manifold", digits: 1 },
+      { label: "Manifold gas", mode: "gas", red: "tap_manifold", digits: 1 },
     ],
   },
   {
     kit: CH_KIT,
     fit: "cover",
     readings: [
-      { label: "Chilled water, leaving", mode: "temperature", red: "probeLcw", digits: 1 },
-      { label: "Chilled water, entering", mode: "temperature", red: "probeEcw", digits: 1 },
+      { label: "Chilled water out", mode: "temperature", red: "probeLcw", digits: 1 },
+      { label: "Chilled water in", mode: "temperature", red: "probeEcw", digits: 1 },
       { label: "Evaporator pressure", mode: "pressure", red: "gaugeEvap", digits: 1 },
       { label: "Condenser pressure", mode: "pressure", red: "gaugeCond", digits: 1 },
-      { label: "Compressor motor, T1 lead", mode: "amps", red: "ampMotorA", digits: 0 },
+      { label: "Compressor motor", mode: "amps", red: "ampMotorA", digits: 0 },
     ],
   },
 ];
@@ -177,7 +177,7 @@ function buildUnit({ kit, fit, readings }: UnitSpec): ShowcaseUnit {
         reads: got.unit ? `${got.value} ${got.unit}` : got.value,
       });
     }
-    return { id: view.id, label: view.label, src: `${view.picture ?? `${kit.pictures}/${view.id}`}.webp`, alt: view.alt, spots };
+    return { id: view.id, label: view.label, short: view.short, src: `${view.picture ?? `${kit.pictures}/${view.id}`}.webp`, alt: view.alt, spots };
   });
 
   // One problem from each part of the unit, in the unit's own order, so the list shows its breadth.

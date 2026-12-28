@@ -200,7 +200,7 @@ export function FrontDoor({ offer, directoryCount }: { readonly offer: FoundingO
           ecosystem={ecosystem}
           labHref={HVAC_LAB_PATH}
           secondary={{ href: SOFTWARE_HOME_PATH, label: "Explore the Software" }}
-          phoneOffer={offer ? { href: FOUNDING_OFFER_HREF, label: `Get ${offerLength(offer)} of Business Software Free` } : null}
+          phoneOffer={offer ? { href: FOUNDING_OFFER_HREF, label: `Get ${offer.freeMonths} ${offer.freeMonths === 1 ? "Month" : "Months"} of Free Business Software` } : null}
         />
 
         {/* ---------- 2. three paths, one for each kind of visitor ---------- */}
@@ -386,7 +386,8 @@ export function FrontDoor({ offer, directoryCount }: { readonly offer: FoundingO
                 </h2>
                 <p className={`mt-2.5 max-w-xl text-[15px] leading-relaxed ${TONE.dark.body}`}>Pick a unit, put your meter anywhere, and find out why it isn&rsquo;t working. It is a simulator, so nothing can hurt you.</p>
                 <Link href={HVAC_LAB_PATH} data-track="home-tech-lab-picture" className={`mt-5 block rounded-xl ${darkRing}`}>
-                  <Shot picture={HOME_PICTURES.lab} sizes="(min-width: 1024px) 42rem, 92vw" className={`w-full ${darkFrame}`} />
+                  {/* Not the furnace again (brief: "Avoid repeatedly showing the same furnace screenshot"): the Lab’s chiller plant. */}
+                  <Shot picture={HOME_PICTURES.chiller} sizes="(min-width: 1024px) 42rem, 92vw" className={`aspect-[16/10] w-full object-cover ${darkFrame}`} />
                 </Link>
                 {/* The system chips: each opens that unit in the Lab. */}
                 <ul data-units className="mt-4 flex flex-wrap gap-2">

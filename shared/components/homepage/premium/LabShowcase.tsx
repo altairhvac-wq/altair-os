@@ -87,7 +87,7 @@ export function LabShowcase({ units }: { readonly units: readonly ShowcaseUnit[]
   };
 
   return (
-    <div data-lab-showcase data-unit={unit.id} className={`${AP_SURFACE.panel} overflow-hidden text-ap-text`}>
+    <div data-lab-showcase data-unit={unit.id} className={`${AP_SURFACE.panel} min-w-0 overflow-hidden text-ap-text`}>
       {/* ---- top bar: the Lab's name, the unit, what it is doing, and the way in ---- */}
       <div className={`flex items-center gap-3 border-b px-3.5 py-2.5 sm:px-4 ${AP_SURFACE.ruleDark}`}>
         <span className="flex shrink-0 items-center gap-2">
@@ -129,22 +129,24 @@ export function LabShowcase({ units }: { readonly units: readonly ShowcaseUnit[]
       </div>
 
       {/* ---- the parts of the unit | its picture | its readings ---- */}
-      <div className="grid sm:grid-cols-[8.75rem_minmax(0,1fr)_11.25rem] xl:grid-cols-[8.5rem_minmax(0,1fr)_11.5rem] min-[1500px]:grid-cols-[9.5rem_minmax(0,1fr)_13rem]">
-        <nav aria-label={`Parts of the ${unit.noun}`} className={`max-sm:border-b sm:border-r ${AP_SURFACE.ruleDark}`}>
-          <ul className="flex gap-1 overflow-x-auto p-2 [scrollbar-width:none] sm:block sm:space-y-0.5 sm:overflow-visible [&::-webkit-scrollbar]:hidden">
+      <div className="grid grid-cols-[5.75rem_minmax(0,1fr)] sm:grid-cols-[8.75rem_minmax(0,1fr)_11.25rem] xl:grid-cols-[8.5rem_minmax(0,1fr)_11.5rem] min-[1500px]:grid-cols-[9.5rem_minmax(0,1fr)_13rem]">
+        {/* On a phone this column is exactly as tall as the picture and scrolls inside itself, so a unit with ten parts does not push the page down. */}
+        <nav aria-label={`Parts of the ${unit.noun}`} className={`relative border-r ${AP_SURFACE.ruleDark}`}>
+          <ul className="space-y-0.5 overflow-y-auto p-1.5 [scrollbar-width:thin] max-sm:absolute max-sm:inset-0 sm:p-2">
             {unit.views.map((v) => {
               const on = v.id === view.id;
               return (
-                <li key={v.id} className="shrink-0">
+                <li key={v.id}>
                   <button
                     type="button"
                     aria-pressed={on}
                     onClick={() => chooseView(v.id)}
-                    className={`flex min-h-9 w-full items-center rounded-md px-2.5 py-1.5 text-left text-[12.5px] leading-tight transition-colors motion-reduce:transition-none max-sm:whitespace-nowrap ${
+                    className={`flex min-h-9 w-full items-center rounded-md px-2 py-1.5 text-left text-[12px] leading-tight transition-colors motion-reduce:transition-none sm:px-2.5 sm:text-[12.5px] ${
                       on ? "bg-[linear-gradient(180deg,#e9c873,#c39a45)] font-semibold text-ap-ink" : "text-ap-text/80 hover:bg-ap-text/8 hover:text-ap-text"
                     } ${AP_RING.dark}`}
                   >
-                    {v.label}
+                    <span className="sm:hidden">{v.short}</span>
+                    <span className="max-sm:hidden">{v.label}</span>
                   </button>
                 </li>
               );
@@ -205,7 +207,7 @@ export function LabShowcase({ units }: { readonly units: readonly ShowcaseUnit[]
         </div>
         </div>
 
-        <div className={`max-sm:border-t sm:border-l ${AP_SURFACE.ruleDark} p-2.5 sm:p-3`}>
+        <div className={`max-sm:col-span-2 max-sm:border-t sm:border-l ${AP_SURFACE.ruleDark} p-2.5 sm:p-3`}>
           <div className={`${AP_SURFACE.inset} h-full p-2.5`}>
             <p className="flex items-center justify-between gap-2 text-[12.5px] font-semibold text-ap-text">
               Live readings
@@ -235,7 +237,7 @@ export function LabShowcase({ units }: { readonly units: readonly ShowcaseUnit[]
                 </div>
               ))}
             </dl>
-            <p className="mt-2 text-[10.5px] leading-snug text-ap-muted/90">A healthy {unit.noun}, from the Lab&rsquo;s own model.</p>
+            <p className="mt-2 text-[10.5px] leading-snug text-ap-muted/90 max-sm:mt-1">A healthy {unit.noun}, from the Lab&rsquo;s own model.</p>
           </div>
         </div>
       </div>

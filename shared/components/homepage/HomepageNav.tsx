@@ -342,12 +342,14 @@ export function HomepageNav() {
             Sign In
           </Link>
           {/* The offer is for the business software, and the button says so (brief: "must clearly communicate that it applies to the business software"). */}
-          <Link href="/signup" data-cta="nav" data-nav-offer className={`hidden shrink-0 flex-col items-center justify-center whitespace-nowrap rounded-lg px-4 leading-none md:inline-flex ${GOLD_PRIMARY_BUTTON_SMALL} !min-h-11 !gap-[3px] !py-1 ${focusRing}`}>
+          <span className="hidden shrink-0 md:block">
+          <Link href="/signup" data-cta="nav" data-nav-offer className={`${GOLD_PRIMARY_BUTTON_SMALL} !min-h-11 flex-col !gap-[3px] whitespace-nowrap !py-1 leading-none ${focusRing}`}>
             <span className="text-[13.5px] font-semibold">
               <TrialButtonLabel size="short">Free 14-Day Trial</TrialButtonLabel>
             </span>
             <span className="text-[9.5px] font-semibold uppercase tracking-[0.14em] text-ap-ink/70">Business software</span>
           </Link>
+          </span>
         <button
           type="button"
           className={`relative z-10 inline-flex min-h-10 min-w-10 items-center justify-center gap-2 rounded-lg border border-[rgba(251,247,239,0.14)] bg-[rgba(8,9,7,0.35)] px-2.5 text-[#fbf7ef] xl:hidden ${focusRing}`}
