@@ -37,30 +37,33 @@ const STEPS = [
 ] as const;
 type StepId = (typeof STEPS)[number]["id"];
 
+/** The part of the unit with the most rings of one kind: where a step takes you. The whole unit, if no part has any. */
+function richestView(unit: ShowcaseUnit, kind: "look" | "test") {
+  const count = (v: ShowcaseUnit["views"][number]) => v.spots.filter((s) => s.kind === kind).length;
+  return unit.views.reduce((best, v) => (count(v) > count(best) ? v : best), unit.views[0]);
+}
+
 /** Every view the Lab draws is this shape, so a ring's place on the picture is exact. */
 const VIEW_ASPECT = "aspect-[11/10]";
 
 export function LabShowcase({ units }: { readonly units: readonly ShowcaseUnit[] }) {
   const [unitId, setUnitId] = useState(units[0].id);
   const unit = units.find((u) => u.id === unitId) ?? units[0];
-  const [viewId, setViewId] = useState(unit.views[0].id);
+  // A unit opens on the part of it with the most to look at: its insides, not its cabinet.
+  const [viewId, setViewId] = useState(() => richestView(unit, "look").id);
   const [step, setStep] = useState<StepId>("inspect");
   const [spotId, setSpotId] = useState<string | null>(null);
   const selectId = useId();
 
   const view = unit.views.find((v) => v.id === viewId) ?? unit.views[0];
-  const overview = view.id === unit.views[0].id;
   // "Test" shows where a meter goes; the other steps show what there is to look at closely.
   const spots = view.spots.filter((s) => (step === "test" ? s.kind === "test" : step === "inspect" ? s.kind === "look" : true));
   const spot = spots.find((s) => s.id === spotId) ?? null;
-  /** The section with the most places to put a meter: where "Test" takes you. */
-  const testView = unit.views.reduce((best, v) => (v.spots.filter((s) => s.kind === "test").length > best.spots.filter((s) => s.kind === "test").length ? v : best), unit.views[0]);
-  const lookView = unit.views.reduce((best, v) => (v.spots.filter((s) => s.kind === "look").length > best.spots.filter((s) => s.kind === "look").length ? v : best), unit.views[0]);
 
   const chooseUnit = (id: string) => {
     const next = units.find((u) => u.id === id) ?? units[0];
     setUnitId(next.id);
-    setViewId(next.views[0].id);
+    setViewId(richestView(next, "look").id);
     setSpotId(null);
     setStep("inspect");
   };
@@ -72,8 +75,8 @@ export function LabShowcase({ units }: { readonly units: readonly ShowcaseUnit[]
     setStep(id);
     setSpotId(null);
     // Each step opens the part of the unit it is about, so the picture always has something to show for it.
-    if (id === "test") setViewId(testView.id);
-    else if (id === "inspect") setViewId(lookView.spots.some((s) => s.kind === "look") ? lookView.id : unit.views[0].id);
+    if (id === "test") setViewId(richestView(unit, "test").id);
+    else if (id === "inspect") setViewId(richestView(unit, "look").id);
   };
 
   const caption: Record<StepId, string> = {
@@ -149,7 +152,8 @@ export function LabShowcase({ units }: { readonly units: readonly ShowcaseUnit[]
           </ul>
         </nav>
 
-        <div className={`relative ${VIEW_ASPECT} overflow-hidden bg-black`}>
+        <div className="flex items-center bg-black">
+        <div className={`relative w-full ${VIEW_ASPECT} overflow-hidden bg-black`}>
           <Image
             key={view.src}
             src={view.src}
@@ -157,7 +161,7 @@ export function LabShowcase({ units }: { readonly units: readonly ShowcaseUnit[]
             fill
             sizes="(min-width: 1280px) 30vw, (min-width: 640px) 55vw, 94vw"
             quality={90}
-            priority={unit.id === units[0].id && overview}
+            priority={unit.id === units[0].id && view.id === richestView(units[0], "look").id}
             className="object-cover"
           />
           {spots.map((s) => {
@@ -199,6 +203,7 @@ export function LabShowcase({ units }: { readonly units: readonly ShowcaseUnit[]
             ) : null}
           </p>
         </div>
+        </div>
 
         <div className={`max-sm:border-t sm:border-l ${AP_SURFACE.ruleDark} p-2.5 sm:p-3`}>
           <div className={`${AP_SURFACE.inset} h-full p-2.5`}>
@@ -218,6 +223,15 @@ export function LabShowcase({ units }: { readonly units: readonly ShowcaseUnit[]
                     {r.value}
                     {r.unit ? <span className="ml-1 text-[10.5px] font-medium text-ap-muted">{r.unit}</span> : null}
                   </dd>
+                </div>
+              ))}
+            </dl>
+            {/* What the unit's own status row says, where there is room for it. */}
+            <dl data-showcase-signs className="mt-1 hidden min-[1500px]:block">
+              {unit.signs.slice(0, 4).map((sign) => (
+                <div key={sign.name} className={`flex items-baseline justify-between gap-2 border-t py-1 ${AP_SURFACE.ruleDark}`}>
+                  <dt className="text-[11px] text-ap-muted">{sign.name}</dt>
+                  <dd className={`text-[11.5px] font-medium ${sign.on ? "text-emerald-300" : "text-ap-text/80"}`}>{sign.value}</dd>
                 </div>
               ))}
             </dl>

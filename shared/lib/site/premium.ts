@@ -20,7 +20,12 @@
 /** Type. Headings are the serif; everything a person operates (menus, buttons, readings) is the sans. */
 export const AP_TYPE = {
   /** The one headline of a page. Sized by the screen, so it is dominant on a desktop and still two lines on a phone. */
-  h1: "font-ap-display font-bold leading-[1.02] tracking-[-0.015em] text-ap-text text-[clamp(2.35rem,5.3vw,5rem)]",
+  /**
+   * Weight 800 with slightly tight spacing is the mockups' headline (measured 2026-12-27: "Learn it. Practice it." is
+   * 8.72 em wide this way, 610 px at 70 px, against about 605 px in the mockup). The size follows the screen so those
+   * two sentences stay on ONE line in the hero's left column at every desktop width, and on a phone.
+   */
+  h1: "font-ap-display font-extrabold leading-[1.04] tracking-[-0.02em] text-ap-text text-[clamp(2.3rem,4.25vw,4.3rem)]",
   /** A section's heading. */
   h2: "font-ap-display font-semibold leading-[1.1] tracking-[-0.01em] text-[clamp(1.75rem,3vw,2.6rem)]",
   /** A card's heading. */

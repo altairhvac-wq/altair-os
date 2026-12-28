@@ -43,7 +43,7 @@ export function PremiumHero({
 }) {
   return (
     <section data-hero className={`${AP_SURFACE.hero} pt-[5.25rem] sm:pt-[6.25rem]`}>
-      <div className={`${AP_WRAP} grid items-center gap-9 pb-9 sm:pb-11 xl:grid-cols-[44fr_56fr] xl:gap-12`}>
+      <div className={`${AP_WRAP} grid items-center gap-9 pb-9 sm:pb-11 xl:grid-cols-[minmax(0,45fr)_minmax(0,55fr)] xl:gap-10`}>
         <div className="max-xl:mx-auto max-xl:flex max-xl:max-w-3xl max-xl:flex-col max-xl:items-center max-xl:text-center">
           <p className={AP_TYPE.pill}>The complete HVAC platform</p>
           <h1 className={`mt-4 sm:mt-5 ${AP_TYPE.h1}`}>
@@ -70,11 +70,11 @@ export function PremiumHero({
               </Link>
             ) : null}
           </div>
-          <ul data-hero-facts className="mt-6 grid w-full grid-cols-4 sm:mt-7 sm:flex sm:w-auto sm:flex-wrap max-xl:sm:justify-center">
+          <ul data-hero-facts className="mt-6 flex w-full justify-between sm:mt-7 sm:w-auto sm:justify-start max-xl:sm:justify-center">
             {facts.map((fact, i) => (
-              <li key={fact.top + fact.bottom} className={`flex items-center gap-2 px-2 sm:gap-2.5 sm:px-4 ${i === 0 ? "pl-0 sm:pl-0" : `border-l ${AP_SURFACE.ruleDark}`}`}>
-                <fact.Icon aria-hidden="true" strokeWidth={1.6} className="h-6 w-6 shrink-0 text-ap-gold sm:h-7 sm:w-7" />
-                <span className="text-left text-[11.5px] font-medium leading-tight text-ap-text/90 sm:text-[13px]">
+              <li key={fact.top + fact.bottom} className={`flex items-center gap-1.5 sm:gap-2.5 ${i === 0 ? "pr-2 sm:pr-4" : `border-l pl-2 pr-2 sm:px-4 ${AP_SURFACE.ruleDark}`}`}>
+                <fact.Icon aria-hidden="true" strokeWidth={1.6} className="h-[22px] w-[22px] shrink-0 text-ap-gold sm:h-7 sm:w-7" />
+                <span className="whitespace-nowrap text-left text-[11px] font-medium leading-tight text-ap-text/90 sm:text-[13px]">
                   {fact.top}
                   <br />
                   {fact.bottom}

@@ -121,9 +121,9 @@ export function FrontDoor({ offer, directoryCount }: { readonly offer: FoundingO
   const showVeteran = FOUNDER.veteranOwned ?? process.env.VERCEL_ENV !== "production";
   const facts: readonly HeroFact[] = [
     ...(showVeteran ? [{ Icon: HERO_ICON.veteran, top: "Veteran-", bottom: "Owned" }] : []),
-    { Icon: HERO_ICON.technician, top: "Built by an", bottom: "HVAC Technician" },
-    { Icon: HERO_ICON.training, top: "Free Interactive", bottom: "Training" },
-    { Icon: HERO_ICON.noAccount, top: "No Account", bottom: "for Free Training" },
+    { Icon: HERO_ICON.technician, top: "Built by an", bottom: "HVAC Tech" },
+    { Icon: HERO_ICON.training, top: "Free", bottom: "Training" },
+    { Icon: HERO_ICON.noAccount, top: "No Account", bottom: "Required" },
   ];
 
   // Every part of the site, with a number counted from that part's own list (never typed).

@@ -5,6 +5,9 @@ import { useCallback, useEffect, useId, useRef, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { ArrowRight, ChevronDown, Menu, PhoneCall, X } from "lucide-react";
+import { SiteSearch } from "@/shared/components/site/SiteSearch";
+import { HVAC_LAB_PATH } from "@/shared/lib/site/hvac-lab-path";
+import { TOOLS_PATH } from "@/shared/lib/store/paths";
 import { TALK_PATH } from "@/shared/lib/site/about";
 import { AltairLogo } from "@/shared/components/brand/AltairLogo";
 import { FoundingOfferLookup, TrialButtonLabel } from "@/shared/components/marketing/FoundingOfferContext";
@@ -33,6 +36,16 @@ import {
  * screen; a tap unfolds one, and the group the current page belongs to is
  * already open with that page marked.
  *
+ * ============ THE PREMIUM BAR (owner's redesign brief and mockups, 2026-12-27) ============
+ * A larger logo; then Learn, HVAC Lab, Field Tools, Run your shop, Software, Store and Company; then the search,
+ * Sign In and the offer button. "HVAC Lab" and "Store" are plain links beside the menus (each also stays inside its
+ * menu). Pricing moved from the bar into the Software menu, and "Talk to the tech" into the Company menu; both are
+ * still one tap away in the phone menu. The bar is always solid black with a hairline under it.
+ *
+ * The full row needs about 1,200 px, so it shows from 1280 px wide (it used to show from 1024). Below that the bar is
+ * the logo, the search and the menu button, as in the brief's tablet and phone mockups, and every page is still in
+ * the menu that button opens.
+ *
  * A menu opens on click, Enter or Space, and on mouse hover; Escape, a click
  * outside, or moving to another page closes it. It is a disclosure (a button
  * with aria-expanded and a panel of ordinary links), not an ARIA menu, so
@@ -41,6 +54,12 @@ import {
 
 const focusRing =
   "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#c2a05a]/55 focus-visible:ring-offset-2 focus-visible:ring-offset-[#0c0f0b]";
+
+/** Plain links on the bar, each placed after one menu. */
+const BAR_LINKS: Partial<Record<SiteMenuGroup["id"], { readonly href: string; readonly label: string; readonly track: string }>> = {
+  learn: { href: HVAC_LAB_PATH, label: "HVAC Lab", track: "nav-lab" },
+  software: { href: TOOLS_PATH, label: "Store", track: "nav-store" },
+};
 
 /** The pages with a dark first screen under the bar, where the bar starts clear: the home page and the software page. */
 function isHomepagePath(pathname: string) {
@@ -246,9 +265,8 @@ export function HomepageNav() {
         // top of the screen looked faded and the bar was hard to read). Only a computer
         // still gets the clear bar over the homepage hero until it scrolls.
         "ah-nav fixed inset-x-0 top-0 z-50 transition-[background-color,border-color,box-shadow] duration-500 ease-out motion-reduce:transition-none",
-        solid
-          ? "border-b border-[rgba(251,247,239,0.08)] bg-[#080907] shadow-[0_1px_0_rgba(251,247,239,0.04)]"
-          : "border-b border-[rgba(251,247,239,0.08)] bg-[#080907] lg:border-transparent lg:bg-transparent",
+        // Always solid (premium bar, 2026-12-27: "a black background and a subtle bottom border").
+        solid ? "border-b border-ap-text/10 bg-ap-bg shadow-[0_1px_0_rgba(247,243,234,0.04)]" : "border-b border-ap-text/10 bg-ap-bg",
       ].join(" ")}
       onPointerLeave={(event) => {
         if (event.pointerType === "mouse") hover(null, 180);
@@ -256,13 +274,19 @@ export function HomepageNav() {
     >
       {/* Every public page has this header, so this is the one place that asks whether the offer is open. */}
       <FoundingOfferLookup />
-      <div className="relative mx-auto flex h-16 max-w-[90rem] items-center justify-between gap-4 px-5 sm:h-[4.25rem] sm:px-8 lg:px-10 xl:px-16">
-        <Link href="/" className={`relative z-10 shrink-0 rounded-sm ${focusRing}`} aria-label="Altair home">
-          <AltairLogo variant="white" size="md" showWordmark className="origin-left scale-[1.06]" />
+      <div className="relative mx-auto flex h-16 max-w-[94rem] items-center justify-between gap-3 px-5 sm:h-[4.5rem] sm:px-8 xl:gap-4 xl:px-12">
+        {/* The real logo, larger (brief: "significantly more prominent while retaining our actual logo"). */}
+        <Link href="/" data-nav-logo className={`relative z-10 shrink-0 rounded-sm ${focusRing}`} aria-label="Altair home">
+          <span className="block min-[1440px]:hidden">
+            <AltairLogo variant="white" size="md" showWordmark className="origin-left scale-[1.3]" />
+          </span>
+          <span className="hidden min-[1440px]:block">
+            <AltairLogo variant="white" size="lg" showWordmark className="origin-left scale-[1.12]" />
+          </span>
         </Link>
 
-        <nav aria-label="Primary" className="hidden items-center gap-0.5 lg:flex xl:gap-1.5">
-          {SITE_MENU.map((group, index) => {
+        <nav aria-label="Primary" className="hidden items-center gap-0.5 xl:flex min-[1440px]:gap-1">
+          {SITE_MENU.map((group) => {
             const open = openGroup === group.id;
             const button = (
               <button
@@ -286,61 +310,47 @@ export function HomepageNav() {
                 />
               </button>
             );
-            // Pricing sits after Software, before Company.
-            if (index === SITE_MENU.length - 1) {
+            const beside = BAR_LINKS[group.id];
+            if (beside) {
+              const here = pathname === beside.href || pathname.startsWith(`${beside.href}/`);
               return [
+                button,
                 <Link
-                  key="pricing"
-                  href={SITE_MENU_PRICING.href}
-                  aria-current={pathname === SITE_MENU_PRICING.href ? "page" : undefined}
+                  key={beside.href}
+                  href={beside.href}
+                  data-track={beside.track}
+                  aria-current={pathname === beside.href ? "page" : undefined}
                   onPointerEnter={(event) => {
                     if (event.pointerType === "mouse") hover(null, 90);
                   }}
-                  className={topLink(pathname === SITE_MENU_PRICING.href)}
+                  className={topLink(here)}
                 >
-                  {SITE_MENU_PRICING.label}
+                  {beside.label}
                 </Link>,
-                button,
               ];
             }
             return button;
           })}
         </nav>
 
-        <div className="relative z-10 hidden items-center gap-3 md:flex">
-          {/* 2026-12-17: owners trust a person; every page now offers the call, not only the home page. */}
-          <Link
-            href={TALK_PATH}
-            data-track="nav-talk"
-            aria-current={pathname === TALK_PATH ? "page" : undefined}
-            className={`hidden shrink-0 items-center gap-1.5 whitespace-nowrap rounded-sm px-2 py-1.5 text-[14px] font-medium text-[#f3ebdd]/80 transition-colors duration-200 hover:text-[#fff9ea] motion-reduce:transition-none xl:inline-flex ${focusRing}`}
-          >
-            <PhoneCall aria-hidden="true" className="h-3.5 w-3.5 text-[#c2a05a]" />
-            Talk to the tech
-          </Link>
+        <div className="relative z-10 flex items-center gap-2 xl:gap-2.5">
+          <SiteSearch buttonClassName={`inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-lg text-ap-text/90 transition-colors hover:text-ap-gold-light ${focusRing}`} />
           <Link
             href="/login"
-            className={`shrink-0 whitespace-nowrap rounded-sm px-2 py-1.5 text-[14px] font-medium text-[#f3ebdd]/80 transition-colors duration-200 hover:text-[#fff9ea] motion-reduce:transition-none ${focusRing}`}
+            className={`hidden h-10 shrink-0 items-center whitespace-nowrap rounded-lg border border-ap-text/40 px-3.5 text-[14px] font-semibold text-ap-text transition-colors duration-200 hover:border-ap-gold hover:text-ap-gold-light motion-reduce:transition-none md:inline-flex ${focusRing}`}
           >
             Sign In
           </Link>
-          <Link
-            href="/signup"
-            data-cta="nav"
-            className={`${GOLD_PRIMARY_BUTTON_SMALL} shrink-0 whitespace-nowrap ${focusRing}`}
-          >
-            <span className="xl:hidden">
+          {/* The offer is for the business software, and the button says so (brief: "must clearly communicate that it applies to the business software"). */}
+          <Link href="/signup" data-cta="nav" data-nav-offer className={`hidden shrink-0 flex-col items-center justify-center whitespace-nowrap rounded-lg px-4 leading-none md:inline-flex ${GOLD_PRIMARY_BUTTON_SMALL} !min-h-11 !gap-[3px] !py-1 ${focusRing}`}>
+            <span className="text-[13.5px] font-semibold">
               <TrialButtonLabel size="short">Free 14-Day Trial</TrialButtonLabel>
             </span>
-            <span className="hidden xl:inline">
-              <TrialButtonLabel>Start Your 14-Day Free Trial</TrialButtonLabel>
-            </span>
+            <span className="text-[9.5px] font-semibold uppercase tracking-[0.14em] text-ap-ink/70">Business software</span>
           </Link>
-        </div>
-
         <button
           type="button"
-          className={`relative z-10 inline-flex min-h-10 min-w-10 items-center justify-center gap-2 rounded-lg border border-[rgba(251,247,239,0.14)] bg-[rgba(8,9,7,0.35)] px-2.5 text-[#fbf7ef] lg:hidden ${focusRing}`}
+          className={`relative z-10 inline-flex min-h-10 min-w-10 items-center justify-center gap-2 rounded-lg border border-[rgba(251,247,239,0.14)] bg-[rgba(8,9,7,0.35)] px-2.5 text-[#fbf7ef] xl:hidden ${focusRing}`}
           aria-expanded={menuOpen}
           aria-controls={menuId}
           aria-label={menuOpen ? "Close menu" : "Open menu"}
@@ -354,11 +364,12 @@ export function HomepageNav() {
             Menu
           </span>
         </button>
+        </div>
       </div>
 
       {/* Desktop panel: one at a time, under the bar. All four are in the page's HTML (the
           closed ones hidden), so a search engine reads every menu link without opening anything. */}
-      <div id={panelId} className={`absolute inset-x-0 top-full hidden px-5 pt-2 lg:px-10 ${openPanel ? "lg:block" : ""}`}>
+      <div id={panelId} className={`absolute inset-x-0 top-full hidden px-5 pt-2 xl:px-12 ${openPanel ? "xl:block" : ""}`}>
         {SITE_MENU.map((group) => (
           <div
             key={group.id}
@@ -376,7 +387,7 @@ export function HomepageNav() {
       {menuOpen ? (
         <div
           id={menuId}
-          className="max-h-[calc(100dvh-4rem-var(--safe-area-top))] overflow-y-auto overscroll-contain border-t border-[rgba(251,247,239,0.08)] bg-[rgba(8,9,7,0.97)] backdrop-blur-xl lg:hidden"
+          className="max-h-[calc(100dvh-4rem-var(--safe-area-top))] overflow-y-auto overscroll-contain border-t border-[rgba(251,247,239,0.08)] bg-[rgba(8,9,7,0.97)] backdrop-blur-xl xl:hidden"
         >
           <nav aria-label="Mobile" className="mx-auto max-w-3xl px-5 pb-8 pt-4">
             <div className="grid grid-cols-2 gap-2">
@@ -413,6 +424,20 @@ export function HomepageNav() {
               Pricing
               <ArrowRight aria-hidden="true" className="h-4 w-4 text-[#c2a05a]" />
             </Link>
+            <div className="mt-2 grid grid-cols-2 gap-2">
+              {Object.values(BAR_LINKS).map((link) => (
+                <Link
+                  key={link.href}
+                  href={link.href}
+                  data-track={`${link.track}-mobile`}
+                  onClick={closeAll}
+                  className={`flex min-h-12 items-center justify-between rounded-xl border border-[rgba(230,227,220,0.12)] bg-[rgba(24,28,22,0.6)] px-4 text-base font-semibold text-[#fff9ea] ${focusRing}`}
+                >
+                  {link.label === "Store" ? "Tool Store" : link.label}
+                  <ArrowRight aria-hidden="true" className="h-4 w-4 text-[#c2a05a]" />
+                </Link>
+              ))}
+            </div>
             <ul className="mt-3 grid gap-2">
               {SITE_MENU.map((group) => {
                 const open = phoneGroup === group.id;

@@ -110,8 +110,8 @@ const UNITS: readonly UnitSpec[] = [
   },
 ];
 
-/** The most hotspots one picture carries: more than this and the rings cover the equipment. */
-const SPOTS_PER_VIEW = 6;
+/** The most rings of one kind (places to test, things to look at) one picture carries: more and they cover the equipment. */
+const SPOTS_PER_KIND = 5;
 /** Two rings closer than this (as a fraction of the picture) would sit on top of each other; the later one is left out. */
 const SPOT_GAP = 0.055;
 
@@ -158,8 +158,11 @@ function buildUnit({ kit, fit, readings }: UnitSpec): ShowcaseUnit {
   const views: ShowcaseView[] = kit.views.map((view) => {
     const spots: ShowcaseSpot[] = [];
     for (const point of kit.points) {
-      if (point.view !== view.id || point.spot.kind === "terminal" || spots.length >= SPOTS_PER_VIEW) continue;
-      if (spots.some((s) => Math.hypot(s.x - point.x, s.y - point.y) < SPOT_GAP)) continue;
+      if (point.view !== view.id || point.spot.kind === "terminal") continue;
+      const kind = point.spot.kind === "look" ? "look" : "test";
+      // The two kinds are never on the picture together, so each is spaced and counted on its own.
+      const same = spots.filter((s) => s.kind === kind);
+      if (same.length >= SPOTS_PER_KIND || same.some((s) => Math.hypot(s.x - point.x, s.y - point.y) < SPOT_GAP)) continue;
       // The single-lead tool that goes on this kind of place (a probe, a port, a clamp, a look).
       const tool = kit.tools.find((t) => t.spot === point.spot.kind && !t.twoLead && kit.testFor(t.mode, point, null));
       if (!tool) continue;
@@ -170,7 +173,7 @@ function buildUnit({ kit, fit, readings }: UnitSpec): ShowcaseUnit {
         name: pointName(point),
         x: point.x,
         y: point.y,
-        kind: point.spot.kind === "look" ? "look" : "test",
+        kind,
         reads: got.unit ? `${got.value} ${got.unit}` : got.value,
       });
     }
