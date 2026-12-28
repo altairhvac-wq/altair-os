@@ -2,6 +2,8 @@
 
 import { ArrowLeft, ArrowRight, Check, ChevronRight, Fan, Flame, List, Lock, MessageCircle, RotateCcw, Undo2, Volume2, VolumeX, X } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
+import { AltairLogo } from "@/shared/components/brand/AltairLogo";
+import { premiumHeading } from "@/shared/lib/site/premium-font";
 import { trackEngagement } from "@/shared/lib/analytics/client";
 import { LAB_RETURN_LABEL, type LabStage, labLabels, labLeftLabel, labAppStepLabel } from "@/shared/lib/hvac-lab/analytics";
 import { runningApp } from "@/shared/components/pwa/running-app";
@@ -665,12 +667,13 @@ function Bench({ kit, fault, mode, onClose, onAnother, onTry, daily = false, onF
               : "Click one of the marks to use it there.";
 
   return (
-    <div ref={root} role="dialog" aria-modal="true" aria-label="HVAC Lab bench" tabIndex={-1} className={`${styles.bench} ${mode === "live" ? styles.live : ""} ${watch ? styles.cinema : ""} ${styles[`tab_${tab}`]} ${safe ? styles.making : ""}`}>
+    <div ref={root} role="dialog" aria-modal="true" aria-label="HVAC Lab bench" tabIndex={-1} className={`${styles.bench} ${premiumHeading.variable} ${mode === "live" ? styles.live : ""} ${watch ? styles.cinema : ""} ${styles[`tab_${tab}`]} ${safe ? styles.making : ""}`}>
       <header className={styles.top} inert={sheet !== "none"}>
         <button type="button" className={styles.leave} onClick={onClose} aria-label="Leave the lab">
           <X aria-hidden="true" size={19} />
         </button>
         <p className={styles.brand}>
+          <AltairLogo variant="white" size="sm" showWordmark={false} />
           Altair <i>HVAC Lab</i>
         </p>
         {fault ? (

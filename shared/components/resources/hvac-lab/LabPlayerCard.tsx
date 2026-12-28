@@ -15,7 +15,7 @@ import { drawPlayerCard } from "./playerCard";
  * unit's score, and the calls they finished lately. All of it is theirs and stays on their device until they share it.
  */
 
-const ring = "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#e8d9ac] focus-visible:ring-offset-2 focus-visible:ring-offset-[#080907]";
+const ring = "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#f2d58a] focus-visible:ring-offset-2 focus-visible:ring-offset-[#0b0d0b]";
 type UnitName = { readonly id: string; readonly name: string };
 
 export function LabPlayerCard({ progress, units, onReplay }: { readonly progress: Progress; readonly units: readonly UnitName[]; /** Plays one of the logged calls again. */ readonly onReplay: (unit: string, id: string) => void }) {
@@ -104,7 +104,7 @@ export function LabPlayerCard({ progress, units, onReplay }: { readonly progress
                 placeholder="Pick a call sign"
                 aria-invalid={blocked}
                 aria-describedby="lab-call-sign-note"
-                className={`mt-0.5 block w-full rounded-lg border bg-[rgba(8,9,7,0.6)] px-3 py-2 text-[20px] font-semibold text-[#fff9ea] placeholder:font-medium placeholder:text-[#7d7465] ${blocked ? "border-[#e3766b]" : "border-[rgba(230,227,220,0.2)]"} ${ring}`}
+                className={`mt-0.5 block w-full rounded-lg border bg-[rgba(8,9,7,0.6)] px-3 py-2 text-[20px] font-semibold text-[#f7f3ea] placeholder:font-medium placeholder:text-[#7d7465] ${blocked ? "border-[#e3766b]" : "border-[rgba(230,227,220,0.2)]"} ${ring}`}
               />
             </div>
           </div>
@@ -114,7 +114,7 @@ export function LabPlayerCard({ progress, units, onReplay }: { readonly progress
           <div className="mt-3 flex items-end justify-between gap-4">
             <div className="shrink-0">
               <p className="whitespace-nowrap text-[12.5px] font-semibold uppercase tracking-[0.14em] text-[#a89c88]">Career points</p>
-              <p className="text-[2.6rem] font-semibold leading-none tabular-nums text-[#fff9ea]">{stats.points.toLocaleString("en-US")}</p>
+              <p className="text-[2.6rem] font-semibold leading-none tabular-nums text-[#f7f3ea]">{stats.points.toLocaleString("en-US")}</p>
             </div>
             <div className="min-w-0 text-right">
               <p className="text-[17px] font-semibold" style={{ color }}>
@@ -130,7 +130,7 @@ export function LabPlayerCard({ progress, units, onReplay }: { readonly progress
 
         <section aria-label="Your look" className="grid gap-3 rounded-2xl border border-[rgba(230,227,220,0.14)] p-4 sm:p-5">
           <div>
-            <h2 className="text-[15px] font-semibold text-[#fff9ea]">Badge</h2>
+            <h2 className="text-[15px] font-semibold text-[#f7f3ea]">Badge</h2>
             <div role="radiogroup" aria-label="Badge" className="mt-2 grid grid-cols-8 gap-1.5">
               {BADGES.map((b) => {
                 const Icon = BADGE_ICON[b];
@@ -144,12 +144,12 @@ export function LabPlayerCard({ progress, units, onReplay }: { readonly progress
             </div>
           </div>
           <div>
-            <h2 className="text-[15px] font-semibold text-[#fff9ea]">Color</h2>
+            <h2 className="text-[15px] font-semibold text-[#f7f3ea]">Color</h2>
             <div role="radiogroup" aria-label="Color" className="mt-2 flex flex-wrap gap-2">
               {(Object.keys(COLORS) as ColorId[]).map((c) => {
                 const on = player.color === c;
                 return (
-                  <button key={c} type="button" role="radio" aria-checked={on} aria-label={COLOR_NAMES[c]} title={COLOR_NAMES[c]} onClick={() => { savePlayer({ color: c }); countAction("badge", false); }} className={`grid h-11 w-11 place-items-center rounded-full border-2 ${ring}`} style={{ backgroundColor: COLORS[c], borderColor: on ? "#fff9ea" : "transparent" }}>
+                  <button key={c} type="button" role="radio" aria-checked={on} aria-label={COLOR_NAMES[c]} title={COLOR_NAMES[c]} onClick={() => { savePlayer({ color: c }); countAction("badge", false); }} className={`grid h-11 w-11 place-items-center rounded-full border-2 ${ring}`} style={{ backgroundColor: COLORS[c], borderColor: on ? "#f7f3ea" : "transparent" }}>
                     {on ? <Check aria-hidden="true" className="h-5 w-5 text-[#14120e]" strokeWidth={3} /> : null}
                   </button>
                 );
@@ -159,7 +159,7 @@ export function LabPlayerCard({ progress, units, onReplay }: { readonly progress
         </section>
 
         <section aria-labelledby="lab-card-share" className="grid gap-3 rounded-2xl border border-[rgba(230,227,220,0.14)] p-4 sm:p-5">
-          <h2 id="lab-card-share" className="text-[15px] font-semibold text-[#fff9ea]">
+          <h2 id="lab-card-share" className="text-[15px] font-semibold text-[#f7f3ea]">
             Share your card
           </h2>
           <div className="flex items-start gap-3.5">
@@ -187,20 +187,20 @@ export function LabPlayerCard({ progress, units, onReplay }: { readonly progress
           ].map(([label, value, note]) => (
             <div key={label} className={tile}>
               <p className="text-[12.5px] font-semibold text-[#a89c88]">{label}</p>
-              <p className="mt-0.5 text-[1.45rem] font-semibold leading-tight tabular-nums text-[#fff9ea]">{value}</p>
+              <p className="mt-0.5 text-[1.45rem] font-semibold leading-tight tabular-nums text-[#f7f3ea]">{value}</p>
               <p className="text-[12.5px] text-[#a89c88]">{note}</p>
             </div>
           ))}
         </section>
 
         <section aria-labelledby="lab-card-units" className="rounded-2xl border border-[rgba(230,227,220,0.14)] p-4 sm:p-5">
-          <h2 id="lab-card-units" className="text-[15px] font-semibold text-[#fff9ea]">
+          <h2 id="lab-card-units" className="text-[15px] font-semibold text-[#f7f3ea]">
             Your score by unit
           </h2>
           <ul className="mt-2.5 grid gap-2">
             {stats.units.map((u) => (
               <li key={u.unit} className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-1">
-                <span className="truncate text-[14.5px] font-semibold text-[#fff9ea]">{nameOf(u.unit)}</span>
+                <span className="truncate text-[14.5px] font-semibold text-[#f7f3ea]">{nameOf(u.unit)}</span>
                 <span className="text-[13px] tabular-nums text-[#c9bfae]">
                   {u.proven}/{u.total} proven {"\u00b7"} {u.points.toLocaleString("en-US")} pts
                 </span>
@@ -213,7 +213,7 @@ export function LabPlayerCard({ progress, units, onReplay }: { readonly progress
         </section>
 
         <section aria-labelledby="lab-card-log" className="rounded-2xl border border-[rgba(230,227,220,0.14)] p-4 sm:p-5">
-          <h2 id="lab-card-log" className="text-[15px] font-semibold text-[#fff9ea]">
+          <h2 id="lab-card-log" className="text-[15px] font-semibold text-[#f7f3ea]">
             Your last calls
           </h2>
           {log.length === 0 ? (
@@ -223,7 +223,7 @@ export function LabPlayerCard({ progress, units, onReplay }: { readonly progress
               {log.slice(0, 12).map((e) => (
                 <li key={`${e.id}-${e.day}`} className="flex items-center gap-3 py-2">
                   <span className="min-w-0 flex-1">
-                    <span className="block truncate text-[14.5px] font-semibold text-[#fff9ea]">
+                    <span className="block truncate text-[14.5px] font-semibold text-[#f7f3ea]">
                       {nameOf(e.unit)} {"\u00b7"} Call {e.call}
                     </span>
                     <span className="block text-[12.5px] text-[#a89c88]">
@@ -231,9 +231,9 @@ export function LabPlayerCard({ progress, units, onReplay }: { readonly progress
                       {e.proven ? " \u00b7 Proven" : " \u00b7 Not proven"}
                     </span>
                   </span>
-                  <span className="text-[17px] font-semibold tabular-nums text-[#fff9ea]">{e.points === null ? "\u2014" : e.points}</span>
-                  <button type="button" onClick={() => onReplay(e.unit, e.id)} aria-label={`Play ${nameOf(e.unit)} call ${e.call} again`} className={`inline-flex min-h-10 items-center gap-1.5 rounded-lg border border-[rgba(230,227,220,0.2)] px-2.5 text-[13px] font-semibold text-[#fff9ea] hover:border-[#c2a05a] ${ring}`}>
-                    <Play aria-hidden="true" className="h-4 w-4 text-[#c2a05a]" /> Again
+                  <span className="text-[17px] font-semibold tabular-nums text-[#f7f3ea]">{e.points === null ? "\u2014" : e.points}</span>
+                  <button type="button" onClick={() => onReplay(e.unit, e.id)} aria-label={`Play ${nameOf(e.unit)} call ${e.call} again`} className={`inline-flex min-h-10 items-center gap-1.5 rounded-lg border border-[rgba(230,227,220,0.2)] px-2.5 text-[13px] font-semibold text-[#f7f3ea] hover:border-[#d4af58] ${ring}`}>
+                    <Play aria-hidden="true" className="h-4 w-4 text-[#d4af58]" /> Again
                   </button>
                 </li>
               ))}

@@ -16,7 +16,7 @@ import { isHost, leaveRoom, openRoom, showMe, useRoom } from "./roomClient";
  * opens for everyone in the room. The list shows what the customer says, never the answer.
  */
 
-const ring = "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#e8d9ac] focus-visible:ring-offset-2 focus-visible:ring-offset-[#080907]";
+const ring = "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#f2d58a] focus-visible:ring-offset-2 focus-visible:ring-offset-[#0b0d0b]";
 type UnitName = { readonly id: string; readonly name: string; readonly image: string; readonly ready: boolean };
 
 export function LabRoom({ units, kits, hints, onHints, onStart, onCard }: {
@@ -68,13 +68,13 @@ export function LabRoom({ units, kits, hints, onHints, onStart, onCard }: {
     return (
       <div className="mx-auto grid w-full max-w-3xl gap-4 px-3 pb-12 pt-4 sm:px-6 sm:pt-8">
         <div className="text-center">
-          <h2 className="text-[1.5rem] font-semibold text-[#fff9ea] sm:text-[1.75rem]">Work a call together</h2>
+          <h2 className="text-[1.5rem] font-semibold text-[#f7f3ea] sm:text-[1.75rem]">Work a call together</h2>
           <p className="mx-auto mt-1.5 max-w-xl text-[15px] leading-snug text-[#c9bfae]">Everyone gets the same unit with the same problem, each on their own screen. Every reading anyone takes lands in everyone{"\u2019"}s notebook, so you can split it up the way two techs would.</p>
         </div>
         <div className="grid gap-3 sm:grid-cols-2">
           <section className={panel}>
-            <h3 className="flex items-center gap-2 text-[16px] font-semibold text-[#fff9ea]">
-              <Radio aria-hidden="true" className="h-5 w-5 text-[#c2a05a]" /> Make a room
+            <h3 className="flex items-center gap-2 text-[16px] font-semibold text-[#f7f3ea]">
+              <Radio aria-hidden="true" className="h-5 w-5 text-[#d4af58]" /> Make a room
             </h3>
             <p className="mb-3 mt-1 text-[14px] leading-snug text-[#c9bfae]">You get a key to hand out, and you pick the calls.</p>
             <button type="button" onClick={make} data-cta="lab-room-make" className={`${gold} w-full`}>
@@ -82,14 +82,14 @@ export function LabRoom({ units, kits, hints, onHints, onStart, onCard }: {
             </button>
           </section>
           <section className={panel}>
-            <h3 className="flex items-center gap-2 text-[16px] font-semibold text-[#fff9ea]">
-              <DoorOpen aria-hidden="true" className="h-5 w-5 text-[#c2a05a]" /> Join with a key
+            <h3 className="flex items-center gap-2 text-[16px] font-semibold text-[#f7f3ea]">
+              <DoorOpen aria-hidden="true" className="h-5 w-5 text-[#d4af58]" /> Join with a key
             </h3>
             <label htmlFor="lab-room-key" className="mb-1.5 mt-1 block text-[14px] leading-snug text-[#c9bfae]">
               Type the {KEY_LENGTH} letters someone gave you.
             </label>
             <form onSubmit={(e) => { e.preventDefault(); join(); }} className="grid grid-cols-[minmax(0,1fr)_auto] gap-2">
-              <input id="lab-room-key" value={typed} onChange={(e) => setTyped(cleanRoomKey(e.target.value))} inputMode="text" autoComplete="off" autoCapitalize="characters" spellCheck={false} maxLength={KEY_LENGTH + 3} placeholder="K7X9Q" className={`min-h-12 w-full rounded-xl border border-[rgba(230,227,220,0.22)] bg-[rgba(8,9,7,0.6)] px-3 text-center text-[20px] font-semibold tracking-[0.3em] text-[#fff9ea] placeholder:text-[#5f584c] ${ring}`} />
+              <input id="lab-room-key" value={typed} onChange={(e) => setTyped(cleanRoomKey(e.target.value))} inputMode="text" autoComplete="off" autoCapitalize="characters" spellCheck={false} maxLength={KEY_LENGTH + 3} placeholder="K7X9Q" className={`min-h-12 w-full rounded-xl border border-[rgba(230,227,220,0.22)] bg-[rgba(8,9,7,0.6)] px-3 text-center text-[20px] font-semibold tracking-[0.3em] text-[#f7f3ea] placeholder:text-[#5f584c] ${ring}`} />
               <button type="submit" disabled={!isRoomKey(typed)} data-cta="lab-room-join" className={gold}>
                 Join
               </button>
@@ -108,7 +108,7 @@ export function LabRoom({ units, kits, hints, onHints, onStart, onCard }: {
     <div className="mx-auto grid w-full max-w-5xl items-start gap-4 px-3 pb-12 pt-4 sm:px-6 sm:pt-6 lg:grid-cols-2">
       <section className={`${panel} text-center`}>
         <p className="text-[12.5px] font-semibold uppercase tracking-[0.18em] text-[#a89c88]">Room key</p>
-        <p className="mt-1 select-all text-[2.9rem] font-semibold leading-none tracking-[0.2em] text-[#fff9ea]" aria-label={`Room key ${[...room.key].join(" ")}`}>
+        <p className="mt-1 select-all text-[2.9rem] font-semibold leading-none tracking-[0.2em] text-[#f7f3ea]" aria-label={`Room key ${[...room.key].join(" ")}`}>
           {room.key}
         </p>
         <p className="mb-3 mt-2 text-[14px] leading-snug text-[#c9bfae]" role="status">
@@ -122,25 +122,25 @@ export function LabRoom({ units, kits, hints, onHints, onStart, onCard }: {
         <div className="text-left">
           <ShareRow action="room-made" url={labLink({ join: room.key })} subject="Work a call with me in the Altair HVAC Lab" text={`Work a service call with me in the Altair HVAC Lab. Room key ${room.key}.`} />
         </div>
-        <button type="button" onClick={() => void leaveRoom()} data-cta="lab-room-leave" className={`mt-1 inline-flex min-h-11 items-center gap-2 rounded-xl px-3 text-[14px] font-semibold text-[#e8d9ac] hover:text-[#fff9ea] ${ring}`}>
+        <button type="button" onClick={() => void leaveRoom()} data-cta="lab-room-leave" className={`mt-1 inline-flex min-h-11 items-center gap-2 rounded-xl px-3 text-[14px] font-semibold text-[#f2d58a] hover:text-[#f7f3ea] ${ring}`}>
           <DoorOpen aria-hidden="true" className="h-[18px] w-[18px]" /> Leave the room
         </button>
       </section>
 
       <div className="grid gap-4">
         <section className={panel} aria-labelledby="lab-room-crew">
-          <h3 id="lab-room-crew" className="flex items-center gap-2 text-[16px] font-semibold text-[#fff9ea]">
-            <Users aria-hidden="true" className="h-5 w-5 text-[#c2a05a]" /> The crew
+          <h3 id="lab-room-crew" className="flex items-center gap-2 text-[16px] font-semibold text-[#f7f3ea]">
+            <Users aria-hidden="true" className="h-5 w-5 text-[#d4af58]" /> The crew
           </h3>
           <ul className="mt-2.5 grid gap-2">
             {room.crew.map((m, i) => (
               <li key={m.id} className="flex items-center gap-3">
                 <PlayerBadge player={m} size={38} />
-                <span className="min-w-0 flex-1 truncate text-[15.5px] font-semibold text-[#fff9ea]">
+                <span className="min-w-0 flex-1 truncate text-[15.5px] font-semibold text-[#f7f3ea]">
                   {playerName(m)}
                   {m.id === room.me?.id ? <span className="font-medium text-[#a89c88]"> (you)</span> : null}
                 </span>
-                {i === 0 ? <span className="rounded-full bg-[#c2a05a]/20 px-2.5 py-0.5 text-[12px] font-bold text-[#e2c27e]">Picks the call</span> : null}
+                {i === 0 ? <span className="rounded-full bg-[#d4af58]/20 px-2.5 py-0.5 text-[12px] font-bold text-[#e2c27e]">Picks the call</span> : null}
               </li>
             ))}
             {room.crew.length === 0 ? <li className="text-[14px] text-[#a89c88]">{"\u2026"}</li> : null}
@@ -149,13 +149,13 @@ export function LabRoom({ units, kits, hints, onHints, onStart, onCard }: {
 
         {room.status !== "open" || !steady ? null : host ? (
           <section className={panel} aria-labelledby="lab-room-start">
-            <h3 id="lab-room-start" className="text-[16px] font-semibold text-[#fff9ea]">
+            <h3 id="lab-room-start" className="text-[16px] font-semibold text-[#f7f3ea]">
               Pick the unit and start
             </h3>
             <ul role="radiogroup" aria-label="Unit" className="mt-2.5 grid grid-cols-2 gap-1.5 sm:grid-cols-3">
               {ready.map((u) => (
                 <li key={u.id}>
-                  <button type="button" role="radio" aria-checked={unit === u.id} onClick={() => { setUnit(u.id); setCall(0); }} className={`min-h-11 w-full rounded-lg border px-2 text-[13.5px] font-semibold leading-tight ${ring} ${unit === u.id ? "border-[#c2a05a] bg-[#c2a05a]/15 text-[#fff9ea]" : "border-[rgba(230,227,220,0.16)] text-[#c9bfae] hover:border-[rgba(230,227,220,0.4)]"}`}>
+                  <button type="button" role="radio" aria-checked={unit === u.id} onClick={() => { setUnit(u.id); setCall(0); }} className={`min-h-11 w-full rounded-lg border px-2 text-[13.5px] font-semibold leading-tight ${ring} ${unit === u.id ? "border-[#d4af58] bg-[#d4af58]/15 text-[#f7f3ea]" : "border-[rgba(230,227,220,0.16)] text-[#c9bfae] hover:border-[rgba(230,227,220,0.4)]"}`}>
                     {u.name}
                   </button>
                 </li>
@@ -164,7 +164,7 @@ export function LabRoom({ units, kits, hints, onHints, onStart, onCard }: {
             {kit ? (
               <label className="mt-3 block text-[13.5px] font-semibold text-[#c9bfae]">
                 Which call
-                <select value={call} onChange={(e) => setCall(Number(e.target.value))} data-cta="lab-room-call" className={`mt-1 block min-h-11 w-full rounded-lg border border-[rgba(230,227,220,0.22)] bg-[#14120e] px-2.5 text-[14.5px] font-medium text-[#fff9ea] ${ring}`}>
+                <select value={call} onChange={(e) => setCall(Number(e.target.value))} data-cta="lab-room-call" className={`mt-1 block min-h-11 w-full rounded-lg border border-[rgba(230,227,220,0.22)] bg-[#14120e] px-2.5 text-[14.5px] font-medium text-[#f7f3ea] ${ring}`}>
                   <option value={0}>Any call, the way they come in</option>
                   {(kit.faults as readonly { readonly id: string }[])
                     .map((f) => ({ n: kit.callNumber(f.id), said: String(kit.complaint(f as never)) }))
@@ -180,10 +180,10 @@ export function LabRoom({ units, kits, hints, onHints, onStart, onCard }: {
             <div className="mt-3 flex flex-wrap items-center justify-between gap-3">
               <button type="button" role="switch" aria-checked={hints} onClick={() => onHints(!hints)} className={`inline-flex min-h-10 items-center gap-2 rounded-lg px-1 text-[13.5px] text-[#c9bfae] ${ring}`}>
                 Hints for the crew
-                <span className={`relative h-5 w-9 rounded-full transition-colors ${hints ? "bg-[#c2a05a]" : "bg-[rgba(230,227,220,0.22)]"}`}>
+                <span className={`relative h-5 w-9 rounded-full transition-colors ${hints ? "bg-[#d4af58]" : "bg-[rgba(230,227,220,0.22)]"}`}>
                   <span className={`absolute top-0.5 h-4 w-4 rounded-full bg-[#14120e] transition-[left] ${hints ? "left-[18px]" : "left-0.5"}`} />
                 </span>
-                <span className="w-6 text-left font-semibold text-[#fff9ea]">{hints ? "On" : "Off"}</span>
+                <span className="w-6 text-left font-semibold text-[#f7f3ea]">{hints ? "On" : "Off"}</span>
               </button>
               <button type="button" onClick={() => onStart(unit, call)} disabled={!kit} data-cta="lab-room-start" className={gold}>
                 <Play aria-hidden="true" className="h-5 w-5 fill-current" /> {room.call ? "Start another call" : "Start the call"}
@@ -193,7 +193,7 @@ export function LabRoom({ units, kits, hints, onHints, onStart, onCard }: {
           </section>
         ) : (
           <section className={panel}>
-            <h3 className="text-[16px] font-semibold text-[#fff9ea]">{hostMate ? `${playerName(hostMate)} picks the call` : "Waiting for the host"}</h3>
+            <h3 className="text-[16px] font-semibold text-[#f7f3ea]">{hostMate ? `${playerName(hostMate)} picks the call` : "Waiting for the host"}</h3>
             <p className="mt-1 text-[14px] leading-snug text-[#c9bfae]">It opens here the moment they start it. Nothing for you to do but be ready.</p>
           </section>
         )}

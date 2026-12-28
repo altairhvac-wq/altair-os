@@ -28,7 +28,7 @@ import { type Player, playerName } from "@/shared/lib/hvac-lab/player";
  * only the way in. In a browser tab none of this runs and the Lab's web page is exactly as it was.
  */
 
-const ring = "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#e8d9ac] focus-visible:ring-offset-2 focus-visible:ring-offset-[#080907]";
+const ring = "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#f2d58a] focus-visible:ring-offset-2 focus-visible:ring-offset-[#0b0d0b]";
 
 /** The app's own counts (never sent from a preview in a browser tab). */
 function count(label: string, repeat = false) {
@@ -178,10 +178,10 @@ export function LabAppShell({
 
   // The player's own chip: their badge, call sign and rank. It opens their card.
   const chip = (
-    <button type="button" onClick={() => go("player")} data-cta="lab-app-player" aria-label={`Your player card: ${playerName(player)}, ${career.rank.title}`} className={`inline-flex min-h-11 max-w-[46%] items-center gap-2 rounded-full border border-[rgba(230,227,220,0.18)] bg-[rgba(255,255,255,0.04)] py-1 pl-1 pr-3 text-left hover:border-[#c2a05a] ${ring}`}>
+    <button type="button" onClick={() => go("player")} data-cta="lab-app-player" aria-label={`Your player card: ${playerName(player)}, ${career.rank.title}`} className={`inline-flex min-h-11 max-w-[46%] items-center gap-2 rounded-full border border-[rgba(230,227,220,0.18)] bg-[rgba(255,255,255,0.04)] py-1 pl-1 pr-3 text-left hover:border-[#d4af58] ${ring}`}>
       <PlayerBadge player={player} size={34} />
       <span className="min-w-0">
-        <span className="block truncate text-[13.5px] font-semibold leading-tight text-[#fff9ea]">{playerName(player)}</span>
+        <span className="block truncate text-[13.5px] font-semibold leading-tight text-[#f7f3ea]">{playerName(player)}</span>
         <span className="block truncate text-[11.5px] leading-tight text-[#a89c88]">{career.rank.title}</span>
       </span>
     </button>
@@ -189,17 +189,17 @@ export function LabAppShell({
   const bar = (label: string, title: string, right: ReactNode = chip) => (
     <div className="sticky top-0 z-10 border-b border-[rgba(230,227,220,0.1)] bg-[rgba(8,9,7,0.92)] backdrop-blur">
       <div className="mx-auto flex min-h-[3.5rem] w-full max-w-6xl items-center gap-3 px-3 sm:px-6">
-        <button type="button" onClick={() => window.history.back()} className={`-ml-1 inline-flex min-h-11 items-center gap-1.5 rounded-lg px-2 text-[14.5px] font-semibold text-[#e8d9ac] hover:text-[#fff9ea] ${ring}`}>
+        <button type="button" onClick={() => window.history.back()} className={`-ml-1 inline-flex min-h-11 items-center gap-1.5 rounded-lg px-2 text-[14.5px] font-semibold text-[#f2d58a] hover:text-[#f7f3ea] ${ring}`}>
           <ArrowLeft aria-hidden="true" className="h-[18px] w-[18px]" /> {label}
         </button>
-        <h1 className="min-w-0 flex-1 truncate text-center text-[16px] font-semibold text-[#fff9ea] sm:text-[17px]">{title}</h1>
+        <h1 className="min-w-0 flex-1 truncate text-center text-[16px] font-semibold text-[#f7f3ea] sm:text-[17px]">{title}</h1>
         {right}
       </div>
     </div>
   );
 
   return createPortal(
-    <div role="dialog" aria-modal="true" aria-label="HVAC Lab" data-lab-app={sheet ? "sheet" : screen} className="fixed inset-0 z-[56] bg-[#080907] text-[#c9bfae]">
+    <div role="dialog" aria-modal="true" aria-label="HVAC Lab" data-lab-app={sheet ? "sheet" : screen} className="fixed inset-0 z-[56] bg-[#0b0d0b] text-[#c9bfae]">
       {sheet ? (
         <div className="h-full overflow-y-auto">
           <div className="mx-auto w-full max-w-6xl px-4 py-6 sm:px-6">{sheet}</div>
@@ -207,7 +207,7 @@ export function LabAppShell({
       ) : screen === "title" ? (
         <TitleArt heading>
           {inBrowser ? (
-            <button type="button" onClick={() => { void leaveRoom(); closeGameFront(); }} data-cta="lab-front-website" className={`absolute left-3 top-3 inline-flex min-h-11 items-center gap-1.5 rounded-lg px-2.5 text-[14px] font-semibold text-[#e8d9ac] hover:text-[#fff9ea] sm:left-5 sm:top-4 ${ring}`}>
+            <button type="button" onClick={() => { void leaveRoom(); closeGameFront(); }} data-cta="lab-front-website" className={`absolute left-3 top-3 inline-flex min-h-11 items-center gap-1.5 rounded-lg px-2.5 text-[14px] font-semibold text-[#f2d58a] hover:text-[#f7f3ea] sm:left-5 sm:top-4 ${ring}`}>
               <ArrowLeft aria-hidden="true" className="h-[18px] w-[18px]" /> Website
             </button>
           ) : null}
@@ -222,8 +222,8 @@ export function LabAppShell({
             >
               <Play aria-hidden="true" className="h-5 w-5 fill-current" /> {played ? "Continue" : "Start"}
             </button>
-            <button type="button" onClick={onTour} data-cta="lab-app-tour" className={`inline-flex min-h-11 items-center gap-2 rounded-xl px-3 text-[14.5px] font-semibold text-[#e8d9ac] hover:text-[#fff9ea] ${ring}`}>
-              <GraduationCap aria-hidden="true" className="h-[18px] w-[18px] text-[#c2a05a]" /> {played ? "How it works" : "New here? See how it works"}
+            <button type="button" onClick={onTour} data-cta="lab-app-tour" className={`inline-flex min-h-11 items-center gap-2 rounded-xl px-3 text-[14.5px] font-semibold text-[#f2d58a] hover:text-[#f7f3ea] ${ring}`}>
+              <GraduationCap aria-hidden="true" className="h-[18px] w-[18px] text-[#d4af58]" /> {played ? "How it works" : "New here? See how it works"}
             </button>
           </div>
           <p className={`${styles.riseLate} mt-auto pt-8 text-[13px] font-medium text-[#d8cfbd] [text-shadow:0_1px_8px_rgba(0,0,0,0.9)]`}>
@@ -235,19 +235,19 @@ export function LabAppShell({
           {bar("Title", "Service board")}
           <div className="mx-auto grid w-full max-w-6xl gap-6 px-3 pb-12 pt-4 sm:px-6 sm:pt-6">
             {game}
-            <button type="button" onClick={() => go("room")} data-cta="lab-app-room" className={`-mt-2 flex min-h-[3.75rem] w-full items-center gap-3 rounded-2xl border border-[#c2a05a]/70 bg-[linear-gradient(100deg,rgba(194,160,90,0.2),rgba(194,160,90,0.05))] px-4 text-left hover:border-[#e2c27e] ${ring}`}>
-              <span className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-[#c2a05a]/25 text-[#e2c27e]">
+            <button type="button" onClick={() => go("room")} data-cta="lab-app-room" className={`-mt-2 flex min-h-[3.75rem] w-full items-center gap-3 rounded-2xl border border-[#d4af58]/70 bg-[linear-gradient(100deg,rgba(194,160,90,0.2),rgba(194,160,90,0.05))] px-4 text-left hover:border-[#e2c27e] ${ring}`}>
+              <span className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-[#d4af58]/25 text-[#e2c27e]">
                 <Users aria-hidden="true" className="h-5 w-5" />
               </span>
               <span className="min-w-0 flex-1">
-                <span className="block text-[16px] font-semibold leading-tight text-[#fff9ea]">{crew.key ? `Room ${crew.key}` : "Play together"}</span>
+                <span className="block text-[16px] font-semibold leading-tight text-[#f7f3ea]">{crew.key ? `Room ${crew.key}` : "Play together"}</span>
                 <span className="block truncate text-[13px] text-[#c9bfae]">{crew.key ? `${crew.crew.length} in the crew. Back to the room.` : "Make a room or join one with a key. Work the same call."}</span>
               </span>
               <ArrowRight aria-hidden="true" className="h-5 w-5 shrink-0 text-[#e2c27e]" />
             </button>
             <section aria-labelledby="lab-app-units">
               <div className="flex items-baseline justify-between gap-3">
-                <h2 id="lab-app-units" className="text-[18px] font-semibold text-[#fff9ea] sm:text-xl">
+                <h2 id="lab-app-units" className="text-[18px] font-semibold text-[#f7f3ea] sm:text-xl">
                   Pick a unit
                 </h2>
                 <p className="text-[13px] text-[#a89c88]">
@@ -265,21 +265,21 @@ export function LabAppShell({
                         type="button"
                         onClick={() => pick(u.id)}
                         data-cta={`lab-app-unit-${u.id}`}
-                        className={`group flex h-full w-full flex-col overflow-hidden rounded-2xl border border-[rgba(230,227,220,0.14)] bg-[#12110d] text-left transition-[border-color,transform] duration-150 hover:-translate-y-0.5 hover:border-[#c2a05a] active:translate-y-0 ${ring}`}
+                        className={`group flex h-full w-full flex-col overflow-hidden rounded-2xl border border-[rgba(230,227,220,0.14)] bg-[#12110d] text-left transition-[border-color,transform] duration-150 hover:-translate-y-0.5 hover:border-[#d4af58] active:translate-y-0 ${ring}`}
                       >
                         <span className="relative block">
                           {/* eslint-disable-next-line @next/next/no-img-element -- small fixed cards; the pictures are already sized webp */}
                           <img src={u.image} alt="" loading="lazy" className="h-28 w-full bg-black object-cover object-[50%_30%] sm:h-32" />
                           <span className="absolute inset-0 bg-gradient-to-t from-[#12110d] via-transparent to-transparent" aria-hidden="true" />
-                          {u.ready ? null : <span className="absolute left-2 top-2 rounded-full bg-[#e8d9ac] px-2 py-0.5 text-[11px] font-bold text-[#14120e]">In testing</span>}
-                          {u.ready && u.id === player.last && done < total ? <span className="absolute left-2 top-2 rounded-full bg-[rgba(8,9,7,0.78)] px-2 py-0.5 text-[11px] font-bold text-[#e2c27e] ring-1 ring-[#c2a05a]/70">Last played</span> : null}
+                          {u.ready ? null : <span className="absolute left-2 top-2 rounded-full bg-[#f2d58a] px-2 py-0.5 text-[11px] font-bold text-[#14120e]">In testing</span>}
+                          {u.ready && u.id === player.last && done < total ? <span className="absolute left-2 top-2 rounded-full bg-[rgba(8,9,7,0.78)] px-2 py-0.5 text-[11px] font-bold text-[#e2c27e] ring-1 ring-[#d4af58]/70">Last played</span> : null}
                           {total > 0 && done === total ? <span className="absolute right-2 top-2 rounded-full bg-[#8fd3b0] px-2 py-0.5 text-[11px] font-bold text-[#0e1a14]">Cleared</span> : null}
                         </span>
                         <span className="flex flex-1 flex-col px-3 pb-3 pt-1">
-                          <span className="text-[15px] font-semibold leading-tight text-[#fff9ea]">{u.name}</span>
+                          <span className="text-[15px] font-semibold leading-tight text-[#f7f3ea]">{u.name}</span>
                           <span className="mt-auto flex items-center gap-2 pt-2.5">
                             <span className="h-1.5 flex-1 overflow-hidden rounded-full bg-[rgba(230,227,220,0.12)]" aria-hidden="true">
-                              <span className="block h-full rounded-full bg-[#c2a05a]" style={{ width: `${total ? Math.round((done / total) * 100) : 0}%` }} />
+                              <span className="block h-full rounded-full bg-[#d4af58]" style={{ width: `${total ? Math.round((done / total) * 100) : 0}%` }} />
                             </span>
                             <span className="text-[12.5px] tabular-nums text-[#a89c88]">
                               {done}/{total}
@@ -293,19 +293,19 @@ export function LabAppShell({
               </ul>
             </section>
             <div className="grid grid-cols-3 gap-2 sm:flex sm:flex-wrap sm:gap-2.5">
-              <button type="button" aria-expanded={inviting} onClick={() => setInviting((on) => !on)} data-cta="lab-app-invite" className={`inline-flex min-h-12 items-center justify-center gap-2 rounded-xl border border-[#c2a05a] bg-[#c2a05a]/15 px-2 text-[14px] font-semibold text-[#fff9ea] hover:bg-[#c2a05a]/25 sm:px-4 ${ring}`}>
+              <button type="button" aria-expanded={inviting} onClick={() => setInviting((on) => !on)} data-cta="lab-app-invite" className={`inline-flex min-h-12 items-center justify-center gap-2 rounded-xl border border-[#d4af58] bg-[#d4af58]/15 px-2 text-[14px] font-semibold text-[#f7f3ea] hover:bg-[#d4af58]/25 sm:px-4 ${ring}`}>
                 <UserPlus aria-hidden="true" className="h-[18px] w-[18px] shrink-0 text-[#e2c27e]" /> Invite
               </button>
-              <button type="button" onClick={onTour} data-cta="lab-app-tour" className={`inline-flex min-h-12 items-center justify-center gap-2 rounded-xl border border-[rgba(230,227,220,0.2)] px-3 text-[14px] font-semibold text-[#fff9ea] hover:border-[#c2a05a] sm:px-4 ${ring}`}>
-                <GraduationCap aria-hidden="true" className="h-[18px] w-[18px] shrink-0 text-[#c2a05a]" /> How it works
+              <button type="button" onClick={onTour} data-cta="lab-app-tour" className={`inline-flex min-h-12 items-center justify-center gap-2 rounded-xl border border-[rgba(230,227,220,0.2)] px-3 text-[14px] font-semibold text-[#f7f3ea] hover:border-[#d4af58] sm:px-4 ${ring}`}>
+                <GraduationCap aria-hidden="true" className="h-[18px] w-[18px] shrink-0 text-[#d4af58]" /> How it works
               </button>
-              <button type="button" onClick={onClass} data-cta="lab-app-class" className={`inline-flex min-h-12 items-center justify-center gap-2 rounded-xl border border-[rgba(230,227,220,0.2)] px-3 text-[14px] font-semibold text-[#fff9ea] hover:border-[#c2a05a] sm:px-4 ${ring}`}>
-                <ClipboardList aria-hidden="true" className="h-[18px] w-[18px] shrink-0 text-[#c2a05a]" /> Class sheet
+              <button type="button" onClick={onClass} data-cta="lab-app-class" className={`inline-flex min-h-12 items-center justify-center gap-2 rounded-xl border border-[rgba(230,227,220,0.2)] px-3 text-[14px] font-semibold text-[#f7f3ea] hover:border-[#d4af58] sm:px-4 ${ring}`}>
+                <ClipboardList aria-hidden="true" className="h-[18px] w-[18px] shrink-0 text-[#d4af58]" /> Class sheet
               </button>
             </div>
             {inviting ? (
               <section aria-label="Invite a friend" className="-mt-2 rounded-2xl border border-[rgba(230,227,220,0.14)] p-4">
-                <h2 className="text-[15px] font-semibold text-[#fff9ea]">Bring someone into the Lab</h2>
+                <h2 className="text-[15px] font-semibold text-[#f7f3ea]">Bring someone into the Lab</h2>
                 <p className="mb-3 mt-1 text-[14px] leading-snug text-[#c9bfae]">It{"\u2019"}s free and there is no account. The link opens the Lab in their browser, on a phone or a computer.</p>
                 <ShareRow action="share-lab" url={labLink()} text={"Free HVAC troubleshooting game: real service calls, your meter, find the fault and prove it."} />
               </section>
@@ -343,7 +343,7 @@ export function LabAppShell({
                 </div>
                 {ways}
             <section aria-labelledby="lab-app-parts" className="mt-2">
-              <h2 id="lab-app-parts" className="text-[18px] font-semibold text-[#fff9ea] sm:text-xl">
+              <h2 id="lab-app-parts" className="text-[18px] font-semibold text-[#f7f3ea] sm:text-xl">
                 Or practice one part
               </h2>
               <ul className="mt-3 grid grid-cols-2 gap-2.5 sm:grid-cols-3 lg:grid-cols-2 xl:grid-cols-3">
@@ -369,15 +369,15 @@ export function LabAppShell({
                         type="button"
                         onClick={() => onPart(s.id)}
                         data-cta={`lab-app-part-${s.id}`}
-                        className={`flex h-full min-h-[4.75rem] w-full flex-col justify-between gap-1.5 rounded-xl border border-[rgba(230,227,220,0.16)] bg-[rgba(255,255,255,0.03)] p-3 text-left hover:border-[#c2a05a] active:border-[#c2a05a] ${ring}`}
+                        className={`flex h-full min-h-[4.75rem] w-full flex-col justify-between gap-1.5 rounded-xl border border-[rgba(230,227,220,0.16)] bg-[rgba(255,255,255,0.03)] p-3 text-left hover:border-[#d4af58] active:border-[#d4af58] ${ring}`}
                       >
                         <span className="flex items-center justify-between">
-                          <Part aria-hidden="true" className="h-5 w-5 text-[#c2a05a]" />
+                          <Part aria-hidden="true" className="h-5 w-5 text-[#d4af58]" />
                           <span className={`text-[12.5px] tabular-nums ${done.proven === done.total ? "text-[#8fd3b0]" : "text-[#a89c88]"}`}>
                             {done.proven}/{done.total}
                           </span>
                         </span>
-                        <span className="text-[15px] font-semibold leading-tight text-[#fff9ea]">{s.title}</span>
+                        <span className="text-[15px] font-semibold leading-tight text-[#f7f3ea]">{s.title}</span>
                         <span className="text-[13px] leading-snug text-[#a89c88] max-sm:hidden">{s.text}</span>
                       </button>
                     </li>
@@ -409,7 +409,7 @@ function TitleRank({ progress, player }: { readonly progress: Progress; readonly
     <div className="flex w-full items-center gap-3 rounded-2xl border border-[rgba(230,227,220,0.18)] bg-[rgba(8,9,7,0.6)] px-3 py-2.5 text-left backdrop-blur-sm">
       <PlayerBadge player={player} size={42} />
       <p className="min-w-0 flex-1">
-        <span className="block truncate text-[16px] font-semibold leading-tight text-[#fff9ea]">{playerName(player)}</span>
+        <span className="block truncate text-[16px] font-semibold leading-tight text-[#f7f3ea]">{playerName(player)}</span>
         <span className="block truncate text-[13px] leading-snug text-[#c9bfae]">
           {career.rank.title} {"\u00b7"} {career.proven} proven
           {streak > 1 ? ` \u00b7 ${streak} days in a row` : ""}

@@ -234,18 +234,18 @@ export function CrewPanel() {
   return (
     <section aria-label="Your crew" className="mb-3 rounded-xl border border-[rgba(194,160,90,0.45)] bg-[rgba(194,160,90,0.08)] p-3 text-[#e8e0cf]">
       <div className="flex items-center justify-between gap-2">
-        <h2 className="flex items-center gap-1.5 text-[13.5px] font-semibold text-[#fff9ea]">
-          <Users aria-hidden="true" className="h-4 w-4 text-[#c2a05a]" /> Crew {"\u00b7"} room {room.key}
+        <h2 className="flex items-center gap-1.5 text-[13.5px] font-semibold text-[#f7f3ea]">
+          <Users aria-hidden="true" className="h-4 w-4 text-[#d4af58]" /> Crew {"\u00b7"} room {room.key}
         </h2>
-        <button type="button" aria-expanded={open} onClick={() => setOpen((x) => !x)} disabled={mates.length === 0} className="inline-flex min-h-9 items-center gap-1.5 rounded-lg border border-[rgba(230,227,220,0.22)] px-2.5 text-[13px] font-semibold text-[#fff9ea] hover:border-[#c2a05a] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#e8d9ac] disabled:opacity-50">
-          <MessageCircle aria-hidden="true" className="h-4 w-4 text-[#c2a05a]" /> Say
+        <button type="button" aria-expanded={open} onClick={() => setOpen((x) => !x)} disabled={mates.length === 0} className="inline-flex min-h-9 items-center gap-1.5 rounded-lg border border-[rgba(230,227,220,0.22)] px-2.5 text-[13px] font-semibold text-[#f7f3ea] hover:border-[#d4af58] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#f2d58a] disabled:opacity-50">
+          <MessageCircle aria-hidden="true" className="h-4 w-4 text-[#d4af58]" /> Say
         </button>
       </div>
       <p className="mt-1 text-[12.5px] leading-snug text-[#a89c88]">One unit, your own meter. What anyone switches, the whole crew sees.</p>
       <ul className="mt-2 flex flex-wrap gap-1.5">
         {mates.length === 0 ? <li className="text-[13px] text-[#a89c88]">Nobody else is here yet. Share the key {room.key}.</li> : null}
         {mates.map((m) => (
-          <li key={m.id} className="inline-flex items-center gap-1.5 rounded-full border border-[rgba(230,227,220,0.16)] py-0.5 pl-0.5 pr-2.5 text-[13px] font-semibold text-[#fff9ea]">
+          <li key={m.id} className="inline-flex items-center gap-1.5 rounded-full border border-[rgba(230,227,220,0.16)] py-0.5 pl-0.5 pr-2.5 text-[13px] font-semibold text-[#f7f3ea]">
             <PlayerBadge player={m} size={24} /> {playerName(m)}
           </li>
         ))}
@@ -254,7 +254,7 @@ export function CrewPanel() {
         <ul className="mt-2 grid gap-1.5 sm:grid-cols-2">
           {SAYINGS.map((line, i) => (
             <li key={line}>
-              <button type="button" onClick={() => say(i)} className="min-h-10 w-full rounded-lg border border-[rgba(230,227,220,0.16)] bg-[rgba(8,9,7,0.5)] px-2.5 text-left text-[13.5px] text-[#fff9ea] hover:border-[#c2a05a] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#e8d9ac]">
+              <button type="button" onClick={() => say(i)} className="min-h-10 w-full rounded-lg border border-[rgba(230,227,220,0.16)] bg-[rgba(8,9,7,0.5)] px-2.5 text-left text-[13.5px] text-[#f7f3ea] hover:border-[#d4af58] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#f2d58a]">
                 {line}
               </button>
             </li>
@@ -285,7 +285,7 @@ export function CrewToast() {
   if (room.status !== "open" || !newest || newest.id <= seen || newest.from === room.me?.id) return null;
   const m = room.crew.find((x) => x.id === newest.from);
   return (
-    <p role="status" className="pointer-events-none fixed left-1/2 top-[4.5rem] z-[70] flex w-max max-w-[92vw] -translate-x-1/2 items-center gap-2 rounded-[1.35rem] border border-[rgba(194,160,90,0.6)] bg-[rgba(12,14,10,0.94)] py-1.5 pl-1.5 pr-4 text-[14px] font-semibold text-[#fff9ea] shadow-[0_12px_30px_-10px_rgba(0,0,0,0.9)]">
+    <p role="status" className="pointer-events-none fixed left-1/2 top-[4.5rem] z-[70] flex w-max max-w-[92vw] -translate-x-1/2 items-center gap-2 rounded-[1.35rem] border border-[rgba(194,160,90,0.6)] bg-[rgba(12,14,10,0.94)] py-1.5 pl-1.5 pr-4 text-[14px] font-semibold text-[#f7f3ea] shadow-[0_12px_30px_-10px_rgba(0,0,0,0.9)]">
       {m ? <span className="shrink-0"><PlayerBadge player={m} size={26} /></span> : null}
       {/* (Two lines at most: whose lock is on a switch has to be read whole on a phone.) */}
       <span className="line-clamp-2 min-w-0 leading-snug">{newest.text}</span>

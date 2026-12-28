@@ -12,7 +12,7 @@ import { countAction } from "./labActions";
  * held up in the shop). Nothing is posted for the player; every one of these hands the words to an app they chose.
  */
 
-const ring = "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#e8d9ac] focus-visible:ring-offset-2 focus-visible:ring-offset-[#080907]";
+const ring = "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#f2d58a] focus-visible:ring-offset-2 focus-visible:ring-offset-[#0b0d0b]";
 
 export function ShareRow({
   text,
@@ -53,7 +53,7 @@ export function ShareRow({
       setSaid(url);
     }
   };
-  const button = `inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-[rgba(230,227,220,0.2)] px-3 text-[14px] font-semibold text-[#fff9ea] hover:border-[#c2a05a] ${ring}`;
+  const button = `inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-[rgba(230,227,220,0.2)] px-3 text-[14px] font-semibold text-[#f7f3ea] hover:border-[#d4af58] ${ring}`;
   return (
     <div className="grid gap-2.5">
       <div className="grid grid-cols-2 gap-2 sm:flex sm:flex-wrap">
@@ -63,16 +63,16 @@ export function ShareRow({
           </button>
         ) : null}
         <button type="button" onClick={copy} className={button}>
-          {said.startsWith("Copied") ? <Check aria-hidden="true" className="h-[18px] w-[18px] text-[#8fd3b0]" /> : <Copy aria-hidden="true" className="h-[18px] w-[18px] text-[#c2a05a]" />} Copy link
+          {said.startsWith("Copied") ? <Check aria-hidden="true" className="h-[18px] w-[18px] text-[#8fd3b0]" /> : <Copy aria-hidden="true" className="h-[18px] w-[18px] text-[#d4af58]" />} Copy link
         </button>
         <a href={`sms:?&body=${encodeURIComponent(words)}`} onClick={() => countAction(action)} className={`${button} [@media(pointer:fine)]:hidden`}>
-          <MessageSquare aria-hidden="true" className="h-[18px] w-[18px] text-[#c2a05a]" /> Text it
+          <MessageSquare aria-hidden="true" className="h-[18px] w-[18px] text-[#d4af58]" /> Text it
         </a>
         <a href={`mailto:?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(words)}`} onClick={() => countAction(action)} className={button}>
-          <Mail aria-hidden="true" className="h-[18px] w-[18px] text-[#c2a05a]" /> Email
+          <Mail aria-hidden="true" className="h-[18px] w-[18px] text-[#d4af58]" /> Email
         </a>
         <button type="button" aria-expanded={code} onClick={() => { setCode((on) => !on); if (!code) countAction(action); }} className={button}>
-          <QrCode aria-hidden="true" className="h-[18px] w-[18px] text-[#c2a05a]" /> {code ? "Hide code" : "Scan code"}
+          <QrCode aria-hidden="true" className="h-[18px] w-[18px] text-[#d4af58]" /> {code ? "Hide code" : "Scan code"}
         </button>
       </div>
       {code ? (
