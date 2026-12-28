@@ -111,9 +111,9 @@ export function FrontDoor({ offer, directoryCount }: { readonly offer: FoundingO
   const ladder = SCHOOL_LEVELS.map((level) => ({ id: level.id, title: level.title, count: level.lessons.filter(isOpen).length }));
   // The store's shelves, each with what is on it. A shelf with nothing on it is left off.
   const shelves = TOOL_CATEGORIES.map((c) => ({ id: c.id, label: c.label, count: TOOL_CATALOG.filter((t) => t.category === c.id).length })).filter((c) => c.count > 0);
-  // The wall of equipment. The furnace and the chiller have the new showcase renders; the rest keep the Lab's own picture.
+  // The wall of equipment. The furnace and the chiller have the showcase renders; the rest, their portraits in the same Lab bay.
   const wall = HOME_LAB_UNITS.map((unit) =>
-    unit.id === "furnace" ? { ...unit, image: "/marketing/hero/lab-furnace.webp", at: "16% 50%" } : unit.id === "ch" ? { ...unit, image: "/marketing/hero/lab-chiller.webp", at: "12% 50%" } : { ...unit, at: "50% 50%" },
+    unit.id === "furnace" ? { ...unit, image: "/marketing/hero/lab-furnace.webp", at: "16% 50%" } : unit.id === "ch" ? { ...unit, image: "/marketing/hero/lab-chiller.webp", at: "12% 50%" } : { ...unit, image: `/marketing/hvac-lab/tile-${unit.id}.webp`, at: "50% 60%" },
   );
 
   // The four short facts under the headline. Each is something the site already states and can show:

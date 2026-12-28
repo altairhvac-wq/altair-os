@@ -804,9 +804,6 @@
   .wall {
     grid-template-columns: repeat(5, minmax(0, 1fr));
   }
-  .unit {
-    aspect-ratio: 1 / 1;
-  }
   .unit span {
     font-size: 0.8rem;
     padding-right: 0.5rem;

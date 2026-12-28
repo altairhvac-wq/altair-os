@@ -47,7 +47,7 @@ function clack(name: "contactor" | "clip", loud: number) {
 }
 
 // ------------------------------------------------------------------ the app's front
-export type AppUnit = { readonly id: string; readonly name: string; readonly detail: string; readonly image: string; readonly ready: boolean };
+export type AppUnit = { readonly id: string; readonly name: string; readonly detail: string; readonly image: string; readonly ready: boolean; /** The wide picture for a cropped card. */ readonly tile?: { readonly src: string; readonly at: string } };
 export type AppBrief = { readonly title: string; readonly text: string; readonly quote: string };
 type Screen = "title" | "board" | "unit" | "player" | "room";
 type Icon = typeof Wrench;
@@ -233,7 +233,7 @@ export function LabAppShell({
       ) : screen === "board" ? (
         <div key="board" className={`${styles.screen} h-full overflow-y-auto`}>
           {bar("Title", "Service board")}
-          <div className="mx-auto grid w-full max-w-6xl gap-6 px-3 pb-12 pt-4 sm:px-6 sm:pt-6">
+          <div className="mx-auto grid w-full max-w-6xl grid-cols-1 gap-6 px-3 pb-12 pt-4 sm:px-6 sm:pt-6">
             {game}
             <button type="button" onClick={() => go("room")} data-cta="lab-app-room" className={`-mt-2 flex min-h-[3.75rem] w-full items-center gap-3 rounded-2xl border border-[#d4af58]/70 bg-[linear-gradient(100deg,rgba(194,160,90,0.2),rgba(194,160,90,0.05))] px-4 text-left hover:border-[#e2c27e] ${ring}`}>
               <span className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-[#d4af58]/25 text-[#e2c27e]">
@@ -269,7 +269,7 @@ export function LabAppShell({
                       >
                         <span className="relative block">
                           {/* eslint-disable-next-line @next/next/no-img-element -- small fixed cards; the pictures are already sized webp */}
-                          <img src={u.image} alt="" loading="lazy" className="h-28 w-full bg-black object-cover object-[50%_30%] sm:h-32" />
+                          <img src={u.tile?.src ?? u.image} alt="" loading="lazy" style={{ objectPosition: u.tile?.at ?? "50% 30%" }} className="h-28 w-full bg-black object-cover sm:h-32" />
                           <span className="absolute inset-0 bg-gradient-to-t from-[#12110d] via-transparent to-transparent" aria-hidden="true" />
                           {u.ready ? null : <span className="absolute left-2 top-2 rounded-full bg-[#f2d58a] px-2 py-0.5 text-[11px] font-bold text-[#14120e]">In testing</span>}
                           {u.ready && u.id === player.last && done < total ? <span className="absolute left-2 top-2 rounded-full bg-[rgba(8,9,7,0.78)] px-2 py-0.5 text-[11px] font-bold text-[#e2c27e] ring-1 ring-[#d4af58]/70">Last played</span> : null}
@@ -328,8 +328,11 @@ export function LabAppShell({
           <div className="mx-auto w-full max-w-6xl px-3 pb-12 pt-4 sm:px-6 sm:pt-6">
             <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,0.78fr)_minmax(0,1.22fr)] lg:gap-6">
               <div className="relative overflow-hidden rounded-2xl border border-[rgba(230,227,220,0.14)] bg-black lg:sticky lg:top-[4.5rem]">
-                {/* eslint-disable-next-line @next/next/no-img-element -- one fixed picture; already a sized webp */}
-                <img src={unit.image} alt="" className="h-40 w-full object-cover object-[50%_30%] sm:h-56 lg:aspect-[640/524] lg:h-auto" />
+                <picture>
+                  {/* Beside the list on a wide screen the unit's own portrait fits whole; above it, the wide one crops cleanly. */}
+                  {unit.tile?.src.includes("/tile-") ? <source media="(min-width: 1024px)" srcSet={unit.image} /> : null}
+                  <img src={unit.tile?.src ?? unit.image} alt="" style={{ objectPosition: unit.tile?.at ?? "50% 30%" }} className="h-48 w-full object-cover sm:h-72 lg:aspect-[640/524] lg:h-auto" />
+                </picture>
                 <span className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-[rgba(8,9,7,0.92)] to-transparent px-4 pb-3 pt-10">
                   <span className="block text-[13px] text-[#c9bfae]">{unit.detail}</span>
                   <span className="block text-[13px] font-semibold tabular-nums text-[#e2c27e]">

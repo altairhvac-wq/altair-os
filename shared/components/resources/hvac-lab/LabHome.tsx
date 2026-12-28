@@ -262,7 +262,7 @@ export function LabHome() {
     <>
       {inApp ? (
         <LabAppShell
-          units={UNITS}
+          units={UNITS.map((u) => ({ ...u, tile: TILE_PICTURES[u.id] }))}
           kits={KITS}
           testing={testing}
           progress={progress}
@@ -548,10 +548,15 @@ function Units({ unit, testing, onPick }: { readonly unit: string; readonly test
   );
 }
 
-/** The home page's showcase pictures, where a unit has one. */
+/**
+ * The wide pictures on the tiles (2026-12-28, Phase 6): each training unit photographed in the Altair HVAC Lab bay with
+ * the Altair door on it, framed so a tile can crop it. The furnace and the chiller use the home page's showcase
+ * renders. A unit with no entry (the Trane IntelliPak, which keeps its maker's name) shows its own picture.
+ */
 const TILE_PICTURES: Readonly<Record<string, { readonly src: string; readonly at: string }>> = {
   furnace: { src: "/marketing/hero/lab-furnace.webp", at: "16% 50%" },
   ch: { src: "/marketing/hero/lab-chiller.webp", at: "12% 50%" },
+  ...Object.fromEntries(["ac", "hp", "ms", "gp", "bo", "rt", "wi", "ah"].map((id) => [id, { src: `/marketing/hvac-lab/tile-${id}.webp`, at: "50% 60%" }])),
 };
 
 const UNIT_NAMES: Readonly<Record<string, string>> = Object.fromEntries(UNITS.map((u) => [u.id, u.name]));
