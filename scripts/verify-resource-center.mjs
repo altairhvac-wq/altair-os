@@ -583,14 +583,18 @@ const catalog = await loadPureModule(FILES.catalog, "res-cat");
         : `app/(marketing)${path}/page.tsx`;
     check(`${path} has a page`, existsSync(file), file);
   }
-  // Since 2026-12-25 the owner's tools sit in the "Run your shop" menu and the technician's in "Tools" (the site audit
+  // Since 2026-12-25 the owner's tools sit in the "Run your shop" menu and the technician's in "Field Tools" (the site audit
   // that day: one "Free tools" menu mixed the two). "Run your shop" still ends with "All free tools",
   // and the footer keeps "All Free Tools".
   const menu = read("shared/lib/site/site-menu.ts");
   check("public menu has a Run your shop group for the owner's tools", /id: "shop",\s*label: "Run your shop"/.test(menu));
-  check("public menu has a Tools group for the technician's tools", /id: "tools",\s*label: "Tools"/.test(menu));
+  // Renamed from "Tools" on 2026-12-27 (owner: "Yes, rename it"); the footer column has to carry the same name.
+  check("public menu has a Field Tools group for the technician's tools", /id: "tools",[\s\S]{0,400}?label: "Field Tools"/.test(menu) && !/label: "Tools"/.test(menu));
+  check("the footer column has the menu group's name", /title: "Field Tools"/.test(read("shared/components/marketing/MarketingFooter.tsx")) && !/title: "Tools"/.test(read("shared/components/marketing/MarketingFooter.tsx")));
   check("public menu links the hub as All free tools", /href: "\/resources", label: "All free tools"/.test(menu));
   check("top bar renders the site menu", /SITE_MENU/.test(read(FILES.nav)));
+  // 2026-12-27: a longer menu name broke the bar's names onto two lines at 1024 and 1280 px wide.
+  check("no name in the top bar may wrap onto a second line", /"inline-flex min-h-10 shrink-0 items-center gap-1 whitespace-nowrap /.test(read(FILES.nav)) && (read(FILES.nav).match(/shrink-0 (items-center gap-1\.5 )?whitespace-nowrap/g) ?? []).length >= 3);
   check("footer links the hub", /href: "\/resources", label: "All Free Tools"/.test(read(FILES.footer)));
 
   const route = read(FILES.route);

@@ -134,7 +134,7 @@ function buildLlmsText(offer: FoundingOffer | null): string {
     ...Object.values(GUIDES)
       .filter((guide) => !guide.href.includes("#"))
       .map((guide) => `- [${guide.title}](${url(guide.href)}): ${guide.text}`),
-    // The menu was regrouped on 2026-12-25: guides now sit in "Run your shop", lessons and exams in "Learn", field tools in "Tools".
+    // The menu was regrouped on 2026-12-25: guides now sit in "Run your shop", lessons and exams in "Learn", field tools in "Field Tools".
     ...(group("shop")?.links ?? []).filter((link) => link.section === "Guides").map((link) => `- [${link.label}](${url(link.href)}): ${link.text}`),
     ...links("learn"),
     ...more("learn"),

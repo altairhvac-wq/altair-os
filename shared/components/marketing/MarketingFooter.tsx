@@ -32,7 +32,8 @@ const FOOTER_COLUMNS: readonly { readonly title: string; readonly links: readonl
     ],
   },
   {
-    title: "Tools",
+    // The same name as the menu group (shared/lib/site/site-menu.ts).
+    title: "Field Tools",
     links: [
       { href: "/resources/superheat-subcooling-calculator", label: "Superheat and Subcooling Calculator" },
       { href: "/resources/pt-chart/r-454b", label: "R-454B PT Chart" },
