@@ -333,7 +333,8 @@
   .hero {
     padding: calc(4.5rem + var(--safe-area-top, 0px)) 0.7rem 0.9rem;
     background:
-      url("/marketing/home/hero-ridge.webp") center calc(8.2rem + var(--safe-area-top, 0px)) / 100% auto no-repeat,
+      linear-gradient(rgba(11, 10, 8, 0.4), rgba(11, 10, 8, 0.4)),
+      url("/marketing/home/hero-ridge.webp") center calc(5rem + var(--safe-area-top, 0px)) / 100% auto no-repeat,
       radial-gradient(60% 24% at 50% 16%, rgba(160, 116, 46, 0.26) 0%, transparent 72%),
       #0b0a08;
   }
