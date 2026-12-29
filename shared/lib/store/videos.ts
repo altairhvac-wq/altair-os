@@ -13,7 +13,7 @@
 export type ToolVideo = { readonly id: string; readonly title: string; readonly channel: string; readonly crop: readonly [number, number, number] };
 
 export const TOOL_VIDEOS: Readonly<Partial<Record<string, ToolVideo>>> = {
-  "klein-cl320kit": { id: "XJIpejZfAGg", title: "Klein Tools Clamp Meter Family", channel: "Klein Tools", crop: [0.43, 0.46, 1.5] },
+  "klein-cl320kit": { id: "XJIpejZfAGg", title: "Klein Tools Clamp Meter Family", channel: "Klein Tools", crop: [0.43, 0.5, 1.8] },
   "klein-ncvt3p": { id: "BDp_HddaRz8", title: "Dual-Range Non-Contact Voltage Testers (NCVT-2P and NCVT-3P)", channel: "Klein Tools", crop: [0.8, 0.53, 1.25] },
   "klein-et05": { id: "gCqHt-MA-fw", title: "Digital Pocket Thermometer", channel: "Klein Tools", crop: [0.3, 0.5, 1.08] },
   "klein-32527": { id: "7YlpUhxHZhY", title: "Multi-Bit Screwdriver/Nut Driver, 11-in-1, Ph, Sl, Sq, Schrader Bits (32527)", channel: "Klein Tools", crop: [0.47, 0.54, 1.65] },
