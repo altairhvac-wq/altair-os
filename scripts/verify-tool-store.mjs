@@ -10,6 +10,7 @@ import { TOOL_GUIDES } from "@/shared/lib/store/guides.ts";
 import { LAB_TOOLS, labToolFor, toolsUsed } from "@/shared/lib/store/lab-tools.ts";
 import { DEALER_BUTTON, amazonCartAsin, amazonCartLink, amazonSearchUrl, buildStore, buyRel, cleanRetailerUrl, isAmazonTag, storeMoney } from "@/shared/lib/store/links.ts";
 import { AMAZON_PAGES } from "@/shared/lib/store/amazon-pages.ts";
+import { TOOL_VIDEOS } from "@/shared/lib/store/videos.ts";
 import { TOOL_PHOTOS, missingPhotos, photoSource, toolPhoto2Src, toolPhotoSrc } from "@/shared/lib/store/photos.ts";
 import { NOT_YET, START_HERE, listBadge, shelfBadge } from "@/shared/lib/store/badges.ts";
 import { LADDERS } from "@/shared/lib/store/ladders.ts";
@@ -115,7 +116,7 @@ ok("the drawings are gone", !existsSync("shared/components/resources/store/ToolA
   ok("the store reads our photos with the tools", /readOwnPhotos\(\)/.test(read("lib/store/overrides.ts")) && /photo: photos\[item\.slug\]/.test(read("lib/store/overrides.ts")));
   const partsNow = read("shared/components/resources/store/StoreParts.tsx");
   ok("a card, a row and a tool page show our photo when there is one", /export const pictureOf/.test(partsNow) && /export function RowPhoto/.test(partsNow) && /<RowPhoto item=\{item\}/.test(read("shared/components/resources/store/StoreShelf.tsx")) && /<RowPhoto item=\{pick\}/.test(read("shared/components/resources/store/BagBuilder.tsx")) && /OWN_PHOTO_CREDIT/.test(read("app/(marketing)/tools/[slug]/page.tsx")));
-  ok("a row with no photo in a list with none keeps its old shape", /if \(!picture && !hold\) return null/.test(partsNow));
+  ok("a row with no picture in a list with none keeps its old shape", /if \(!picture && !video && !hold\) return null/.test(partsNow));
 }
 
 // ---- the redesign (owner's brief, 2026-12-26): three doors, Start Here, Do Not Buy Yet, one badge, one button, tiers
@@ -141,7 +142,8 @@ ok("a card in a list always has a badge", TOOL_JOBS.every((j) => j.picks.every((
 const parts = read("shared/components/resources/store/StoreParts.tsx");
 const card = parts.slice(parts.indexOf("export function ToolCard"), parts.indexOf("/** The one lit card in a row"));
 ok("the card has the picture, one badge, buy and skip, the tier and one button", /<PhotoSlot /.test(card) && (card.match(/<BadgePill /g) ?? []).length === 1 && /<BuySkip /.test(card) && /<TierMark /.test(card) && (card.match(/<BuyButton /g) ?? []).length === 1 && !/I have it/.test(card), String((card.match(/<BuyButton /g) ?? []).length));
-ok("the picture slot is a square that never moves, with words when there is no photo", /aspect-square/.test(parts) && /Photo coming/.test(parts) && /alt=\{what\}/.test(parts));
+ok("the picture slot is a square, shows the maker's video until there is a photo, and is left out with neither", /aspect-square/.test(parts) && !/Photo coming/.test(parts) && /<VideoPicture video=\{video\}/.test(parts) && /return video \? /.test(parts) && /alt=\{what\}/.test(parts) && /hasVisual\(item\) \? \(/.test(parts));
+ok("every stand-in video has a real-looking id, a title and the maker's channel, and belongs to a tool we carry", Object.entries(TOOL_VIDEOS).every(([slug, v]) => TOOL_CATALOG.some((t) => t.slug === slug) && /^[A-Za-z0-9_-]{11}$/.test(v.id) && v.title.length > 3 && v.channel.length > 2));
 ok("nothing is tagged New", !/isNew|>New</.test(parts + read("shared/components/resources/store/StoreShelf.tsx") + read("shared/components/resources/store/StoreHelper.tsx")));
 ok("the button says where it goes", RETAILERS.amazon.button === "View on Amazon" && DEALER_BUTTON === "Find a dealer" && buildStore(TOOL_CATALOG, NO_OVERRIDES).filter((t) => makerBuying(t.maker).amazon === "no").every((t) => t.buy[0].label === (makerBuying(t.maker).dealer?.button ?? "Find a dealer") && Boolean(makerBuying(t.maker).short)));
 ok("a store's own brand says which store, and lands on the tool's own page", MAKER_BUYING.Husky.dealer.button === "See it at Home Depot" && buildStore(TOOL_CATALOG, NO_OVERRIDES).filter((t) => t.maker === "Husky").every((t) => t.buy.length === 1 && t.buy[0].url === t.source.url && t.buy[0].program === "none"));
@@ -297,7 +299,10 @@ ok("no lockout, no lock", toolsUsed("furnace", ["volts"], false).length === 1);
 ok("never more than four", toolsUsed("ah", ["volts", "static", "temperature"], true).length <= 4);
 const report = read("shared/components/resources/hvac-lab/CallReport.tsx");
 ok("a class sheet never shows the list", report.includes("tools.length && !onSheet"));
-ok("the Lab links to our page, never to a shop", !/amazon|BuyButton|buyLinks/i.test(report + read("shared/lib/store/lab-tools.ts").replace(/\/\*[\s\S]*?\*\//g, "")));
+ok("the report links to our page, and to Amazon only through the store's own button with an earning link", /href=\{toolPath\(t\.slug\)\}/.test(report) && /<BuyButton link=\{buy\(t\.slug\)/.test(report) && !/amazon\.com/i.test(report + read("shared/lib/store/lab-tools.ts")) && /l\.retailer === "amazon" && l\.program === "active"/.test(read("lib/store/overrides.ts")));
+ok("the report says Amazon pays us, and leaves the button out of the installed app", report.includes("As an Amazon Associate I earn from qualifying purchases.") && report.includes("display-mode: standalone"));
+const lessonPage = read("app/(marketing)/school/[lesson]/page.tsx");
+ok("a lesson's Amazon button is the earning link only, with Amazon's sentence above it", /l\.retailer === "amazon" && l\.program === "active"/.test(lessonPage) && /place="lesson"/.test(lessonPage) && lessonPage.indexOf("As an Amazon Associate I earn from qualifying purchases.") < lessonPage.indexOf("<BuyButton"));
 
 // ---- counting
 const labels = [...TOOL_JOBS.map((j) => storeJobLabel(j.id)), ...STORE_WANTS.map((w) => storeWantLabel(w.id)), ...TOOL_CATALOG.map((t) => storeHaveLabel(t.slug)), STORE_BACK_LABEL, ...Object.keys(STORE_SOURCES).map(storeVisitLabel), ...TOOL_CATALOG.flatMap((t) => [storeOpenLabel(t.slug), storeLabLabel(t.slug), ...Object.keys(STORE_PLACES).flatMap((p) => [...Object.keys(RETAILERS), "maker"].map((r) => storeGoLabel(p, t.slug, r)))])];

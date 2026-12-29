@@ -9,7 +9,7 @@ import { toolPath } from "@/shared/lib/store/paths";
 import { TIERS, TIERS_CHECKED } from "@/shared/lib/store/tiers";
 import { TOOL_CATEGORIES, type ToolCategory } from "@/shared/lib/store/types";
 import { BuyButton } from "./BuyButton";
-import { pictureOf, RowPhoto, BadgePill, CallMark, type StoreCard, storeInk, storeRing, storeTitle, TierMark } from "./StoreParts";
+import { hasVisual, RowPhoto, BadgePill, CallMark, type StoreCard, storeInk, storeRing, storeTitle, TierMark } from "./StoreParts";
 
 const ORDER: readonly StoreCard["stage"][] = ["first", "next", "later"];
 /** A shelf's name on a chip a thumb can hit. */
@@ -90,7 +90,7 @@ export function StoreShelf({ items }: { readonly items: readonly StoreCard[] }) 
                     const badge = shelfBadge(item.slug);
                     return (
                       <li key={item.slug} className="flex items-center gap-3 py-2">
-                        <RowPhoto item={item} hold={c.list.some((i) => pictureOf(i))} />
+                        <RowPhoto item={item} hold={c.list.some(hasVisual)} />
                         <Link href={toolPath(item.slug)} className={`group min-w-0 flex-1 rounded-sm py-1 ${storeRing.dark}`}>
                           <span className="flex flex-wrap items-center gap-x-2 gap-y-1 text-[15.5px] font-semibold leading-snug text-[#f3ebdd] group-hover:text-[#e8d9ac]">
                             {item.category === "books" ? item.name : item.kind}

@@ -1,6 +1,6 @@
 import Image from "next/image";
 import Link from "next/link";
-import { Camera, Check, Minus } from "lucide-react";
+import { Check, Minus } from "lucide-react";
 import type { ReactNode } from "react";
 import { toolPath } from "@/shared/lib/store/paths";
 import { makerBuying } from "@/shared/lib/store/makers";
@@ -15,7 +15,9 @@ import { type Verdict, VERDICTS } from "@/shared/lib/store/verdicts";
 import { HomepageNav } from "@/shared/components/homepage/HomepageNav";
 import { MarketingFooter } from "@/shared/components/marketing/MarketingFooter";
 import { BAND } from "@/shared/lib/site/bands";
+import { TOOL_VIDEOS, type ToolVideo, videoCrop } from "@/shared/lib/store/videos";
 import { BuyButton } from "./BuyButton";
+import { VideoPicture } from "./VideoPicture";
 
 /**
  * The store's look: the rules and the class strings live in shared/components/site/altair-look.ts. They are
@@ -86,6 +88,9 @@ export function StoreDisclosure({ money, tone = "light", brief = false, classNam
  */
 export const pictureOf = (item: { readonly slug: string; readonly photo?: string }): { readonly src: string; readonly own: boolean } | null =>
   item.photo ? { src: item.photo, own: true } : TOOL_PHOTOS[item.slug] ? { src: toolPhotoSrc(item.slug), own: false } : null;
+
+/** Whether a card or a row has anything to show for a tool. */
+export const hasVisual = (item: { readonly slug: string; readonly photo?: string }): boolean => pictureOf(item) !== null || TOOL_VIDEOS[item.slug] !== undefined;
 
 /**
  * The real photo, on white the way the makers shoot them. Nothing at all when we have no photo we may use. On the dark
@@ -166,26 +171,26 @@ export function ToolPlate({ item, heading: H = "h3" }: { readonly item: StoreCar
 
 // ------------------------------------------------------------------ the store's card (owner's brief, 2026-12-26)
 /**
- * The picture slot: always a square, so nothing on the page moves when a photo arrives. A light, neutral tile; the
- * tool fills most of it. With no photo we may use, the same tile says "Photo coming" (the tool's name is right beside
- * it). Never a drawing and never somebody else's picture.
+ * The picture slot: always a square, so a card keeps its shape when a photo arrives. A light, neutral tile; the tool
+ * fills most of it. With no photo we may use, the maker's own video stands in (videos.ts); with neither there is no
+ * slot at all (owner, 2026-12-28: an empty "coming soon" tile sells nothing). Never a drawing and never somebody else's
+ * picture.
  */
 export function PhotoSlot({ item, sizes, lead = false }: { readonly item: Pick<StoreCard, "slug" | "name" | "kind" | "category" | "photo">; readonly sizes: string; readonly lead?: boolean }) {
   const picture = pictureOf(item);
   const what = item.category === "books" ? item.name : `${item.name}, ${item.kind}`;
+  if (!picture) {
+    const video = TOOL_VIDEOS[item.slug];
+    return video ? <VideoPicture video={video} what={what} /> : null;
+  }
   return (
     <div className="relative aspect-square w-full overflow-hidden rounded-lg bg-[#efe8da]">
-      {picture?.own ? (
+      {picture.own ? (
         // Our own photo fills the square: it was cropped to one when it was taken.
         // eslint-disable-next-line @next/next/no-img-element
         <img src={picture.src} alt={what} loading={lead ? "eager" : "lazy"} decoding="async" className="absolute inset-0 h-full w-full object-cover" />
-      ) : picture ? (
-        <Image src={picture.src} alt={what} fill sizes={sizes} preload={lead} loading={lead ? undefined : "lazy"} className="object-contain p-[10%]" />
       ) : (
-        <div role="img" aria-label={`${what}. Photo coming.`} className="absolute inset-0 flex flex-col items-center justify-center gap-1 px-1.5 text-center">
-          <Camera aria-hidden="true" className="h-[18px] w-[18px] text-[#a4823a]" strokeWidth={1.6} />
-          <p aria-hidden="true" className="text-[9.5px] font-semibold uppercase leading-tight tracking-[0.1em] text-[#77591B]">Photo coming</p>
-        </div>
+        <Image src={picture.src} alt={what} fill sizes={sizes} preload={lead} loading={lead ? undefined : "lazy"} className="object-contain p-[10%]" />
       )}
     </div>
   );
@@ -194,21 +199,23 @@ export function PhotoSlot({ item, sizes, lead = false }: { readonly item: Pick<S
 /**
  * The small picture at the start of a row in a list (a shelf, a pocket of the bag). A row stays as short as it was:
  * the picture is no taller than the row's two lines. A list shows it once any of its tools has a photo (`hold`), so
- * the names stay in one line down the page; a tool still waiting for its photo gets the plain tile.
+ * the names stay in one line down the page; a tool with no picture keeps the space empty.
  */
 export function RowPhoto({ item, hold = false }: { readonly item: Pick<StoreCard, "slug" | "photo">; /** Keep the space when this tool has no photo yet. */ readonly hold?: boolean }) {
   const picture = pictureOf(item);
-  if (!picture && !hold) return null;
+  const video = picture ? undefined : TOOL_VIDEOS[item.slug];
+  if (!picture && !video && !hold) return null;
   return (
-    <span aria-hidden="true" data-row-photo={picture ? "yes" : "coming"} className="relative block h-12 w-12 shrink-0 overflow-hidden rounded-md bg-[#efe8da]">
+    <span aria-hidden="true" data-row-photo={picture ? "yes" : video ? "video" : "none"} className={`relative block h-12 w-12 shrink-0 overflow-hidden rounded-md ${picture || video ? "bg-[#efe8da]" : ""}`}>
       {picture?.own ? (
         // eslint-disable-next-line @next/next/no-img-element
         <img src={picture.src} alt="" loading="lazy" decoding="async" className="absolute inset-0 h-full w-full object-cover" />
       ) : picture ? (
         <Image src={picture.src} alt="" fill sizes="48px" loading="lazy" className="object-contain p-[8%]" />
-      ) : (
-        <Camera className="absolute inset-0 m-auto h-4 w-4 text-[#a4823a]" strokeWidth={1.6} />
-      )}
+      ) : video ? (
+        // eslint-disable-next-line @next/next/no-img-element -- YouTube's own frame of the maker's video
+        <img src={`https://i.ytimg.com/vi/${video.id}/hqdefault.jpg`} alt="" loading="lazy" decoding="async" style={videoCrop(video.crop)} className="absolute max-w-none" />
+      ) : null}
     </span>
   );
 }
@@ -259,9 +266,11 @@ export function ToolCard({ item, place, badge, lead = false, owned = false, head
     <article className={`flex h-full flex-col p-2.5 sm:p-3 ${lead ? TONE_LIT : storeCard.dark}`}>
       {/* The picture and the name are one tap target, as tall as the picture: the name's link is stretched over both. */}
       <div className="relative flex items-center gap-3">
-        <div className="w-20 shrink-0 sm:w-24">
-          <PhotoSlot item={item} lead={lead} sizes="96px" />
-        </div>
+        {hasVisual(item) ? (
+          <div className="w-20 shrink-0 sm:w-24">
+            <PhotoSlot item={item} lead={lead} sizes="96px" />
+          </div>
+        ) : null}
         <div className="min-w-0 flex-1">
           <p className="flex flex-wrap items-center gap-x-2 gap-y-1">
             <BadgePill badge={badge} />
@@ -305,6 +314,10 @@ export function ProductCard({ item, place, note, heading }: { readonly item: Sto
         <Link href={toolPath(item.slug)} tabIndex={-1} aria-hidden="true" className="mb-4 block">
           <ToolPicture item={item} sizes="(min-width: 1024px) 350px, (min-width: 640px) 45vw, 90vw" className="aspect-[6/4] p-3" />
         </Link>
+      ) : TOOL_VIDEOS[item.slug] ? (
+        <div className="mb-4">
+          <VideoPicture video={TOOL_VIDEOS[item.slug] as ToolVideo} what={item.name} wide />
+        </div>
       ) : null}
       <ToolPlate item={item} heading={heading} />
       <div className="mt-3.5 border-t border-[#e4d9c4] pt-3.5">

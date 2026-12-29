@@ -12,7 +12,7 @@ import { amazonCartAsin, amazonCartLink } from "@/shared/lib/store/links";
 import { toolPath } from "@/shared/lib/store/paths";
 import { BuyButton } from "./BuyButton";
 import { ownTool } from "./StoreHelper";
-import { pictureOf, RowPhoto, CallMark, type StoreCard, storeInk, storeRing, TierMark } from "./StoreParts";
+import { hasVisual, RowPhoto, CallMark, type StoreCard, storeInk, storeRing, TierMark } from "./StoreParts";
 
 const ink = storeInk.dark;
 const TAB = "inline-flex min-h-11 items-center justify-center rounded-lg border px-3 text-[14px] font-semibold leading-tight transition-colors sm:px-4 sm:text-[15px]";
@@ -101,7 +101,7 @@ export function BagBuilder({ items, intro, notice, after }: { readonly items: re
                       <Check aria-hidden="true" className="h-5 w-5" />
                       <span className="sr-only">{mine ? "In your bag" : "I have it"}: {need.label}</span>
                     </button>
-                    <RowPhoto item={pick} hold={p.list.some((r) => pictureOf(r.pick))} />
+                    <RowPhoto item={pick} hold={p.list.some((r) => hasVisual(r.pick))} />
                     <div className="min-w-0 flex-1">
                       <p className="flex flex-wrap items-baseline gap-x-2.5 gap-y-0.5">
                         <span className={`text-[16px] font-semibold leading-snug ${mine ? "text-[#c9bfae]" : ink.head}`}>{need.label}</span>

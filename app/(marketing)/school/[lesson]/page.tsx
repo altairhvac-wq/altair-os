@@ -1,5 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { loadStore } from "@/lib/store/overrides";
+import { BuyButton } from "@/shared/components/resources/store/BuyButton";
 import { notFound } from "next/navigation";
 import { Play } from "lucide-react";
 import { LessonCheck } from "@/shared/components/resources/school/LessonCheck";
@@ -32,7 +34,7 @@ import { SCHOOL_WRITTEN, type TryIt } from "@/shared/lib/resources/school-writte
 import { ARTICLE_AUTHOR } from "@/shared/lib/site/about";
 import { HVAC_LAB_PATH } from "@/shared/lib/site/hvac-lab-path";
 import { labCallForLesson } from "@/shared/lib/hvac-lab/score";
-import { TOOL_CATALOG, toolName } from "@/shared/lib/store/catalog";
+import { toolName } from "@/shared/lib/store/catalog";
 import { TOOLS_PATH, toolPath } from "@/shared/lib/store/paths";
 import { FAULTS } from "@/shared/lib/hvac-lab/faults";
 import { PUBLIC_SITE_NAME, PUBLIC_SITE_ORIGIN, buildPublicSocialMetadata } from "@/shared/lib/site/public-site";
@@ -51,6 +53,8 @@ import { buildArticleAuthorStructuredData } from "@/shared/lib/site/structured-d
  * to a student in the school and thin as a search result, so it says noindex.
  */
 
+/** The tools block follows the store's tracking ID and links, so lessons are remade hourly like the store. */
+export const revalidate = 3600;
 export const dynamicParams = false;
 
 export function generateStaticParams() {
@@ -133,22 +137,29 @@ function LessonPartBlock({ part, n, slug, youtubeId, start, wide }: { readonly p
 }
 
 /** The tools this lesson is about, by name. They open our own page about each one, which teaches it; nothing here sells.
- * Every lesson also points to the store's front page, which asks one question and answers it (2026-12-25). */
-function LessonTools({ slug }: { readonly slug: string }) {
-  const tools = TOOL_CATALOG.filter((t) => t.lessons.includes(slug)).slice(0, 4);
+ * Every lesson also points to the store's front page, which asks one question and answers it (2026-12-25).
+ * Where the link earns, a button that says Amazon goes straight there (owner, 2026-12-28). */
+async function LessonTools({ slug }: { readonly slug: string }) {
+  const tools = (await loadStore()).filter((t) => t.lessons.includes(slug)).slice(0, 4);
+  const shop = (t: (typeof tools)[number]) => t.buy.find((l) => l.retailer === "amazon" && l.program === "active");
   return (
     <section aria-labelledby="lesson-tools" className="rounded-2xl border border-stone-200 bg-white p-5 shadow-sm sm:p-6">
       <h2 id="lesson-tools" className="text-lg font-semibold text-[#14120e]">{tools.length ? "Tools in this lesson" : "Tools for the trade"}</h2>
+      {tools.some(shop) ? <p className="mt-1 text-[12px] font-semibold text-stone-800">As an Amazon Associate I earn from qualifying purchases.</p> : null}
       {tools.length ? (
         <ul className="mt-3 grid gap-2.5 sm:grid-cols-2">
-          {tools.map((t) => (
-            <li key={t.slug}>
-              <Link href={toolPath(t.slug)} className={`flex h-full min-h-12 flex-col justify-center rounded-xl border border-stone-200 px-3.5 py-2.5 hover:border-[#c2a05a] ${focusRing}`}>
-                <span className="text-[15px] font-semibold text-stone-900">{t.kind}</span>
-                <span className="text-[13.5px] text-stone-600">{toolName(t)}</span>
-              </Link>
-            </li>
-          ))}
+          {tools.map((t) => {
+            const link = shop(t);
+            return (
+              <li key={t.slug} className="flex items-stretch gap-2">
+                <Link href={toolPath(t.slug)} className={`flex min-h-12 min-w-0 flex-1 flex-col justify-center rounded-xl border border-stone-200 px-3.5 py-2.5 hover:border-[#c2a05a] ${focusRing}`}>
+                  <span className="text-[15px] font-semibold text-stone-900">{t.kind}</span>
+                  <span className="text-[13.5px] text-stone-600">{toolName(t)}</span>
+                </Link>
+                {link ? <BuyButton link={link} slug={t.slug} name={toolName(t)} place="lesson" look="cream" short className="!border !border-[#c2a05a]" /> : null}
+              </li>
+            );
+          })}
         </ul>
       ) : null}
       <p className={`text-[15px] leading-relaxed text-stone-700 ${tools.length ? "mt-3.5" : "mt-1.5"}`}>

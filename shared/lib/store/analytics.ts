@@ -28,7 +28,7 @@ export const STORE_SOURCES = {
 } as const;
 export type StoreSource = keyof typeof STORE_SOURCES;
 
-export const STORE_PLACES = { pick: "The \"what to buy\" list", bag: "The whole-bag checklist", shelf: "The shelf", ladder: "A ladder (when to step up)", tool: "The tool's own page", guide: "A buying guide" } as const;
+export const STORE_PLACES = { pick: "The \"what to buy\" list", bag: "The whole-bag checklist", shelf: "The shelf", ladder: "A ladder (when to step up)", tool: "The tool's own page", guide: "A buying guide", lab: "The Lab's finished-call report", lesson: "A School lesson" } as const;
 export type StorePlace = keyof typeof STORE_PLACES;
 
 export const storeVisitLabel = (s: StoreSource) => `${STORE_PREFIX}visit-${s}`;

@@ -1058,6 +1058,18 @@
   padding: 10px 12px;
   font-size: 15px;
 }
+.toolRow {
+  display: flex;
+  align-items: stretch;
+  gap: 8px;
+}
+.toolsUsed .toolRow .lessonLink {
+  flex: 1;
+  min-width: 0;
+}
+.toolBuy {
+  border-radius: 12px;
+}
 .repair {
   margin-top: 14px;
   font-size: 15px;

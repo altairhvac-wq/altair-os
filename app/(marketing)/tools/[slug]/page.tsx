@@ -1,5 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { VideoPicture } from "@/shared/components/resources/store/VideoPicture";
+import { TOOL_VIDEOS } from "@/shared/lib/store/videos";
 import { notFound } from "next/navigation";
 import { ArrowRight, Check, FlaskConical, Minus, PlayCircle } from "lucide-react";
 import { loadStore } from "@/lib/store/overrides";
@@ -56,6 +58,7 @@ export default async function ToolPage({ params }: Props) {
   const name = toolName(item);
   const maker = makerBuying(item.maker);
   const photo = item.photo ? { credit: OWN_PHOTO_CREDIT } : TOOL_PHOTOS[item.slug];
+  const video = photo ? undefined : TOOL_VIDEOS[item.slug];
   const lessons = openLessons().filter((l) => item.lessons.includes(l.slug));
   const guides = guidesWith(item.slug);
   const verdict = VERDICTS[item.slug];
@@ -86,11 +89,16 @@ export default async function ToolPage({ params }: Props) {
           <BagLink />
         </div>
 
-        <div className={photo ? "grid gap-5 md:grid-cols-[minmax(0,6fr)_minmax(0,5fr)] md:items-start md:gap-10" : "max-w-3xl"}>
+        <div className={photo || video ? "grid gap-5 md:grid-cols-[minmax(0,6fr)_minmax(0,5fr)] md:items-start md:gap-10" : "max-w-3xl"}>
           {photo ? (
             <div className="md:order-2">
               <ToolPicture item={item} lead tone="dark" sizes="(min-width: 768px) 440px, 92vw" className="h-52 p-3 sm:h-72 md:h-[22rem] md:p-6" />
               <p className={`mt-1.5 text-[12px] ${dark.soft}`}>{photo.credit}</p>
+            </div>
+          ) : video ? (
+            <div className="md:order-2">
+              <VideoPicture video={video} what={name} wide />
+              <p className={`mt-1.5 text-[12px] ${dark.soft}`}>{video.channel}&rsquo;s own video. Tap to watch.</p>
             </div>
           ) : null}
           <div className="min-w-0">

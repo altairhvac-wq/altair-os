@@ -4,6 +4,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { readOwnPhotos } from "@/lib/store/own-photos";
 import { createServiceRoleClient } from "@/lib/supabase/service";
 import { TOOL_CATALOG } from "@/shared/lib/store/catalog";
+import { LAB_TOOLS, type LabShop } from "@/shared/lib/store/lab-tools";
 import { buildStore, isAmazonTag } from "@/shared/lib/store/links";
 import {
   isRetailerId,
@@ -71,6 +72,18 @@ export async function readStoreOverrides(): Promise<StoreRead> {
 export async function loadStore(): Promise<readonly StoreItem[]> {
   const [read, photos] = await Promise.all([readStoreOverrides(), readOwnPhotos()]);
   return buildStore(TOOL_CATALOG, read.overrides).map((item) => (photos[item.slug] ? { ...item, photo: photos[item.slug] } : item));
+}
+
+/** For the Lab's report: the Amazon link of each tool it can name, and only where that link earns. */
+export async function loadLabShop(): Promise<LabShop> {
+  const { overrides } = await readStoreOverrides();
+  const named = new Set(LAB_TOOLS.map((t) => t.slug));
+  return Object.fromEntries(
+    buildStore(TOOL_CATALOG.filter((t) => named.has(t.slug)), overrides).flatMap((item) => {
+      const link = item.buy.find((l) => l.retailer === "amazon" && l.program === "active");
+      return link ? [[item.slug, link]] : [];
+    }),
+  );
 }
 
 export type StoreWrite = "done" | "not_installed" | "failed";
