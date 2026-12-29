@@ -1,4 +1,5 @@
 import Link from "next/link";
+import type { ReactNode } from "react";
 import { AltairLogo } from "@/shared/components/brand/AltairLogo";
 import { FooterColumn } from "@/shared/components/marketing/phone/PhoneLayout";
 import { YOUTUBE_CHANNELS } from "@/shared/lib/resources/youtube-feed";
@@ -42,6 +43,9 @@ const FOOTER_COLUMNS: readonly { readonly title: string; readonly links: readonl
       { href: "/resources/refrigerant-leak-rate-calculator", label: "Refrigerant Leak Rate Calculator" },
       { href: "/resources/seer-to-seer2-calculator", label: "SEER to SEER2 Calculator" },
       { href: "/tools", label: "HVAC Tool Store" },
+      { href: "/tools/bag", label: "Build Your Tool Bag" },
+      { href: "/tools/guides/hvac-apprentice-tool-list", label: "Apprentice Tool List" },
+      { href: "/tools/guides/hvac-school-tool-list", label: "School Tool List" },
     ],
   },
   {
@@ -96,6 +100,7 @@ const FOOTER_COLUMNS: readonly { readonly title: string; readonly links: readonl
     links: [
       { href: "/about", label: "About" },
       { href: "/contact", label: "Contact" },
+      { href: "/talk", label: "Talk to the Tech Who Built It" },
       { href: "/directory", label: "Contractor Directory" },
       { href: "/directory/list", label: "List Your Business" },
       { href: "/affiliates", label: "Affiliates" },
@@ -116,7 +121,8 @@ const linkClass = (accent?: boolean) =>
     focusRing,
   ].join(" ");
 
-export function MarketingFooter() {
+/** `brand`: the home page draws the top bar's own lockup here; every other page keeps the small one. */
+export function MarketingFooter({ brand }: { readonly brand?: ReactNode } = {}) {
   return (
     <footer className="relative border-t border-[rgba(230,227,220,0.08)] bg-[#080907] px-5 py-10 sm:px-8 sm:py-12">
       <div className="mx-auto grid max-w-[90rem] gap-8 lg:grid-cols-[minmax(0,16rem)_minmax(0,1fr)] lg:gap-12">
@@ -126,7 +132,7 @@ export function MarketingFooter() {
             className={`inline-flex rounded-sm ${focusRing}`}
             aria-label="Altair Operating System home"
           >
-            <AltairLogo variant="white" size="sm" showWordmark />
+            {brand ?? <AltairLogo variant="white" size="sm" showWordmark />}
           </Link>
           <p className="mt-2 text-sm leading-relaxed text-[#8e826f]">
             The operating system for field service businesses.

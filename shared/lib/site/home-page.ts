@@ -1,4 +1,4 @@
-import { SITE_MENU, type SiteMenuGroup } from "./site-menu";
+import { SITE_MENU } from "./site-menu";
 
 /**
  * What the home page shows that is not counted from another list: the Lab's units, and the pictures.
@@ -43,6 +43,10 @@ export const HOME_PICTURES = {
   labor: { src: "/marketing/home/labor-rate.webp", width: 1280, height: 916, alt: "The labor rate workspace on its example shop: charge 121 dollars an hour, with 50 dollars paying the technician, 46.15 keeping the shop open and 24.04 profit" },
   superheat: { src: "/marketing/home/superheat.webp", width: 2120, height: 616, alt: "The superheat and subcooling calculator on R-410A: 118 psig and 52 degrees gives 12.2 degrees of superheat, 340 psig and 95 degrees gives 9.6 degrees of subcooling" },
   dispatch: { src: "/marketing/screenshots/tour/dispatch-board.webp", width: 3840, height: 2160, alt: "Altair Operating System dispatch board: a map of today's jobs above a timeline with one row per technician" },
+  /** One of the Lab’s own views of its rooftop unit: the three scroll compressors with the service ports. Our own render. */
+  rooftop: { src: "/marketing/hvac-lab/rt/compressors.webp", width: 1760, height: 1600, alt: "The HVAC Lab’s rooftop unit with its compressor section open: three scroll compressors and the refrigerant service ports" },
+  /** The Lab’s own view of its chiller plant room. Our own render. */
+  chiller: { src: "/marketing/hvac-lab/ch/plant.webp", width: 1760, height: 1600, alt: "The HVAC Lab’s chiller plant room: two water-cooled chillers with their pumps, piping and control panels" },
   techPhone: { src: "/marketing/screenshots/technician/tech-home.webp", width: 1179, height: 2097, alt: "The technician's phone: today's jobs in order" },
 } as const satisfies Record<string, HomePicture>;
 
@@ -54,13 +58,6 @@ export const HOME_JOB_STOPS: readonly { readonly step: string; readonly text: st
   { step: "Work", text: "The tech finishes the work and its notes from the truck.", picture: { src: "/marketing/screenshots/technician/tech-complete-work.webp", width: 1179, height: 2097, alt: "The technician's phone on the screen that completes a job" }, tall: true },
   { step: "Paid", text: "The invoice goes out with a payment link and comes back paid.", picture: { src: "/marketing/screenshots/tour/invoice-paid-phone.webp", width: 1800, height: 1350, alt: "An invoice marked paid, with the payment recorded on it" } },
 ];
-
-/** A menu group's links, for the page's index: the first few shown, the rest behind "View all". */
-export function homeIndexColumn(id: SiteMenuGroup["id"], shown = 5): { readonly group: SiteMenuGroup; readonly top: SiteMenuGroup["links"]; readonly rest: readonly { readonly href: string; readonly label: string }[] } {
-  const group = SITE_MENU.find((g) => g.id === id);
-  if (!group) throw new Error(`No menu group ${id}`);
-  return { group, top: group.links.slice(0, shown), rest: [...group.links.slice(shown), ...(group.more ?? [])] };
-}
 
 /** The owner tools by the job they do, three to a group, from the menu's own sections. */
 export function homeOwnerGroups(names: readonly string[], each = 3): readonly { readonly name: string; readonly links: readonly { readonly href: string; readonly label: string }[] }[] {

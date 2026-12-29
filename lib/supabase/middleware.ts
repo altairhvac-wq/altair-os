@@ -20,6 +20,7 @@ import { TOOLS_PATH } from "@/shared/lib/store/paths";
 import { isHowToPath } from "@/shared/lib/help/paths";
 import { getSupabaseEnv } from "./env";
 import { INDEXNOW_KEY_PATH } from "@/shared/lib/site/indexnow";
+import { SITE_SEARCH_INDEX_PATH } from "@/shared/lib/site/site-search-path";
 import { isWebsiteFormKey, isWebsiteFormPagePath } from "@/shared/types/website-form";
 
 const AUTH_ROUTES = [
@@ -172,6 +173,8 @@ const PUBLIC_WEB_ASSET_ROUTES = [
   "/opengraph-image",
   "/apple-touch-icon.png",
   "/og.png",
+  // The header search's list of public pages (names and addresses only), fetched when a visitor opens the search.
+  SITE_SEARCH_INDEX_PATH,
 ];
 
 /**

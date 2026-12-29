@@ -44,6 +44,11 @@ export const FOUNDER = {
    * small businesses". His number, in his words; change it only on his word.
    */
   yearsInTrade: 10,
+  /**
+   * "Veteran-Owned" on the home page. OWNER 2026-12-27, in his own words, after I asked him to confirm it:
+   * "Veteran-Owned is true!" Change it only on his word.
+   */
+  veteranOwned: true as boolean | undefined,
 } as const;
 
 /**

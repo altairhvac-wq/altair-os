@@ -3,13 +3,20 @@
  * instead of utilities: it loads only when someone opens the lab.
  */
 .bench {
-  --line: rgba(230, 227, 220, 0.14);
-  --ink: #fff9ea;
-  --body: #d0c7b6;
-  --muted: #a0957f;
-  --gold: #c2a05a;
-  --gold2: #e8d9ac;
-  --panel: #12150f;
+  /* The Altair premium palette (app/globals.css --color-ap-*, 2026-12-27): the same near-black, gold and
+     cream as the home page, so the Lab reads as the same company's software. Only colours and the heading
+     face changed in that pass; the layout rules below are untouched. */
+  --line: rgba(247, 243, 234, 0.14);
+  --ink: #f7f3ea;
+  --body: #d6d1c4;
+  --muted: #b8b7ad;
+  --gold: #d4af58;
+  --gold2: #f2d58a;
+  --gold3: #96702c;
+  --panel: #141710;
+  --surface: #1b1d18;
+  /* The premium heading face where the bench has loaded it, the older display face otherwise. */
+  --display: var(--font-altair-heading), var(--font-altair-display), ui-serif, Georgia, serif;
   --mono: var(--font-geist-mono), ui-monospace, monospace;
   position: fixed;
   /* Below the clock on an installed iPhone app, see globals.css. */
@@ -20,7 +27,7 @@
   /* One column no wider than the screen: an auto column grew to fit the longest
      complaint and cut off the right edge of the bench (2026-12-17). */
   grid-template-columns: minmax(0, 1fr);
-  background: #080907;
+  background: #0b0d0b;
   color: var(--body);
   font-size: 14px;
   line-height: 1.4;
@@ -62,14 +69,21 @@
   background: rgba(255, 255, 255, 0.07);
 }
 .brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
   color: var(--ink);
+  font-size: 12.5px;
   font-weight: 650;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
   white-space: nowrap;
 }
 .brand i {
-  font: italic 400 21px var(--font-altair-display), serif;
-  color: var(--gold);
-  margin-left: 5px;
+  font: italic 600 21px var(--display);
+  letter-spacing: 0;
+  text-transform: none;
+  color: var(--gold2);
 }
 .call {
   flex: 1;
@@ -796,7 +810,7 @@
   font-weight: 600;
 }
 .lesson h2 {
-  font: 400 27px / 1.1 var(--font-altair-display), serif;
+  font: 600 27px / 1.1 var(--display);
   color: var(--ink);
 }
 .rule {
@@ -831,7 +845,7 @@
   inset: 0;
   z-index: 10;
   overflow: auto;
-  background: radial-gradient(55% 65% at 78% 30%, rgba(194, 160, 90, 0.16), transparent 72%), linear-gradient(180deg, #0d110c, #080907);
+  background: radial-gradient(55% 65% at 78% 30%, rgba(194, 160, 90, 0.16), transparent 72%), linear-gradient(180deg, #0d110c, #0b0d0b);
 }
 .inner {
   max-width: 1120px;
@@ -839,7 +853,7 @@
   padding: clamp(26px, 6vh, 64px) 24px 40px;
 }
 .sheet h1 {
-  font: 400 clamp(34px, 4.4vw, 54px) / 1.05 var(--font-altair-display), serif;
+  font: 600 clamp(34px, 4.4vw, 54px) / 1.05 var(--display);
   color: var(--ink);
 }
 .lede {
@@ -961,7 +975,7 @@
   margin: 6px 0 4px;
 }
 .score {
-  font: 400 clamp(64px, 9vw, 104px) / 0.95 var(--font-altair-display), serif;
+  font: 600 clamp(64px, 9vw, 104px) / 0.95 var(--display);
   color: var(--ink);
 }
 .score small {
@@ -2329,7 +2343,7 @@
 }
 .chat h2 {
   flex: 1;
-  color: #fff9ea;
+  color: #f7f3ea;
   font-size: 17px;
   font-weight: 650;
   line-height: 1.25;
@@ -3984,7 +3998,7 @@
   padding: 11px 15px;
   border-radius: 12px;
   background: linear-gradient(100deg, rgba(226, 194, 126, 0.32), rgba(194, 160, 90, 0.08));
-  border: 1px solid #c2a05a;
+  border: 1px solid #d4af58;
 }
 .rankUp small {
   display: block;
@@ -4241,7 +4255,7 @@
   color: #d9d0bf;
 }
 .lockSaid strong {
-  color: #fff9ea;
+  color: #f7f3ea;
 }
 .lockNo {
   color: #ffb4a8;
@@ -4600,5 +4614,409 @@
   .paper .paperKeys .zoomKeys button {
     width: 34px;
     height: 34px;
+  }
+}
+
+/* ================================================================= the premium bench (2026-12-28, Phase 5)
+ * The owner's design, on the working bench: a gold frame, the sections down the side with their icons, what the
+ * unit is doing on a card beside the picture, and the four steps of a call under it. Looks only: the unit's model,
+ * the test points and the readings are exactly as they were.
+ */
+.srOnly {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+.bench {
+  font-family: var(--font-altair-ui), var(--font-geist-sans), system-ui, sans-serif;
+}
+.bench .top {
+  background: linear-gradient(180deg, #13150f 0%, #0a0c09 100%);
+  border-bottom-color: rgba(212, 175, 88, 0.3);
+}
+.bench .brand {
+  font-family: var(--display);
+  font-size: 21px;
+  font-weight: 600;
+  letter-spacing: 0;
+  text-transform: none;
+}
+.bench .views button[aria-pressed="true"] {
+  background: linear-gradient(180deg, #efd07f 0%, #c39a45 100%);
+  color: #14120e;
+}
+.viewIcon {
+  display: none;
+  flex: none;
+}
+.bench .stage {
+  background:
+    radial-gradient(46% 62% at 50% 46%, rgba(212, 175, 88, 0.17) 0%, transparent 72%),
+    repeating-linear-gradient(90deg, rgba(255, 255, 255, 0.022) 0 2px, transparent 2px 38px),
+    radial-gradient(75% 85% at 50% 45%, #33342b 0%, #171a10 60%, #090a07 100%);
+  box-shadow:
+    inset 0 0 0 1px rgba(212, 175, 88, 0.3),
+    inset 0 0 60px rgba(0, 0, 0, 0.55);
+}
+.bench .zoomKeys button {
+  border: 1px solid rgba(212, 175, 88, 0.45);
+}
+.bench .paper h2 b {
+  font-family: var(--display);
+  font-size: 16px;
+}
+.statusHead,
+.callSteps {
+  display: none;
+}
+.status {
+  flex: none;
+  min-width: 0;
+}
+.bar1[data-stack] .status .sequence {
+  width: 100%;
+}
+.unitPick,
+.fullKey {
+  display: none;
+}
+
+@media (min-width: 1181px) {
+  /* A thin gold frame round the whole workstation. Drawn over it, so nothing inside moves by a pixel. */
+  .bench:not(.live)::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: 95;
+    border: 1px solid rgba(212, 175, 88, 0.55);
+    border-radius: 16px;
+    box-shadow: inset 0 0 26px rgba(212, 175, 88, 0.09);
+    pointer-events: none;
+  }
+  .bench:not(.live) {
+    inset: calc(var(--safe-area-top) + 6px) 6px 6px;
+    border-radius: 16px;
+    overflow: hidden;
+    box-shadow:
+      0 0 16px 1px rgba(212, 175, 88, 0.2),
+      0 0 0 12px #050604;
+  }
+  .unitPick {
+    position: relative;
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+  }
+  .unitPick select {
+    appearance: none;
+    max-width: 176px;
+    height: 36px;
+    padding: 0 30px 0 12px;
+    border: 1px solid rgba(212, 175, 88, 0.45);
+    border-radius: 9px;
+    background: #15170f;
+    color: var(--ink);
+    font: inherit;
+    font-weight: 600;
+    text-overflow: ellipsis;
+    cursor: pointer;
+  }
+  .unitPick select option {
+    background: #15170f;
+    color: var(--ink);
+  }
+  .unitPick svg {
+    position: absolute;
+    right: 9px;
+    color: var(--gold2);
+    pointer-events: none;
+  }
+  .bench .fullKey {
+    display: grid;
+    flex: none;
+    place-items: center;
+    width: 38px;
+    height: 38px;
+    margin-left: -6px;
+    border: 1px solid var(--line);
+    border-radius: 9px;
+  }
+  .bench .fullKey:hover {
+    border-color: var(--gold);
+  }
+  .bench .call + .fullKey,
+  .bench .callKey + .fullKey {
+    margin-left: auto;
+  }
+
+  /* The side menu, the picture, the card: side by side, when the readings log is not open beside them. */
+  .bench:not(.cinema) .columns:not(.withSide) .work {
+    display: grid;
+    grid-template-columns: 170px minmax(0, 1fr) 166px;
+    grid-template-rows: minmax(0, 1fr) auto auto;
+    grid-template-areas:
+      "rail stage status"
+      "steps steps steps"
+      "tray tray tray";
+    gap: 8px 10px;
+  }
+  .bench:not(.cinema) .columns:not(.withSide) .bar1 {
+    display: contents;
+  }
+  .bench:not(.cinema) .columns:not(.withSide) .bar1 .views {
+    grid-area: rail;
+    flex-direction: column;
+    flex-wrap: nowrap;
+    align-items: stretch;
+    gap: 3px;
+    min-height: 0;
+    margin: 0;
+    padding: 0;
+    overflow: hidden auto;
+    scrollbar-width: none;
+    -webkit-mask-image: none;
+    mask-image: none;
+  }
+  .bench:not(.cinema) .columns:not(.withSide) .bar1 .views button {
+    display: flex;
+    flex: none;
+    align-items: center;
+    justify-content: flex-start;
+    gap: 10px;
+    min-height: 40px;
+    padding: 2px 9px;
+    text-align: left;
+    font-size: 13.5px;
+    line-height: 1.15;
+    white-space: normal;
+  }
+  .bench:not(.cinema) .columns:not(.withSide) .bar1 .views .viewIcon {
+    display: block;
+  }
+  .bench:not(.cinema) .columns:not(.withSide) .bar1 .views .long {
+    display: inline;
+    min-width: 0;
+  }
+  .bench:not(.cinema) .columns:not(.withSide) .bar1 .views .short {
+    display: none;
+  }
+  .bench:not(.cinema) .columns:not(.withSide) .views .useful::after {
+    left: auto;
+    right: 7px;
+    bottom: calc(50% - 2.5px);
+  }
+  .bench:not(.cinema) .columns:not(.withSide) .status {
+    grid-area: status;
+    align-self: start;
+    max-height: 100%;
+    overflow: auto;
+    padding: 9px 11px 4px;
+    border: 1px solid rgba(212, 175, 88, 0.38);
+    border-radius: 12px;
+    background: linear-gradient(180deg, #15170f 0%, #0c0e0a 100%);
+  }
+  .bench:not(.cinema) .columns:not(.withSide) .statusHead {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin: 0;
+    padding-bottom: 7px;
+    border-bottom: 1px solid var(--line);
+    color: var(--ink);
+    font-weight: 700;
+  }
+  .statusHead i {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: #58d68d;
+    box-shadow: 0 0 8px #58d68d;
+  }
+  .bench:not(.cinema) .columns:not(.withSide) .sequence {
+    flex-direction: column;
+  }
+  .bench:not(.cinema) .columns:not(.withSide) .sequence li {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 7px 0;
+  }
+  .bench:not(.cinema) .columns:not(.withSide) .sequence li + li {
+    border-top: 1px solid var(--line);
+  }
+  .bench:not(.cinema) .columns:not(.withSide) .sequence li + li::before {
+    display: none;
+  }
+  .bench:not(.cinema) .columns:not(.withSide) .sequence span {
+    font-size: 12px;
+  }
+  .bench:not(.cinema) .columns:not(.withSide) .sequence b {
+    justify-content: flex-end;
+    text-align: right;
+    white-space: normal;
+  }
+  .bench:not(.cinema) .columns:not(.withSide) .stageWrap {
+    grid-area: stage;
+    min-height: 0;
+  }
+  .bench:not(.cinema) .columns:not(.withSide) .callSteps {
+    grid-area: steps;
+  }
+  .bench:not(.cinema) .columns:not(.withSide) .tray {
+    grid-area: tray;
+  }
+}
+
+/* The four steps of a call. Only where there is height to spare: the picture comes first. */
+@media (min-width: 1181px) and (min-height: 720px) {
+  .callSteps {
+    display: grid;
+    flex: none;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 3px;
+    margin: 0;
+    padding: 3px;
+    border: 1px solid var(--line);
+    border-radius: 11px;
+    background: #0d0f0b;
+    list-style: none;
+  }
+  .callSteps li > * {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 7px;
+    width: 100%;
+    min-height: 28px;
+    border-radius: 8px;
+    color: var(--muted);
+    font-weight: 600;
+  }
+  .callSteps li[data-state="done"] > * {
+    color: var(--gold2);
+  }
+  .callSteps li[data-state="now"] > * {
+    background: linear-gradient(180deg, #efd07f 0%, #c39a45 100%);
+    color: #14120e;
+  }
+  .bench .callSteps button:hover {
+    box-shadow: inset 0 0 0 1px var(--gold);
+  }
+}
+
+/* The hint keeps clear of the two small pictures in the corner of the whole-unit view. */
+@media (min-width: 1181px) {
+  .bench .stageWrap:has(.insets) .nudge {
+    right: 12px;
+    left: auto;
+    max-width: calc(100% - 210px);
+    transform: none;
+  }
+}
+/* A narrower picture (a laptop screen): the corner pictures shrink to their names, so they never sit on the unit. */
+@media (min-width: 1181px) and (max-width: 1560px) {
+  .bench .insets button {
+    gap: 8px;
+    padding: 4px 10px 4px 4px;
+  }
+  .bench .insets img {
+    width: 46px;
+    height: 40px;
+  }
+  .bench .insets b {
+    font-size: 12.5px;
+  }
+  .bench .insets button span {
+    font-size: 0;
+  }
+}
+
+/* With the readings log open, a wide screen keeps the side menu where it was; what the unit is doing runs across the top of the picture. */
+@media (min-width: 1500px) {
+  .bench:not(.cinema) .columns.withSide .work {
+    display: grid;
+    grid-template-columns: 170px minmax(0, 1fr);
+    grid-template-rows: auto minmax(0, 1fr) auto auto;
+    grid-template-areas:
+      "rail status"
+      "rail stage"
+      "steps steps"
+      "tray tray";
+    gap: 8px 10px;
+  }
+  .bench:not(.cinema) .columns.withSide .bar1 {
+    display: contents;
+  }
+  .bench:not(.cinema) .columns.withSide .bar1 .views {
+    grid-area: rail;
+    flex-direction: column;
+    flex-wrap: nowrap;
+    align-items: stretch;
+    gap: 3px;
+    min-height: 0;
+    margin: 0;
+    padding: 0;
+    overflow: hidden auto;
+    scrollbar-width: none;
+    -webkit-mask-image: none;
+    mask-image: none;
+  }
+  .bench:not(.cinema) .columns.withSide .bar1 .views button {
+    display: flex;
+    flex: none;
+    align-items: center;
+    justify-content: flex-start;
+    gap: 10px;
+    min-height: 40px;
+    padding: 2px 9px;
+    text-align: left;
+    font-size: 13.5px;
+    line-height: 1.15;
+    white-space: normal;
+  }
+  .bench:not(.cinema) .columns.withSide .bar1 .views .viewIcon {
+    display: block;
+  }
+  .bench:not(.cinema) .columns.withSide .bar1 .views .long {
+    display: inline;
+    min-width: 0;
+  }
+  .bench:not(.cinema) .columns.withSide .bar1 .views .short {
+    display: none;
+  }
+  .bench:not(.cinema) .columns.withSide .views .useful::after {
+    left: auto;
+    right: 7px;
+    bottom: calc(50% - 2.5px);
+  }
+  .bench:not(.cinema) .columns.withSide .status {
+    grid-area: status;
+  }
+  .bench:not(.cinema) .columns.withSide .stageWrap {
+    grid-area: stage;
+    min-height: 0;
+  }
+  .bench:not(.cinema) .columns.withSide .callSteps {
+    grid-area: steps;
+  }
+  .bench:not(.cinema) .columns.withSide .tray {
+    grid-area: tray;
+  }
+}
+/* The walk-around button is gold, so its words are dark (they were white on gold). */
+.bench .walk3d[aria-pressed="false"] {
+  color: #14120e;
+}
+/* A long switch name on a phone takes two short lines instead of being cut off ("S2-S3 jumper"). */
+@media (max-width: 480px) {
+  .bench .tray .controls.manyToggles .toggle {
+    padding: 2px 5px;
+    line-height: 1.1;
+    text-align: left;
+    white-space: normal;
   }
 }

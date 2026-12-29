@@ -861,6 +861,22 @@
   --color-pink-500: #bf6039;
   --color-pink-600: #a64f2d;
   --color-pink-700: #8a4126;
+
+  /* ============ Altair premium palette (owner's redesign brief, 2026-12-27) ============
+     The public site's design tokens: near-black greens, one gold in three weights, warm cream.
+     They generate bg-ap-*, text-ap-*, border-ap-* and ring-ap-* utilities. The class recipes
+     built from them (buttons, cards, panels, headings) are in shared/lib/site/premium.ts.
+     Change a colour here and every surface that uses the system changes with it. */
+  --color-ap-bg: #0b0d0b;
+  --color-ap-bg-2: #141710;
+  --color-ap-surface: #1b1d18;
+  --color-ap-gold: #d4af58;
+  --color-ap-gold-light: #f2d58a;
+  --color-ap-gold-dark: #96702c;
+  --color-ap-cream: #f5f0e5;
+  --color-ap-text: #f7f3ea;
+  --color-ap-muted: #b8b7ad;
+  --color-ap-ink: #151510;
 }
 
 @theme inline {
@@ -872,6 +888,10 @@
    * `@theme inline` (not plain `@theme`) so the utility resolves the live
    * next/font variable set on <html> rather than copying its value. */
   --font-altair: var(--font-altair-display), ui-serif, Georgia, serif;
+  /* The premium heading face (Playfair Display, loaded by shared/lib/site/premium-font.ts on the pages
+     that use it) → the `font-ap-display` utility. Where the face is not loaded, the older display face. */
+  --font-ap-display: var(--font-altair-heading), var(--font-altair-display), ui-serif, Georgia, "Times New Roman", serif;
+  --font-ap-ui: var(--font-altair-ui), var(--font-geist-sans), system-ui, sans-serif;
 
   /* Altair Design Foundation semantic tokens — see block above for values/docs. */
   --color-altair-stone: var(--altair-stone);
@@ -6035,4 +6055,13 @@ a[href] {
       opacity: 1;
     }
   }
+}
+
+/*
+ * One mockup pixel. The owner's desktop design is 1672 x 941, and from 1280 px wide the top bar and the home page's
+ * first screen are built in these units, so the whole design keeps its proportions and fits the window it is seen in.
+ * Never smaller than 0.72 px (words stay readable) and never larger than 1.15 px.
+ */
+:root {
+  --ap-u: clamp(0.72px, min(calc((100vw - 16px) / 1672), calc(100svh / 941)), 1.15px);
 }

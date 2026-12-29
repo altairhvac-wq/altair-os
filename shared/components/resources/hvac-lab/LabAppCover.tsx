@@ -102,8 +102,8 @@ export function TitleArt({ heading = false, children }: { readonly heading?: boo
           className="h-[4.5rem] w-[4.5rem] shrink-0 rounded-[1.15rem] bg-cover shadow-[0_18px_40px_-12px_rgba(0,0,0,0.9)] ring-1 ring-[rgba(255,249,234,0.18)]"
           style={{ backgroundImage: "url(/icons/lab-icon.svg)" }}
         />
-        <p className="mt-5 text-[12.5px] font-semibold uppercase tracking-[0.42em] text-[#c2a05a]">Altair</p>
-        <Name className={`${display.className} mt-1 text-[3.1rem] leading-none tracking-tight text-[#fff9ea] sm:text-[4.25rem]`}>HVAC Lab</Name>
+        <p className="mt-5 text-[12.5px] font-semibold uppercase tracking-[0.42em] text-[#d4af58]">Altair</p>
+        <Name className={`${display.className} mt-1 text-[3.1rem] leading-none tracking-tight text-[#f7f3ea] sm:text-[4.25rem]`}>HVAC Lab</Name>
         <p className="mt-3 max-w-[22rem] text-[15.5px] leading-snug text-[#d8cfbd] sm:text-[17px]">Real service calls. Your meter. Find the fault and prove it.</p>
         {children}
       </div>
@@ -125,7 +125,7 @@ export function LabAppCover() {
   }, []);
   if (gone) return null;
   return (
-    <div aria-hidden="true" data-lab-cover="" className={`${styles.cover} fixed inset-0 z-[55] bg-[#080907]`}>
+    <div aria-hidden="true" data-lab-cover="" className={`${styles.cover} fixed inset-0 z-[55] bg-[#0b0d0b]`}>
       <TitleArt>
         <p className={`${styles.loading} mt-10 text-[14px] text-[#a89c88]`}>Opening the Lab{"\u2026"}</p>
       </TitleArt>

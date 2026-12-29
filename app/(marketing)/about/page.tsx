@@ -111,46 +111,46 @@ export default function AboutPage() {
               */}
 
               <dl className={`mt-8 grid gap-px overflow-hidden sm:grid-cols-2 ${card}`}>
-                <div className="flex gap-3 bg-[rgba(14,17,13,0.6)] px-5 py-4">
-                  <UserRound aria-hidden="true" className="mt-0.5 h-4 w-4 shrink-0 text-[#c2a05a]" />
-                  <div>
-                    <dt className="text-[11px] font-semibold uppercase tracking-[0.14em] text-[#8e826f]">Who</dt>
-                    <dd className="mt-1 text-[15px] font-semibold text-[#fff9ea]">{FOUNDER.name}</dd>
-                    <dd className="text-sm text-[#c9bfae]">{FOUNDER.title}</dd>
-                  </div>
+                <div className="relative min-w-0 bg-[rgba(14,17,13,0.6)] py-4 pl-12 pr-5">
+                  <dt className="text-[11px] font-semibold uppercase tracking-[0.14em] text-[#8e826f]">
+                    <UserRound aria-hidden="true" className="absolute left-5 top-[18px] h-4 w-4 text-[#c2a05a]" />
+                    Who
+                  </dt>
+                  <dd className="mt-1 text-[15px] font-semibold text-[#fff9ea]">{FOUNDER.name}</dd>
+                  <dd className="text-sm text-[#c9bfae]">{FOUNDER.title}</dd>
                 </div>
-                <div className="flex gap-3 bg-[rgba(14,17,13,0.6)] px-5 py-4">
-                  <MapPin aria-hidden="true" className="mt-0.5 h-4 w-4 shrink-0 text-[#c2a05a]" />
-                  <div>
-                    <dt className="text-[11px] font-semibold uppercase tracking-[0.14em] text-[#8e826f]">Where</dt>
-                    <dd className="mt-1 text-[15px] font-semibold text-[#fff9ea]">{COMPANY_FACTS.location}</dd>
-                    <dd className="text-sm text-[#c9bfae]">Founded in {COMPANY_FACTS.foundedYear}</dd>
-                  </div>
+                <div className="relative min-w-0 bg-[rgba(14,17,13,0.6)] py-4 pl-12 pr-5">
+                  <dt className="text-[11px] font-semibold uppercase tracking-[0.14em] text-[#8e826f]">
+                    <MapPin aria-hidden="true" className="absolute left-5 top-[18px] h-4 w-4 text-[#c2a05a]" />
+                    Where
+                  </dt>
+                  <dd className="mt-1 text-[15px] font-semibold text-[#fff9ea]">{COMPANY_FACTS.location}</dd>
+                  <dd className="text-sm text-[#c9bfae]">Founded in {COMPANY_FACTS.foundedYear}</dd>
                 </div>
-                <div className="flex gap-3 bg-[rgba(14,17,13,0.6)] px-5 py-4">
-                  <Mail aria-hidden="true" className="mt-0.5 h-4 w-4 shrink-0 text-[#c2a05a]" />
-                  <div className="min-w-0">
-                    <dt className="text-[11px] font-semibold uppercase tracking-[0.14em] text-[#8e826f]">Write to us</dt>
-                    <dd className="mt-1">
-                      <a href={`mailto:${SUPPORT_EMAIL}`} className={`break-all text-[15px] ${textLink}`}>
-                        {SUPPORT_EMAIL}
+                <div className="relative min-w-0 bg-[rgba(14,17,13,0.6)] py-4 pl-12 pr-5">
+                  <dt className="text-[11px] font-semibold uppercase tracking-[0.14em] text-[#8e826f]">
+                    <Mail aria-hidden="true" className="absolute left-5 top-[18px] h-4 w-4 text-[#c2a05a]" />
+                    Write to us
+                  </dt>
+                  <dd className="mt-1">
+                    <a href={`mailto:${SUPPORT_EMAIL}`} className={`break-all text-[15px] ${textLink}`}>
+                      {SUPPORT_EMAIL}
+                    </a>
+                  </dd>
+                  <dd className="text-sm text-[#c9bfae]">Support, billing and sales, one inbox</dd>
+                </div>
+                <div className="relative min-w-0 bg-[rgba(14,17,13,0.6)] py-4 pl-12 pr-5">
+                  <dt className="text-[11px] font-semibold uppercase tracking-[0.14em] text-[#8e826f]">
+                    <PlayCircle aria-hidden="true" className="absolute left-5 top-[18px] h-4 w-4 text-[#c2a05a]" />
+                    Watch
+                  </dt>
+                  {YOUTUBE_CHANNELS.map((channel) => (
+                    <dd key={channel.key} className="mt-1 text-sm">
+                      <a href={channel.url} target="_blank" rel="noopener noreferrer" className={textLink}>
+                        {channel.label} on YouTube<span className="sr-only"> (opens in a new tab)</span>
                       </a>
                     </dd>
-                    <dd className="text-sm text-[#c9bfae]">Support, billing and sales, one inbox</dd>
-                  </div>
-                </div>
-                <div className="flex gap-3 bg-[rgba(14,17,13,0.6)] px-5 py-4">
-                  <PlayCircle aria-hidden="true" className="mt-0.5 h-4 w-4 shrink-0 text-[#c2a05a]" />
-                  <div>
-                    <dt className="text-[11px] font-semibold uppercase tracking-[0.14em] text-[#8e826f]">Watch</dt>
-                    {YOUTUBE_CHANNELS.map((channel) => (
-                      <dd key={channel.key} className="mt-1 text-sm">
-                        <a href={channel.url} target="_blank" rel="noopener noreferrer" className={textLink}>
-                          {channel.label} on YouTube<span className="sr-only"> (opens in a new tab)</span>
-                        </a>
-                      </dd>
-                    ))}
-                  </div>
+                  ))}
                 </div>
               </dl>
             </div>

@@ -72,7 +72,7 @@ export function LegalPageShell({
           <h1 className="mt-3 font-[family-name:var(--font-altair-display)] text-4xl tracking-tight text-[#17130e] sm:text-5xl">
             {title}
           </h1>
-          <p className="mt-2 text-sm text-[#7c7259]">
+          <p className="mt-2 text-sm text-[#6b624c]">
             Effective {effectiveDate}
           </p>
           <p className="mt-6 text-base leading-relaxed text-[#4f4638]">

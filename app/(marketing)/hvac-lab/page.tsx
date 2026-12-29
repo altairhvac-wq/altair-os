@@ -1,5 +1,4 @@
 import type { Metadata } from "next";
-import Image from "next/image";
 import Link from "next/link";
 import { HomepageNav } from "@/shared/components/homepage/HomepageNav";
 import { MarketingFooter } from "@/shared/components/marketing/MarketingFooter";
@@ -16,6 +15,7 @@ import { TOUR } from "@/shared/lib/hvac-lab/tour";
 import { SCHOOL_PATH } from "@/shared/lib/resources/school";
 import { ARTICLE_AUTHOR } from "@/shared/lib/site/about";
 import { HVAC_LAB_PATH } from "@/shared/lib/site/hvac-lab-path";
+import { premiumHeading } from "@/shared/lib/site/premium-font";
 import { LAB_APP_METADATA } from "@/shared/lib/site/lab-app";
 import { PRICE_THE_CALL_PATH } from "@/shared/lib/site/price-the-call-path";
 import { buildPublicSocialMetadata, PUBLIC_SITE_NAME, PUBLIC_SITE_ORIGIN } from "@/shared/lib/site/public-site";
@@ -137,7 +137,7 @@ const SOURCES: readonly Source[] = [
 export default function HvacLabPage() {
   const url = `${PUBLIC_SITE_ORIGIN}${HVAC_LAB_PATH}`;
   return (
-    <div className="relative min-h-dvh bg-white">
+    <div className="relative min-h-dvh bg-[#faf7ef]">
       <JsonLdScript
         data={{
           "@context": "https://schema.org",
@@ -174,33 +174,23 @@ export default function HvacLabPage() {
       <LabAppCover />
       <HomepageNav />
       <main>
-        <header className="bg-[radial-gradient(52%_60%_at_78%_30%,rgba(194,160,90,0.2)_0%,transparent_72%),linear-gradient(180deg,#0d110c_0%,#080907_100%)] text-[#c9bfae]">
-          <div className="mx-auto grid max-w-[90rem] items-start gap-x-14 px-4 pb-14 pt-[5.25rem] sm:px-8 sm:pt-28 lg:grid-cols-[minmax(0,1.15fr)_minmax(0,0.85fr)] lg:px-12 lg:pb-20">
-            <div className="min-w-0 lg:col-start-1">
-              <p className="font-semibold text-[#c2a05a]">Altair HVAC Lab</p>
-              <h1 className="mt-1.5 text-[1.85rem] font-semibold sm:mt-2 leading-[1.06] tracking-tight text-[#fff9ea] sm:text-5xl">{H1}</h1>
-              <p className="mt-3 max-w-2xl text-[15.5px] leading-normal sm:mt-4 sm:text-lg sm:leading-relaxed">
-                Open up a gas furnace, an air conditioner, a heat pump, a mini split, a gas pack, a boiler, a commercial rooftop unit, a walk-in cooler, a chiller plant or an air handler, put your meter anywhere, and find out why it isn{"’"}t working. Then prove it.
-              </p>
-            </div>
-            <Image
-              src="/marketing/hvac-lab/furnace-open.webp"
-              alt="The lab's gas furnace with both doors off, showing the burners, inducer, control board and blower"
-              width={1100}
-              height={1380}
-              priority
-              sizes="(min-width: 1024px) 36vw, 1px"
-              className="hidden max-h-[34rem] w-full object-contain drop-shadow-[0_30px_50px_rgba(0,0,0,0.6)] lg:col-start-2 lg:row-span-2 lg:row-start-1 lg:block"
-            />
-            <div className="contents [&>div]:mt-5 sm:[&>div]:mt-7 [&>div]:min-w-0 lg:[&>div]:col-start-1">
+        {/* The front of the Lab, in the premium design (2026-12-28): one headline, then the equipment (owner: items first). */}
+        <header className={`${premiumHeading.variable} bg-[radial-gradient(60%_55%_at_50%_0%,rgba(212,175,88,0.17)_0%,transparent_72%),linear-gradient(180deg,#0d100b_0%,#080907_100%)] text-[#d6d1c4]`}>
+          <div className="mx-auto max-w-[90rem] px-4 pb-10 pt-[5rem] sm:px-8 sm:pt-[6.25rem] lg:px-12 lg:pb-14">
+            <h1 className="font-[family-name:var(--font-altair-heading)] text-[1.7rem] font-semibold leading-[1.08] text-[#f7f3ea] sm:text-[2.4rem]">{H1}</h1>
+            <div className="mt-3.5 min-w-0 sm:mt-5 [&>div]:min-w-0">
               <LabHome />
             </div>
-            {/* Under the units, so it never pushes them down the first screen. Not shown inside the installed app. */}
-            <div className="mt-6 min-w-0 lg:col-start-1">
+            {/* Under the units, so it never pushes them down the first screen. */}
+            <p className="mt-6 max-w-3xl text-[15px] leading-relaxed">
+              Open up a gas furnace, an air conditioner, a heat pump, a mini split, a gas pack, a boiler, a commercial rooftop unit, a walk-in cooler, a chiller plant or an air handler, put your meter anywhere, and find out why it isn{"’"}t working. Then prove it.
+            </p>
+            {/* Not shown inside the installed app. */}
+            <div className="mt-4 min-w-0">
               <InstallAppButton
                 app="lab"
                 place="lab"
-                className="inline-flex min-h-10 items-center gap-2 rounded-lg border border-[rgba(230,227,220,0.22)] bg-[rgba(14,17,13,0.6)] px-3.5 text-[13.5px] font-semibold text-[#f3ebdd] transition-colors hover:border-[#c2a05a]/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#c2a05a]/70 focus-visible:ring-offset-2 focus-visible:ring-offset-[#080907]"
+                className="inline-flex min-h-10 items-center gap-2 rounded-lg border border-[rgba(212,175,88,0.45)] bg-[rgba(14,17,13,0.6)] px-3.5 text-[13.5px] font-semibold text-[#f3ebdd] transition-colors hover:border-[#d4af58] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#d4af58]/70 focus-visible:ring-offset-2 focus-visible:ring-offset-[#080907]"
               >
                 Install the Lab app
               </InstallAppButton>

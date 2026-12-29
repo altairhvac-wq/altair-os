@@ -213,7 +213,7 @@ export function ToolPreviewView({ preview, tone }: { readonly preview: ToolPrevi
         <div className={`rounded-md px-3 py-2.5 text-[10.5px] leading-tight text-stone-700 shadow-sm ${t.paper}`}>
           <div className="flex items-baseline justify-between">
             <span className="text-[10px] font-bold tracking-[0.18em] text-stone-900">INVOICE</span>
-            <span className="text-stone-500">Sample</span>
+            <span className="text-stone-600">Sample</span>
           </div>
           <ul className={`mt-1.5 space-y-1 border-t pt-1.5 ${t.paperRule}`}>
             {preview.lines.map((line) => (

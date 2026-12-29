@@ -141,6 +141,8 @@ export const SITE_MENU: readonly SiteMenuGroup[] = [
       { href: "/how-it-works", label: "How it works", text: "One job from first call to paid, in a 2:27 video." },
     ],
     more: [
+      // Pricing left the top bar for this menu when the bar took "HVAC Lab" and "Store" (premium redesign, 2026-12-27).
+      { href: "/pricing", label: "Pricing" },
       { href: "/servicetitan-alternative", label: "Compare: ServiceTitan" },
       { href: "/jobber-housecall-pro-alternatives", label: "Compare: Jobber and Housecall Pro" },
       { href: "/switch", label: "Switch from another app" },
@@ -159,6 +161,8 @@ export const SITE_MENU: readonly SiteMenuGroup[] = [
     links: [
       { href: "/about", label: "About", text: "Who builds it, and why: an HVAC company owner." },
       { href: "/contact", label: "Contact", text: "Questions before you try it, answered by the founder." },
+      // "Talk to the tech" left the top bar for this menu in the premium redesign (2026-12-27).
+      { href: "/talk", label: "Talk to the tech who built it", text: "Book a call with the founder, before or after you sign up." },
       { href: "/directory", label: "Contractor directory", text: "Find HVAC and trade companies near you." },
       { href: "/directory/list", label: "List your business free", text: "A link to your website. A person checks every listing." },
       { href: "/affiliates", label: "Affiliate program", text: "A share of what each shop you refer pays, for 12 months." },
