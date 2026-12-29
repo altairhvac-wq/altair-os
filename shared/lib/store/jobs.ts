@@ -20,6 +20,19 @@ export type ToolJob = {
 
 export const DEFAULT_JOB = "start";
 
+/**
+ * "Featured Tools" before a visitor has picked anything: the five the owner's mockup shows (2026-12-28; the mockup's
+ * cordless pump is not in our catalog, so the pump we do recommend stands in). Each badge says what our own advice
+ * says: gauges wait for the EPA 608 card and most shops supply the pump, and the card says so.
+ */
+export const FEATURED: readonly { readonly slug: string; readonly badge: string }[] = [
+  { slug: "fieldpiece-sc680", badge: "Altair Recommended" },
+  { slug: "klein-mm420", badge: "Best Value" },
+  { slug: "yellow-jacket-42036", badge: "After EPA 608" },
+  { slug: "fieldpiece-vp67", badge: "Ask Your Shop" },
+  { slug: "testo-550s", badge: "After EPA 608" },
+];
+
 export const TOOL_JOBS: readonly ToolJob[] = [
   {
     id: "school",
@@ -101,6 +114,13 @@ export const TOOL_JOBS: readonly ToolJob[] = [
     answer: "Three-phase power, drives and other trades in the building. Buy a meter that reads phase rotation and starting amps, and carry your own lock and a way to prove your meter on the roof.",
     picks: ["fieldpiece-sc680", "master-lock-1457e410ka", "fluke-prv240", "klein-33736ins", "fieldpiece-sdmn6", "veto-tech-mct"],
     more: { href: "/tools/guides/commercial-hvac-tool-list", label: "The commercial tool list" },
+  },
+  {
+    // The storefront's "Safety Equipment" tile (owner's mockups, 2026-12-28).
+    id: "safety",
+    label: "Safety",
+    answer: "Eyes, hands and a lock come first, and none of it is the place to save. Ask your shop what it supplies before you buy.",
+    picks: ["klein-60159", "milwaukee-48-73-7132", "master-lock-410red", "master-lock-497a", "fluke-prv240", "klein-60184"],
   },
   {
     id: "class",

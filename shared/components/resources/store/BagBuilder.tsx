@@ -4,14 +4,14 @@ import Link from "next/link";
 import { Check, ExternalLink, ShoppingCart } from "lucide-react";
 import { type ReactNode, useState } from "react";
 import { storeGold } from "@/shared/components/site/altair-look";
-import { useOwnedTools } from "@/shared/hooks/useOwnedTools";
+import { setToolPlanned, useOwnedTools, usePlannedTools } from "@/shared/hooks/useOwnedTools";
 import { trackEngagement } from "@/shared/lib/analytics/client";
 import { storeCartLabel } from "@/shared/lib/store/analytics";
 import { BAG_NEEDS, BAG_POCKETS, type BagNeed } from "@/shared/lib/store/bag";
 import { amazonCartAsin, amazonCartLink } from "@/shared/lib/store/links";
 import { toolPath } from "@/shared/lib/store/paths";
 import { BuyButton } from "./BuyButton";
-import { ownTool } from "./StoreHelper";
+import { ownTool } from "./StoreBag";
 import { hasVisual, RowPhoto, CallMark, type StoreCard, storeInk, storeRing, TierMark } from "./StoreParts";
 
 const ink = storeInk.dark;
@@ -49,6 +49,8 @@ export function BagBuilder({ items, intro, notice, after }: { readonly items: re
   const [whole, setWhole] = useState(false);
   const have = useOwnedTools();
   const card = (slug: string) => items.find((i) => i.slug === slug);
+  // What they added from the store ("Add to My Tool Bag") and don't own yet.
+  const listed = usePlannedTools().flatMap((slug) => (have.includes(slug) ? [] : (card(slug) ?? [])));
   // A need whose pick is switched off or has nowhere to buy it is left out, never shown half.
   const rows: readonly Row[] = BAG_NEEDS.flatMap((need) => {
     const pick = card(need.pick);
@@ -78,6 +80,25 @@ export function BagBuilder({ items, intro, notice, after }: { readonly items: re
         <p className={`ml-auto text-right text-[13.5px] leading-tight tabular-nums ${ink.body}`} aria-live="polite"><b className={`font-semibold ${ink.strong}`}>{owned}</b> of {shown.length}<span className="hidden sm:inline"> in your bag</span></p>
       </div>
       {notice}
+      {listed.length ? (
+        <section aria-labelledby="list-title" data-shopping-list className="mt-3 rounded-xl border border-[#c2a05a]/50 px-3 py-2">
+          <h2 id="list-title" className={`text-[15px] font-semibold uppercase tracking-[0.12em] ${ink.accent}`}>On your list <span className="tabular-nums">{listed.length}</span></h2>
+          <ul className="divide-y divide-[rgba(230,227,220,0.1)] md:grid md:grid-cols-2 md:gap-x-8 md:divide-y-0">
+            {listed.map((item) => (
+              <li key={item.slug} className="flex items-center gap-2 py-1.5">
+                <p className="min-w-0 flex-1 text-[14px] leading-snug">
+                  <Link href={toolPath(item.slug)} className={`rounded-sm font-semibold text-[#f3ebdd] underline decoration-[rgba(230,227,220,0.3)] underline-offset-4 hover:text-[#e8d9ac] ${storeRing.dark}`}>{item.name}</Link>
+                  {item.tier ? <span className="whitespace-nowrap"> <TierMark tier={item.tier} /></span> : null}
+                </p>
+                <BuyButton link={item.buy[0]} slug={item.slug} name={item.name} place="bag" look="plain" tone="dark" short />
+                <button type="button" onClick={() => setToolPlanned(item.slug, false)} className={`min-h-11 shrink-0 rounded-sm px-1.5 text-[13px] underline underline-offset-4 ${ink.body} ${storeRing.dark}`}>
+                  Remove<span className="sr-only">: {item.name}</span>
+                </button>
+              </li>
+            ))}
+          </ul>
+        </section>
+      ) : null}
       <div className="mt-3 gap-x-8 md:columns-2 lg:gap-x-12">
         {pockets.map((p) => (
           <section key={p.id} aria-labelledby={`pocket-${p.id}`} className="mb-7 break-inside-avoid">

@@ -3,14 +3,26 @@
 import Link from "next/link";
 import { ShoppingBag } from "lucide-react";
 import { type ReactNode, useEffect, useState } from "react";
-import { useOwnedTools } from "@/shared/hooks/useOwnedTools";
+import { setToolOwned, setToolPlanned, useOwnedTools, usePlannedTools } from "@/shared/hooks/useOwnedTools";
+import { trackEngagement } from "@/shared/lib/analytics/client";
+import { storeHaveLabel } from "@/shared/lib/store/analytics";
 import { TOOL_BAG_PATH } from "@/shared/lib/store/paths";
-import { ownTool } from "./StoreHelper";
 import { storeButton, storeChosen, storeOutline, storeRing, type StoreTone } from "./StoreParts";
 
-/** The way into the bag, with how many tools are in it. Always at the top of the dark first screen, so a returning visitor finds it. */
+/** Marking a tool as owned, from anywhere. Counted once per tap; taking it back is not counted. Owning it takes it off the shopping list. */
+export function ownTool(slug: string, yes: boolean): void {
+  setToolOwned(slug, yes);
+  if (yes) {
+    setToolPlanned(slug, false);
+    trackEngagement("calculator_used", storeHaveLabel(slug));
+  }
+}
+
+/** The way into the bag, with how many tools are in it (owned and on the list). Always at the top of the dark first screen, so a returning visitor finds it. */
 export function BagLink() {
-  const n = useOwnedTools().length;
+  const owned = useOwnedTools();
+  const planned = usePlannedTools();
+  const n = new Set([...owned, ...planned]).size;
   return (
     <Link href={TOOL_BAG_PATH} className={`inline-flex min-h-11 shrink-0 items-center gap-2 whitespace-nowrap rounded-lg pl-3 text-[14px] font-semibold text-[#f3ebdd] hover:text-[#e8d9ac] ${storeRing.dark}`}>
       <ShoppingBag aria-hidden="true" className="h-4 w-4 text-[#c2a05a]" /> My bag
