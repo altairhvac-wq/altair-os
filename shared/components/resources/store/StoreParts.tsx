@@ -206,7 +206,7 @@ export function RowPhoto({ item, hold = false }: { readonly item: Pick<StoreCard
   const video = picture ? undefined : TOOL_VIDEOS[item.slug];
   if (!picture && !video && !hold) return null;
   return (
-    <span aria-hidden="true" data-row-photo={picture ? "yes" : video ? "video" : "none"} className={`relative block h-12 w-12 shrink-0 overflow-hidden rounded-md ${picture || video ? "bg-[#efe8da]" : ""}`}>
+    <span aria-hidden="true" data-row-photo={picture ? "yes" : video ? "video" : "none"} className={`relative h-12 w-12 shrink-0 overflow-hidden rounded-md ${picture || video ? "block bg-[#efe8da]" : "hidden sm:block"}`}>
       {picture?.own ? (
         // eslint-disable-next-line @next/next/no-img-element
         <img src={picture.src} alt="" loading="lazy" decoding="async" className="absolute inset-0 h-full w-full object-cover" />
