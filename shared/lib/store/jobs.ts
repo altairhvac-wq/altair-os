@@ -29,7 +29,7 @@ export const FEATURED: readonly { readonly slug: string; readonly badge: string 
   { slug: "fieldpiece-sc680", badge: "Altair Recommended" },
   { slug: "klein-mm420", badge: "Best Value" },
   { slug: "yellow-jacket-42036", badge: "After EPA 608" },
-  { slug: "fieldpiece-vp67", badge: "Ask Your Shop" },
+  { slug: "milwaukee-2941-21", badge: "Ask Your Shop" },
   { slug: "testo-550s", badge: "After EPA 608" },
 ];
 

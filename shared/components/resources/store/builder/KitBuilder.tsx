@@ -164,7 +164,7 @@ export function KitBuilder({ items, notice }: { readonly items: readonly StoreCa
     const over = i.bucket !== "ask" && !fits.has(i.key);
     return (
       <li key={i.key} data-kit={i.key} className={`kit-item gap-3 rounded-xl border border-[#c9a34e]/30 bg-[linear-gradient(180deg,#171510,#0f0e0b)] p-3 sm:gap-3.5 ${folded ? "hidden print:flex" : "flex"}`}>
-        <Link href={toolPath(item.slug)} tabIndex={-1} aria-hidden="true" className={`relative h-16 w-16 shrink-0 self-start overflow-hidden rounded-lg sm:h-28 sm:w-28 print:hidden ${picture ? "bg-white" : "bg-[#121110]"}`}>
+        <Link href={toolPath(item.slug)} tabIndex={-1} aria-hidden="true" className={`relative h-14 w-14 shrink-0 self-start overflow-hidden rounded-lg sm:h-28 sm:w-28 print:hidden ${picture ? "bg-white" : "bg-[#121110]"}`}>
           {picture?.own ? (
             // eslint-disable-next-line @next/next/no-img-element -- our own photo, already a small square
             <img src={picture.src} alt="" loading="lazy" className="absolute inset-0 h-full w-full object-contain" />
@@ -183,7 +183,7 @@ export function KitBuilder({ items, notice }: { readonly items: readonly StoreCa
             {over ? <span className="rounded-full border border-amber-400/60 px-2 text-[11px] font-bold text-amber-200">Save up</span> : null}
           </p>
           <p className="mt-1 text-[13px] leading-snug text-[#e4ddcc] max-sm:line-clamp-2 print:block">{i.upgrade ? `When: ${need!.other!.when}.` : need ? need.why : "Ask which edition your class uses before you buy it."}</p>
-          <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 sm:gap-x-4 print:hidden">
+          <div className="mt-2 flex flex-wrap items-center gap-x-2 gap-y-1 sm:gap-x-4 print:hidden">
             <BuyButton link={item.buy[0]} slug={item.slug} name={item.name} place="builder" look="plain" tone="dark" short />
             <button type="button" aria-pressed={planned} onClick={() => { setToolPlanned(item.slug, !planned); if (!planned) trackEngagement("calculator_used", storeAddLabel(item.slug)); }} className={`${SMALL} ${planned ? "text-emerald-300" : "text-[#f3ecdb]"}`}>
               {planned ? <Check aria-hidden="true" className="h-4 w-4" /> : <Plus aria-hidden="true" className="h-4 w-4 text-[#e2bd66]" />}
