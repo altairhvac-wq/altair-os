@@ -2,7 +2,7 @@
 
 import { GOLD_PRIMARY_BUTTON } from "@/shared/lib/site/bands";
 import { AP_BUTTON } from "@/shared/lib/site/premium";
-import { premiumHeading, premiumUi } from "@/shared/lib/site/premium-font";
+import { premiumUi } from "@/shared/lib/site/premium-bar-font";
 import { HOME_LAB_UNITS } from "@/shared/lib/site/home-page";
 import { useCallback, useEffect, useId, useRef, useState } from "react";
 import Link from "next/link";
@@ -21,6 +21,7 @@ import {
   type SiteMenuGroup,
   type SiteMenuLink,
 } from "@/shared/lib/site/site-menu";
+import { AltairWordmark } from "./premium/AltairWordmark";
 import premium from "./premium/home-premium.module.css";
 
 /**
@@ -317,7 +318,6 @@ export function HomepageNav() {
         onFrontDoor ? "border-b bg-[#0b0a08]" : "border-b bg-ap-bg",
         onFrontDoor && !solid ? "border-transparent" : "border-ap-text/10",
         premiumUi.variable,
-        premiumHeading.variable,
         premium.bar,
         onFrontDoor ? premium.design : "",
       ].join(" ")}
@@ -334,7 +334,9 @@ export function HomepageNav() {
             <AltairLogo variant="white" size="lg" showWordmark={false} className="h-full w-full" />
           </span>
           <span className={premium.wordmark} aria-hidden="true">
-            <span className={premium.name}>ALTAIR</span>
+            <span className={premium.name}>
+              <AltairWordmark />
+            </span>
             <span className={premium.sub}>HVAC OPERATING SYSTEM</span>
           </span>
         </Link>

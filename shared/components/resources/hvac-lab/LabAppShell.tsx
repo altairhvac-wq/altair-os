@@ -1,7 +1,7 @@
 "use client";
 
 import { ArrowLeft, ArrowRight, ClipboardList, GraduationCap, Play, Shuffle, UserPlus, Users, Wrench } from "lucide-react";
-import { type ReactNode, useCallback, useEffect, useState } from "react";
+import { type CSSProperties, type ReactNode, useCallback, useEffect, useState } from "react";
 import { createPortal } from "react-dom";
 import { runningApp } from "@/shared/components/pwa/running-app";
 import { trackEngagement } from "@/shared/lib/analytics/client";
@@ -47,7 +47,7 @@ function clack(name: "contactor" | "clip", loud: number) {
 }
 
 // ------------------------------------------------------------------ the app's front
-export type AppUnit = { readonly id: string; readonly name: string; readonly detail: string; readonly image: string; readonly ready: boolean; /** The wide picture for a cropped card. */ readonly tile?: { readonly src: string; readonly at: string } };
+export type AppUnit = { readonly id: string; readonly name: string; readonly detail: string; readonly image: string; readonly ready: boolean; /** The wide picture for a cropped card. */ readonly tile?: { readonly src: string; readonly at: string; readonly close?: { readonly src: string; readonly at: string }; readonly wide?: { readonly src: string; readonly at: string } } };
 export type AppBrief = { readonly title: string; readonly text: string; readonly quote: string };
 type Screen = "title" | "board" | "unit" | "player" | "room";
 type Icon = typeof Wrench;
@@ -269,7 +269,10 @@ export function LabAppShell({
                       >
                         <span className="relative block">
                           {/* eslint-disable-next-line @next/next/no-img-element -- small fixed cards; the pictures are already sized webp */}
-                          <img src={u.tile?.src ?? u.image} alt="" loading="lazy" style={{ objectPosition: u.tile?.at ?? "50% 30%" }} className="h-28 w-full bg-black object-cover sm:h-32" />
+                          <picture className="contents">
+                            {u.tile?.close ? <source media="(min-width: 640px)" srcSet={u.tile.close.src} /> : null}
+                            <img src={u.tile?.src ?? u.image} alt="" loading="lazy" style={{ "--at": u.tile?.at ?? "50% 30%", "--at-close": u.tile?.close?.at ?? u.tile?.at ?? "50% 30%" } as CSSProperties} className="h-28 w-full bg-black object-cover object-(--at) sm:h-32 sm:object-(--at-close)" />
+                          </picture>
                           <span className="absolute inset-0 bg-gradient-to-t from-[#12110d] via-transparent to-transparent" aria-hidden="true" />
                           {u.ready ? null : <span className="absolute left-2 top-2 rounded-full bg-[#f2d58a] px-2 py-0.5 text-[11px] font-bold text-[#14120e]">In testing</span>}
                           {u.ready && u.id === player.last && done < total ? <span className="absolute left-2 top-2 rounded-full bg-[rgba(8,9,7,0.78)] px-2 py-0.5 text-[11px] font-bold text-[#e2c27e] ring-1 ring-[#d4af58]/70">Last played</span> : null}
@@ -330,8 +333,8 @@ export function LabAppShell({
               <div className="relative overflow-hidden rounded-2xl border border-[rgba(230,227,220,0.14)] bg-black lg:sticky lg:top-[4.5rem]">
                 <picture>
                   {/* Beside the list on a wide screen the unit's own portrait fits whole; above it, the wide one crops cleanly. */}
-                  {unit.tile?.src.includes("/tile-") ? <source media="(min-width: 1024px)" srcSet={unit.image} /> : null}
-                  <img src={unit.tile?.src ?? unit.image} alt="" style={{ objectPosition: unit.tile?.at ?? "50% 30%" }} className="h-48 w-full object-cover sm:h-72 lg:aspect-[640/524] lg:h-auto" />
+                  {unit.tile?.wide ? <source media="(min-width: 1024px)" srcSet={unit.tile.wide.src} /> : unit.tile?.src.includes("/tile-") ? <source media="(min-width: 1024px)" srcSet={unit.image} /> : null}
+                  <img src={unit.tile?.src ?? unit.image} alt="" style={{ "--at": unit.tile?.at ?? "50% 30%", "--at-wide": unit.tile?.wide?.at ?? unit.tile?.at ?? "50% 30%" } as CSSProperties} className="h-48 w-full object-cover object-(--at) sm:h-72 lg:aspect-[640/524] lg:h-auto lg:object-(--at-wide)" />
                 </picture>
                 <span className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-[rgba(8,9,7,0.92)] to-transparent px-4 pb-3 pt-10">
                   <span className="block text-[13px] text-[#c9bfae]">{unit.detail}</span>

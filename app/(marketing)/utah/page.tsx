@@ -79,7 +79,7 @@ export default function UtahHubPage() {
               {pages.map((page, i) => (
                 <li key={page.path}>
                   <Link href={page.path} data-track="utah-hub" className={`group flex h-full items-start gap-4 p-5 transition-[border-color,box-shadow] ${TONE.light.card} ${TONE.light.cardHover} ${lightRing}`}>
-                    <span className="mt-0.5 w-7 shrink-0 text-[13px] font-semibold tabular-nums text-[#a4823a]">{String(i + 1).padStart(2, "0")}</span>
+                    <span className="mt-0.5 w-7 shrink-0 text-[13px] font-semibold tabular-nums text-[#77591B]">{String(i + 1).padStart(2, "0")}</span>
                     <span className="min-w-0 flex-1">
                       <span className={`${eyebrow} block ${TONE.light.eyebrow}`}>{page.step}</span>
                       <span className={`mt-1.5 block text-base font-semibold ${TONE.light.heading}`}>{page.link.label}</span>

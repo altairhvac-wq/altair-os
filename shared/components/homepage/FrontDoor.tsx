@@ -176,6 +176,9 @@ export function FrontDoor({ offer, directoryCount }: { readonly offer: FoundingO
   return (
     <div className={`${premiumHeading.variable} ${premiumUi.variable} mc-homepage relative min-h-dvh overflow-x-clip bg-[#0b0a08] text-[#f7f2e6]`}>
       <HomepageNav />
+      {/* The phone's ridge behind the headline is a CSS background, which a browser only finds after the styles:
+          asked for up front it shows with the words (measured 2026-12-28). */}
+      <link rel="preload" as="image" href="/marketing/home/hero-ridge.webp" media="(max-width: 639px)" fetchPriority="high" />
       <main className="relative">
         {/* ---------- 1. the first screen, as the owner's design draws it: the headline and the Lab as a working application ---------- */}
         <PremiumHero

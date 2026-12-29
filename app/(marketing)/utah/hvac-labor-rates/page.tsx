@@ -229,7 +229,7 @@ function WageRangeChart() {
       </ul>
       <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-[13rem_minmax(0,1fr)_4.5rem]">
         <span className="hidden sm:block" />
-        <span className="relative block h-4 text-[11px] tabular-nums text-stone-400">
+        <span className="relative block h-4 text-[11px] tabular-nums text-stone-500">
           {[10, 20, 30, 40, 50].map((tick) => (
             <span key={tick} className="absolute -translate-x-1/2" style={{ left: pos(tick) }}>
               ${tick}

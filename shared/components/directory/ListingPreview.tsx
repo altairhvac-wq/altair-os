@@ -36,7 +36,7 @@ export type PreviewValues = {
 };
 
 function Placeholder({ children }: { readonly children: React.ReactNode }) {
-  return <span className="rounded bg-stone-100 px-1.5 text-stone-400">{children}</span>;
+  return <span className="rounded bg-stone-100 px-1.5 text-stone-600">{children}</span>;
 }
 
 export function ListingPreview({ values, compact = false }: { readonly values: PreviewValues; readonly compact?: boolean }) {

@@ -345,7 +345,7 @@ export function HomeLandingPage({ offer = null }: { offer?: FoundingOffer | null
                         <span className={`block text-[15px] font-semibold ${row.ours ? "text-[#fff9ea]" : "text-stone-700"}`}>
                           {row.name}
                         </span>
-                        <span className={`block text-xs ${row.ours ? "text-[#c9bfae]" : "text-stone-500"}`}>
+                        <span className={`block text-xs ${row.ours ? "text-[#c9bfae]" : "text-stone-600"}`}>
                           {row.plan} plan
                         </span>
                       </span>

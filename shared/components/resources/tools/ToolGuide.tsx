@@ -466,7 +466,7 @@ export function SourceList({ sources }: { readonly sources: readonly Source[] })
     <ol className="space-y-2 text-sm">
       {sources.map((source, index) => (
         <li key={source.href} className="flex gap-3">
-          <span className="w-5 shrink-0 text-right tabular-nums text-stone-400">{index + 1}.</span>
+          <span className="w-5 shrink-0 text-right tabular-nums text-stone-500">{index + 1}.</span>
           <span className="min-w-0">
             <a
               href={source.href}

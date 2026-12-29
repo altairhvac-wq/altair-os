@@ -171,13 +171,13 @@ export function DispatchDemo() {
         } ${focusRing}`}
       >
         <span className="flex items-center justify-between gap-2">
-          <span className="truncate text-[11px] font-semibold text-stone-500">
+          <span className="truncate text-[11px] font-semibold text-stone-600">
             {clock(job.start)} · {job.number}
           </span>
           {!compact ? <StatusPill tone={priorityTone(job.priority)}>{job.priority}</StatusPill> : null}
         </span>
         <span className="block truncate text-[13px] font-semibold text-stone-900">{job.title}</span>
-        <span className="block truncate text-[11px] text-stone-500">{job.customer}</span>
+        <span className="block truncate text-[11px] text-stone-600">{job.customer}</span>
       </button>
     );
   };
@@ -273,7 +273,7 @@ export function DispatchDemo() {
           <div className="min-w-0 p-3 sm:p-4">
             {/* timeline, tablet and up */}
             <div className="hidden md:block">
-              <div className="relative ml-32 mr-1 h-6 text-[10px] font-semibold text-stone-400">
+              <div className="relative ml-32 mr-1 h-6 text-[10px] font-semibold text-stone-500">
                 {HOURS.map((minutes) => (
                   <span
                     key={minutes}

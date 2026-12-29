@@ -268,7 +268,7 @@ export function LabShowcase({ units }: { readonly units: readonly ShowcaseUnit[]
               src={unit.overview.src}
               alt={unit.overview.alt}
               fill
-              sizes="(min-width: 1280px) 42vw, (min-width: 640px) 80vw, 120vw"
+              sizes="(min-width: 1280px) 42vw, (min-width: 640px) 80vw, 100vw"
               quality={90}
               loading="eager"
               fetchPriority={unit.id === units[0].id ? "high" : "auto"}

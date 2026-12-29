@@ -2,7 +2,7 @@
 
 import { ArrowRight, BatteryCharging, ChevronRight, CircuitBoard, ClipboardList, Fan, Flame, Fuel, Gauge, GraduationCap, Lightbulb, Users, Play, Plug, Radio, ShieldCheck, Shuffle, Snowflake, Sparkles, Thermometer, ToggleRight, Wind, Wrench, Zap } from "lucide-react";
 import dynamic from "next/dynamic";
-import { useCallback, useEffect, useState, useSyncExternalStore } from "react";
+import { useCallback, useEffect, useState, useSyncExternalStore, useId, type CSSProperties } from "react";
 import { createPortal } from "react-dom";
 import type { AnyKit } from "@/shared/lib/hvac-lab/kit";
 import { AC_KIT } from "@/shared/lib/hvac-lab/kits/ac";
@@ -507,10 +507,12 @@ function HintsSwitch({ hints, onHints }: { readonly hints: boolean; readonly onH
 
 /** "Pick a unit to work on": a row of pictures you can swipe on a phone. */
 function Units({ unit, testing, onPick }: { readonly unit: string; readonly testing: string | null; readonly onPick: (unit: string) => void }) {
+  // Drawn twice (a phone layout and a computer layout), so the heading needs its own id each time.
+  const headingId = useId();
   return (
-    <section aria-labelledby="lab-units">
+    <section aria-labelledby={headingId}>
       <div className="flex items-baseline justify-between sm:sr-only">
-        <h2 id="lab-units" className="text-[17px] font-semibold text-[#f7f3ea] sm:text-lg">
+        <h2 id={headingId} className="text-[17px] font-semibold text-[#f7f3ea] sm:text-lg">
           Pick a unit to work on
         </h2>
         <span className="text-[12.5px] text-[#a89c88] sm:hidden">swipe {"\u2192"}</span>
@@ -534,7 +536,10 @@ function Units({ unit, testing, onPick }: { readonly unit: string; readonly test
                   {tag}
                 </span>
                 {/* eslint-disable-next-line @next/next/no-img-element -- small fixed cards; the furnace picture is already a sized webp */}
-                <img src={TILE_PICTURES[u.id]?.src ?? u.image} alt="" loading="lazy" style={{ objectPosition: TILE_PICTURES[u.id]?.at ?? "50% 30%" }} className={`h-32 w-full shrink-0 bg-black object-cover ${playable ? "" : "opacity-60 grayscale-[40%]"}`} />
+                <picture className="contents">
+                  {TILE_PICTURES[u.id]?.close ? <source media="(min-width: 640px)" srcSet={TILE_PICTURES[u.id]?.close?.src} /> : null}
+                  <img src={TILE_PICTURES[u.id]?.src ?? u.image} alt="" loading={u.id === UNITS[0].id ? "eager" : "lazy"} fetchPriority={u.id === UNITS[0].id ? "high" : "auto"} style={cardCrop(TILE_PICTURES[u.id])} className={`h-32 w-full shrink-0 bg-black object-cover object-(--at) sm:object-(--at-close) ${playable ? "" : "opacity-60 grayscale-[40%]"}`} />
+                </picture>
                 <span className="block px-3 py-2.5 sm:py-2">
                   <span className="block font-semibold text-[#f7f3ea]">{u.name}</span>
                   <span className="block text-[12.5px] text-[#a89c88]">{playable ? u.detail : `${u.detail}. Coming soon.`}</span>
@@ -553,11 +558,18 @@ function Units({ unit, testing, onPick }: { readonly unit: string; readonly test
  * the Altair door on it, framed so a tile can crop it. The furnace and the chiller use the home page's showcase
  * renders. A unit with no entry (the Trane IntelliPak, which keeps its maker's name) shows its own picture.
  */
-const TILE_PICTURES: Readonly<Record<string, { readonly src: string; readonly at: string }>> = {
-  furnace: { src: "/marketing/hero/lab-furnace.webp", at: "16% 50%" },
-  ch: { src: "/marketing/hero/lab-chiller.webp", at: "12% 50%" },
+const TILE_PICTURES: Readonly<Record<string, { readonly src: string; readonly at: string; /** A closer picture for the narrower cards from tablet size up. */ readonly close?: { readonly src: string; readonly at: string }; /** The full picture, for the unit screen on a computer. */ readonly wide?: { readonly src: string; readonly at: string } }>> = {
+  // A phone card is wide enough for the whole scene, sign and all; from tablet size up, the furnace alone.
+  furnace: { src: "/marketing/hero/lab-furnace-card.webp", at: "75% 50%", close: { src: "/marketing/hero/lab-furnace-close.webp", at: "60% 80%" }, wide: { src: "/marketing/hero/lab-furnace.webp", at: "16% 50%" } },
+  ch: { src: "/marketing/hero/lab-chiller-card.webp", at: "20% 50%", wide: { src: "/marketing/hero/lab-chiller.webp", at: "12% 50%" } },
   ...Object.fromEntries(["ac", "hp", "ms", "gp", "bo", "rt", "wi", "ah"].map((id) => [id, { src: `/marketing/hvac-lab/tile-${id}.webp`, at: "50% 60%" }])),
 };
+
+/** Where a card crops its picture from, at each width of card. */
+function cardCrop(tile: (typeof TILE_PICTURES)[string] | undefined): CSSProperties {
+  const at = tile?.at ?? "50% 30%";
+  return { "--at": at, "--at-close": tile?.close?.at ?? at } as CSSProperties;
+}
 
 const UNIT_NAMES: Readonly<Record<string, string>> = Object.fromEntries(UNITS.map((u) => [u.id, u.name]));
 

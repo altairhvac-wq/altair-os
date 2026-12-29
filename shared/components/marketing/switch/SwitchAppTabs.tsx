@@ -263,7 +263,8 @@ function StepList({ steps, variant }: { steps: readonly SwitchStep[]; variant: "
           <div className="min-w-0">
             <h4 className="text-[17px] font-semibold text-[#14120e]">{step.title}</h4>
             {step.path ? (
-              <p className="mt-2 flex flex-wrap items-center gap-1" aria-label={step.path.join(", then ")}>
+              <p className="mt-2 flex flex-wrap items-center gap-1">
+                <span className="sr-only">{step.path.join(", then ")}</span>
                 {step.path.map((part, partIndex) => (
                   <span key={`${part}-${partIndex}`} className="inline-flex items-center gap-1" aria-hidden="true">
                     {partIndex > 0 ? <ChevronRight className="h-3.5 w-3.5 text-stone-400" /> : null}

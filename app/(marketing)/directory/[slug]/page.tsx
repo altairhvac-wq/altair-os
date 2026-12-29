@@ -188,14 +188,14 @@ function mapsUrl(listing: DirectoryPublicListing): string {
 
 function Fact({ icon: Icon, label, children }: { readonly icon: typeof Clock; readonly label: string; readonly children: React.ReactNode }) {
   return (
-    <div className="flex gap-3">
-      <span className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-stone-100 text-stone-600">
-        <Icon aria-hidden="true" className="h-4 w-4" />
-      </span>
-      <div className="min-w-0">
-        <dt className="text-xs font-medium uppercase tracking-wide text-stone-500">{label}</dt>
-        <dd className="mt-0.5 text-sm font-medium text-stone-900">{children}</dd>
-      </div>
+    <div className="relative min-h-9 min-w-0 pl-11">
+      <dt className="text-xs font-medium uppercase tracking-wide text-stone-500">
+        <span className="absolute left-0 top-0.5 flex h-8 w-8 items-center justify-center rounded-lg bg-stone-100 text-stone-600">
+          <Icon aria-hidden="true" className="h-4 w-4" />
+        </span>
+        {label}
+      </dt>
+      <dd className="mt-0.5 text-sm font-medium text-stone-900">{children}</dd>
     </div>
   );
 }
@@ -543,11 +543,11 @@ export default async function DirectorySlugPage({ params }: PageProps) {
                   {hoursLines.map((line) => (
                     <div key={line.days} className="flex justify-between gap-4">
                       <dt className="text-stone-500">{line.days}</dt>
-                      <dd className={`tabular-nums ${line.time === "Closed" ? "text-stone-400" : "font-medium text-stone-900"}`}>{line.time}</dd>
+                      <dd className={`tabular-nums ${line.time === "Closed" ? "text-stone-500" : "font-medium text-stone-900"}`}>{line.time}</dd>
                     </div>
                   ))}
                 </dl>
-                <p className="mt-3 text-[11px] text-stone-400">Local time, as given by the business.</p>
+                <p className="mt-3 text-[11px] text-stone-500">Local time, as given by the business.</p>
               </div>
             ) : null}
 

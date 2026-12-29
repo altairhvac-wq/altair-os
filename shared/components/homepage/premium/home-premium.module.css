@@ -940,10 +940,7 @@
 }
 .name {
   display: block;
-  font-family: var(--serif);
   font-size: 21px;
-  font-weight: 700;
-  letter-spacing: 0.21em;
 }
 .sub {
   display: block;

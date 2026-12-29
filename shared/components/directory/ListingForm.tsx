@@ -578,7 +578,7 @@ function EditorBody({
             {mode === "create" ? (
               <div className="mb-5 flex flex-wrap items-baseline justify-between gap-2">
                 <h2 className="text-lg font-semibold text-stone-900">
-                  <span className="text-stone-400">{step + 1}.</span> {STEPS[step].title}
+                  <span className="text-stone-500">{step + 1}.</span> {STEPS[step].title}
                 </h2>
                 <span className="text-xs text-stone-500">{step === 0 ? "About a minute" : step === 1 ? "Skip anything you like" : "Last step"}</span>
               </div>

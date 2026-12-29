@@ -107,7 +107,7 @@ export function ProposalSheet({ doc, print = false }: { readonly doc: ProposalDo
                     $<span className="mb-0.5 block h-px flex-1 bg-stone-400" />
                   </p>
                 )}
-                <p className="mt-1 min-h-[14px] text-[10.5px] text-stone-500">{steps[index] !== null ? `${usd(steps[index] ?? 0)} more than ${PROPOSAL_TIERS[0]}` : index === 0 && price !== null ? "installed" : ""}</p>
+                <p className="mt-1 min-h-[14px] text-[10.5px] text-stone-600">{steps[index] !== null ? `${usd(steps[index] ?? 0)} more than ${PROPOSAL_TIERS[0]}` : index === 0 && price !== null ? "installed" : ""}</p>
               </div>
 
               <ul className="mt-2 flex-1 space-y-1 text-[11.5px] leading-snug">

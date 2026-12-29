@@ -253,7 +253,7 @@ export function PricingPageView({ offer = null }: { offer?: FoundingOffer | null
                 >
                   <span className="min-w-0">
                     <span className={`block text-[15px] font-semibold ${row.ours ? "text-[#fff9ea]" : "text-stone-700"}`}>{row.name}</span>
-                    <span className={`block text-xs ${row.ours ? "text-[#c9bfae]" : "text-stone-500"}`}>{row.plan} plan</span>
+                    <span className={`block text-xs ${row.ours ? "text-[#c9bfae]" : "text-stone-600"}`}>{row.plan} plan</span>
                   </span>
                   <span className={`shrink-0 text-lg font-semibold tabular-nums ${row.ours ? "text-[#e8d9ac]" : "text-stone-700"}`}>
                     ${row.monthlyUsd}/mo
