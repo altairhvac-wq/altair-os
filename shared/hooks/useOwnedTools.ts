@@ -57,6 +57,48 @@ export function setToolOwned(slug: string, owned: boolean): void {
   window.dispatchEvent(new Event(CHANGED));
 }
 
+/**
+ * The shopping list: tools this visitor tapped "Add to My Tool Bag" on and doesn't own yet (owner's storefront brief,
+ * 2026-12-28: what you own and what you plan to buy are two different things). Same rules as the owned list: this
+ * browser only.
+ */
+const PLAN_KEY = "altair_store_plan_v1";
+let planRaw: string | null = null;
+let plan: readonly string[] = EMPTY;
+let planFallback: readonly string[] | null = null;
+
+function readPlan(): readonly string[] {
+  if (planFallback) return planFallback;
+  let raw: string | null = null;
+  try {
+    raw = window.localStorage.getItem(PLAN_KEY);
+  } catch {
+    return plan;
+  }
+  if (raw === planRaw) return plan;
+  planRaw = raw;
+  try {
+    const list: unknown = JSON.parse(raw ?? "[]");
+    plan = Array.isArray(list) ? list.filter((slug): slug is string => typeof slug === "string") : EMPTY;
+  } catch {
+    plan = EMPTY;
+  }
+  return plan;
+}
+
+export const usePlannedTools = (): readonly string[] => useSyncExternalStore(subscribe, readPlan, () => EMPTY);
+
+export function setToolPlanned(slug: string, planned: boolean): void {
+  const next = planned ? [...new Set([...readPlan(), slug])] : readPlan().filter((s) => s !== slug);
+  try {
+    window.localStorage.setItem(PLAN_KEY, JSON.stringify(next));
+    planFallback = null;
+  } catch {
+    planFallback = next;
+  }
+  window.dispatchEvent(new Event(CHANGED));
+}
+
 /** The work they picked: the link's (?for=) first, then the one this browser remembers. "" when neither. */
 function readJob(): string {
   const linked = new URLSearchParams(window.location.search).get("for");

@@ -8,8 +8,10 @@ import type { BaseFault } from "@/shared/lib/hvac-lab/kit";
 import { useKit } from "./kitContext";
 import type { PathStep } from "@/shared/lib/hvac-lab/classSheet";
 import type { Rank } from "@/shared/lib/hvac-lab/game";
+import { BuyButton } from "@/shared/components/resources/store/BuyButton";
 import { storeLabLabel } from "@/shared/lib/store/analytics";
-import type { LabTool } from "@/shared/lib/store/lab-tools";
+import type { LabShop, LabTool } from "@/shared/lib/store/lab-tools";
+import type { BuyLink } from "@/shared/lib/store/types";
 import { toolPath } from "@/shared/lib/store/paths";
 import { CallReplay } from "./CallReplay";
 import { cardLines, drawShareCard } from "./shareCard";
@@ -24,7 +26,7 @@ import styles from "./lab.module.css";
  * to beat it on the same call (without giving the fault away).
  */
 export function CallReport({
-  fault, call, score, best, readings, wrong, hints, onAnother, onBack, onSheet = false, daily, rankUp, path, tools, dare,
+  fault, call, score, best, readings, wrong, hints, onAnother, onBack, onSheet = false, daily, rankUp, path, tools, shop, dare,
 }: {
   /** The score someone dared this player to beat, when the call was opened from their link. */
   readonly dare?: Dare;
@@ -35,6 +37,8 @@ export function CallReport({
   readonly path: readonly PathStep[];
   /** The real tools behind the readings taken. Empty on a class sheet: a teacher's students are never sent to a store. */
   readonly tools: readonly LabTool[];
+  /** Amazon links for those tools, where they earn. */
+  readonly shop?: LabShop;
   readonly fault: BaseFault;
   readonly call: number;
   readonly score: CallScore;
@@ -58,6 +62,9 @@ export function CallReport({
   const shared = () => countAction(score.points === null ? "share-call" : "dare-sent");
   const dared = dare ? dareResult(dare, score.points) : null;
   const beaten = dared?.beaten === true;
+  // Amazon allows its links on a website, not inside an installed app. The report only ever renders in the browser.
+  const installed = typeof window !== "undefined" && window.matchMedia("(display-mode: standalone)").matches;
+  const buy = (slug: string) => (installed ? undefined : shop?.[slug]);
   useEffect(() => {
     if (beaten) countAction("dare-beaten", false);
   }, [beaten]);
@@ -207,7 +214,7 @@ export function CallReport({
                 <p>What each one does on a real job.</p>
                 <ul>
                   {tools.map((t) => (
-                    <li key={t.slug}>
+                    <li key={t.slug} className={styles.toolRow}>
                       <a className={styles.lessonLink} href={toolPath(t.slug)} target="_blank" rel="noopener" onClick={() => trackEngagement("calculator_used", storeLabLabel(t.slug), { repeat: true })}>
                         <Wrench aria-hidden="true" size={19} />
                         <span>
@@ -215,9 +222,11 @@ export function CallReport({
                           <small>{t.name}</small>
                         </span>
                       </a>
+                      {buy(t.slug) ? <BuyButton link={buy(t.slug) as BuyLink} slug={t.slug} name={t.name} place="lab" look="plain" tone="dark" short className={styles.toolBuy} /> : null}
                     </li>
                   ))}
                 </ul>
+                {tools.some((t) => buy(t.slug)) ? <p>As an Amazon Associate I earn from qualifying purchases.</p> : null}
               </section>
             ) : null}
           </div>

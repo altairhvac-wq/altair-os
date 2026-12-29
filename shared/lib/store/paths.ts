@@ -3,6 +3,8 @@ export const TOOLS_PATH = "/tools";
 export const TOOL_GUIDES_PATH = "/tools/guides";
 /** "My bag": what this visitor owns and what to buy next. Never a tool's name: scripts/verify-tool-store.mjs checks. */
 export const TOOL_BAG_PATH = "/tools/bag";
+/** The guided builder: five questions, then a list in buying order. */
+export const TOOL_BUILDER_PATH = "/tools/builder";
 export const STORE_ADMIN_PATH = "/platform/store";
 
 export const toolPath = (slug: string): string => `${TOOLS_PATH}/${slug}`;

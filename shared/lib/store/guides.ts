@@ -454,6 +454,150 @@ export const TOOL_GUIDES: readonly ToolGuide[] = [
       { href: "/school", label: "HVAC School", text: "The lessons that go with each exercise." },
     ],
   },
+  {
+    slug: "furnace-troubleshooting-tools",
+    short: "Furnace troubleshooting",
+    title: "Furnace troubleshooting tools, in the order the furnace runs",
+    metaTitle: "Furnace Troubleshooting Tools, Step by Step",
+    description: "The tools for a no-heat call, lined up with the furnace's own sequence: call for heat, inducer, pressure switch, igniter, gas, flame and blower.",
+    intro: "A gas furnace does the same things in the same order every time. Find the last step it finished, and you know which tool comes out next.",
+    answer: ["A meter that reads voltage and flame signal in microamps, a manometer for the pressure switch and the gas, and your own lock. A combustion analyzer proves the burners are right once it runs."],
+    picksTitle: "What a no-heat call takes",
+    picks: [
+      { slug: "klein-cl320kit", why: "Volts through the safety string, ohms on the igniter, capacitance, and the flame signal in microamps." },
+      { slug: "uei-em720", why: "Draft at the pressure switch and gas pressure at the valve, read finely enough to set it." },
+      { slug: "klein-646m", why: "Burner doors and control panels, without dropping the screw into the blower." },
+      { slug: "klein-56064", why: "Furnaces live in closets and attics. Keep both hands free." },
+      { slug: "fieldpiece-cat85", why: "Oxygen, carbon monoxide and stack temperature after the repair." },
+      { slug: "master-lock-410red", why: "Your own lock before your hands go near the blower." },
+    ],
+    sections: [
+      {
+        title: "Follow the sequence",
+        text: ["Exact order and timing vary by control board, so read the diagram on the door. A common induced draft furnace with a hot surface igniter runs like this."],
+        table: {
+          head: ["The furnace should", "Check with", "What you are looking for"],
+          rows: [
+            ["Get a call for heat", "Meter", "24 volts from W to C at the board"],
+            ["Start the inducer", "Meter", "Voltage at the inducer motor"],
+            ["Close the pressure switch", "Manometer and meter", "Draft past the switch's rating, and the switch passing voltage"],
+            ["Glow or spark", "Meter", "Voltage to the igniter, and an igniter that is not open"],
+            ["Open the gas valve", "Meter and manometer", "Voltage at the valve and pressure inside the plate's limits"],
+            ["Prove flame", "Meter in microamps", "A steady flame signal at or above the maker's minimum"],
+            ["Start the blower", "Meter", "Voltage to the blower and a capacitor in tolerance, where there is one"],
+          ],
+        },
+      },
+      {
+        title: "Read the code, then check it",
+        text: ["The blinking light on the board names what the board saw, not what broke. A pressure switch code can be a blocked vent, a cracked hose, a full condensate trap or a weak inducer. Measure before you order the switch."],
+      },
+      {
+        title: "Lines you do not cross",
+        text: ["If you smell gas, leave, keep switches alone, and call the gas company from outside. Never jumper a safety and leave it that way. Set gas pressure only from the furnace's rating plate and manual, and follow your state's rules on who may work on gas."],
+      },
+    ],
+    questions: [
+      { q: "What is the first thing to check when a furnace will not heat?", a: "That it has power and a call for heat: the switch, the breaker, the door switch, then 24 volts from W to C. Many calls end at a dirty filter, a tripped switch or a thermostat setting." },
+      { q: "Do I need a combustion analyzer to fix a no-heat?", a: "Not to find most electrical faults. You do need one to know the furnace is burning cleanly after work on the burners, gas pressure or venting." },
+    ],
+    next: [
+      { href: "/hvac-lab?unit=furnace", label: "Work a no-heat call", text: "Run the sequence on a furnace in the HVAC Lab." },
+      { href: "/school/furnace-sequence", label: "The furnace sequence", text: "The lesson on what happens, step by step." },
+    ],
+  },
+  {
+    slug: "hvac-vacuum-pump-buying-guide",
+    short: "Buying a vacuum pump",
+    title: "How to choose an HVAC vacuum pump, and what matters more than CFM",
+    metaTitle: "HVAC Vacuum Pump Buying Guide",
+    description: "Pump size, ultimate vacuum, cordless or corded, oil and A2L ratings, and why core tools and a micron gauge matter more than a bigger number.",
+    intro: "A vacuum pump is bought on its CFM number. The job is decided by the hoses, the valve cores, the oil and the gauge.",
+    answer: ["For homes and light commercial, a two-stage pump around 5 or 6 CFM does the work. Spend next on a core removal tool, large vacuum hoses and a micron gauge. Ask your shop first, because many supply the pump."],
+    picksTitle: "The pump and what makes it work",
+    picks: [
+      { slug: "milwaukee-2941-21", why: "Cordless, 5 CFM, 19 lb bare. No cord to run up a roof, and a spare battery for big systems." },
+      { slug: "fieldpiece-vp67", why: "Corded, 6 CFM, with large ports and oil you can change while it runs." },
+      { slug: "appion-mgavct", why: "Takes the valve cores out, which opens the narrowest point in the system." },
+      { slug: "fieldpiece-mg44", why: "Reads microns over wireless, so you can watch from the pump." },
+      { slug: "yellow-jacket-69086", why: "A handheld micron gauge with no app, if you want it simple." },
+    ],
+    sections: [
+      {
+        title: "What to compare",
+        text: ["Four things separate one pump from another once the size fits the work."],
+        list: [
+          "Two stage: it pulls deeper than a single stage and copes better with moisture.",
+          "Ultimate vacuum: the maker's best case at the pump, never what you will see at the far end of a system.",
+          "Power: cordless saves setting up a cord, and costs a battery you must keep charged.",
+          "A2L: use a pump its maker rates for the refrigerants you handle.",
+        ],
+      },
+      {
+        title: "Why a bigger pump can be no faster",
+        text: ["A small hose, a valve core and a manifold in the path all choke the flow. Pull both cores, use short hoses with a large inside diameter, and connect to the pump without going through the manifold. Those steps usually save more time than a larger pump."],
+      },
+      {
+        title: "Prove it, do not time it",
+        text: ["Pull to the level the equipment maker asks for, often 500 microns or lower, then close the valve to the pump and watch. A reading that climbs and levels off points to moisture. One that keeps climbing points to a leak. Change the oil when it is cloudy, and after a wet system."],
+      },
+    ],
+    questions: [
+      { q: "How many CFM do I need for residential HVAC?", a: "Around 5 or 6 covers residential and light commercial systems in most shops. Large commercial equipment is where a bigger pump with large hoses earns its weight." },
+      { q: "Can a vacuum pump remove refrigerant?", a: "No. Recover the refrigerant first with a recovery machine. A vacuum pump is for air and moisture, and venting refrigerant is against the law." },
+    ],
+    next: [
+      { href: "/resources/epa-608-practice-test", label: "EPA 608 practice test", text: "You need the card before you open a system." },
+      { href: "/hvac-lab", label: "Practice on a system", text: "Work calls on real layouts in the HVAC Lab." },
+    ],
+  },
+  {
+    slug: "what-tools-should-an-employer-provide",
+    short: "What your shop supplies",
+    title: "What tools should an HVAC employer provide?",
+    metaTitle: "What Tools Should an HVAC Employer Provide?",
+    description: "What HVAC shops usually supply, what techs usually buy, and the rules that do apply to safety gear and pay. What to ask before you spend.",
+    intro: "There is no single rule for hand tools. There are rules for safety gear and for your pay, and there is what most shops do. Ask before you buy.",
+    answer: ["Most shops supply the big shared tools: recovery machine, vacuum pump, scale, torch, nitrogen and ladders. Techs usually buy their own hand tools and often their meter. Federal safety rules make the employer pay for most required protective equipment."],
+    picksTitle: "Big tools to ask about before buying",
+    picks: [
+      { slug: "fieldpiece-mr45", why: "Recovery machines are usually the shop's, and often stay on the truck." },
+      { slug: "fieldpiece-vp67", why: "A pump is a shared tool in many shops." },
+      { slug: "fieldpiece-sr47", why: "The scale travels with the recovery gear." },
+      { slug: "western-vn-500", why: "Nitrogen, its regulator and the cylinder are normally supplied." },
+      { slug: "inficon-d-tek-3", why: "A good leak detector is often one per truck." },
+    ],
+    sections: [
+      {
+        title: "The usual split",
+        text: ["Shops differ, so treat this as a place to start the conversation."],
+        table: {
+          head: ["Usually the shop's", "Usually yours", "Ask"],
+          rows: [
+            ["Recovery machine and tanks", "Screwdrivers, nut drivers, pliers", "Meter"],
+            ["Vacuum pump and scale", "Wrenches and wire tools", "Gauges or probes"],
+            ["Nitrogen, torch and ladders", "Flashlight and tool bag", "Drill and impact driver"],
+          ],
+        },
+      },
+      {
+        title: "Safety gear",
+        text: ["Under federal OSHA rules, employers must pay for most protective equipment they require, such as eye protection, gloves for a hazard and fall protection. There are exceptions, including ordinary safety-toe boots and ordinary prescription safety glasses that you may wear off the job, and everyday or weather clothing."],
+      },
+      {
+        title: "Tools and your pay",
+        text: ["Under federal wage law, what you are made to spend on tools for the job cannot push your pay below minimum wage or cut into required overtime. Some states go further. California's wage orders say the employer provides the tools a job requires. Someone earning at least twice the minimum wage can be left to supply the hand tools customary to the trade, and some orders treat registered apprentices differently. Check the rule where you work."],
+      },
+    ],
+    questions: [
+      { q: "What should I ask before taking an HVAC job?", a: "Ask for the written tool list, which tools the truck carries, whether there is a tool allowance or account, who replaces broken or stolen tools, and what comes out of your pay." },
+      { q: "Does an apprentice need their own gauges?", a: "Usually not at the start. Gauges go on a system only with EPA 608 certification, apart from a narrow rule for registered apprentices working closely with a certified tech." },
+    ],
+    next: [
+      { href: "/school", label: "Free HVAC School", text: "Learn the work while you build the bag." },
+      { href: "/resources/epa-608-practice-test", label: "EPA 608 practice test", text: "Core and all three types." },
+    ],
+  },
 ];
 
 export const guideBySlug = (slug: string): ToolGuide | undefined => TOOL_GUIDES.find((g) => g.slug === slug);

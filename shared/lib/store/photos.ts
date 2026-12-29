@@ -6,7 +6,7 @@
  *                            which lives in storage and arrives on the tool as `photo`: lib/store/own-photos.ts)
  *   manufacturer-permission  the maker's media kit or written permission; `proof` is where that can be checked
  *   creators-api             served by Amazon through its Creators API, as Amazon serves it (never saved here)
- * A tool with no entry is "missing": the card shows a clean tile that says "Photo coming", never a drawing, never an AI
+ * A tool with no entry is "missing": the card shows the maker's video (videos.ts) or no picture box, never a drawing, never an AI
  * image, never a photo of a different model passed off as this one, and never a picture copied from a shop's page.
  *
  * Files live in public/store/tools/<slug>.webp, 1000 px or less on the long side, the tool filling most of a square

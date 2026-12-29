@@ -3,6 +3,7 @@ import { BOOKS, STARTER_TOOLS } from "./catalog-starter";
 import { MORE_TOOLS } from "./catalog-more";
 import { PRO_TOOLS } from "./catalog-pro";
 import { BAG_TOOLS } from "./catalog-bag";
+import { COMPARE_TOOLS } from "./catalog-compare";
 
 /**
  * The tools on the shelf, and why each one is there.
@@ -512,7 +513,7 @@ const CORE_TOOLS: readonly ToolProduct[] = [
   },
 ];
 
-export const TOOL_CATALOG: readonly ToolProduct[] = [...CORE_TOOLS, ...MORE_TOOLS, ...PRO_TOOLS, ...STARTER_TOOLS, ...BAG_TOOLS, ...BOOKS];
+export const TOOL_CATALOG: readonly ToolProduct[] = [...CORE_TOOLS, ...MORE_TOOLS, ...PRO_TOOLS, ...STARTER_TOOLS, ...BAG_TOOLS, ...COMPARE_TOOLS, ...BOOKS];
 
 export const toolBySlug = (slug: string): ToolProduct | undefined => TOOL_CATALOG.find((t) => t.slug === slug);
 export { toolName };

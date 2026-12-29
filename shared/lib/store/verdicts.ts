@@ -81,6 +81,31 @@ export const VERDICTS: Readonly<Record<string, Verdict>> = {
     buy: "You pull a vacuum on anything. Gauges can't see that deep.",
     skip: "Your shop already has a micron gauge you can use.",
   },
+  "yellow-jacket-69086": {
+    buy: "You want to read the vacuum on the gauge itself, with a sensor you can clean.",
+    skip: "You want it on your phone, or a tighter reading than 20%.",
+    instead: [{ slug: "fieldpiece-mg44", text: "Wireless, so you can watch the vacuum from your phone." }],
+  },
+  "milwaukee-2941-21": {
+    buy: "You already run M18 batteries and often have no power on site.",
+    skip: "Your jobs have power. A corded pump costs less and never runs down.",
+    instead: [{ slug: "fieldpiece-vp67", text: "Corded, more flow, and rated to pull deeper." }],
+  },
+  "appion-g5twin": {
+    buy: "You work for yourself and recover often, including large charges.",
+    skip: "You work for a shop. This is usually theirs to buy.",
+    instead: [{ slug: "fieldpiece-mr45", text: "Lighter, with a digital screen that stops itself." }],
+  },
+  "uei-em720": {
+    buy: "You chase airflow and want readings to a thousandth of an inch.",
+    skip: "You need to test pressure switches. It has no test function for that.",
+    instead: [{ slug: "fieldpiece-sdmn6", text: "Two ports with a pressure switch test built in." }],
+  },
+  "uei-c163": {
+    buy: "You set up gas heat and will keep up with yearly recertification.",
+    skip: "You haven't had the training yet. Do that first.",
+    instead: [{ slug: "fieldpiece-cat85", text: "Measures oxygen with a sensor, and its sensors swap in the field." }],
+  },
   "appion-mgavct": {
     buy: "You pull vacuums every week and want them done sooner.",
     skip: "You mostly do mini splits. Their 5/16 in. ports take a different one.",

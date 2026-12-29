@@ -67,6 +67,14 @@ export const MAKER_BUYING: Readonly<Record<string, MakerBuying>> = {
     dealer: { label: "Find it at INFICON", url: "https://inficon.com/en/products/leak-detectors/d-tek-3" },
     source: "https://www.inficon.com/media/7694/download/Service-Tools---US-MAP-Policy.pdf",
   },
+  // Added with the comparisons, 2026-12-28. UEi's marketplace policy and warranty page, read that day.
+  UEi: {
+    amazon: "no",
+    short: "UEi doesn\u2019t authorize Amazon sellers.",
+    note: "UEi prohibits marketplace selling without its written permission, and its warranty applies only to tools from authorized distributors, so we link to its own page.",
+    dealer: { label: "Find it at UEi", url: "https://www.ueitest.com/ECommerce/product/c163/combustion-analyzer", button: "See it at UEi" },
+    source: "https://www.ueitest.com/ECommerce/MarketplacePolicy.aspx",
+  },
   // Added with the whole bag, 2026-12-27. Warranty words read on each maker's own page that day.
   Husky: {
     amazon: "no",

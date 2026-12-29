@@ -1,17 +1,24 @@
+import type { BuyLink } from "./types";
+
 /**
  * The real tools behind a Lab call, for the "Tools used on this call" list on the score report.
  *
  * Rules (owner, 2026-12-24: education first, never during troubleshooting):
  *  - it shows only after the call is finished, on the report, below the lesson and the repair;
  *  - it names what the player actually used, plus the lock and the proving unit when they locked out;
- *  - it links to our own page about the tool, which teaches it. It never links to a shop;
+ *  - each tool links to our own page about it, which teaches it. Beside that, where the link earns, a button that says
+ *    Amazon goes straight there, with Amazon's sentence under the list (owner, 2026-12-28: "Yes, build it"). Not in
+ *    the installed app, which is not one of the places Amazon allows its links;
  *  - it is left off class sheets, so a teacher's students never see it;
  *  - nothing in the Lab is earned, scored or unlocked by opening it (Amazon forbids rewards for clicks, and so do we).
  *
- * Its own short list with no imports, so the Lab doesn't download the whole catalog; scripts/verify-tool-store.mjs
+ * Its own short list with no imports but a type, so the Lab doesn't download the whole catalog; scripts/verify-tool-store.mjs
  * checks every slug and name against it.
  */
 export type LabTool = { readonly slug: string; readonly name: string; readonly kind: string };
+
+/** The earning shop link of each tool the report can name, worked out on the server (lib/store/overrides.ts). */
+export type LabShop = Readonly<Partial<Record<string, BuyLink>>>;
 
 const T = {
   meter: { slug: "klein-cl320kit", name: "Klein Tools CL320KIT", kind: "HVAC clamp meter kit" },

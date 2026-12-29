@@ -27,7 +27,7 @@ import { FieldpieceMeter, isMeterMode } from "./FieldpieceMeter";
 import { formatValue } from "./formatValue";
 import { Instructor } from "./Instructor";
 import { type Held, LockAndTag, AwayView, LockPanel, SwitchNow, fetchLockPictures, heldScreen, lockClose } from "./LockPanel";
-import { type LabTool, toolsUsed } from "@/shared/lib/store/lab-tools";
+import { type LabShop, type LabTool, toolsUsed } from "@/shared/lib/store/lab-tools";
 import { type LockRecord, type LockState, type Zone, LOCK_START, lockMissed, lockPlan, lockRecord, metalPoint } from "@/shared/lib/hvac-lab/lockout";
 import { pointsOfTest } from "@/shared/lib/hvac-lab/engine/bench";
 import styles from "./lab.module.css";
@@ -158,7 +158,7 @@ const LINE_VOLTS: Readonly<Record<string, string | null>> = {
 /** What a unit with a fault isn't doing: "Something else is keeping this boiler from heating." */
 const doing = (missing: string) => (missing === "heat" ? "heating" : missing === "air" ? "moving air" : /cool|cold/.test(missing) ? "cooling" : "working right");
 
-export function LabBench(props: { readonly kit?: AnyKit; readonly fault: Fault | null; readonly mode: LabMode; readonly onClose: () => void; readonly onAnother: () => void; readonly onTry?: () => void; /** This is the Call of the Day. */ readonly daily?: boolean; /** A class sheet is waiting for this call's result. */ readonly onFinished?: (t: Try) => void; /** The score a friend dared this player to beat on this call. */ readonly dare?: Dare; /** The call is being worked by a crew in a room: readings are shared. */ readonly crew?: boolean; /** Other equipment the learner can switch to, when a switch makes sense. */ readonly units?: readonly UnitChoice[]; readonly onUnit?: (unit: string) => void }) {
+export function LabBench(props: { readonly kit?: AnyKit; readonly fault: Fault | null; readonly mode: LabMode; readonly onClose: () => void; readonly onAnother: () => void; readonly onTry?: () => void; /** This is the Call of the Day. */ readonly daily?: boolean; /** A class sheet is waiting for this call's result. */ readonly onFinished?: (t: Try) => void; /** The score a friend dared this player to beat on this call. */ readonly dare?: Dare; /** The call is being worked by a crew in a room: readings are shared. */ readonly crew?: boolean; /** Other equipment the learner can switch to, when a switch makes sense. */ readonly units?: readonly UnitChoice[]; readonly onUnit?: (unit: string) => void; /** Amazon links for the report's tools. */ readonly shop?: LabShop }) {
   const kit = props.kit ?? FURNACE_KIT;
   return (
     <KitContext.Provider value={kit}>
@@ -167,7 +167,7 @@ export function LabBench(props: { readonly kit?: AnyKit; readonly fault: Fault |
   );
 }
 
-function Bench({ kit, fault, mode, onClose, onAnother, onTry, daily = false, onFinished, dare, crew = false, units, onUnit }: { readonly kit: AnyKit; readonly fault: Fault | null; readonly mode: LabMode; readonly onClose: () => void; readonly onAnother: () => void; readonly onTry?: () => void; /** This is the Call of the Day. */ readonly daily?: boolean; /** A class sheet is waiting for this call's result. */ readonly onFinished?: (t: Try) => void; readonly dare?: Dare; readonly crew?: boolean; readonly units?: readonly UnitChoice[]; readonly onUnit?: (unit: string) => void }) {
+function Bench({ kit, fault, mode, onClose, onAnother, onTry, daily = false, onFinished, dare, crew = false, units, onUnit, shop }: { readonly kit: AnyKit; readonly fault: Fault | null; readonly mode: LabMode; readonly onClose: () => void; readonly onAnother: () => void; readonly onTry?: () => void; /** This is the Call of the Day. */ readonly daily?: boolean; /** A class sheet is waiting for this call's result. */ readonly onFinished?: (t: Try) => void; readonly dare?: Dare; readonly crew?: boolean; readonly units?: readonly UnitChoice[]; readonly onUnit?: (unit: string) => void; readonly shop?: LabShop }) {
   const furnace = kit.id === "furnace";
   const spec = useMemo(
     () => (furnace ? furnaceStage(WiringDiagram, DIAGRAM_SIZE) : kit.id === "hp" ? hpStage(HpWiringDiagram, HP_DIAGRAM_SIZE) : kit.id === "ms" ? msStage(MsWiringDiagram, MS_DIAGRAM_SIZE) : kit.id === "gp" ? gpStage(GpWiringDiagram, GP_DIAGRAM_SIZE) : kit.id === "bo" ? boStage(BoWiringDiagram, BO_DIAGRAM_SIZE) : kit.id === "rt" ? rtStage(RtWiringDiagram, RT_DIAGRAM_SIZE) : kit.id === "wi" ? wiStage(WiWiringDiagram, WI_DIAGRAM_SIZE) : kit.id === "ip" ? ipStage(IpWiringDiagram, IP_DIAGRAM_SIZE) : kit.id === "ch" ? chStage(ChWiringDiagram, CH_DIAGRAM_SIZE) : kit.id === "ah" ? ahStage(AhWiringDiagram, AH_DIAGRAM_SIZE) : acStage(AcWiringDiagram, AC_DIAGRAM_SIZE)),
@@ -1071,7 +1071,7 @@ function Bench({ kit, fault, mode, onClose, onAnother, onTry, daily = false, onF
         <CallChat key={sheet} fault={fault as never} part={sheet} guess={guess} told={told} repaired={kit.customer.repaired(f)} onGuess={setGuess} onTold={(words) => { setTold(words); if (counted) sendLab("told", kit.id, callNo); }} onClose={close} onAnother={onAnother} onReport={mode === "tour" ? undefined : openReport} quiet={quiet} dare={dare && counted ? dareLine(dare) : undefined} />
       ) : null}
       {sheet === "report" && fault && report ? (
-        <CallReport onSheet={onFinished !== undefined} fault={fault as never} call={kit.callNumber(fault.id)} score={report.score} best={report.best} readings={report.readings} wrong={report.wrong} hints={report.hints} daily={report.daily} rankUp={report.rankUp} path={path.current} tools={report.tools} dare={dare} onAnother={() => { if (counted) sendLab("next", kit.id, callNo); onAnother(); }} onBack={close} />
+        <CallReport onSheet={onFinished !== undefined} fault={fault as never} call={kit.callNumber(fault.id)} score={report.score} best={report.best} readings={report.readings} wrong={report.wrong} hints={report.hints} daily={report.daily} rankUp={report.rankUp} path={path.current} tools={report.tools} shop={shop} dare={dare} onAnother={() => { if (counted) sendLab("next", kit.id, callNo); onAnother(); }} onBack={close} />
       ) : null}
       {toolOpen && spec.serviceTool ? <spec.serviceTool s={screen.s} controls={screen.controls} setControls={actions.setControls} onClose={() => setToolOpen(false)} /> : null}
       {mates.live ? <CrewToast /> : null}

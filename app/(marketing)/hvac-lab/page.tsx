@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { loadLabShop } from "@/lib/store/overrides";
 import { HomepageNav } from "@/shared/components/homepage/HomepageNav";
 import { MarketingFooter } from "@/shared/components/marketing/MarketingFooter";
 import { InstallAppButton } from "@/shared/components/pwa/InstallAppButton";
@@ -134,7 +135,11 @@ const SOURCES: readonly Source[] = [
   { label: "Chemours, Thermodynamic Properties of Opteon XL41 (R-454B)", detail: "The R-454B pressures the rooftop unit's gauges read.", href: "https://opteon.com/es/-/media/files/opteon/opteon-xl41-thermo-properties-eng-031522.pdf?rev=-1" },
 ];
 
-export default function HvacLabPage() {
+/** The report's Amazon buttons follow the store's tracking ID and links, so the page is remade hourly like the store. */
+export const revalidate = 3600;
+
+export default async function HvacLabPage() {
+  const shop = await loadLabShop();
   const url = `${PUBLIC_SITE_ORIGIN}${HVAC_LAB_PATH}`;
   return (
     <div className="relative min-h-dvh bg-[#faf7ef]">
@@ -179,7 +184,7 @@ export default function HvacLabPage() {
           <div className="mx-auto max-w-[90rem] px-4 pb-10 pt-[5rem] sm:px-8 sm:pt-[6.25rem] lg:px-12 lg:pb-14">
             <h1 className="font-[family-name:var(--font-altair-heading)] text-[1.7rem] font-semibold leading-[1.08] text-[#f7f3ea] sm:text-[2.4rem]">{H1}</h1>
             <div className="mt-3.5 min-w-0 sm:mt-5 [&>div]:min-w-0">
-              <LabHome />
+              <LabHome shop={shop} />
             </div>
             {/* Under the units, so it never pushes them down the first screen. */}
             <p className="mt-6 max-w-3xl text-[15px] leading-relaxed">

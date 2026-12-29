@@ -1,21 +1,27 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { ArrowRight, Check, FlaskConical, GraduationCap } from "lucide-react";
+import { ArrowRight, Check, Plus } from "lucide-react";
 import { loadStore } from "@/lib/store/overrides";
-import { DoNotBuyYet } from "@/shared/components/resources/store/DoNotBuyYet";
-import { StoreLadders } from "@/shared/components/resources/store/StoreLadders";
-import { BagLink } from "@/shared/components/resources/store/StoreBag";
-import { StoreHelper } from "@/shared/components/resources/store/StoreHelper";
-import { StoreBand, StoreChrome, StoreDisclosure, storeDisplay, storeInk, storeLink, storeRing, storeTitle, toCards } from "@/shared/components/resources/store/StoreParts";
+import { CareerStages } from "@/shared/components/resources/store/front/CareerStages";
+import { CategoryGrid } from "@/shared/components/resources/store/front/CategoryGrid";
+import { Comparisons } from "@/shared/components/resources/store/front/Comparisons";
+import { KitAndPicks } from "@/shared/components/resources/store/front/KitAndPicks";
+import { FinalCta, GuidesAndPromises } from "@/shared/components/resources/store/front/LowerBands";
+import { EYEBROW, RING, SERIF, WIDE } from "@/shared/components/resources/store/front/look";
+import { SaveMoney } from "@/shared/components/resources/store/front/SaveMoney";
+import { ServiceCalls } from "@/shared/components/resources/store/front/ServiceCalls";
+import { StoreHero } from "@/shared/components/resources/store/front/StoreHero";
+import { StoreChrome, StoreDisclosure, toCards } from "@/shared/components/resources/store/StoreParts";
 import { StoreShelf } from "@/shared/components/resources/store/StoreShelf";
 import { StoreVisit } from "@/shared/components/resources/store/StoreVisit";
 import { StoreWants } from "@/shared/components/resources/store/StoreWants";
 import { JsonLdScript } from "@/shared/components/site/JsonLdScript";
-import { SCHOOL_PATH } from "@/shared/lib/resources/school";
-import { GOLD_BUTTON, GOLD_SECONDARY_BUTTON } from "@/shared/lib/site/bands";
-import { HVAC_LAB_PATH } from "@/shared/lib/site/hvac-lab-path";
+import { premiumHeading, premiumUi } from "@/shared/lib/site/premium-font";
+import { findOpenLesson, schoolLessonPath } from "@/shared/lib/resources/school";
 import { PUBLIC_SITE_NAME, PUBLIC_SITE_ORIGIN, buildPublicSocialMetadata } from "@/shared/lib/site/public-site";
 import { buildFaqPageStructuredData } from "@/shared/lib/site/structured-data";
+import { SERVICE_CALLS } from "@/shared/lib/store/calls";
+import { COMPARISONS } from "@/shared/lib/store/compare";
 import { TOOL_GUIDES } from "@/shared/lib/store/guides";
 import { storeMoney } from "@/shared/lib/store/links";
 import { TOOLS_PATH, toolGuidePath, toolPath } from "@/shared/lib/store/paths";
@@ -24,38 +30,25 @@ import { toolName } from "@/shared/lib/store/types";
 /**
  * /tools: the tool store.
  *
- * ============ WHY IT IS ONE QUESTION (owner, 2026-12-25) ============
- * "Super simple to use, but also a helper in deciding what tools can help a technician and what tools are worth
- * buying." The stores that lead this trade open on promotions and a catalog, and none of them says what to buy first
- * or what to skip. So this page opens on one question (what do you need tools for?) and answers it with six tools at
- * most, in the order to buy them, each with "buy it if" and "skip it if". The whole catalog is one plain list below.
- * "I have it" fills a bag that is still there next visit. Nothing pops up.
+ * ============ THE STOREFRONT (owner's brief and four mockups, 2026-12-28) ============
+ * "The attached reference images are the visual target. Do not create a simplified interpretation." Top to bottom:
+ *   1. The hero: "The Right Tools. The First Time." beside the bench with the tool bag (mockup 2).
+ *   2. Three career cards, each opening its short list.
+ *   3. Twelve category tiles.
+ *   4. The tool kit builder (mockup 1), then Featured Tools: the picked list, or the mockup's five.
+ *   5. Guides and lessons, then four promises.
+ *   6. "What are you working on today?": ten service calls, each with its tools and free practice.
+ *   7. Side-by-side comparisons, then "Not every tool needs to be expensive."
+ *   8. Every tool, searchable, with filters, pictures or a list.
+ *   9. The guides and the questions.
+ *  10. The closing band.
+ * This replaces the compact one-question page of 2026-12-26 on the owner's newer instruction.
  *
- * ============ THE LOOK (owner, 2026-12-25: "Yes, recolor it") ============
- * The site's own bands (shared/lib/site/bands.ts), top to bottom: a dark first screen with the question, warm cream
- * for the tools it answers with, dark olive for the whole list, warm cream for the guides and the questions, and one
- * gold band that sends people to the Lab and the School. See shared/components/site/altair-look.ts.
+ * ============ PICTURES ============
+ * A real photo we may use shows as itself. Otherwise the store shows its own illustration of that TYPE of tool,
+ * marked as one (shared/lib/store/art.ts). Never a maker's or a shop's picture without permission.
  *
- * ============ A STORE YOU CAN SHOP IN 30 SECONDS (owner's redesign brief, 2026-12-26) ============
- * "Right now our tool page is unacceptable and I wouldn't even know what to buy." The advice was good, but the page
- * read like an annotated list. Phase 1 of the redesign, top to bottom:
- *   1. One small headline and three doors on one line: I am in school, First service job, I run calls solo. Nothing
- *      else is above the tools ("the header needs to be compact and concise"; "ask your shop first" and the rest of
- *      the words come after them).
- *   2. The six tools that door opens, as short cards: a small square picture slot, one badge, what it is, buy it if,
- *      skip it if, its price tier and one button. "First service job" is the Start Here six. (The first version had a
- *      full-width picture on each card; the owner: "the space each one is taking up is too much... we can see a lot
- *      more than a couple tools at once". Six now fit on a computer screen and about three on a phone.)
- *   3. "Do not buy these yet": gauges, a vacuum pump, a recovery machine and a scale, and why.
- *   3b. "When to step up": three ladders (meters, charging, bags), each rung with who it is for and when to skip it.
- *   4. Every tool, by shelf, with chips that stay under the menu on a phone. The Start Here six are marked there, not
- *      sold twice. Nothing is tagged "New".
- * Photos are real or they are not there: a tool with no photo we may use shows a tile that says "Photo coming"
- * (shared/lib/store/photos.ts).
- *
- * The whole bag (owner, 2026-12-27) is its own page, /tools/bag: every kind of tool a tech carries, each marked "Cheap is
- * fine" or "Spend here" with the reason (shared/lib/store/bag.ts). The first thing after the six cards leads there, and
- * the same mark is on every card, in the full list and on each tool’s page.
+ * The whole bag is its own page, /tools/bag.
  *
  * Built on the server from the catalog and the owner's links, refreshed hourly and on every save at Platform > Tool store.
  */
@@ -97,14 +90,14 @@ export default async function ToolStorePage() {
   const items = await loadStore();
   const cards = toCards(items);
   const money = storeMoney(items);
-  const promises = [
-    money.anySponsored ? "Paid placements are marked." : "Nobody pays to be here.",
-    "Every tool says when to skip it.",
-    "Specs come from the maker's own manual.",
-    "We link only where the maker allows.",
-  ];
-  const dark = storeInk.dark;
-  const light = storeInk.light;
+  const lessons = Object.fromEntries(
+    SERVICE_CALLS.flatMap((c) => c.lessons).flatMap((slug) => {
+      const found = findOpenLesson(slug);
+      return found ? [[slug, { title: found.lesson.title, href: schoolLessonPath(slug) }] as const] : [];
+    }),
+  );
+  const compared = new Set(COMPARISONS.flatMap((g) => g.items.map((c) => c.slug)));
+  const specs = Object.fromEntries(items.filter((i) => compared.has(i.slug)).map((i) => [i.slug, i.specs] as const));
   return (
     <StoreChrome>
       <StoreVisit />
@@ -125,84 +118,69 @@ export default async function ToolStorePage() {
       />
       <JsonLdScript data={buildFaqPageStructuredData(QUESTIONS)} />
 
-      <StoreHelper
-        items={cards}
-        intro={
-          // One small line, and the bag. No label over it and no sentence under it: the tools start here (owner, 2026-12-26).
-          <header className="flex items-center justify-between gap-3">
-            <h1 className={`${storeDisplay} text-[1.35rem] leading-[1.15] [text-wrap:balance] sm:text-[1.9rem] ${dark.head}`}>HVAC tools worth buying, and what to skip.</h1>
-            <BagLink />
-          </header>
-        }
-        notice={<StoreDisclosure money={money} tone="dark" brief />}
-        disclosure={<StoreDisclosure money={money} tone="dark" className="max-w-2xl" />}
-        after={
-          <ul className={`mt-9 grid grid-cols-2 gap-x-6 gap-y-3 border-t pt-6 lg:grid-cols-4 ${dark.line}`}>
-            {promises.map((p) => (
-              <li key={p} className={`flex gap-2 text-[14.5px] leading-snug ${dark.strong}`}>
-                <Check aria-hidden="true" className="mt-[3px] h-4 w-4 shrink-0 text-[#c2a05a]" /> {p}
-              </li>
-            ))}
-          </ul>
-        }
-      />
+      {/* The home page's two faces, declared here so the storefront below can use them. */}
+      <div className={`${premiumHeading.variable} ${premiumUi.variable} font-[family-name:var(--font-altair-ui)]`}>
+        <StoreHero />
+        <CareerStages />
+        <CategoryGrid />
+        <KitAndPicks items={cards} notice={<StoreDisclosure money={money} tone="dark" brief />} />
+        <GuidesAndPromises />
+        <ServiceCalls items={cards} lessons={lessons} />
+        <Comparisons items={cards} specs={specs} />
+        <SaveMoney items={cards} />
+        <StoreShelf items={cards} notice={<StoreDisclosure money={money} tone="dark" brief />} />
+        <div className="bg-[#0b0a08] pb-10">
+          <div className={WIDE}>
+            <StoreWants />
+          </div>
+        </div>
 
-      <DoNotBuyYet items={cards} />
-      <StoreLadders items={cards} />
+        <section aria-labelledby="guides-title" id="guides" className="scroll-mt-20 border-t border-[#c9a34e]/35 bg-[#0d0c09] py-10 sm:py-12">
+          <div className={WIDE}>
+            <p className={EYEBROW}>Before you spend</p>
+            <h2 id="guides-title" className={`${SERIF} mt-2 text-[1.9rem] leading-[1.08] text-[#fbf7ec] sm:text-[2.4rem]`}>The longer answers</h2>
+            <ul className="mt-5 grid gap-2.5 sm:grid-cols-2 lg:grid-cols-3">
+              {TOOL_GUIDES.map((g) => (
+                <li key={g.slug}>
+                  <Link href={toolGuidePath(g.slug)} className={`group flex h-full min-h-16 items-center justify-between gap-4 rounded-xl border border-[#c9a34e]/35 bg-[#14130f] px-4 py-3 text-[15px] font-semibold leading-snug text-[#f3ecdb] hover:border-[#f1d58b] ${RING}`}>
+                    {g.title} <ArrowRight aria-hidden="true" className="h-4 w-4 shrink-0 text-[#e2bd66]" />
+                  </Link>
+                </li>
+              ))}
+            </ul>
 
-      <StoreBand kind="olive" width="app">
-        <StoreShelf items={cards} />
-        <StoreWants />
-      </StoreBand>
-
-      <StoreBand kind="light" width="app">
-        <section aria-labelledby="guides-title" className="scroll-mt-24" id="guides">
-          <h2 id="guides-title" className={`${storeTitle} ${light.head}`}>The longer answers</h2>
-          <ul className={`mt-5 grid gap-x-12 border-t sm:grid-cols-2 ${light.line}`}>
-            {TOOL_GUIDES.map((g) => (
-              <li key={g.slug} className={`border-b ${light.line}`}>
-                <Link href={toolGuidePath(g.slug)} className={`group flex min-h-16 items-center justify-between gap-4 rounded-sm py-3.5 text-[16px] font-semibold leading-snug text-[#14120e] hover:text-[#77591B] ${storeRing.light}`}>
-                  {g.title} <ArrowRight aria-hidden="true" className="h-4 w-4 shrink-0 text-[#a4823a]" />
-                </Link>
-              </li>
-            ))}
-          </ul>
-        </section>
-
-        <section aria-labelledby="questions-title" className="mt-14 max-w-3xl sm:mt-16">
-          <h2 id="questions-title" className={`${storeTitle} ${light.head}`}>Questions people ask</h2>
-          <dl className={`mt-5 divide-y divide-[#e4d9c4] border-y ${light.line}`}>
-            {QUESTIONS.map((q) => (
-              <div key={q.question} className="py-5">
-                <dt className="text-[16.5px] font-semibold text-[#14120e]">{q.question}</dt>
-                <dd className={`mt-1.5 text-[15.5px] leading-relaxed ${light.body}`}>{q.answer}</dd>
-              </div>
-            ))}
-            <div className="py-5">
-              <dt className="text-[16.5px] font-semibold text-[#14120e]">How does a tool get on this page?</dt>
-              <dd className={`mt-1.5 text-[15.5px] leading-relaxed ${light.body}`}>
-                It does a job a working HVAC tech really has, and one we can explain. Its specifications come from the maker&rsquo;s own manual or product page, and we link to it. We haven&rsquo;t tested these side by side on a bench, and no maker here works with us or pays to be here. A tool with no photo means we don&rsquo;t have a real one we&rsquo;re allowed to use yet. We won&rsquo;t put a drawing or an AI picture in its place.{" "}
-                <Link href={`${TOOLS_PATH}#shelf`} className={`${storeLink.light} ${storeRing.light}`}>See every tool</Link>
-              </dd>
+            <h2 id="questions-title" className={`${SERIF} mt-10 text-[1.6rem] leading-[1.1] text-[#fbf7ec] sm:text-[2rem]`}>Questions people ask</h2>
+            <div className="mt-4 grid items-start gap-2.5 lg:grid-cols-2">
+              {QUESTIONS.map((q) => (
+                <details key={q.question} className="group rounded-xl border border-[#c9a34e]/30 bg-[#14130f] px-4">
+                  <summary className={`flex min-h-14 cursor-pointer list-none items-center justify-between gap-3 rounded-sm text-[15px] font-semibold text-[#fbf7ec] [&::-webkit-details-marker]:hidden ${RING}`}>
+                    {q.question} <Plus aria-hidden="true" className="h-4 w-4 shrink-0 text-[#e2bd66] transition-transform group-open:rotate-45 motion-reduce:transition-none" />
+                  </summary>
+                  <p className="pb-4 text-[14.5px] leading-relaxed text-[#d9d2c2]">{q.answer}</p>
+                </details>
+              ))}
+              <details className="group rounded-xl border border-[#c9a34e]/30 bg-[#14130f] px-4">
+                <summary className={`flex min-h-14 cursor-pointer list-none items-center justify-between gap-3 rounded-sm text-[15px] font-semibold text-[#fbf7ec] [&::-webkit-details-marker]:hidden ${RING}`}>
+                  How does a tool get on this page? <Plus aria-hidden="true" className="h-4 w-4 shrink-0 text-[#e2bd66] transition-transform group-open:rotate-45 motion-reduce:transition-none" />
+                </summary>
+                <p className="pb-4 text-[14.5px] leading-relaxed text-[#d9d2c2]">
+                  It does a job a working HVAC tech really has, and one we can explain. Its specifications come from the maker&rsquo;s own manual or product page, and we link to it. We haven&rsquo;t tested these side by side on a bench, and no maker here works with us or pays to be here. A picture marked &ldquo;Illustration&rdquo; shows that type of tool. We made it, and it is not a picture of the actual product.{" "}
+                  <Link href={`${TOOLS_PATH}#shelf`} className={`rounded-sm font-semibold text-[#f1d58b] underline underline-offset-4 ${RING}`}>See every tool</Link>
+                </p>
+              </details>
             </div>
-          </dl>
-        </section>
-      </StoreBand>
-
-      <StoreBand kind="gold" width="app">
-        <section aria-labelledby="learn-title">
-          <h2 id="learn-title" className={`${storeTitle} max-w-2xl text-[#14120e]`}>Learn it, practice it, then buy it.</h2>
-          <p className="mt-3 max-w-xl text-[16px] leading-relaxed text-[#2a2415]">The first two are free. Work a real call in the HVAC Lab with the same tools, where nothing can hurt you and nothing costs money.</p>
-          <div className="mt-6 grid grid-cols-2 gap-2.5 sm:flex">
-            <Link href={HVAC_LAB_PATH} data-track="store-lab" className={GOLD_BUTTON}>
-              <FlaskConical aria-hidden="true" className="h-4 w-4" /> HVAC Lab
-            </Link>
-            <Link href={SCHOOL_PATH} data-track="store-school" className={GOLD_SECONDARY_BUTTON}>
-              <GraduationCap aria-hidden="true" className="h-4 w-4" /> HVAC School
-            </Link>
+            <ul className="mt-5 grid gap-x-6 gap-y-2 sm:grid-cols-2 lg:grid-cols-4">
+              {[money.anySponsored ? "Paid placements are marked." : "Nobody pays to be here.", "Every tool says when to skip it.", "Specs come from the maker's own manual.", "We link only where the maker allows."].map((p) => (
+                <li key={p} className="flex gap-2 text-[14px] font-semibold leading-snug text-[#eee8da]">
+                  <Check aria-hidden="true" className="mt-[3px] h-4 w-4 shrink-0 text-[#e2bd66]" /> {p}
+                </li>
+              ))}
+            </ul>
           </div>
         </section>
-      </StoreBand>
+
+        <FinalCta />
+      </div>
     </StoreChrome>
   );
 }

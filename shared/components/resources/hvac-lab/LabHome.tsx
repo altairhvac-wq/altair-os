@@ -22,6 +22,7 @@ import { callOfTheDay, careerOf, dayNumber, dueCalls, liveStreak } from "@/share
 import { type Sheet, type SheetCall, type Work, NO_WORK, callId, passed, readSheet, readWork, saveName, saveTry } from "@/shared/lib/hvac-lab/classSheet";
 import { ClassBuilder, ClassView } from "./ClassSheet";
 import { emptyProgress, pickCall, readProgress, sectionProgress, subscribe } from "@/shared/lib/hvac-lab/progress";
+import type { LabShop } from "@/shared/lib/store/lab-tools";
 import type { LabMode } from "./LabBench";
 import type { AppBrief } from "./LabAppShell";
 import { type FrontStart, openGameFront, useInLabApp } from "./LabAppCover";
@@ -124,7 +125,7 @@ const watchText = (unit: string) => (unit === "furnace" ? "A tech talks you thro
 
 const ring = "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#f2d58a] focus-visible:ring-offset-2 focus-visible:ring-offset-[#0b0e0a]";
 
-export function LabHome() {
+export function LabHome({ shop }: { /** Amazon links for the tools a finished call can name. */ readonly shop?: LabShop }) {
   const progress = useSyncExternalStore(subscribe, readProgress, emptyProgress);
   // The simulator gives hints when you ask, unless you'd rather work it on your own.
   // (The switch is the player's own setting, remembered on their device.)
@@ -418,6 +419,7 @@ export function LabHome() {
       {open ? createPortal(
         <LabBench
           key={open.n}
+          shop={shop}
           mode={open.mode}
           kit={KITS[open.unit] ?? FURNACE_KIT}
           fault={open.fault ? ((KITS[open.unit] ?? FURNACE_KIT).faultById(open.fault) ?? null) : null}
