@@ -75,10 +75,10 @@ function menuLink(href: string, label?: string): { readonly href: string; readon
 
 /**
  * The student and technician pictures were made for these two cards (2026-12-28, the owner: "Make the pictures").
- * The people are generated, so they are never captioned or quoted as real ones. Preview builds show them; production
- * shows our own equipment pictures until the owner has seen them and said yes. Set this true only on his word.
+ * The people are generated, so they are never captioned or quoted as real ones. The owner saw them on the preview and
+ * said "Go live" (2026-12-28). Setting this false puts our own equipment pictures back on the live site.
  */
-const CARD_PHOTOS_APPROVED: boolean = false;
+const CARD_PHOTOS_APPROVED: boolean = true;
 
 /** Ids the two small client pieces look for (HomeJobFlowMotion, HomeSoftwareStickyBar). `software` is also the band's link target. */
 const JOB_FLOW_ID = "home-job-flow";
