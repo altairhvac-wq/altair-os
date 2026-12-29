@@ -74,9 +74,9 @@ function menuLink(href: string, label?: string): { readonly href: string; readon
 }
 
 /**
- * The three pictures on the first screen are cut from the owner's design: small, and the people in them are drawn.
- * Preview builds show them so the page can be judged against the design; production shows our own real pictures until
- * he says which photographs to use (his own, or new ones at full size). Set this true only on his word.
+ * The student and technician pictures were made for these two cards (2026-12-28, the owner: "Make the pictures").
+ * The people are generated, so they are never captioned or quoted as real ones. Preview builds show them; production
+ * shows our own equipment pictures until the owner has seen them and said yes. Set this true only on his word.
  */
 const CARD_PHOTOS_APPROVED: boolean = false;
 
@@ -137,7 +137,7 @@ export function FrontDoor({ offer, directoryCount }: { readonly offer: FoundingO
       who: "Students",
       text: "Build real skills with interactive labs, lessons, and exam prep.",
       shortText: "Learn skills, practice on real equipment, and prep for exams.",
-      picture: drawn ? { src: "/marketing/home/audience-student.webp", alt: "A student in safety glasses looking over the equipment" } : HOME_PICTURES.school,
+      picture: drawn ? { src: "/marketing/home/audience-apprentice.webp", wideSrc: "/marketing/home/audience-apprentice-wide.webp", alt: "A student in safety glasses looking over the equipment" } : HOME_PICTURES.school,
       cta: { href: SCHOOL_PATH, label: "Start Learning" },
     },
     {
@@ -145,7 +145,7 @@ export function FrontDoor({ offer, directoryCount }: { readonly offer: FoundingO
       who: "Technicians",
       text: "Troubleshoot real equipment, practice scenarios, and sharpen your diagnostics.",
       shortText: "Troubleshoot, run scenarios, and sharpen diagnostics.",
-      picture: drawn ? { src: "/marketing/home/audience-technician.webp", alt: "A technician reading a meter at an open electrical panel" } : HOME_PICTURES.rooftop,
+      picture: drawn ? { src: "/marketing/home/audience-meter.webp", wideSrc: "/marketing/home/audience-meter-wide.webp", alt: "A technician reading a meter at an open electrical panel" } : HOME_PICTURES.rooftop,
       cta: { href: HVAC_LAB_PATH, label: "Enter the HVAC Lab" },
     },
     {
