@@ -18,16 +18,16 @@ const TRUST = [
 export function StoreHero() {
   return (
     <section aria-labelledby="store-title" className="relative isolate overflow-hidden bg-[#0b0a08] pt-16 lg:pt-[4.75rem]">
-      <div className="relative h-[13.5rem] sm:h-80 lg:absolute lg:inset-y-0 lg:right-0 lg:top-[4.75rem] lg:h-auto lg:w-[68%]">
+      <div className="relative h-[15rem] sm:h-80 lg:absolute lg:inset-y-0 lg:right-0 lg:top-[4.75rem] lg:h-auto lg:w-[68%]">
         <Image
           src={artSrc("hero")}
           alt="Illustration: a technician's tool bag on a workbench with a meter, a gauge manifold, hoses and a vacuum pump"
           fill
           preload
           sizes="(min-width: 1024px) 68vw, 100vw"
-          className="object-cover object-[76%_55%] lg:object-[70%_50%]"
+          className="object-cover object-[68%_50%] lg:object-[78%_50%]"
         />
-        <div aria-hidden="true" className="absolute inset-0 bg-[linear-gradient(0deg,#0b0a08_0%,transparent_34%)] lg:bg-[linear-gradient(90deg,#0b0a08_0%,rgba(11,10,8,0.62)_16%,rgba(11,10,8,0)_44%),linear-gradient(0deg,rgba(11,10,8,0.55)_0%,transparent_22%)]" />
+        <div aria-hidden="true" className="absolute inset-0 bg-[linear-gradient(0deg,#0b0a08_0%,transparent_34%)] lg:bg-[linear-gradient(90deg,#0b0a08_0%,rgba(11,10,8,0.55)_10%,rgba(11,10,8,0)_30%),linear-gradient(0deg,rgba(11,10,8,0.55)_0%,transparent_22%)]" />
       </div>
 
       <div className={`${WIDE} relative pb-7 lg:pb-9 lg:pt-10`}>

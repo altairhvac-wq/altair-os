@@ -27,14 +27,16 @@ export const CATEGORY_TILES: readonly { readonly id: ToolCategory | "safety"; re
 export function CategoryGrid() {
   return (
     <section aria-labelledby="categories-title" className="bg-[#0b0a08] py-9 sm:py-11">
-      <div className={`${WIDE} lg:grid lg:grid-cols-[14.5rem_minmax(0,1fr)] lg:items-center lg:gap-7`}>
+      <div className={`${WIDE} lg:grid lg:grid-cols-[15.5rem_minmax(0,1fr)] lg:items-center lg:gap-6`}>
         <div className="flex items-end justify-between gap-4 lg:block">
           <div>
-            <h2 id="categories-title" className={`${SERIF} text-[1.75rem] leading-[1.02] text-[#fbf7ec] sm:text-[2.4rem] lg:text-[2.7rem]`}>Shop by tool category.</h2>
+            <h2 id="categories-title" className={`${SERIF} text-[1.75rem] leading-[1.02] text-[#fbf7ec] sm:text-[2.4rem] lg:text-[2.3rem]`}>
+              <span className="whitespace-nowrap">Shop by tool</span> category.
+            </h2>
             <p className="mt-2 text-[15px] leading-snug text-[#d9d2c2]">Find exactly what you need.</p>
           </div>
           <a href="#shelf" className={`${GOLD} shrink-0 max-lg:min-h-11 max-lg:px-4 max-lg:text-[14px] lg:mt-6`}>
-            View All <span className="max-sm:sr-only">Tools</span> <ArrowRight aria-hidden="true" className="h-4 w-4" />
+            <span>View All<span className="max-sm:sr-only"> Tools</span></span> <ArrowRight aria-hidden="true" className="h-4 w-4" />
           </a>
         </div>
         <ul className="mt-5 grid grid-cols-2 gap-2.5 sm:grid-cols-4 lg:mt-0 lg:grid-cols-6">
@@ -50,7 +52,11 @@ export function CategoryGrid() {
                 <span aria-hidden="true" className="absolute inset-x-0 bottom-0 h-[58%] bg-[linear-gradient(0deg,rgba(9,8,6,0.97)_30%,rgba(9,8,6,0)_100%)]" />
                 <span className={`${SERIF} absolute inset-x-0 bottom-0 flex min-h-12 items-end justify-center px-2 pb-2 text-center text-[14.5px] leading-[1.15] text-[#fbf7ec]`}>
                   <span>
-                    {label} <ArrowRight aria-hidden="true" className="inline h-3.5 w-3.5 align-[-1px] text-[#f1d58b]" />
+                    {label.slice(0, label.lastIndexOf(" ") + 1)}
+                    {/* The arrow never drops to a line of its own. */}
+                    <span className="whitespace-nowrap">
+                      {label.slice(label.lastIndexOf(" ") + 1)} <ArrowRight aria-hidden="true" className="inline h-3.5 w-3.5 align-[-1px] text-[#f1d58b]" />
+                    </span>
                   </span>
                 </span>
               </a>

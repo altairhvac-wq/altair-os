@@ -1,6 +1,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import { ArrowRight, BookOpen, CirclePlay, FlaskConical, ShieldCheck, ShoppingCart } from "lucide-react";
+import { AltairLogo } from "@/shared/components/brand/AltairLogo";
 import { AltairWordmark } from "@/shared/components/homepage/premium/AltairWordmark";
 import { artSrc } from "@/shared/lib/store/art";
 import { SCHOOL_PATH } from "@/shared/lib/resources/school";
@@ -74,9 +75,9 @@ export function GuidesAndPromises() {
 export function FinalCta() {
   return (
     <section aria-labelledby="final-title" className="relative isolate overflow-hidden border-t border-[#c9a34e]/35 bg-[#0b0a08]">
-      <div className="absolute inset-0 -z-10">
-        <Image src={artSrc("final")} alt="" fill sizes="100vw" className="object-cover object-[18%_50%]" />
-        <span aria-hidden="true" className="absolute inset-0 bg-[rgba(9,8,6,0.55)] md:bg-[linear-gradient(90deg,rgba(9,8,6,0)_18%,rgba(9,8,6,0.82)_44%,rgba(9,8,6,0.9)_100%)]" />
+      <div className="absolute inset-0 -z-10 md:right-auto md:w-[42%]">
+        <Image src={artSrc("final")} alt="" fill sizes="(min-width: 768px) 42vw, 100vw" className="object-cover object-[22%_55%]" />
+        <span aria-hidden="true" className="absolute inset-0 bg-[rgba(9,8,6,0.55)] md:bg-[linear-gradient(90deg,rgba(9,8,6,0)_55%,#0b0a08_100%)]" />
       </div>
       <div className={`${WIDE} grid items-center gap-6 py-10 text-center md:grid-cols-[1fr_minmax(0,34rem)_1fr] sm:py-12`}>
         <div className="md:col-start-2">
@@ -92,6 +93,7 @@ export function FinalCta() {
           </div>
         </div>
         <div aria-hidden="true" className="flex flex-col items-center gap-2 text-[#e2bd66] md:justify-self-end">
+          <AltairLogo variant="gold" size="lg" showWordmark={false} className="h-16 w-16" />
           <span className="text-[1.9rem]"><AltairWordmark /></span>
           <span className="text-[10px] font-bold tracking-[0.34em]">HVAC OPERATING SYSTEM</span>
         </div>

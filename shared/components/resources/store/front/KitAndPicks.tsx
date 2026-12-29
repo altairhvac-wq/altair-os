@@ -103,7 +103,7 @@ function FeaturedCard({ item, badge, planned, owned }: { readonly item: StoreCar
   const picture = pictureOf(item);
   return (
     <article className="flex h-full flex-col overflow-hidden rounded-xl border border-[#c9a34e]/45 bg-[linear-gradient(180deg,#191711_0%,#0e0d0a_100%)]">
-      <Link href={toolPath(item.slug)} tabIndex={-1} aria-hidden="true" className={`relative block aspect-[5/4] ${picture ? "bg-white" : "bg-[#121110]"}`}>
+      <Link href={toolPath(item.slug)} tabIndex={-1} aria-hidden="true" className={`relative block aspect-square ${picture ? "bg-white" : "bg-[#121110]"}`}>
         {picture?.own ? (
           // Our own photo, already a small square, served from our storage.
           // eslint-disable-next-line @next/next/no-img-element
@@ -187,8 +187,8 @@ export function KitAndPicks({ items, notice }: { readonly items: readonly StoreC
   return (
     <>
       <section aria-labelledby="builder-title" id="builder" className="relative isolate scroll-mt-20 overflow-hidden border-y border-[#c9a34e]/35 bg-[#0d0c09]">
-        <div className="relative h-44 sm:h-60 lg:absolute lg:inset-y-0 lg:right-0 lg:h-auto lg:w-[40%]">
-          <Image src={artSrc("kit-tech")} alt="Illustration: a technician taking a reading at a condensing unit" fill sizes="(min-width: 1024px) 40vw, 100vw" className="object-cover object-[60%_30%]" />
+        <div className="relative h-56 sm:h-72 lg:absolute lg:inset-y-0 lg:right-0 lg:h-auto lg:w-[40%]">
+          <Image src={artSrc("kit-tech")} alt="Illustration: a technician taking a reading at a condensing unit" fill sizes="(min-width: 1024px) 40vw, 100vw" className="object-cover object-[72%_15%] lg:object-[60%_30%]" />
           <div aria-hidden="true" className="absolute inset-0 bg-[linear-gradient(0deg,#0d0c09_0%,transparent_40%)] lg:bg-[linear-gradient(90deg,#0d0c09_0%,rgba(13,12,9,0)_45%)]" />
         </div>
         <div className={`${WIDE} relative grid gap-5 pb-8 lg:grid-cols-[19rem_minmax(0,29rem)_1fr] lg:items-center lg:gap-7 lg:py-9`}>
@@ -237,11 +237,11 @@ export function KitAndPicks({ items, notice }: { readonly items: readonly StoreC
             {ART_NOTE} {TIERS[1].mark} is {TIERS[1].words}, {TIERS[2].mark} is {TIERS[2].words}, {TIERS[3].mark} is {TIERS[3].words}. The shop&rsquo;s price is the one that counts.
           </p>
 
-          <div role="group" aria-label="Short lists by the work you do" className="mt-4 flex flex-wrap items-center gap-2">
+          <div role="group" aria-label="Short lists by the work you do" className="mt-4 flex items-center gap-2 max-md:-mx-4 max-md:overflow-x-auto max-md:px-4 max-md:pb-1 max-md:[scrollbar-width:none] md:flex-wrap">
             {[{ id: "", label: "Featured" }, ...TOOL_JOBS].map((j) => {
               const on = (job?.id ?? "") === j.id;
               return (
-                <button key={j.id || "featured"} type="button" aria-pressed={on} onClick={() => { if (!j.id) return featured(); openList(j.id); showPicks(); }} className={`inline-flex min-h-11 items-center rounded-full border px-4 text-[13.5px] font-semibold ${on ? "border-[#e2bd66] bg-[#c9a34e]/20 text-[#fff9ea]" : "border-[rgba(230,227,220,0.22)] text-[#f3ecdb] hover:border-[#c9a34e]"} ${RING}`}>
+                <button key={j.id || "featured"} type="button" aria-pressed={on} onClick={() => { if (!j.id) return featured(); openList(j.id); showPicks(); }} className={`inline-flex min-h-11 shrink-0 items-center whitespace-nowrap rounded-full border px-4 text-[13.5px] font-semibold ${on ? "border-[#e2bd66] bg-[#c9a34e]/20 text-[#fff9ea]" : "border-[rgba(230,227,220,0.22)] text-[#f3ecdb] hover:border-[#c9a34e]"} ${RING}`}>
                   {j.label}
                 </button>
               );
