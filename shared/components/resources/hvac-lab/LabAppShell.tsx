@@ -269,10 +269,7 @@ export function LabAppShell({
                       >
                         <span className="relative block">
                           {/* eslint-disable-next-line @next/next/no-img-element -- small fixed cards; the pictures are already sized webp */}
-                          <picture className="contents">
-                            {u.tile?.close ? <source media="(min-width: 640px)" srcSet={u.tile.close.src} /> : null}
-                            <img src={u.tile?.src ?? u.image} alt="" loading="lazy" style={{ "--at": u.tile?.at ?? "50% 30%", "--at-close": u.tile?.close?.at ?? u.tile?.at ?? "50% 30%" } as CSSProperties} className="h-28 w-full bg-black object-cover object-(--at) sm:h-32 sm:object-(--at-close)" />
-                          </picture>
+                          <img src={u.tile?.close?.src ?? u.tile?.src ?? u.image} alt="" loading="lazy" style={{ objectPosition: u.tile?.close?.at ?? u.tile?.at ?? "50% 30%" }} className="h-28 w-full bg-black object-cover sm:h-32" />
                           <span className="absolute inset-0 bg-gradient-to-t from-[#12110d] via-transparent to-transparent" aria-hidden="true" />
                           {u.ready ? null : <span className="absolute left-2 top-2 rounded-full bg-[#f2d58a] px-2 py-0.5 text-[11px] font-bold text-[#14120e]">In testing</span>}
                           {u.ready && u.id === player.last && done < total ? <span className="absolute left-2 top-2 rounded-full bg-[rgba(8,9,7,0.78)] px-2 py-0.5 text-[11px] font-bold text-[#e2c27e] ring-1 ring-[#d4af58]/70">Last played</span> : null}
