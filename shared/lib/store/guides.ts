@@ -586,7 +586,7 @@ export const TOOL_GUIDES: readonly ToolGuide[] = [
       },
       {
         title: "Tools and your pay",
-        text: ["Under federal wage law, what you are made to spend on tools for the job cannot push your pay below minimum wage or cut into required overtime. Some states go further. Most of California's wage orders say the employer provides required tools, unless you earn at least twice the minimum wage, and then only the hand tools customary to the trade can be asked of you. Check your own state."],
+        text: ["Under federal wage law, what you are made to spend on tools for the job cannot push your pay below minimum wage or cut into required overtime. Some states go further. California's wage orders say the employer provides the tools a job requires. Someone earning at least twice the minimum wage can be left to supply the hand tools customary to the trade, and some orders treat registered apprentices differently. Check the rule where you work."],
       },
     ],
     questions: [
