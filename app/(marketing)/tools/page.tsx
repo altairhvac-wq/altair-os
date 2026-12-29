@@ -1,22 +1,27 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { ArrowRight, Check } from "lucide-react";
+import { ArrowRight, Check, Plus } from "lucide-react";
 import { loadStore } from "@/lib/store/overrides";
-import { DoNotBuyYet } from "@/shared/components/resources/store/DoNotBuyYet";
-import { StoreLadders } from "@/shared/components/resources/store/StoreLadders";
 import { CareerStages } from "@/shared/components/resources/store/front/CareerStages";
 import { CategoryGrid } from "@/shared/components/resources/store/front/CategoryGrid";
+import { Comparisons } from "@/shared/components/resources/store/front/Comparisons";
 import { KitAndPicks } from "@/shared/components/resources/store/front/KitAndPicks";
 import { FinalCta, GuidesAndPromises } from "@/shared/components/resources/store/front/LowerBands";
+import { EYEBROW, RING, SERIF, WIDE } from "@/shared/components/resources/store/front/look";
+import { SaveMoney } from "@/shared/components/resources/store/front/SaveMoney";
+import { ServiceCalls } from "@/shared/components/resources/store/front/ServiceCalls";
 import { StoreHero } from "@/shared/components/resources/store/front/StoreHero";
-import { StoreBand, StoreChrome, StoreDisclosure, storeInk, storeLink, storeRing, storeTitle, toCards } from "@/shared/components/resources/store/StoreParts";
+import { StoreChrome, StoreDisclosure, toCards } from "@/shared/components/resources/store/StoreParts";
 import { StoreShelf } from "@/shared/components/resources/store/StoreShelf";
 import { StoreVisit } from "@/shared/components/resources/store/StoreVisit";
 import { StoreWants } from "@/shared/components/resources/store/StoreWants";
 import { JsonLdScript } from "@/shared/components/site/JsonLdScript";
 import { premiumHeading, premiumUi } from "@/shared/lib/site/premium-font";
+import { findOpenLesson, schoolLessonPath } from "@/shared/lib/resources/school";
 import { PUBLIC_SITE_NAME, PUBLIC_SITE_ORIGIN, buildPublicSocialMetadata } from "@/shared/lib/site/public-site";
 import { buildFaqPageStructuredData } from "@/shared/lib/site/structured-data";
+import { SERVICE_CALLS } from "@/shared/lib/store/calls";
+import { COMPARISONS } from "@/shared/lib/store/compare";
 import { TOOL_GUIDES } from "@/shared/lib/store/guides";
 import { storeMoney } from "@/shared/lib/store/links";
 import { TOOLS_PATH, toolGuidePath, toolPath } from "@/shared/lib/store/paths";
@@ -32,9 +37,11 @@ import { toolName } from "@/shared/lib/store/types";
  *   3. Twelve category tiles.
  *   4. The tool kit builder (mockup 1), then Featured Tools: the picked list, or the mockup's five.
  *   5. Guides and lessons, then four promises.
- *   6. Kept from before until their own phases: "Do not buy these yet", the upgrade ladders, every tool by shelf,
- *      the guides and the questions.
- *   7. The closing band.
+ *   6. "What are you working on today?": ten service calls, each with its tools and free practice.
+ *   7. Side-by-side comparisons, then "Not every tool needs to be expensive."
+ *   8. Every tool, searchable, with filters, pictures or a list.
+ *   9. The guides and the questions.
+ *  10. The closing band.
  * This replaces the compact one-question page of 2026-12-26 on the owner's newer instruction.
  *
  * ============ PICTURES ============
@@ -83,7 +90,14 @@ export default async function ToolStorePage() {
   const items = await loadStore();
   const cards = toCards(items);
   const money = storeMoney(items);
-  const light = storeInk.light;
+  const lessons = Object.fromEntries(
+    SERVICE_CALLS.flatMap((c) => c.lessons).flatMap((slug) => {
+      const found = findOpenLesson(slug);
+      return found ? [[slug, { title: found.lesson.title, href: schoolLessonPath(slug) }] as const] : [];
+    }),
+  );
+  const compared = new Set(COMPARISONS.flatMap((g) => g.items.map((c) => c.slug)));
+  const specs = Object.fromEntries(items.filter((i) => compared.has(i.slug)).map((i) => [i.slug, i.specs] as const));
   return (
     <StoreChrome>
       <StoreVisit />
@@ -111,59 +125,60 @@ export default async function ToolStorePage() {
         <CategoryGrid />
         <KitAndPicks items={cards} notice={<StoreDisclosure money={money} tone="dark" brief />} />
         <GuidesAndPromises />
-      </div>
+        <ServiceCalls items={cards} lessons={lessons} />
+        <Comparisons items={cards} specs={specs} />
+        <SaveMoney items={cards} />
+        <StoreShelf items={cards} notice={<StoreDisclosure money={money} tone="dark" brief />} />
+        <div className="bg-[#0b0a08] pb-10">
+          <div className={WIDE}>
+            <StoreWants />
+          </div>
+        </div>
 
-      <DoNotBuyYet items={cards} />
-      <StoreLadders items={cards} />
+        <section aria-labelledby="guides-title" id="guides" className="scroll-mt-20 border-t border-[#c9a34e]/35 bg-[#0d0c09] py-10 sm:py-12">
+          <div className={WIDE}>
+            <p className={EYEBROW}>Before you spend</p>
+            <h2 id="guides-title" className={`${SERIF} mt-2 text-[1.9rem] leading-[1.08] text-[#fbf7ec] sm:text-[2.4rem]`}>The longer answers</h2>
+            <ul className="mt-5 grid gap-2.5 sm:grid-cols-2 lg:grid-cols-3">
+              {TOOL_GUIDES.map((g) => (
+                <li key={g.slug}>
+                  <Link href={toolGuidePath(g.slug)} className={`group flex h-full min-h-16 items-center justify-between gap-4 rounded-xl border border-[#c9a34e]/35 bg-[#14130f] px-4 py-3 text-[15px] font-semibold leading-snug text-[#f3ecdb] hover:border-[#f1d58b] ${RING}`}>
+                    {g.title} <ArrowRight aria-hidden="true" className="h-4 w-4 shrink-0 text-[#e2bd66]" />
+                  </Link>
+                </li>
+              ))}
+            </ul>
 
-      <StoreBand kind="olive" width="app">
-        <StoreShelf items={cards} />
-        <StoreDisclosure money={money} tone="dark" className="mt-8 max-w-2xl" />
-        <StoreWants />
-      </StoreBand>
-
-      <StoreBand kind="light" width="app">
-        <section aria-labelledby="guides-title" className="scroll-mt-24" id="guides">
-          <h2 id="guides-title" className={`${storeTitle} ${light.head}`}>The longer answers</h2>
-          <ul className={`mt-5 grid gap-x-12 border-t sm:grid-cols-2 ${light.line}`}>
-            {TOOL_GUIDES.map((g) => (
-              <li key={g.slug} className={`border-b ${light.line}`}>
-                <Link href={toolGuidePath(g.slug)} className={`group flex min-h-16 items-center justify-between gap-4 rounded-sm py-3.5 text-[16px] font-semibold leading-snug text-[#14120e] hover:text-[#77591B] ${storeRing.light}`}>
-                  {g.title} <ArrowRight aria-hidden="true" className="h-4 w-4 shrink-0 text-[#a4823a]" />
-                </Link>
-              </li>
-            ))}
-          </ul>
-        </section>
-
-        <section aria-labelledby="questions-title" className="mt-14 max-w-3xl sm:mt-16">
-          <h2 id="questions-title" className={`${storeTitle} ${light.head}`}>Questions people ask</h2>
-          <dl className={`mt-5 divide-y divide-[#e4d9c4] border-y ${light.line}`}>
-            {QUESTIONS.map((q) => (
-              <div key={q.question} className="py-5">
-                <dt className="text-[16.5px] font-semibold text-[#14120e]">{q.question}</dt>
-                <dd className={`mt-1.5 text-[15.5px] leading-relaxed ${light.body}`}>{q.answer}</dd>
-              </div>
-            ))}
-            <div className="py-5">
-              <dt className="text-[16.5px] font-semibold text-[#14120e]">How does a tool get on this page?</dt>
-              <dd className={`mt-1.5 text-[15.5px] leading-relaxed ${light.body}`}>
-                It does a job a working HVAC tech really has, and one we can explain. Its specifications come from the maker&rsquo;s own manual or product page, and we link to it. We haven&rsquo;t tested these side by side on a bench, and no maker here works with us or pays to be here. A picture marked &ldquo;Illustration&rdquo; shows that type of tool. We made it, and it is not a picture of the actual product.{" "}
-                <Link href={`${TOOLS_PATH}#shelf`} className={`${storeLink.light} ${storeRing.light}`}>See every tool</Link>
-              </dd>
+            <h2 id="questions-title" className={`${SERIF} mt-10 text-[1.6rem] leading-[1.1] text-[#fbf7ec] sm:text-[2rem]`}>Questions people ask</h2>
+            <div className="mt-4 grid items-start gap-2.5 lg:grid-cols-2">
+              {QUESTIONS.map((q) => (
+                <details key={q.question} className="group rounded-xl border border-[#c9a34e]/30 bg-[#14130f] px-4">
+                  <summary className={`flex min-h-14 cursor-pointer list-none items-center justify-between gap-3 rounded-sm text-[15px] font-semibold text-[#fbf7ec] [&::-webkit-details-marker]:hidden ${RING}`}>
+                    {q.question} <Plus aria-hidden="true" className="h-4 w-4 shrink-0 text-[#e2bd66] transition-transform group-open:rotate-45 motion-reduce:transition-none" />
+                  </summary>
+                  <p className="pb-4 text-[14.5px] leading-relaxed text-[#d9d2c2]">{q.answer}</p>
+                </details>
+              ))}
+              <details className="group rounded-xl border border-[#c9a34e]/30 bg-[#14130f] px-4">
+                <summary className={`flex min-h-14 cursor-pointer list-none items-center justify-between gap-3 rounded-sm text-[15px] font-semibold text-[#fbf7ec] [&::-webkit-details-marker]:hidden ${RING}`}>
+                  How does a tool get on this page? <Plus aria-hidden="true" className="h-4 w-4 shrink-0 text-[#e2bd66] transition-transform group-open:rotate-45 motion-reduce:transition-none" />
+                </summary>
+                <p className="pb-4 text-[14.5px] leading-relaxed text-[#d9d2c2]">
+                  It does a job a working HVAC tech really has, and one we can explain. Its specifications come from the maker&rsquo;s own manual or product page, and we link to it. We haven&rsquo;t tested these side by side on a bench, and no maker here works with us or pays to be here. A picture marked &ldquo;Illustration&rdquo; shows that type of tool. We made it, and it is not a picture of the actual product.{" "}
+                  <Link href={`${TOOLS_PATH}#shelf`} className={`rounded-sm font-semibold text-[#f1d58b] underline underline-offset-4 ${RING}`}>See every tool</Link>
+                </p>
+              </details>
             </div>
-          </dl>
-          <ul className="mt-6 grid gap-x-6 gap-y-2 sm:grid-cols-2">
-            {[money.anySponsored ? "Paid placements are marked." : "Nobody pays to be here.", "Every tool says when to skip it.", "Specs come from the maker's own manual.", "We link only where the maker allows."].map((p) => (
-              <li key={p} className="flex gap-2 text-[14.5px] font-semibold leading-snug text-[#14120e]">
-                <Check aria-hidden="true" className="mt-[3px] h-4 w-4 shrink-0 text-[#a4823a]" /> {p}
-              </li>
-            ))}
-          </ul>
+            <ul className="mt-5 grid gap-x-6 gap-y-2 sm:grid-cols-2 lg:grid-cols-4">
+              {[money.anySponsored ? "Paid placements are marked." : "Nobody pays to be here.", "Every tool says when to skip it.", "Specs come from the maker's own manual.", "We link only where the maker allows."].map((p) => (
+                <li key={p} className="flex gap-2 text-[14px] font-semibold leading-snug text-[#eee8da]">
+                  <Check aria-hidden="true" className="mt-[3px] h-4 w-4 shrink-0 text-[#e2bd66]" /> {p}
+                </li>
+              ))}
+            </ul>
+          </div>
         </section>
-      </StoreBand>
 
-      <div className={`${premiumHeading.variable} ${premiumUi.variable} font-[family-name:var(--font-altair-ui)]`}>
         <FinalCta />
       </div>
     </StoreChrome>

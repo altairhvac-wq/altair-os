@@ -115,6 +115,27 @@ export const TOOL_JOBS: readonly ToolJob[] = [
     picks: ["fieldpiece-sc680", "master-lock-1457e410ka", "fluke-prv240", "klein-33736ins", "fieldpiece-sdmn6", "veto-tech-mct"],
     more: { href: "/tools/guides/commercial-hvac-tool-list", label: "The commercial tool list" },
   },
+  // The service call cards (owner's storefront brief, 2026-12-28, Phase 7).
+  {
+    id: "rtu",
+    label: "Rooftop units",
+    answer: "Three-phase power, fan drives and a roof to get to. A meter that reads phase rotation, your own lock, static pressure, and both hands free on the ladder.",
+    picks: ["fieldpiece-sc680", "master-lock-1457e410ka", "klein-646m", "fieldpiece-sdmn6", "klein-1803-60", "veto-tech-pac"],
+    more: { href: "/tools/guides/commercial-hvac-tool-list", label: "The commercial tool list" },
+  },
+  {
+    id: "chiller",
+    label: "Chiller service",
+    answer: "Chiller work is electrical checks, water and refrigerant temperatures, leak checks and the machine's own controls. Big recovery gear, meggers and tube tools are the shop's, and we don't carry the last two.",
+    picks: ["fieldpiece-sc680", "master-lock-1457e410ka", "fluke-prv240", "fieldpiece-jl3pc", "inficon-d-tek-3", "veto-tech-mct"],
+    more: { href: "/tools/guides/commercial-hvac-tool-list", label: "The commercial tool list" },
+  },
+  {
+    id: "boiler",
+    label: "Boiler service",
+    answer: "Prove the call and the safeties with a meter, check gas pressure with a manometer, and watch water temperatures. Combustion testing needs an analyzer and the training that goes with it.",
+    picks: ["klein-cl320kit", "klein-ncvt3p", "fieldpiece-sdmn6", "klein-69140", "channellock-430", "fieldpiece-cat85"],
+  },
   {
     // The storefront's "Safety Equipment" tile (owner's mockups, 2026-12-28).
     id: "safety",

@@ -9,15 +9,15 @@ import { TOOL_PHOTOS, toolPhotoSrc } from "@/shared/lib/store/photos";
 import { callOf, SPEND_WORDS, type SpendCall } from "@/shared/lib/store/bag";
 import { type PriceTier, TIERS, tierOf } from "@/shared/lib/store/tiers";
 import type { StoreMoney } from "@/shared/lib/store/links";
-import { type StoreItem, TOOL_STAGES, toolName } from "@/shared/lib/store/types";
+import { toolArtSrc } from "@/shared/lib/store/art";
+import { type StoreItem, TOOL_CATEGORIES, TOOL_STAGES, type ToolCategory, toolName } from "@/shared/lib/store/types";
 import type { StorePlace } from "@/shared/lib/store/analytics";
 import { type Verdict, VERDICTS } from "@/shared/lib/store/verdicts";
 import { HomepageNav } from "@/shared/components/homepage/HomepageNav";
 import { MarketingFooter } from "@/shared/components/marketing/MarketingFooter";
 import { BAND } from "@/shared/lib/site/bands";
-import { TOOL_VIDEOS, type ToolVideo, videoCrop } from "@/shared/lib/store/videos";
+import { TOOL_VIDEOS, videoCrop } from "@/shared/lib/store/videos";
 import { BuyButton } from "./BuyButton";
-import { VideoPicture } from "./VideoPicture";
 
 /**
  * The store's look: the rules and the class strings live in shared/components/site/altair-look.ts. They are
@@ -139,35 +139,19 @@ export function BuySkip({ verdict, size = "card", tone = "light" }: { readonly v
 export const lower = (s: string) => (/^(I|[A-Z]{2,})\b/.test(s) ? s : s[0].toLowerCase() + s.slice(1));
 
 /** What a card needs. The shelf is a client component, so it gets this and not the whole entry. */
-export type StoreCard = { readonly name: string; readonly verdict: Verdict; readonly tier: PriceTier | null; /** "Cheap is fine" or "Spend here", for a tool that is in the whole bag. */ readonly call: SpendCall | null } & Pick<StoreItem, "slug" | "maker" | "model" | "kind" | "category" | "stage" | "training" | "commercial" | "bestFor" | "buy" | "photo">;
+export type StoreCard = { readonly name: string; readonly verdict: Verdict; readonly tier: PriceTier | null; /** "Cheap is fine" or "Spend here", for a tool that is in the whole bag. */ readonly call: SpendCall | null; /** What the catalog's search looks through: maker, model, kind, shelf, what it is for and its specs. */ readonly words: string } & Pick<StoreItem, "slug" | "maker" | "model" | "kind" | "category" | "stage" | "training" | "commercial" | "bestFor" | "buy" | "photo">;
 /** (No "New" tag: the owner's brief, 2026-12-26, called it meaningless. A tool is here because it earns its place, not because it is recent.) */
-export const toCard = ({ slug, name, maker, model, kind, category, stage, training, commercial, bestFor, buy, photo }: StoreItem): StoreCard => ({
+export const toCard = ({ slug, name, maker, model, kind, category, stage, training, commercial, bestFor, teaches, specs, buy, photo }: StoreItem): StoreCard => ({
   name: toolName({ name, maker, model }),
   verdict: VERDICTS[slug],
   tier: tierOf(slug),
   call: callOf(slug),
+  words: [maker, model, kind, TOOL_CATEGORIES.find((c) => c.id === category)?.label ?? "", bestFor, teaches, ...specs.flat()].join(" ").toLowerCase(),
   slug, maker, model, kind, category, stage, training, commercial, bestFor, buy,
   ...(photo ? { photo } : {}),
 });
 
 export const toCards = (items: readonly StoreItem[]): readonly StoreCard[] => items.map(toCard);
-
-/**
- * The top of a card. What the tool IS comes first and large, because a new tech knows "clamp meter" long before
- * "CL320KIT"; the maker and model sit above it, small. A book leads with its title.
- */
-export function ToolPlate({ item, heading: H = "h3" }: { readonly item: StoreCard; readonly heading?: "h2" | "h3" }) {
-  const book = item.category === "books";
-  return (
-    <div className="min-w-0">
-      <p className={`${storeEyebrow} text-stone-600`}>{book ? item.maker : item.name}</p>
-      <H className="mt-1.5 text-[19px] font-semibold leading-[1.2] tracking-tight text-[#14120e]">
-        <Link href={toolPath(item.slug)} aria-label={`${item.name}, ${item.kind}`} className={`rounded-sm hover:text-[#77591B] ${storeRing.light}`}>{book ? item.model : item.kind}</Link>
-      </H>
-      {book ? <p className="mt-1 text-[14.5px] leading-snug text-stone-700">{item.kind}</p> : null}
-    </div>
-  );
-}
 
 // ------------------------------------------------------------------ the store's card (owner's brief, 2026-12-26)
 /**
@@ -175,8 +159,15 @@ export function ToolPlate({ item, heading: H = "h3" }: { readonly item: StoreCar
  * the picture is no taller than the row's two lines. A list shows it once any of its tools has a photo (`hold`), so
  * the names stay in one line down the page; a tool with no picture keeps the space empty.
  */
-export function RowPhoto({ item, hold = false }: { readonly item: Pick<StoreCard, "slug" | "photo">; /** Keep the space when this tool has no photo yet. */ readonly hold?: boolean }) {
+export function RowPhoto({ item, hold = false, art }: { readonly item: Pick<StoreCard, "slug" | "photo">; /** Keep the space when this tool has no photo yet. */ readonly hold?: boolean; /** The tool's shelf: with no photo, its illustration shows. */ readonly art?: ToolCategory }) {
   const picture = pictureOf(item);
+  if (!picture && art) {
+    return (
+      <span aria-hidden="true" data-row-photo="art" className="relative block h-12 w-12 shrink-0 overflow-hidden rounded-md bg-[#121110]">
+        <Image src={toolArtSrc(item.slug, art)} alt="" fill sizes="48px" loading="lazy" className="object-cover" />
+      </span>
+    );
+  }
   const video = picture ? undefined : TOOL_VIDEOS[item.slug];
   if (!picture && !video && !hold) return null;
   return (
@@ -223,33 +214,37 @@ export function CallMark({ call, tone = "dark" }: { readonly call: SpendCall; re
   return <span className={`whitespace-nowrap font-semibold ${look}`}>{SPEND_WORDS[call]}</span>;
 }
 
-/** A tool on a guide or beside another tool, on a cream band: the plate, the reason (the guide's own, or buy and skip), one filled button. */
+/** A tool on a guide or beside another tool: the picture (ours, marked, when there is no photo), the reason (the guide's own, or buy and skip), one button. */
 export function ProductCard({ item, place, note, heading }: { readonly item: StoreCard; readonly place: StorePlace; readonly note?: ReactNode; readonly heading?: "h2" | "h3" }) {
   const link = item.buy[0];
   const short = makerBuying(item.maker).short;
+  const picture = pictureOf(item);
+  const Heading = heading ?? "h3";
   return (
-    <article className={`flex h-full flex-col p-5 ${storeCard.light}`}>
-      {pictureOf(item) ? (
-        <Link href={toolPath(item.slug)} tabIndex={-1} aria-hidden="true" className="mb-4 block">
-          <ToolPicture item={item} sizes="(min-width: 1024px) 350px, (min-width: 640px) 45vw, 90vw" className="aspect-[6/4] p-3" />
-        </Link>
-      ) : TOOL_VIDEOS[item.slug] ? (
-        <div className="mb-4">
-          <VideoPicture video={TOOL_VIDEOS[item.slug] as ToolVideo} what={item.name} wide />
+    <article className="flex h-full flex-col overflow-hidden rounded-xl border border-[#c9a34e]/35 bg-[linear-gradient(180deg,#191711_0%,#0e0d0a_100%)]">
+      <Link href={toolPath(item.slug)} tabIndex={-1} aria-hidden="true" className={`relative block aspect-[4/3] ${picture ? "bg-white" : "bg-[#121110]"}`}>
+        {picture?.own ? (
+          // eslint-disable-next-line @next/next/no-img-element -- our own photo, already a small square
+          <img src={picture.src} alt="" loading="lazy" className="absolute inset-0 h-full w-full object-contain p-1" />
+        ) : (
+          <Image src={picture ? picture.src : toolArtSrc(item.slug, item.category)} alt="" fill sizes="(min-width: 1024px) 350px, (min-width: 640px) 45vw, 90vw" className={picture ? "object-contain p-2" : "object-cover"} />
+        )}
+        {picture ? null : <span className="absolute bottom-0 left-0 rounded-tr-md bg-[rgba(9,8,6,0.82)] px-1.5 py-0.5 text-[10px] text-[#cfc5ae]">Illustration</span>}
+      </Link>
+      <div className="flex flex-1 flex-col p-3.5">
+        <Heading className="text-[15.5px] font-bold leading-snug text-[#fbf7ec]">
+          <Link href={toolPath(item.slug)} className={`rounded-sm hover:text-[#f1d58b] ${storeRing.dark}`}>{item.name}</Link>
+        </Heading>
+        <p className="text-[13px] leading-snug text-[#cfc5ae]">{item.kind}{item.tier ? <> · <TierMark tier={item.tier} /></> : null}</p>
+        <div className="mt-2.5 border-t border-[#c9a34e]/20 pt-2.5">
+          {note ? <p className="text-[14.5px] leading-snug text-[#eee8da]">{note}</p> : <BuySkip verdict={item.verdict} size="tight" tone="dark" />}
         </div>
-      ) : null}
-      <ToolPlate item={item} heading={heading} />
-      <div className="mt-3.5 border-t border-[#e4d9c4] pt-3.5">
-        {note ? <p className="text-[15px] leading-snug text-stone-800">{note}</p> : <BuySkip verdict={item.verdict} />}
+        {short ? <p className="mt-2 text-[12.5px] leading-snug text-[#a89f8a]">{short}</p> : null}
+        <div className="mt-auto pt-3">
+          <BuyButton link={link} slug={item.slug} name={item.name} place={place} tone="dark" look="plain" className="w-full" />
+        </div>
+        {link.relationship === "sponsored" ? <p className="mt-2 text-[12.5px] font-semibold text-[#d9d2c2]">Paid placement</p> : null}
       </div>
-      {short ? <p className="mt-2.5 text-[13px] leading-snug text-stone-600">{short}</p> : null}
-      <div className="mt-auto flex items-center gap-2 pt-4">
-        <BuyButton link={link} slug={item.slug} name={item.name} place={place} />
-        <Link href={toolPath(item.slug)} className={`${storeButton} ${storeOutline.light} shrink-0 ${storeRing.light}`}>
-          Details<span className="sr-only">: {item.name}</span>
-        </Link>
-      </div>
-      {link.relationship === "sponsored" ? <p className="mt-2 text-[12.5px] font-semibold text-stone-600">Paid placement</p> : null}
     </article>
   );
 }

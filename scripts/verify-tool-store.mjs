@@ -13,7 +13,8 @@ import { AMAZON_PAGES } from "@/shared/lib/store/amazon-pages.ts";
 import { TOOL_VIDEOS } from "@/shared/lib/store/videos.ts";
 import { TOOL_PHOTOS, missingPhotos, photoSource, toolPhoto2Src, toolPhotoSrc } from "@/shared/lib/store/photos.ts";
 import { NOT_YET, START_HERE, listBadge, shelfBadge } from "@/shared/lib/store/badges.ts";
-import { LADDERS } from "@/shared/lib/store/ladders.ts";
+import { COMPARISONS } from "@/shared/lib/store/compare.ts";
+import { SERVICE_CALLS } from "@/shared/lib/store/calls.ts";
 import { BAG_NEEDS, BAG_POCKETS, BAG_QUESTIONS, SPEND_WORDS, bagNeedOf, callOf } from "@/shared/lib/store/bag.ts";
 import { BAG_TOOLS } from "@/shared/lib/store/catalog-bag.ts";
 import { PRO_TOOLS } from "@/shared/lib/store/catalog-pro.ts";
@@ -23,8 +24,9 @@ import { MOVABLE_CATEGORIES, NO_OVERRIDES, RETAILERS, TOOL_CATEGORIES } from "@/
 import { VERDICTS } from "@/shared/lib/store/verdicts.ts";
 import { DEFAULT_JOB, FEATURED, STORE_DOORS, STORE_WANTS, TOOL_JOBS, doorByJob, jobById } from "@/shared/lib/store/jobs.ts";
 import { ART_NOTE, artSrc, CATEGORY_ART, TOOL_ART } from "@/shared/lib/store/art.ts";
-import { TOOL_BAG_PATH, TOOL_GUIDES_PATH, toolPath } from "@/shared/lib/store/paths.ts";
+import { TOOL_BAG_PATH, TOOL_BUILDER_PATH, TOOL_GUIDES_PATH, toolPath } from "@/shared/lib/store/paths.ts";
 import { STORE_BACK_LABEL, STORE_PLACES, STORE_SOURCES, storeGoLabel, storeHaveLabel, storeJobLabel, storeLabLabel, storeWantLabel, storeOpenLabel, storeSource, storeVisitLabel, summarizeStore } from "@/shared/lib/store/analytics.ts";
+import { allowanceOf, answersQuery, buildKit, CLASS_BOOK, DEFAULT_ANSWERS, EMPLOYER_NEEDS, KIT_BUCKETS, KIT_BUDGETS, KIT_CAREERS, KIT_WORK, planningTotal, readAnswers, STEP_UPS, withinBudget } from "@/shared/lib/store/builder.ts";
 import { openLessons } from "@/shared/lib/resources/school.ts";
 import { OWN_PHOTO_BUCKET, OWN_PHOTO_FOLDER, OWN_PHOTO_MAX_BYTES, readOwnPhotos, removeOwnPhoto, saveOwnPhoto } from "@/lib/store/own-photos.ts";
 
@@ -53,7 +55,7 @@ for (const t of TOOL_CATALOG) {
   ok(`${at} lessons are open`, t.lessons.every((s) => lessons.has(s)), t.lessons.filter((s) => !lessons.has(s)).join());
   ok(`${at} lab units are public`, t.lab.every((l) => UNITS.includes(l.unit)), t.lab.map((l) => l.unit).join());
   ok(`${at} line fits`, t.bestFor.length <= 160);
-  ok(`${at} is not a page of the store`, ![TOOL_BAG_PATH, TOOL_GUIDES_PATH].includes(toolPath(at)));
+  ok(`${at} is not a page of the store`, ![TOOL_BAG_PATH, TOOL_BUILDER_PATH, TOOL_GUIDES_PATH].includes(toolPath(at)));
   if (t.added) ok(`${at} went on the shelf on a real day`, /^20\d\d-\d\d-\d\d$/.test(t.added) && !Number.isNaN(Date.parse(t.added)));
   if (t.category === "books") ok(`${at} is found by its ISBN and has its title`, /^97[89]\d{10}$/.test(t.search) && t.name === t.model && t.specs.some(([label]) => label === "ISBN"));
   else ok(`${at} has no title of its own`, t.name === undefined);
@@ -125,9 +127,10 @@ ok("three doors, each opening a real list, each short enough for one line on a p
 // ---- the storefront (owner's brief and four mockups, 2026-12-28): hero, career cards, category tiles, the kit builder,
 // featured tools, then what was there before
 const storeSrc = read("app/(marketing)/tools/page.tsx");
-const FRONT = ["StoreHero", "CareerStages", "CategoryGrid", "KitAndPicks", "LowerBands"].map((f) => read(`shared/components/resources/store/front/${f}.tsx`));
-const [heroSrc, stagesSrc, gridSrc, picksSrc, lowerSrc] = FRONT;
-const sections = ["<StoreHero />", "<CareerStages />", "<CategoryGrid />", "<KitAndPicks ", "<GuidesAndPromises />", "<DoNotBuyYet ", "<StoreShelf ", "<FinalCta />"].map((m) => storeSrc.indexOf(m));
+const FRONT = ["StoreHero", "CareerStages", "CategoryGrid", "KitAndPicks", "LowerBands", "ServiceCalls", "Comparisons", "SaveMoney"].map((f) => read(`shared/components/resources/store/front/${f}.tsx`));
+const [heroSrc, stagesSrc, gridSrc, picksSrc, lowerSrc, callsSrc, compareSrc, saveSrc] = FRONT;
+const shelfSrc = read("shared/components/resources/store/StoreShelf.tsx");
+const sections = ["<StoreHero />", "<CareerStages />", "<CategoryGrid />", "<KitAndPicks ", "<GuidesAndPromises />", "<ServiceCalls ", "<Comparisons ", "<SaveMoney ", "<StoreShelf ", "<StoreWants />", 'id="guides"', "<FinalCta />"].map((m) => storeSrc.indexOf(m));
 ok("the page runs in the mockups' order", sections.every((x, i) => x > 0 && (i === 0 || x > sections[i - 1])), sections.join());
 ok("one headline on the page, the brief's, beside the tool bag picture", FRONT.join("").match(/<h1 /g)?.length === 1 && !/<h1 /.test(storeSrc) && /The Right Tools\./.test(heroSrc) && /First Time\./.test(heroSrc) && /artSrc\("hero"\)/.test(heroSrc));
 ok("the Amazon sentence comes before the first shop button", /notice=\{<StoreDisclosure [^>]*brief/.test(storeSrc) && picksSrc.indexOf("{notice}") > 0 && picksSrc.indexOf("{notice}") < picksSrc.indexOf("<FeaturedCard "));
@@ -140,14 +143,26 @@ ok("the featured five are real tools with a tier, and the big ones say to wait",
 ok("the store claims no reviews, ratings, deals or following it does not have", !/real-world reviews|top-rated|trusted by|best deals|dedicated support|our reviews|bestseller/i.test(FRONT.join("")));
 ok("no prices and no em dash in the storefront", !/\$\s?\d/.test(FRONT.join("")) && !FRONT.join("").includes("\u2014"));
 // ---- the pictures: ours, light, and never passed off as the product
-const artFiles = [...new Set([...Object.values(TOOL_ART), ...Object.values(CATEGORY_ART), "hero", "apprentice", "service", "pro", "kit-tech", "final"])];
+const artFiles = [...new Set([...Object.values(TOOL_ART), ...Object.values(CATEGORY_ART), "hero", "apprentice", "service", "pro", "kit-tech", "final", "save", ...SERVICE_CALLS.map((c) => c.art)])];
 ok("every picture the store asks for is there and light", artFiles.every((f) => existsSync(`public${artSrc(f)}`) && statSync(`public${artSrc(f)}`).size < 200_000), artFiles.filter((f) => !existsSync(`public${artSrc(f)}`)).join());
 ok("every illustration is for a tool we carry", Object.keys(TOOL_ART).every((s) => toolBySlug(s)), Object.keys(TOOL_ART).filter((s) => !toolBySlug(s)).join());
 ok("an illustration beside a product says it is one", /Illustration, not the actual product/.test(picksSrc) && /\{ART_NOTE\}/.test(picksSrc) && /actual product may differ/i.test(ART_NOTE) && /not a picture of the actual product/.test(storeSrc));
 ok("the lists by the call never send a new tech to buy the big shared tools without saying so", ["maintenance", "nocool", "noheat"].every((id) => jobById(id).picks.every((s) => !NOT_YET.some((n) => n.slug === s))) && /EPA 608/.test(jobById("nocool").answer) && /EPA 608/.test(jobById("evac").answer) && /EPA 608/.test(jobById("refrigerant").answer));
-ok("each ladder is a real choice, in buying order, and every rung is on the shelf with a verdict", LADDERS.length === 3 && LADDERS.every((l) => l.rungs.length >= 3 && l.rungs.length <= 4 && l.rungs.every((x) => toolBySlug(x.slug) && VERDICTS[x.slug] && x.step.length <= 26) && dup(l.rungs.map((x) => x.slug)).length === 0 && l.climb.length <= 110) && LADDERS.map((l) => l.id).join() === "meters,charging,bags");
-ok("a ladder never climbs down in price", LADDERS.filter((l) => l.id !== "charging").every((l) => l.rungs.every((x, i) => i === 0 || tierOf(x.slug) >= tierOf(l.rungs[i - 1].slug))));
-ok("the ladders sit under what not to buy yet, with no wide table and one small button a rung", /<DoNotBuyYet items=\{cards\} \/>\s*<StoreLadders items=\{cards\} \/>/.test(read("app/(marketing)/tools/page.tsx")) && !/<table/.test(read("shared/components/resources/store/StoreLadders.tsx")) && (read("shared/components/resources/store/StoreLadders.tsx").match(/<BuyButton /g) ?? []).length === 1 && /grid-cols-2/.test(read("shared/components/resources/store/StoreLadders.tsx")));
+// ---- the service calls, the comparisons and the catalog (the brief's Phases 7, 8 and 10)
+const LAB_UNITS = ["furnace", "ac", "hp", "ms", "gp", "bo", "rt", "wi", "ch", "ah"];
+const openSlugs = new Set(openLessons().map((l) => l.slug));
+ok("ten service calls, each with a real list, a picture, a Lab unit that is public and open lessons", SERVICE_CALLS.length === 10 && dup(SERVICE_CALLS.map((c) => c.id)).length === 0 && SERVICE_CALLS.every((c) => jobById(c.job) && LAB_UNITS.includes(c.lab.unit) && c.alt.length > 10 && c.lessons.every((l) => openSlugs.has(l)) && c.calculators.every((x) => (existsSync(`app/(marketing)${x.href}/page.tsx`) || (x.href.startsWith("/resources/pt-chart/") && existsSync("app/(marketing)/resources/pt-chart/[refrigerant]/page.tsx"))))), SERVICE_CALLS.filter((c) => !jobById(c.job) || !c.lessons.every((l) => openSlugs.has(l))).map((c) => c.id).join());
+ok("every service call's list is in the page, and only the picked one shows", /SERVICE_CALLS\.map\(/.test(callsSrc) && /hidden=\{c\.id !== picked\}/.test(callsSrc) && /aria-pressed/.test(callsSrc) && /place="call"/.test(callsSrc));
+const compared = COMPARISONS.flatMap((g) => g.items.map((x) => x.slug));
+ok("each comparison is a real choice of two to four tools that are on the shelf with a verdict", COMPARISONS.length >= 9 && COMPARISONS.every((g) => g.items.length >= 2 && g.items.length <= 4 && g.items.every((x) => toolBySlug(x.slug) && VERDICTS[x.slug]) && dup(g.items.map((x) => x.slug)).length === 0 && g.question.endsWith("?") && g.stepUp.length > 20 && g.enough.length > 20), compared.filter((s) => !toolBySlug(s) || !VERDICTS[s]).join());
+const badRows = COMPARISONS.flatMap((g) => g.rows.flatMap((r) => Object.entries(r.of).filter(([slug, label]) => !toolBySlug(slug)?.specs.some(([k]) => k === label)).map(([slug, label]) => `${g.id}:${slug}:${label}`)));
+ok("every row of a comparison is one of the tool's own maker specs", badRows.length === 0, badRows.join());
+ok("a comparison says where to step up and when cheaper is enough, and nothing is invented for a missing spec", /When to step up/.test(compareSrc) && /When cheaper is enough/.test(compareSrc) && /Not listed/.test(compareSrc) && /\{ART_NOTE\}/.test(compareSrc) && /Skip it if/.test(compareSrc));
+ok("the money section keeps the three answers and the true 608 rule, with no shop button", /Not every tool needs to be expensive\./.test(saveSrc) && /Cheap is fine/.test(saveSrc) && /Spend here/.test(saveSrc) && /Do not buy these yet/.test(saveSrc) && /EPA Section 608/.test(saveSrc) && /registered apprentice working closely and continually supervised by a certified technician/.test(saveSrc) && !/BuyButton/.test(saveSrc));
+ok("the catalog searches names, models and HVAC words, and filters by brand, career, work, price band and advice", /item\.words/.test(shelfSrc) && /item\.model\.replace/.test(shelfSrc) && ["Brand", "Career stage", "Kind of work", "Price band", "Our advice"].every((l) => shelfSrc.includes(`aria-label="${l}"`)) && /Reset all filters/.test(shelfSrc) && /Pictures/.test(shelfSrc) && /List/.test(shelfSrc));
+ok("every tool is in the catalog's page, shown or not, so its link can be followed", /sorted\.map\(/.test(shelfSrc) && /hidden=\{!shown\.has\(item\.slug\)\}/.test(shelfSrc));
+ok("the filters open from a button on a phone", /aria-controls="shelf-filters"/.test(shelfSrc) && /md:hidden/.test(shelfSrc));
+ok("the catalog asks for no account and sends nothing", !/fetch\(|<form|type="email"/.test(shelfSrc));
 ok("Start Here is the six, in the order to buy them", START_HERE.join() === jobById("start").picks.join() && START_HERE.length === 6);
 ok("the Start Here six wear that badge at the top and are marked in the full list", START_HERE.every((s) => listBadge(s, toolBySlug(s).stage) === "Start here" && shelfBadge(s) === "In Start Here"));
 ok("what not to buy yet is real, is not in Start Here, and says so in the full list", NOT_YET.length === 4 && NOT_YET.every((n) => toolBySlug(n.slug) && !START_HERE.includes(n.slug) && shelfBadge(n.slug) === "Do not buy yet" && n.what.length <= 24));
@@ -155,7 +170,8 @@ ok("a card in a list always has a badge", TOOL_JOBS.every((j) => j.picks.every((
 const parts = read("shared/components/resources/store/StoreParts.tsx");
 const card = picksSrc.slice(picksSrc.indexOf("function FeaturedCard"), picksSrc.indexOf("export function KitAndPicks"));
 ok("the card has the picture, one badge, the tier, one reason and the three ways on", /toolArtSrc\(/.test(card) && /\{badge\}/.test(card) && /<TierMark /.test(card) && /Buy it if/.test(card) && (card.match(/<BuyButton /g) ?? []).length === 1 && /Add to My Tool Bag/.test(card) && /Guide/.test(card) && !/I have it/.test(card));
-ok("a row with no photo shows the maker's video or nothing", !/Photo coming/.test(parts) && /<VideoPicture video=\{[^>]*what=\{/.test(parts));
+const cardSrc = parts.slice(parts.indexOf("export function ProductCard"));
+ok("a card with no photo shows our marked illustration, never a promise of one", !/Photo coming/.test(parts) && /toolArtSrc\(/.test(cardSrc) && />Illustration</.test(cardSrc));
 ok("every stand-in video has a real-looking id, a title and the maker's channel, and belongs to a tool we carry", Object.entries(TOOL_VIDEOS).every(([slug, v]) => TOOL_CATALOG.some((t) => t.slug === slug) && /^[A-Za-z0-9_-]{11}$/.test(v.id) && v.title.length > 3 && v.channel.length > 2));
 ok("nothing is tagged New", !/isNew|>New</.test(parts + read("shared/components/resources/store/StoreShelf.tsx") + FRONT.join("")));
 ok("the button says where it goes", RETAILERS.amazon.button === "View on Amazon" && DEALER_BUTTON === "Find a dealer" && buildStore(TOOL_CATALOG, NO_OVERRIDES).filter((t) => makerBuying(t.maker).amazon === "no").every((t) => t.buy[0].label === (makerBuying(t.maker).dealer?.button ?? "Find a dealer") && Boolean(makerBuying(t.maker).short)));
@@ -164,7 +180,7 @@ ok("a maker with more than one tool gets each tool's own page, not one page for 
 ok("the full list has chips to every shelf", /href=\{`#shelf-\$\{c\.id\}`\}/.test(read("shared/components/resources/store/StoreShelf.tsx")) && /sticky top-16/.test(read("shared/components/resources/store/StoreShelf.tsx")));
 const storePage = read("app/(marketing)/tools/page.tsx");
 ok("the page keeps its title, its questions and its promises", storePage.includes('const TITLE = "HVAC Tools: What to Buy First and What to Skip";') && ["What tools does an HVAC apprentice need first?", "What should I not buy yet?", "Do you sell these tools?", "Why are some tools not linked to Amazon?", "How does a tool get on this page?"].every((q) => storePage.includes(q)) && ["Nobody pays to be here.", "Every tool says when to skip it.", "Specs come from the maker's own manual.", "We link only where the maker allows."].every((p) => storePage.includes(p)));
-ok("the page has the band for what not to buy yet", storePage.includes("<DoNotBuyYet items={cards} />") && /EPA 608/.test(read("shared/components/resources/store/DoNotBuyYet.tsx")) && !/BuyButton/.test(read("shared/components/resources/store/DoNotBuyYet.tsx")));
+ok("the page has the section for what not to buy yet", storePage.includes("<SaveMoney items={cards} />"));
 
 // ---- the whole bag (owner, 2026-12-27): every need says "Cheap is fine" or "Spend here", why, and which one
 const needTools = BAG_NEEDS.flatMap((n) => [n.pick, ...(n.other ? [n.other.slug] : [])]);
@@ -187,7 +203,8 @@ ok("the bag's list starts under the menu: one headline, the two views, the Amazo
 ok("the bag answers its three questions from its own list, on the page and for search engines", BAG_QUESTIONS.length === 3 && BAG_QUESTIONS.every((q) => q.question.endsWith("?") && q.answer.length > 80 && q.answer.length < 900 && !/undefined|,,|  /.test(q.answer)) && /buildFaqPageStructuredData\(BAG_QUESTIONS\)/.test(read("app/(marketing)/tools/bag/page.tsx")) && read("app/(marketing)/tools/bag/page.tsx").indexOf("bag-questions") > read("app/(marketing)/tools/bag/page.tsx").indexOf("after={"), BAG_QUESTIONS.map((q) => q.answer.length).join());
 ok("every guide ends by pointing at the whole bag", /href: TOOL_BAG_PATH, label: "Build your whole bag"/.test(read("app/(marketing)/tools/guides/[guide]/page.tsx")));
 ok("nothing we now carry is still on the wish list", !STORE_WANTS.some((w) => w.id === "nitrogen"));
-ok("the kit builder leads to the whole bag", /href=\{TOOL_BAG_PATH\}[^]*?Start the Tool Bag Builder/.test(picksSrc));
+ok("the storefront's builder button opens the builder", /href=\{TOOL_BUILDER_PATH\}[^]*?Start the Tool Bag Builder/.test(picksSrc));
+ok("the builder is a page of its own, in search and the sitemap", !read("app/(marketing)/tools/builder/page.tsx").includes("index: false") && read("app/sitemap.ts").includes("${origin}${TOOL_BUILDER_PATH}"));
 ok("a tool the maker dropped sends its old page to the new one", /source: "\/tools\/navac-nef6lm"[^]*?destination: "\/tools\/navac-nef6l2"/.test(read("next.config.ts")) && !toolBySlug("navac-nef6lm") && Boolean(toolBySlug("navac-nef6l2")));
 
 // ---- price tiers: a band, never a price; each read from a maker's or an authorized shop's own page, never Amazon's
@@ -335,11 +352,44 @@ for (const [input, want] of [
   [{ from: null, utm: null, referrer: "https://www.google.com/" }, "search"], [{ from: null, utm: null, referrer: "https://chatgpt.com/" }, "ai"], [{ from: null, utm: null, referrer: "https://m.youtube.com/" }, "youtube"], [{ from: null, utm: null, referrer: "" }, "direct"], [{ from: null, utm: null, referrer: "https://notgoogle.example/" }, "other"], [{ from: "/pricing", utm: null, referrer: "" }, "site"],
 ]) ok(`source ${JSON.stringify(input)}`, storeSource({ ...input, origin: O }) === want, storeSource({ ...input, origin: O }));
 
+// ---- the tool bag builder
+const needIds = new Set(BAG_NEEDS.map((n) => n.id));
+const builderSrc = read("shared/lib/store/builder.ts");
+for (const name of ["SECOND", "THIRD", "SPECIALTY", "CLASS_KIT", "EXPERIENCED_PICKS"]) {
+  const listed = [...builderSrc.match(new RegExp(`const ${name}: readonly string\\[\\] = \\[([^\\]]*)\\]`))[1].matchAll(/"([a-z0-9-]+)"/g)].map((m) => m[1]);
+  ok(`builder ${name} names real needs`, listed.length > 0 && listed.every((id) => needIds.has(id)), listed.filter((id) => !needIds.has(id)).join());
+}
+ok("builder step-ups name needs with another choice", STEP_UPS.every((id) => BAG_NEEDS.find((n) => n.id === id)?.other));
+ok("what a shop supplies are real needs", EMPLOYER_NEEDS.every((id) => needIds.has(id)), EMPLOYER_NEEDS.filter((id) => !needIds.has(id)).join());
+ok("the class textbook is on the shelf", Boolean(toolBySlug(CLASS_BOOK)));
+let kits = 0;
+for (const c of KIT_CAREERS) for (const w of KIT_WORK) {
+  const a = { ...DEFAULT_ANSWERS, career: c.id, work: w.id };
+  const kit = buildKit(a);
+  const at = `kit ${c.id}/${w.id}`;
+  kits += 1;
+  ok(`${at} has something to buy first`, kit.some((i) => i.bucket === "first"));
+  ok(`${at} never lists a tool twice`, dup(kit.map((i) => i.slug)).length === 0 && dup(kit.map((i) => i.key)).length === 0, dup(kit.map((i) => i.slug)).join());
+  ok(`${at} is all on the shelf and priced by band`, kit.every((i) => toolBySlug(i.slug) && allowanceOf(i.slug) > 0), kit.filter((i) => !toolBySlug(i.slug) || !allowanceOf(i.slug)).map((i) => i.slug).join());
+  ok(`${at} is in buying order`, kit.every((i, n) => n === 0 || KIT_BUCKETS.findIndex((b) => b.id === kit[n - 1].bucket) <= KIT_BUCKETS.findIndex((b) => b.id === i.bucket)));
+  for (const money of KIT_BUDGETS) {
+    const fits = withinBudget(kit, money);
+    const spent = planningTotal(kit.filter((i) => fits.has(i.key)));
+    ok(`${at} stays inside ${money || "no limit"}`, money === 0 ? fits.size === kit.filter((i) => i.bucket !== "ask").length : spent <= money, String(spent));
+  }
+  const bare = buildKit({ ...a, owned: BAG_NEEDS.map((n) => n.id) });
+  ok(`${at} leaves out what they own`, bare.every((i) => !i.need || i.upgrade));
+  ok(`${at} is the same list from its own link`, JSON.stringify(buildKit(readAnswers(Object.fromEntries(new URLSearchParams(answersQuery(a)))))) === JSON.stringify(kit));
+}
+ok("there is a kit for every career and kind of work", kits === 30);
+ok("a tampered link falls back safely", JSON.stringify(readAnswers({ career: "boss", work: "x", budget: "-5", owned: "nothing.<b>" })) === JSON.stringify(DEFAULT_ANSWERS));
+ok("the builder says its money is for planning", /Planning figures, not prices/.test(read("shared/components/resources/store/builder/KitBuilder.tsx")));
+
 // ---- wired in
 ok("visitors reach it signed out", read("lib/supabase/middleware.ts").includes("pathname === TOOLS_PATH"));
 ok("crawlers may read it", read("app/robots.ts").includes("TOOLS_PATH"));
 ok("the whole bag is a page of its own, in search and the sitemap", !read("app/(marketing)/tools/bag/page.tsx").includes("index: false") && read("app/sitemap.ts").includes("${origin}${TOOL_BAG_PATH}"));
-ok("nothing on the store pops up", !/role="dialog"|createPortal|setTimeout/.test(["StoreShelf", "StoreWants", "StoreBag", "BagBuilder", "StoreParts", "BuyButton", "front/StoreHero", "front/CareerStages", "front/CategoryGrid", "front/KitAndPicks", "front/LowerBands"].map((f) => read(`shared/components/resources/store/${f}.tsx`)).join("")));
+ok("nothing on the store pops up", !/role="dialog"|createPortal|setTimeout/.test(["StoreShelf", "StoreWants", "StoreBag", "BagBuilder", "StoreParts", "BuyButton", "front/StoreHero", "front/CareerStages", "front/CategoryGrid", "front/KitAndPicks", "front/LowerBands", "front/ServiceCalls", "front/Comparisons", "front/SaveMoney", "builder/KitBuilder"].map((f) => read(`shared/components/resources/store/${f}.tsx`)).join("")));
 ok("it is in the sitemap", read("app/sitemap.ts").includes("toolGuidePath(g.slug)") && read("app/sitemap.ts").includes("toolPath(t.slug)"));
 const action = read("app/actions/platform-store.ts");
 ok("every action checks who is asking", (action.match(/export async function/g) ?? []).length === (action.match(/await admin\(\)/g) ?? []).length);

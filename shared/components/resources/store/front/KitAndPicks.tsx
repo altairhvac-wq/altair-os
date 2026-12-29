@@ -11,38 +11,37 @@ import { rememberStoreJob, setToolPlanned, useOwnedTools, usePlannedTools, useSt
 import { ART_NOTE, artSrc, toolArtSrc } from "@/shared/lib/store/art";
 import { listBadge } from "@/shared/lib/store/badges";
 import { FEATURED, jobById, TOOL_JOBS } from "@/shared/lib/store/jobs";
-import { TOOL_BAG_PATH, toolPath } from "@/shared/lib/store/paths";
+import { TOOL_BUILDER_PATH, toolPath } from "@/shared/lib/store/paths";
 import { type PriceTier, TIERS } from "@/shared/lib/store/tiers";
 import { openList, PICKS_ID, showPicks } from "./openList";
 import { EYEBROW, GOLD, OUTLINE, RING, SERIF, WIDE } from "./look";
 
-/** Step 1 to 3 of the builder. Each answer is one of our own short lists, or a price band. */
+/** The builder's first three questions, asked here too. The last step opens the full builder on the finished list. */
 const CAREERS = [
-  { id: "school", label: "Student", icon: GraduationCap },
-  { id: "start", label: "First Job", icon: Briefcase },
-  { id: "solo", label: "Experienced", icon: HardHat },
+  { id: "student", label: "Student", icon: GraduationCap },
+  { id: "apprentice", label: "First Job", icon: Briefcase },
+  { id: "experienced", label: "Experienced", icon: HardHat },
 ] as const;
 const WORK = [
-  { id: "service", label: "Service Calls", icon: House },
+  { id: "residential", label: "Service Calls", icon: House },
   { id: "commercial", label: "Commercial", icon: Building2 },
-  { id: "install", label: "Installation", icon: Wrench },
+  { id: "installation", label: "Installation", icon: Wrench },
 ] as const;
-const BUDGETS: readonly { readonly id: PriceTier; readonly label: string }[] = [
-  { id: 1, label: "Keep it low" },
-  { id: 2, label: "Middle" },
-  { id: 3, label: "Buy it once" },
+/** `money` is the builder's planning budget in dollars, 0 for no limit. */
+const BUDGETS: readonly { readonly id: PriceTier; readonly label: string; readonly money: number }[] = [
+  { id: 1, label: "Keep it low", money: 750 },
+  { id: 2, label: "Middle", money: 1500 },
+  { id: 3, label: "Buy it once", money: 0 },
 ];
 const STEPS = ["Career", "Trade", "Budget", "Your Kit"] as const;
-const QUESTIONS = ["Where are you in your career?", "What work will you do?", "What can you spend on one tool?", "Your kit is ready."] as const;
+const QUESTIONS = ["Where are you in your career?", "What work will you do?", "How much can you spend?", "Your kit is ready."] as const;
 const OPTION = `flex min-h-[4.75rem] flex-col items-center justify-center gap-1.5 rounded-lg border border-[#c9a34e]/30 bg-[#14130f] px-2 text-center text-[13px] font-semibold leading-tight text-[#f3ecdb] hover:border-[#f1d58b] ${RING}`;
 
-function Stepper({ onKit }: { readonly onKit: (job: string, budget: PriceTier | null) => void }) {
+function Stepper() {
   const [step, setStep] = useState(0);
-  const [career, setCareer] = useState("start");
-  const [work, setWork] = useState("service");
-  const [budget, setBudget] = useState<PriceTier>(3);
-  const job = work === "service" ? career : work;
-  const list = jobById(job)!;
+  const [career, setCareer] = useState<string>("apprentice");
+  const [work, setWork] = useState<string>("residential");
+  const [budget, setBudget] = useState(0);
   return (
     <div className="rounded-xl border border-[#c9a34e]/40 bg-[rgba(11,10,8,0.94)] p-3.5 shadow-[0_28px_60px_-30px_rgba(0,0,0,0.9)] sm:p-4">
       <ol className="grid grid-cols-4 gap-1">
@@ -72,21 +71,21 @@ function Stepper({ onKit }: { readonly onKit: (job: string, budget: PriceTier | 
             ))
           : null}
         {step === 2
-          ? BUDGETS.map(({ id, label }) => (
-              <button key={id} type="button" onClick={() => { setBudget(id); setStep(3); }} className={OPTION}>
+          ? BUDGETS.map(({ id, label, money }) => (
+              <button key={id} type="button" onClick={() => { setBudget(money); setStep(3); }} className={OPTION}>
                 <span aria-hidden="true" className="text-[18px] font-bold text-[#e2bd66]">{TIERS[id].mark}</span> {label}
-                <span className="sr-only">: {TIERS[id].words}</span>
               </button>
             ))
           : null}
         {step === 3 ? (
           <div className="col-span-3 flex min-h-[4.75rem] flex-wrap items-center gap-2.5">
             <p className="min-w-[9rem] flex-1 text-[13.5px] leading-snug text-[#eee8da]">
-              {list.picks.length} tools, in the order to buy them.
+              Your list, in the order to buy it.
             </p>
-            <button type="button" onClick={() => onKit(job, budget === 3 ? null : budget)} className={`${GOLD} min-h-11 text-[14px]`}>
+            {/* A full load on purpose: the builder reads the answers from the address. */}
+            <a href={`${TOOL_BUILDER_PATH}?career=${career}&work=${work}&budget=${budget}`} data-track="store-builder-kit" className={`${GOLD} min-h-11 text-[14px]`}>
               See My Kit <ArrowRight aria-hidden="true" className="h-4 w-4" />
-            </button>
+            </a>
             <button type="button" onClick={() => setStep(0)} className={`${OUTLINE} min-h-11 px-3.5 text-[14px]`}>
               Start over
             </button>
@@ -151,14 +150,13 @@ function FeaturedCard({ item, badge, planned, owned }: { readonly item: StoreCar
 }
 
 /**
- * The tool kit builder (mockup 1's band) and the tools under it. The builder's answers open one of our short lists
- * here; nothing is sent anywhere and no AI is asked. Before anyone picks, the tools shown are the mockup's featured five.
+ * The tool kit builder (mockup 1's band) and the tools under it. Nothing is sent anywhere and no AI is asked. Before
+ * anyone picks a short list, the tools shown are the mockup's featured five.
  */
 export function KitAndPicks({ items, notice }: { readonly items: readonly StoreCard[]; readonly notice: ReactNode }) {
   const job = jobById(useStoreJob());
   const have = useOwnedTools();
   const plan = usePlannedTools();
-  const [budget, setBudget] = useState<PriceTier | null>(null);
 
   // A shared link to one list (a video about contactors links /tools?for=electrical) lands on that list.
   useEffect(() => {
@@ -171,12 +169,9 @@ export function KitAndPicks({ items, notice }: { readonly items: readonly StoreC
   const shown = job
     ? job.picks.flatMap((slug) => { const item = find(slug); return item ? [{ item, badge: listBadge(item.slug, item.stage) as string }] : []; })
     : FEATURED.flatMap(({ slug, badge }) => { const item = find(slug); return item ? [{ item, badge }] : []; });
-  const over = (item: StoreCard) => budget !== null && item.tier !== null && item.tier > budget;
-  const later = shown.filter((s) => over(s.item)).length;
   const owned = shown.filter((s) => have.includes(s.item.slug)).length;
 
   const featured = () => {
-    setBudget(null);
     const url = new URL(window.location.href);
     url.searchParams.delete("for");
     url.hash = "";
@@ -196,11 +191,11 @@ export function KitAndPicks({ items, notice }: { readonly items: readonly StoreC
             <p className={EYEBROW}>Build your tool bag</p>
             <h2 id="builder-title" className={`${SERIF} mt-2 text-[1.9rem] leading-[1.08] text-[#fbf7ec] sm:text-[2.3rem]`}>Your Personalized HVAC Tool Kit</h2>
             <p className="mt-2.5 max-w-[26rem] text-[14.5px] leading-relaxed text-[#e4ddcc]">Answer a few quick questions and get a tool list for your work, your budget and your experience.</p>
-            <Link href={TOOL_BAG_PATH} data-track="store-builder-whole" className={`${GOLD} mt-4`}>
+            <Link href={TOOL_BUILDER_PATH} data-track="store-builder-whole" className={`${GOLD} mt-4`}>
               Start the Tool Bag Builder <ArrowRight aria-hidden="true" className="h-4 w-4 shrink-0" />
             </Link>
           </div>
-          <Stepper onKit={(id, b) => { setBudget(b); openList(id); }} />
+          <Stepper />
         </div>
       </section>
 
@@ -210,10 +205,9 @@ export function KitAndPicks({ items, notice }: { readonly items: readonly StoreC
             <div>
               <h2 id="picks-title" className={`${SERIF} text-[1.75rem] leading-[1.1] text-[#fbf7ec] sm:text-[2.25rem]`}>{job ? `${job.label}: what to buy, in order` : "Featured Tools"}</h2>
               <p aria-live="polite" className="mt-1.5 max-w-[46rem] text-[14.5px] leading-relaxed text-[#d9d2c2]">{job ? job.answer : "Five tools people ask about, and who should buy each one."}</p>
-              {job && (owned || later) ? (
+              {job && owned ? (
                 <p className="mt-1 text-[14px] text-[#f3ecdb]">
-                  {owned ? <><b className="font-semibold">You have {owned} of {shown.length}.</b>{" "}</> : null}
-                  {later ? <>{later} of these cost more than your budget: save up for them.</> : null}
+                  <b className="font-semibold">You have {owned} of {shown.length}.</b>
                 </p>
               ) : null}
             </div>
@@ -229,7 +223,7 @@ export function KitAndPicks({ items, notice }: { readonly items: readonly StoreC
           <ul style={{ ["--n" as string]: Math.max(shown.length, 5) }} className="mt-3 flex snap-x snap-mandatory gap-3 overflow-x-auto max-md:-mx-4 max-md:scroll-px-4 max-md:px-4 max-md:pb-2 md:grid md:grid-cols-3 md:overflow-visible xl:grid-cols-[repeat(var(--n),minmax(0,1fr))]">
             {shown.map(({ item, badge }) => (
               <li key={item.slug} className="w-[76%] shrink-0 snap-start sm:w-[46%] md:w-auto">
-                <FeaturedCard item={item} badge={over(item) ? "Save up for this" : badge} planned={plan.includes(item.slug)} owned={have.includes(item.slug)} />
+                <FeaturedCard item={item} badge={badge} planned={plan.includes(item.slug)} owned={have.includes(item.slug)} />
               </li>
             ))}
           </ul>

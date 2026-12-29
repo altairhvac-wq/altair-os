@@ -9,7 +9,7 @@ import { AnalyticsPanel, BarList, DataTable, EmptyState, Kpi, KpiGrid } from "./
  */
 export function StoreTab({ store }: { store: StoreSummary | null }) {
   if (!store) return <EmptyState title="Not measured yet" description="The store's counts come from the engagement counts (migration 209)." />;
-  if (!store.visitors && !store.opened && !store.clicks && !store.fromLab && !store.jobs.length && !store.wants.length) {
+  if (!store.visitors && !store.opened && !store.clicks && !store.fromLab && !store.jobs.length && !store.wants.length && !store.builderStarts && !store.added && !store.compared) {
     return <EmptyState title="No store visits in this period" description="Visits, tools opened and shop clicks show here once people find /tools." />;
   }
   const pct = (n: number, of: number) => (of > 0 ? `${Math.round((100 * n) / of)}%` : "\u2014");
@@ -29,8 +29,14 @@ export function StoreTab({ store }: { store: StoreSummary | null }) {
         <Kpi label="Clicks to a shop" value={String(store.clicks)} hint={`${store.clickers} ${store.clickers === 1 ? "person" : "people"}`} counted="Presses on a shop button. Not sales: only the shop's own report knows those." />
         <Kpi label="Came back another day" value={String(store.returning)} counted="People who had been to the store on an earlier day, in the same browser." />
       </KpiGrid>
+      <KpiGrid columns={4}>
+        <Kpi label="Tool bag builder started" value={String(store.builderStarts)} counted="People who answered the first question of the builder." />
+        <Kpi label="Lists built" value={String(store.builderDone)} counted="People who reached their finished tool list." />
+        <Kpi label="Added a tool to a list" value={String(store.added)} counted="Different people per tool, added up. Saving a tool is not buying it." />
+        <Kpi label="Opened a comparison" value={String(store.compared)} counted="Different people per comparison, added up across kinds of tool." />
+      </KpiGrid>
       <div className="grid gap-3 lg:grid-cols-2">
-        <AnalyticsPanel title="What work they picked" counted="People who tapped a kind of work on the store's front page.">
+        <AnalyticsPanel title="What work they picked" counted="People who tapped a kind of work or a service call on the store's front page.">
           <BarList rows={store.jobs.map((j) => ({ label: j.label, value: j.people }))} valueLabel="People" emptyTitle="Nobody has picked yet." />
         </AnalyticsPanel>
         <AnalyticsPanel title="What they wish we had" counted="People who tapped a tool we don't carry. This is the list to look at before buying stock.">

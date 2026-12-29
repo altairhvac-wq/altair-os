@@ -8,6 +8,8 @@ import { RETAILERS } from "./types";
  *
  * Labels: store-visit-<source>, store-back, store-open-<tool>, store-lab-<tool>, store-go-<place>-<tool>-<retailer>,
  * store-cart-<day|whole> (the bag's "Add to Amazon cart" button, by which bag was showing),
+ * the storefront's builder and comparisons: store-builder-start, store-builder-done-<career>, store-add-<tool> (put on the
+ * list), store-compare-<group>,
  * and what people tell us with a tap: store-job-<job>, store-have-<tool>, store-want-<thing>. Those three are the
  * market research: what work brings people here, what they already own, and what they came for and didn't find.
  *
@@ -28,7 +30,7 @@ export const STORE_SOURCES = {
 } as const;
 export type StoreSource = keyof typeof STORE_SOURCES;
 
-export const STORE_PLACES = { pick: "The \"what to buy\" list", bag: "The whole-bag checklist", shelf: "The shelf", ladder: "A ladder (when to step up)", tool: "The tool's own page", guide: "A buying guide", lab: "The Lab's finished-call report", lesson: "A School lesson" } as const;
+export const STORE_PLACES = { pick: "The \"what to buy\" list", bag: "The whole-bag checklist", shelf: "The shelf", ladder: "A ladder (when to step up)", tool: "The tool's own page", guide: "A buying guide", lab: "The Lab's finished-call report", lesson: "A School lesson", builder: "The tool bag builder", compare: "A comparison", call: "A service call list", catalog: "The catalog" } as const;
 export type StorePlace = keyof typeof STORE_PLACES;
 
 export const storeVisitLabel = (s: StoreSource) => `${STORE_PREFIX}visit-${s}`;
@@ -39,6 +41,11 @@ export const storeGoLabel = (place: StorePlace, slug: string, retailer: string) 
 
 /** The bag's one button that offers several tools to the shopper's Amazon cart. */
 export const storeCartLabel = (whole: boolean) => `${STORE_PREFIX}cart-${whole ? "whole" : "day"}`;
+
+export const storeBuilderStartLabel = `${STORE_PREFIX}builder-start`;
+export const storeBuilderDoneLabel = (career: string) => `${STORE_PREFIX}builder-done-${career}`;
+export const storeAddLabel = (slug: string) => `${STORE_PREFIX}add-${slug}`;
+export const storeCompareLabel = (group: string) => `${STORE_PREFIX}compare-${group}`;
 
 export const storeJobLabel = (job: string) => `${STORE_PREFIX}job-${job}`;
 export const storeHaveLabel = (slug: string) => `${STORE_PREFIX}have-${slug}`;
@@ -84,6 +91,12 @@ export type StoreSummary = {
   readonly retailers: readonly { readonly retailer: string; readonly clicks: number }[];
   /** People who picked each kind of work. */
   readonly jobs: readonly { readonly label: string; readonly people: number }[];
+  /** People who started the tool bag builder, and who reached their list. */
+  readonly builderStarts: number;
+  readonly builderDone: number;
+  /** People who put a tool on their list, and who opened a comparison. */
+  readonly added: number;
+  readonly compared: number;
   /** People who asked for something we don't have. */
   readonly wants: readonly { readonly label: string; readonly people: number }[];
 };
@@ -106,6 +119,10 @@ export function summarizeStore(rows: readonly Row[]): StoreSummary {
   const wants = new Map<string, number>();
   const bump = <K,>(m: Map<K, number>, k: K, n: number) => m.set(k, (m.get(k) ?? 0) + n);
   let returning = 0;
+  let builderStarts = 0;
+  let builderDone = 0;
+  let added = 0;
+  let compared = 0;
   for (const { label, events, visitors } of rows) {
     if (!label.startsWith(STORE_PREFIX)) continue;
     if (label === STORE_BACK_LABEL) {
@@ -119,6 +136,10 @@ export function summarizeStore(rows: readonly Row[]): StoreSummary {
     else if (step === "have" && rest.length) tool(rest.join("-")).have += visitors;
     else if (step === "job" && rest.length) bump(jobs, rest.join("-"), visitors);
     else if (step === "want" && rest.length) bump(wants, rest.join("-"), visitors);
+    else if (step === "builder" && rest[0] === "start") builderStarts += visitors;
+    else if (step === "builder" && rest[0] === "done") builderDone += visitors;
+    else if (step === "add" && rest.length) added += visitors;
+    else if (step === "compare" && rest.length) compared += visitors;
     else if (step === "go" && rest.length >= 3 && isPlace(rest[0]) && isRetailer(rest[rest.length - 1])) {
       const t = tool(rest.slice(1, -1).join("-"));
       t.clicks += events;
@@ -136,6 +157,10 @@ export function summarizeStore(rows: readonly Row[]): StoreSummary {
     wants: named(wants, STORE_WANTS),
     visitors: [...sources.values()].reduce((a, b) => a + b, 0),
     returning,
+    builderStarts,
+    builderDone,
+    added,
+    compared,
     opened: sum("opened"),
     clicks: sum("clicks"),
     clickers: sum("clickers"),
