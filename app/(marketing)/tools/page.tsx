@@ -50,8 +50,8 @@ import { toolName } from "@/shared/lib/store/types";
  *   3b. "When to step up": three ladders (meters, charging, bags), each rung with who it is for and when to skip it.
  *   4. Every tool, by shelf, with chips that stay under the menu on a phone. The Start Here six are marked there, not
  *      sold twice. Nothing is tagged "New".
- * Photos are real or they are not there: a tool with no photo we may use shows a tile that says "Photo coming"
- * (shared/lib/store/photos.ts).
+ * Photos are real or they are not there: a tool with no photo we may use shows its maker's own video
+ * (shared/lib/store/videos.ts), or no picture box at all (shared/lib/store/photos.ts).
  *
  * The whole bag (owner, 2026-12-27) is its own page, /tools/bag: every kind of tool a tech carries, each marked "Cheap is
  * fine" or "Spend here" with the reason (shared/lib/store/bag.ts). The first thing after the six cards leads there, and

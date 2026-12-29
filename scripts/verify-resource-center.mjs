@@ -630,7 +630,9 @@ const catalog = await loadPureModule(FILES.catalog, "res-cat");
   const FEATURED_PLAYER = "shared/components/resources/school/FeaturedLesson.tsx";
   // A free tool's own business-channel video, below the tool (owner, 2026-12-19): the same rule.
   const TOOL_PLAYER = "shared/components/resources/ToolVideo.tsx";
-  const iframes = sources.filter((p) => /<iframe/i.test(read(p)) && ![...OWN_EMBED_FILES, LESSON_PLAYER, FEATURED_PLAYER, TOOL_PLAYER].includes(p.split("\\").join("/")));
+  // A tool maker's own video, standing in for a store picture until there is a photo (owner, 2026-12-28): the same rule.
+  const STORE_PLAYER = "shared/components/resources/store/VideoPicture.tsx";
+  const iframes = sources.filter((p) => /<iframe/i.test(read(p)) && ![...OWN_EMBED_FILES, LESSON_PLAYER, FEATURED_PLAYER, TOOL_PLAYER, STORE_PLAYER].includes(p.split("\\").join("/")));
   check("no other iframes (other videos are links to YouTube)", iframes.length === 0, iframes);
   const player = read(LESSON_PLAYER);
   check(
@@ -655,6 +657,14 @@ const catalog = await loadPureModule(FILES.catalog, "res-cat");
       /\{playing \? \(\s*<iframe/.test(toolPlayer) &&
       /useState\(false\)/.test(toolPlayer) &&
       toolPlayer.includes("https://www.youtube-nocookie.com/embed/"),
+  );
+  const storePlayer = read(STORE_PLAYER);
+  check(
+    "a store picture's video loads only after a press, from YouTube's no-cookie address",
+    (storePlayer.match(/<iframe/g) ?? []).length === 1 &&
+      /\{open \? \(\s*<iframe/.test(storePlayer) &&
+      /useState\(false\)/.test(storePlayer) &&
+      storePlayer.includes("https://www.youtube-nocookie.com/embed/"),
   );
   check(
     "the only frames are this site's own embed pages",

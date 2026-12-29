@@ -24,7 +24,7 @@ import { TOOL_CATALOG } from "@/shared/lib/store/catalog";
  * also drops the camera's metadata (where it was taken); the server still enforces the size. The path is built from a
  * slug that is in the catalog, never from anything the browser sent.
  *
- * Reading never throws: with no keys (CI builds) or a storage hiccup the store shows its "Photo coming" tiles.
+ * Reading never throws: with no keys (CI builds) or a storage hiccup the store shows videos, or no picture.
  */
 export const OWN_PHOTO_BUCKET = "directory-public";
 /** Only the live site reads and writes the live folder. */

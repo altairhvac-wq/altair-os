@@ -98,7 +98,7 @@ export default async function ToolPage({ params }: Props) {
           ) : video ? (
             <div className="md:order-2">
               <VideoPicture video={video} what={name} wide />
-              <p className={`mt-1.5 text-[12px] ${dark.soft}`}>{video.channel}&rsquo;s own video. Tap to watch.</p>
+              <p className={`mt-1.5 text-[12px] ${dark.soft}`}>Video by {video.channel}. Tap to watch.</p>
             </div>
           ) : null}
           <div className="min-w-0">

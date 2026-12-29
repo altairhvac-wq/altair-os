@@ -2,7 +2,7 @@
  * The tool store's photo list: every tool that still needs a real photo, in the order to shoot them.
  *
  * The store never shows a drawing, an AI image or a picture copied from a shop. A tool with no photo we may use shows
- * a tile that says "Photo coming" (shared/lib/store/photos.ts). This prints what is missing so the owner can shoot
+ * its maker's video or no picture (shared/lib/store/photos.ts). This prints what is missing so the owner can shoot
  * them in batches: the tools behind the three doors at the top first, then the rest by shelf.
  *
  *   node --experimental-strip-types --no-warnings --import ./scripts/lib/ts-alias-loader-register.mjs scripts/store-missing-photos.mjs
