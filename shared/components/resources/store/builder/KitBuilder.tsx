@@ -37,6 +37,8 @@ const KIT_KEY = "altair_store_kit_v1";
 const STEPS = ["Career", "Work", "Budget", "You own", "Shop supplies", "Your kit"] as const;
 const QUESTIONS = ["Where are you in your career?", "What work will you do?", "What is your budget?", "What do you already have?", "What does your shop supply?", "Your kit, in buying order"] as const;
 const LAST = STEPS.length - 1;
+/** How many of "Buy first" show before "Show all". The later groups start closed. Printing shows everything. */
+const FIRST_ROWS = 8;
 const money = (n: number) => "$" + n.toLocaleString("en-US");
 const CHOICE = `flex min-h-[5rem] flex-col items-start justify-center gap-1 rounded-xl border px-4 py-3 text-left ${RING}`;
 const CHOICE_OFF = "border-[#c9a34e]/30 bg-[#14130f] hover:border-[#f1d58b]";
@@ -108,6 +110,7 @@ export function KitBuilder({ items, notice }: { readonly items: readonly StoreCa
   const ownedNeeds = BAG_NEEDS.filter((n) => have.includes(n.pick) || (n.other && have.includes(n.other.slug))).map((n) => n.id);
   const full: KitAnswers = { ...answers, owned: [...new Set([...answers.owned, ...ownedNeeds])] };
   const [shared, setShared] = useState("");
+  const [open, setOpen] = useState<readonly string[]>([]);
 
   const go = (next: Partial<KitAnswers>, to: number) => {
     const a = { ...full, ...next };
@@ -151,7 +154,7 @@ export function KitBuilder({ items, notice }: { readonly items: readonly StoreCa
     setShared(`${inside.length} tools are on your list in My bag.`);
   };
 
-  const row = (i: KitItem) => {
+  const row = (i: KitItem, folded: boolean) => {
     const item = find(i.slug)!;
     const picture = pictureOf(item);
     const need = i.need;
@@ -160,8 +163,8 @@ export function KitBuilder({ items, notice }: { readonly items: readonly StoreCa
     const planned = plan.includes(item.slug);
     const over = i.bucket !== "ask" && !fits.has(i.key);
     return (
-      <li key={i.key} data-kit={i.key} className="kit-item flex gap-3.5 rounded-xl border border-[#c9a34e]/30 bg-[linear-gradient(180deg,#171510,#0f0e0b)] p-3">
-        <Link href={toolPath(item.slug)} tabIndex={-1} aria-hidden="true" className={`relative h-24 w-24 shrink-0 self-start overflow-hidden rounded-lg sm:h-28 sm:w-28 print:hidden ${picture ? "bg-white" : "bg-[#121110]"}`}>
+      <li key={i.key} data-kit={i.key} className={`kit-item gap-3 rounded-xl border border-[#c9a34e]/30 bg-[linear-gradient(180deg,#171510,#0f0e0b)] p-3 sm:gap-3.5 ${folded ? "hidden print:flex" : "flex"}`}>
+        <Link href={toolPath(item.slug)} tabIndex={-1} aria-hidden="true" className={`relative h-16 w-16 shrink-0 self-start overflow-hidden rounded-lg sm:h-28 sm:w-28 print:hidden ${picture ? "bg-white" : "bg-[#121110]"}`}>
           {picture?.own ? (
             // eslint-disable-next-line @next/next/no-img-element -- our own photo, already a small square
             <img src={picture.src} alt="" loading="lazy" className="absolute inset-0 h-full w-full object-contain" />
@@ -179,16 +182,16 @@ export function KitBuilder({ items, notice }: { readonly items: readonly StoreCa
             {need ? <CallMark call={need.call} /> : null}
             {over ? <span className="rounded-full border border-amber-400/60 px-2 text-[11px] font-bold text-amber-200">Save up</span> : null}
           </p>
-          <p className="mt-1 text-[13px] leading-snug text-[#e4ddcc]">{i.upgrade ? `When: ${need!.other!.when}.` : need ? need.why : "Ask which edition your class uses before you buy it."}</p>
-          <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 print:hidden">
+          <p className="mt-1 text-[13px] leading-snug text-[#e4ddcc] max-sm:line-clamp-2 print:block">{i.upgrade ? `When: ${need!.other!.when}.` : need ? need.why : "Ask which edition your class uses before you buy it."}</p>
+          <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 sm:gap-x-4 print:hidden">
             <BuyButton link={item.buy[0]} slug={item.slug} name={item.name} place="builder" look="plain" tone="dark" short />
             <button type="button" aria-pressed={planned} onClick={() => { setToolPlanned(item.slug, !planned); if (!planned) trackEngagement("calculator_used", storeAddLabel(item.slug)); }} className={`${SMALL} ${planned ? "text-emerald-300" : "text-[#f3ecdb]"}`}>
               {planned ? <Check aria-hidden="true" className="h-4 w-4" /> : <Plus aria-hidden="true" className="h-4 w-4 text-[#e2bd66]" />}
-              {planned ? "On my list" : "Add to my list"}<span className="sr-only">: {item.name}</span>
+              {planned ? "Added" : <>Add<span className="max-sm:sr-only"> to my list</span></>}<span className="sr-only">: {item.name}</span>
             </button>
-            <button type="button" onClick={() => ownTool(item.slug, true)} className={`${SMALL} text-[#cfc5ae] underline underline-offset-4`}>I have it<span className="sr-only">: {item.name}</span></button>
-            <button type="button" onClick={() => change({ removed: [...full.removed, i.key] })} className={`${SMALL} text-[#cfc5ae]`}>
-              <X aria-hidden="true" className="h-4 w-4" /> Remove<span className="sr-only">: {item.name}</span>
+            <button type="button" onClick={() => ownTool(item.slug, true)} className={`${SMALL} text-[#cfc5ae] underline underline-offset-4`}>Have it<span className="sr-only">: {item.name}</span></button>
+            <button type="button" onClick={() => change({ removed: [...full.removed, i.key] })} className={`${SMALL} min-w-8 justify-center text-[#cfc5ae]`}>
+              <X aria-hidden="true" className="h-4 w-4" /> <span className="max-sm:sr-only">Remove</span><span className="sr-only">: {item.name}</span>
             </button>
           </div>
           {other && need ? (
@@ -340,7 +343,12 @@ export function KitBuilder({ items, notice }: { readonly items: readonly StoreCa
               <section key={b.id} aria-labelledby={`bucket-${b.id}`} data-bucket={b.id} className="mt-7">
                 <h3 id={`bucket-${b.id}`} className={`${SERIF} text-[1.35rem] leading-tight text-[#fbf7ec]`}>{words.title} <span className="text-[#e2bd66]">{list.length}</span></h3>
                 <p className="mt-0.5 max-w-[46rem] text-[13.5px] leading-snug text-[#cfc5ae]">{words.note}</p>
-                <ul className="mt-3 grid gap-3 lg:grid-cols-2">{list.map(row)}</ul>
+                <ul className="mt-3 grid gap-3 lg:grid-cols-2">{list.map((i, at) => row(i, !open.includes(b.id) && at >= (b.id === "first" ? FIRST_ROWS : 0)))}</ul>
+                {list.length > (b.id === "first" ? FIRST_ROWS : 0) ? (
+                  <button type="button" data-bucket-toggle={b.id} aria-expanded={open.includes(b.id)} onClick={() => setOpen((o) => flip(o, b.id))} className={`no-print mt-3 ${OUTLINE} min-h-11 text-[14px]`}>
+                    {open.includes(b.id) ? "Show fewer" : b.id === "first" ? `Show all ${list.length}` : `Show these ${list.length}`}
+                  </button>
+                ) : null}
               </section>
             );
           })}

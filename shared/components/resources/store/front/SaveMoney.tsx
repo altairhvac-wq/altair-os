@@ -13,7 +13,11 @@ const CHEAP = ["voltage-tester", "multi-bit", "nut-drivers", "pocket-thermometer
 const SPEND = ["clamp-meter", "lockout", "adjustable-wrenches", "needle-nose", "diagonal-cutters", "vacuum-gauge"];
 
 const CARD = "rounded-xl border bg-[linear-gradient(180deg,#171510,#0f0e0b)] p-4 sm:p-5";
-const ITEM = `block rounded-sm py-1.5 text-[14px] leading-snug text-[#e4ddcc] ${RING}`;
+/** (Two lines of the reason on a phone: the tool's own page has all of it.) */
+const ITEM = `block rounded-sm py-1.5 text-[14px] leading-snug text-[#e4ddcc] max-sm:line-clamp-2 ${RING}`;
+
+/** A label as a sentence: "Nut drivers, 1/4 and 5/16 in." has its full stop already. */
+const full = (label: string) => (label.endsWith(".") ? label : `${label}.`);
 
 /**
  * "Not every tool needs to be expensive." (the brief's Phase 9): Altair's buying rule as three columns. Where to save
@@ -43,7 +47,7 @@ export function SaveMoney({ items }: { readonly items: readonly StoreCard[] }) {
             <h3 className="flex items-center gap-2 text-[1.15rem] font-bold text-[#fbf7ec]"><Check aria-hidden="true" className="h-5 w-5 text-emerald-300" /> Cheap is fine</h3>
             <ul className="mt-2 divide-y divide-[#c9a34e]/15">
               {needs(CHEAP).map((n) => (
-                <li key={n.id}><Link href={toolPath(n.pick)} className={ITEM}><b className="font-semibold text-[#fbf7ec]">{n.label}.</b> {n.why}</Link></li>
+                <li key={n.id}><Link href={toolPath(n.pick)} className={ITEM}><b className="font-semibold text-[#fbf7ec]">{full(n.label)}</b> {n.why}</Link></li>
               ))}
             </ul>
           </div>
@@ -51,7 +55,7 @@ export function SaveMoney({ items }: { readonly items: readonly StoreCard[] }) {
             <h3 className="flex items-center gap-2 text-[1.15rem] font-bold text-[#fbf7ec]"><ShieldCheck aria-hidden="true" className="h-5 w-5 text-[#e2bd66]" /> Spend here</h3>
             <ul className="mt-2 divide-y divide-[#c9a34e]/15">
               {needs(SPEND).map((n) => (
-                <li key={n.id}><Link href={toolPath(n.pick)} className={ITEM}><b className="font-semibold text-[#fbf7ec]">{n.label}.</b> {n.why}</Link></li>
+                <li key={n.id}><Link href={toolPath(n.pick)} className={ITEM}><b className="font-semibold text-[#fbf7ec]">{full(n.label)}</b> {n.why}</Link></li>
               ))}
             </ul>
           </div>
