@@ -6,6 +6,8 @@
 export const SERIF = "font-[family-name:var(--font-altair-heading)] font-bold";
 export const SANS = "font-[family-name:var(--font-altair-ui)]";
 export const WIDE = "mx-auto w-full max-w-[86rem] px-4 sm:px-8";
+/** The cards and tiles under the hero run nearly edge to edge, as mockup 2 draws them. */
+export const TOP = "mx-auto w-full max-w-[92rem] px-4 sm:px-6 lg:px-10";
 
 const ring = "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#f1d58b] focus-visible:ring-offset-2 focus-visible:ring-offset-[#0b0a08]";
 export const RING = ring;

@@ -30,12 +30,12 @@ export function StoreHero() {
         <div aria-hidden="true" className="absolute inset-0 bg-[linear-gradient(0deg,#0b0a08_0%,transparent_34%)] lg:bg-[linear-gradient(90deg,#0b0a08_0%,rgba(11,10,8,0.55)_10%,rgba(11,10,8,0)_30%),linear-gradient(0deg,rgba(11,10,8,0.55)_0%,transparent_22%)]" />
       </div>
 
-      <div className={`${WIDE} relative pb-7 lg:pb-9 lg:pt-10`}>
+      <div className={`${WIDE} relative pb-6 lg:pb-6 lg:pt-7`}>
         <div className="max-w-[40rem]">
           <p className={EYEBROW}>
             Altair Tool Store <span aria-hidden="true">&middot;</span> Built for the trade
           </p>
-          <h1 id="store-title" className={`${SERIF} mt-2.5 text-[2.45rem] leading-[1.02] text-[#fbf7ec] sm:text-[3.5rem] lg:text-[3.9rem]`}>
+          <h1 id="store-title" className={`${SERIF} mt-2.5 text-[2.45rem] leading-[1.02] text-[#fbf7ec] sm:text-[3.5rem] lg:text-[4rem] xl:text-[4.5rem]`}>
             <span className="block">The Right Tools.</span>
             <span className="block">
               The <span className="text-[#f1d58b]">First Time.</span>
