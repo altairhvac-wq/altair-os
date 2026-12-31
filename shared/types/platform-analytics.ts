@@ -16,6 +16,8 @@ export type NamedCount = { label: string; value: number; secondary?: number };
 export type PlatformAnalyticsTracking = {
   /** Migration 202 applied and readable. */
   available: boolean;
+  /** True only when the tracking setup is not there. False when it is there but the figures failed to load. */
+  missing: boolean;
   reason: string | null;
   trackingSince: string | null;
   lastEventAt: string | null;

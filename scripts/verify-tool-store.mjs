@@ -25,7 +25,7 @@ import { VERDICTS } from "@/shared/lib/store/verdicts.ts";
 import { DEFAULT_JOB, FEATURED, STORE_DOORS, STORE_WANTS, TOOL_JOBS, doorByJob, jobById } from "@/shared/lib/store/jobs.ts";
 import { ART_NOTE, artSrc, CATEGORY_ART, TOOL_ART } from "@/shared/lib/store/art.ts";
 import { TOOL_BAG_PATH, TOOL_BUILDER_PATH, TOOL_GUIDES_PATH, toolPath } from "@/shared/lib/store/paths.ts";
-import { STORE_BACK_LABEL, STORE_PLACES, STORE_SOURCES, storeGoLabel, storeHaveLabel, storeJobLabel, storeLabLabel, storeWantLabel, storeOpenLabel, storeSource, storeVisitLabel, summarizeStore } from "@/shared/lib/store/analytics.ts";
+import { STORE_BACK_LABEL, STORE_PLACES, STORE_SOURCES, storeCartLabel, storeGoLabel, storeHaveLabel, storeJobLabel, storeLabLabel, storeWantLabel, storeOpenLabel, storeSource, storeVisitLabel, summarizeStore } from "@/shared/lib/store/analytics.ts";
 import { allowanceOf, answersQuery, buildKit, CLASS_BOOK, DEFAULT_ANSWERS, EMPLOYER_NEEDS, KIT_BUCKETS, KIT_BUDGETS, KIT_CAREERS, KIT_WORK, planningTotal, readAnswers, STEP_UPS, withinBudget } from "@/shared/lib/store/builder.ts";
 import { openLessons } from "@/shared/lib/resources/school.ts";
 import { OWN_PHOTO_BUCKET, OWN_PHOTO_FOLDER, OWN_PHOTO_MAX_BYTES, readOwnPhotos, removeOwnPhoto, saveOwnPhoto } from "@/lib/store/own-photos.ts";
@@ -345,6 +345,10 @@ const s = summarizeStore([
   { label: storeHaveLabel("fluke-902-fc"), events: 2, visitors: 2 }, { label: storeGoLabel("pick", "klein-cl320kit", "amazon"), events: 1, visitors: 1 }, { label: "store-job-nothing", events: 4, visitors: 4 }, { label: "store-go-nowhere-x-amazon", events: 9, visitors: 9 }, { label: "lab-home", events: 9, visitors: 9 },
 ]);
 ok("the summary adds up", s.visitors === 6 && s.returning === 1 && s.opened === 3 && s.clicks === 6 && s.clickers === 4 && s.fromLab === 2 && s.tools[0].slug === "fluke-902-fc" && s.places.length === 3, JSON.stringify(s));
+const cart = summarizeStore([
+  { label: storeCartLabel(false), events: 3, visitors: 2 }, { label: storeCartLabel(true), events: 1, visitors: 1 }, { label: storeGoLabel("bag", "fluke-902-fc", "amazon"), events: 2, visitors: 1 }, { label: "store-cart-nothing", events: 9, visitors: 9 },
+]);
+ok("the cart button counts as a click to a shop", cart.clicks === 6 && cart.clickers === 4 && cart.cartClicks === 4 && cart.places.find((p) => p.place === "cart")?.clicks === 4 && cart.retailers.length === 1 && cart.retailers[0].clicks === 6 && cart.tools.length === 1 && cart.tools[0].clicks === 2, JSON.stringify(cart));
 ok("what people picked, own and wish for is counted", s.jobs.length === 2 && s.jobs[0].label === "Starting work" && s.jobs[0].people === 7 && s.wants.length === 1 && s.wants[0].label === "Torch kit" && s.tools.find((t) => t.slug === "fluke-902-fc").have === 2, JSON.stringify([s.jobs, s.wants]));
 const O = "https://altair-op.com";
 for (const [input, want] of [
