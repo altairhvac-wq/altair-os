@@ -24,7 +24,7 @@ import { MOVABLE_CATEGORIES, NO_OVERRIDES, RETAILERS, TOOL_CATEGORIES } from "@/
 import { VERDICTS } from "@/shared/lib/store/verdicts.ts";
 import { DEFAULT_JOB, FEATURED, STORE_DOORS, STORE_WANTS, TOOL_JOBS, doorByJob, jobById } from "@/shared/lib/store/jobs.ts";
 import { ART_NOTE, artSrc, CATEGORY_ART, TOOL_ART } from "@/shared/lib/store/art.ts";
-import { TOOL_BAG_PATH, TOOL_BUILDER_PATH, TOOL_GUIDES_PATH, toolPath } from "@/shared/lib/store/paths.ts";
+import { TOOL_BAG_PATH, TOOL_BUILDER_PATH, TOOL_GUIDES_PATH, TOOL_LAB_PATH, toolPath } from "@/shared/lib/store/paths.ts";
 import { STORE_BACK_LABEL, STORE_PLACES, STORE_SOURCES, storeCartLabel, storeGoLabel, storeHaveLabel, storeJobLabel, storeLabLabel, storeWantLabel, storeOpenLabel, storeSource, storeVisitLabel, summarizeStore } from "@/shared/lib/store/analytics.ts";
 import { allowanceOf, answersQuery, buildKit, CLASS_BOOK, DEFAULT_ANSWERS, EMPLOYER_NEEDS, KIT_BUCKETS, KIT_BUDGETS, KIT_CAREERS, KIT_WORK, planningTotal, readAnswers, STEP_UPS, withinBudget } from "@/shared/lib/store/builder.ts";
 import { openLessons } from "@/shared/lib/resources/school.ts";
@@ -55,7 +55,7 @@ for (const t of TOOL_CATALOG) {
   ok(`${at} lessons are open`, t.lessons.every((s) => lessons.has(s)), t.lessons.filter((s) => !lessons.has(s)).join());
   ok(`${at} lab units are public`, t.lab.every((l) => UNITS.includes(l.unit)), t.lab.map((l) => l.unit).join());
   ok(`${at} line fits`, t.bestFor.length <= 160);
-  ok(`${at} is not a page of the store`, ![TOOL_BAG_PATH, TOOL_BUILDER_PATH, TOOL_GUIDES_PATH].includes(toolPath(at)));
+  ok(`${at} is not a page of the store`, ![TOOL_BAG_PATH, TOOL_BUILDER_PATH, TOOL_GUIDES_PATH, TOOL_LAB_PATH].includes(toolPath(at)));
   if (t.added) ok(`${at} went on the shelf on a real day`, /^20\d\d-\d\d-\d\d$/.test(t.added) && !Number.isNaN(Date.parse(t.added)));
   if (t.category === "books") ok(`${at} is found by its ISBN and has its title`, /^97[89]\d{10}$/.test(t.search) && t.name === t.model && t.specs.some(([label]) => label === "ISBN"));
   else ok(`${at} has no title of its own`, t.name === undefined);
@@ -393,6 +393,8 @@ ok("the builder says its money is for planning", /Planning figures, not prices/.
 ok("visitors reach it signed out", read("lib/supabase/middleware.ts").includes("pathname === TOOLS_PATH"));
 ok("crawlers may read it", read("app/robots.ts").includes("TOOLS_PATH"));
 ok("the whole bag is a page of its own, in search and the sitemap", !read("app/(marketing)/tools/bag/page.tsx").includes("index: false") && read("app/sitemap.ts").includes("${origin}${TOOL_BAG_PATH}"));
+ok("the Lab's tools page lists the Lab's own tools and is in the sitemap", /LAB_TOOLS/.test(read("app/(marketing)/tools/lab/page.tsx")) && read("app/sitemap.ts").includes("${origin}${TOOL_LAB_PATH}"));
+ok("the Lab's front screen links to it on a phone and a computer, never on a class sheet", read("shared/components/resources/hvac-lab/LabHome.tsx").split("href={TOOL_LAB_PATH}").length === 3 && read("shared/components/resources/hvac-lab/LabHome.tsx").indexOf("href={TOOL_LAB_PATH}") > read("shared/components/resources/hvac-lab/LabHome.tsx").indexOf("{sheet ? null : <>"));
 ok("nothing on the store pops up", !/role="dialog"|createPortal|setTimeout/.test(["StoreShelf", "StoreWants", "StoreBag", "BagBuilder", "StoreParts", "BuyButton", "front/StoreHero", "front/CareerStages", "front/CategoryGrid", "front/KitAndPicks", "front/LowerBands", "front/ServiceCalls", "front/Comparisons", "front/SaveMoney", "builder/KitBuilder"].map((f) => read(`shared/components/resources/store/${f}.tsx`)).join("")));
 ok("it is in the sitemap", read("app/sitemap.ts").includes("toolGuidePath(g.slug)") && read("app/sitemap.ts").includes("toolPath(t.slug)"));
 const action = read("app/actions/platform-store.ts");

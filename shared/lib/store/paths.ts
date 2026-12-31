@@ -7,5 +7,7 @@ export const TOOL_BAG_PATH = "/tools/bag";
 export const TOOL_BUILDER_PATH = "/tools/builder";
 export const STORE_ADMIN_PATH = "/platform/store";
 
+/** The short list of the tools the HVAC Lab's calls use, linked from the Lab's front screen. */
+export const TOOL_LAB_PATH = `${TOOLS_PATH}/lab`;
 export const toolPath = (slug: string): string => `${TOOLS_PATH}/${slug}`;
 export const toolGuidePath = (slug: string): string => `${TOOL_GUIDES_PATH}/${slug}`;

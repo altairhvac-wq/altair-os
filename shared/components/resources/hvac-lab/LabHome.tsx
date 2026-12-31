@@ -2,6 +2,7 @@
 
 import { ArrowRight, BatteryCharging, ChevronRight, CircuitBoard, ClipboardList, Fan, Flame, Fuel, Gauge, GraduationCap, Lightbulb, Users, Play, Plug, Radio, ShieldCheck, Shuffle, Snowflake, Sparkles, Thermometer, ToggleRight, Wind, Wrench, Zap } from "lucide-react";
 import dynamic from "next/dynamic";
+import Link from "next/link";
 import { useCallback, useEffect, useState, useSyncExternalStore, useId, type CSSProperties } from "react";
 import { createPortal } from "react-dom";
 import type { AnyKit } from "@/shared/lib/hvac-lab/kit";
@@ -23,6 +24,7 @@ import { type Sheet, type SheetCall, type Work, NO_WORK, callId, passed, readShe
 import { ClassBuilder, ClassView } from "./ClassSheet";
 import { emptyProgress, pickCall, readProgress, sectionProgress, subscribe } from "@/shared/lib/hvac-lab/progress";
 import type { LabShop } from "@/shared/lib/store/lab-tools";
+import { TOOL_LAB_PATH } from "@/shared/lib/store/paths";
 import type { LabMode } from "./LabBench";
 import type { AppBrief } from "./LabAppShell";
 import { type FrontStart, openGameFront, useInLabApp } from "./LabAppCover";
@@ -290,7 +292,13 @@ export function LabHome({ shop }: { /** Amazon links for the tools a finished ca
         {game}
         <Units unit={unitId} testing={testing} onPick={(u) => { setUnitId(u); setSection(null); }} />
         <Ways unit={kit.id} hints={hints} onHints={setHints} onWatch={() => { setSection(null); start("watch", null, null, null); }} onSim={() => { setSection(null); start(sim, null, null, null); }} />
-        <h2 className="mt-1 text-[17px] font-semibold text-[#f7f3ea]">Or practice one part</h2>
+        {/* The tools link shares this heading's line, so nothing moves down the screen. */}
+        <div className="mt-1 flex flex-wrap items-center justify-between gap-x-3">
+          <h2 className="text-[17px] font-semibold text-[#f7f3ea]">Or practice one part</h2>
+          <Link href={TOOL_LAB_PATH} data-cta="hvac-lab-tools" className={`-my-1.5 inline-flex min-h-[2.25rem] items-center gap-1.5 rounded-sm text-[13.5px] font-semibold text-[#e2c27e] ${ring}`}>
+            <Wrench aria-hidden="true" className="h-4 w-4 text-[#d4af58]" /> Tools in these calls
+          </Link>
+        </div>
         <ul className="grid grid-cols-2 gap-2">
           <li className="col-span-2">
             <button
@@ -352,6 +360,9 @@ export function LabHome({ shop }: { /** Amazon links for the tools a finished ca
 
         <p className="-mt-1 flex flex-wrap items-center gap-x-5 gap-y-1 text-[14px] text-[#c9bfae]">
           <HintsSwitch hints={hints} onHints={setHints} />
+          <Link href={TOOL_LAB_PATH} data-cta="hvac-lab-tools" className={`inline-flex items-center gap-1.5 font-semibold text-[#e2c27e] underline-offset-4 hover:text-[#f7f3ea] hover:underline ${ring}`}>
+            <Wrench aria-hidden="true" className="h-4 w-4 text-[#d4af58]" /> Tools used in these calls
+          </Link>
           <button type="button" onClick={() => front("room")} data-cta="hvac-lab-together" className={`inline-flex items-center gap-1.5 font-semibold text-[#e2c27e] underline-offset-4 hover:text-[#f7f3ea] hover:underline ${ring}`}>
             <Users aria-hidden="true" className="h-4 w-4 text-[#d4af58]" /> Play a call with a friend
           </button>
