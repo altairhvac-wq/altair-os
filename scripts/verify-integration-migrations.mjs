@@ -594,6 +594,13 @@ const MIGRATIONS_WITH_REVIEWED_FUNCTIONS = new Map([
     "229_document_numbers_start_at_1001.sql",
     new Set(["document_number_base"]),
   ],
+  // 235 redefines web_analytics_left_out (migration 227) so the website figures
+  // finish in time. Same signature and rows, stable SQL, pinned search_path with
+  // pg_temp last, and it restates 227's grants: service_role only.
+  [
+    "235_web_analytics_left_out_speed.sql",
+    new Set(["web_analytics_left_out"]),
+  ],
 ]);
 
 for (const file of files) {

@@ -30,7 +30,7 @@ export const STORE_SOURCES = {
 } as const;
 export type StoreSource = keyof typeof STORE_SOURCES;
 
-export const STORE_PLACES = { pick: "The \"what to buy\" list", bag: "The whole-bag checklist", shelf: "The shelf", ladder: "A ladder (when to step up)", tool: "The tool's own page", guide: "A buying guide", lab: "The Lab's finished-call report", lesson: "A School lesson", builder: "The tool bag builder", compare: "A comparison", call: "A service call list", catalog: "The catalog" } as const;
+export const STORE_PLACES = { pick: "The \"what to buy\" list", bag: "The whole-bag checklist", shelf: "The shelf", ladder: "A ladder (when to step up)", tool: "The tool's own page", guide: "A buying guide", lab: "The Lab's finished-call report", lesson: "A School lesson", builder: "The tool bag builder", compare: "A comparison", call: "A service call list", catalog: "The catalog", cart: "The bag's Add to Amazon cart button" } as const;
 export type StorePlace = keyof typeof STORE_PLACES;
 
 export const storeVisitLabel = (s: StoreSource) => `${STORE_PREFIX}visit-${s}`;
@@ -84,6 +84,8 @@ export type StoreSummary = {
   readonly opened: number;
   readonly clicks: number;
   readonly clickers: number;
+  /** Presses on the bag's "Add to Amazon cart" button. Already inside clicks; it carries several tools, so no tool row has it. */
+  readonly cartClicks: number;
   readonly fromLab: number;
   readonly sources: readonly { readonly source: StoreSource; readonly visitors: number }[];
   readonly tools: readonly StoreToolCount[];
@@ -119,6 +121,8 @@ export function summarizeStore(rows: readonly Row[]): StoreSummary {
   const wants = new Map<string, number>();
   const bump = <K,>(m: Map<K, number>, k: K, n: number) => m.set(k, (m.get(k) ?? 0) + n);
   let returning = 0;
+  let cartClicks = 0;
+  let cartClickers = 0;
   let builderStarts = 0;
   let builderDone = 0;
   let added = 0;
@@ -140,6 +144,12 @@ export function summarizeStore(rows: readonly Row[]): StoreSummary {
     else if (step === "builder" && rest[0] === "done") builderDone += visitors;
     else if (step === "add" && rest.length) added += visitors;
     else if (step === "compare" && rest.length) compared += visitors;
+    else if (step === "cart" && rest.length === 1 && (rest[0] === "day" || rest[0] === "whole")) {
+      cartClicks += events;
+      cartClickers += visitors;
+      bump(places, "cart", events);
+      bump(retailers, "amazon", events);
+    }
     else if (step === "go" && rest.length >= 3 && isPlace(rest[0]) && isRetailer(rest[rest.length - 1])) {
       const t = tool(rest.slice(1, -1).join("-"));
       t.clicks += events;
@@ -162,8 +172,9 @@ export function summarizeStore(rows: readonly Row[]): StoreSummary {
     added,
     compared,
     opened: sum("opened"),
-    clicks: sum("clicks"),
-    clickers: sum("clickers"),
+    clicks: sum("clicks") + cartClicks,
+    clickers: sum("clickers") + cartClickers,
+    cartClicks,
     fromLab: sum("fromLab"),
     sources: [...sources].map(([source, visitors]) => ({ source, visitors })).sort((a, b) => b.visitors - a.visitors),
     tools: list,

@@ -26,7 +26,7 @@ export function StoreTab({ store }: { store: StoreSummary | null }) {
       <KpiGrid columns={4}>
         <Kpi label="Store visits" value={String(store.visitors)} counted="Different people who reached any store page, added up by where they came from (someone who came from two places counts twice)." />
         <Kpi label="Tools opened" value={String(store.opened)} counted="Different people per tool page, added up across tools." />
-        <Kpi label="Clicks to a shop" value={String(store.clicks)} hint={`${store.clickers} ${store.clickers === 1 ? "person" : "people"}`} counted="Presses on a shop button. Not sales: only the shop's own report knows those." />
+        <Kpi label="Clicks to a shop" value={String(store.clicks)} hint={`${store.clickers} ${store.clickers === 1 ? "person" : "people"}`} counted="Presses on a shop button or on the bag's Add to Amazon cart button. Not sales: only the shop's own report knows those." />
         <Kpi label="Came back another day" value={String(store.returning)} counted="People who had been to the store on an earlier day, in the same browser." />
       </KpiGrid>
       <KpiGrid columns={4}>
@@ -45,13 +45,13 @@ export function StoreTab({ store }: { store: StoreSummary | null }) {
         <AnalyticsPanel title="Where visits came from" counted="The page or site just before the store.">
           <BarList rows={store.sources.map((s) => ({ label: STORE_SOURCES[s.source], value: s.visitors }))} valueLabel="People" emptyTitle="No visits yet." />
         </AnalyticsPanel>
-        <AnalyticsPanel title="Clicks by kind of tool" counted="Presses on a shop button, by shelf.">
+        <AnalyticsPanel title="Clicks by kind of tool" counted="Presses on a shop button, by shelf. The cart button carries several tools, so it is not split here.">
           <BarList rows={byCategory} valueLabel="Clicks" emptyTitle="No shop clicks yet." />
         </AnalyticsPanel>
         <AnalyticsPanel title="Where the click happened" counted="Presses on a shop button, by the page it was on.">
           <BarList rows={store.places.map((p) => ({ label: STORE_PLACES[p.place], value: p.clicks }))} valueLabel="Clicks" emptyTitle="No shop clicks yet." />
         </AnalyticsPanel>
-        <AnalyticsPanel title="Which shop" counted="Presses, by the shop they went to.">
+        <AnalyticsPanel title="Which shop" counted="Presses, by the shop they went to, the cart button included.">
           <BarList rows={store.retailers.map((r) => ({ label: isRetailerId(r.retailer) ? RETAILERS[r.retailer].label : "The maker's own site", value: r.clicks }))} valueLabel="Clicks" emptyTitle="No shop clicks yet." />
         </AnalyticsPanel>
       </div>

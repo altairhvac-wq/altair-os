@@ -461,12 +461,18 @@ export async function getPlatformAnalytics(
   const trackingSince = summary?.tracking_since ?? null;
   const trackingMeasured = trackingAvailable && trackingSince != null;
   const trackingCoversRange = trackingMeasured && Date.parse(trackingSince as string) <= fromMs;
+  // Not set up yet, or set up and failing to load: two different things to tell the owner (2026-12-30, a timeout
+  // was announced as "not switched on").
+  const trackingMissing = Boolean(
+    summaryError &&
+      (summaryError.code === "PGRST202" || summaryError.code === "42883" || /does not exist|could not find the function/i.test(summaryError.message)),
+  );
   const trackingReason = summaryError
-    ? summaryError.code === "PGRST202" || summaryError.code === "42883" || /function|does not exist/i.test(summaryError.message)
+    ? trackingMissing
       ? TRACKING_MISSING_REASON
       : `Tracking data could not be read (${summaryError.code ?? "error"}).`
     : null;
-  if (summaryError && trackingReason !== TRACKING_MISSING_REASON) {
+  if (summaryError && !trackingMissing) {
     diagnostics.push(`platform_web_analytics_summary: ${summaryError.message}`);
   }
 
@@ -1009,7 +1015,7 @@ export async function getPlatformAnalytics(
   if (inactiveTrials.length > 0) {
     insights.push(`${inactiveTrials.length} trialing compan${inactiveTrials.length === 1 ? "y has" : "ies have"} no activity in the last ${ACTIVE_TRIAL_WINDOW_DAYS} days.`);
   }
-  if (!trackingAvailable) insights.push(TRACKING_MISSING_REASON);
+  if (!trackingAvailable) insights.push(trackingReason ?? TRACKING_MISSING_REASON);
   if (signupsInRange.length > 0 && attributedSignups < signupsInRange.length) {
     insights.push(`${signupsInRange.length - attributedSignups} of ${signupsInRange.length} signups have no recorded source (signed up before tracking, or with tracking blocked).`);
   }
@@ -1022,6 +1028,7 @@ export async function getPlatformAnalytics(
     range: { key: range.key, label: range.label, fromIso: range.fromIso, toIso: range.toIso },
     tracking: {
       available: trackingAvailable,
+      missing: trackingMissing,
       reason: trackingReason,
       trackingSince,
       lastEventAt: summary?.last_event_at ?? null,

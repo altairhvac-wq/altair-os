@@ -108,6 +108,15 @@ function Controls({ data, tab }: { data: PlatformAnalytics; tab: AnalyticsTabKey
 }
 
 function TrackingNotice({ data }: { data: PlatformAnalytics }) {
+  if (!data.tracking.available && data.tracking.reason && !data.tracking.missing) {
+    return (
+      <Notice tone="warning" title="Traffic figures could not be loaded">
+        {data.tracking.reason} Reload to try again. Until they load, traffic, the top of the funnel, campaign visitors
+        and in-app activity show “—”. Signups, trials, revenue and product records below come from the database and are
+        complete.
+      </Notice>
+    );
+  }
   if (!data.tracking.available) {
     return (
       <Notice tone="warning" title="Website tracking is not switched on yet">
