@@ -1,3 +1,5 @@
+import { videoUploadDateTime } from "./video-date";
+
 /**
  * The Altair Operating System product tour: every feature a buyer gets, one by one, on the real app.
  *
@@ -75,7 +77,7 @@ export function buildProductTourStructuredData(input: {
     thumbnailUrl: yt
       ? [`${input.origin}${v.poster}`, `https://i.ytimg.com/vi/${yt}/maxresdefault.jpg`]
       : [`${input.origin}${v.poster}`],
-    uploadDate: v.uploadDate,
+    uploadDate: videoUploadDateTime(v.uploadDate),
     duration: v.duration,
     contentUrl: `${input.origin}${v.file}`,
     ...(yt ? { embedUrl: `https://www.youtube.com/embed/${yt}` } : {}),

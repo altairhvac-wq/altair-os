@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { SchoolLinks } from "@/shared/components/resources/school/SchoolLinks";
 import { PtChartTable } from "@/shared/components/resources/field/PtChartTable";
 import { PtTool } from "@/shared/components/resources/field/PtTool";
 import { BulletList, Callout, FaqList, GuideLayout, GuideSection, RelatedGrid, SourceList, ToolHero, ToolPageShell, ToolStage, type FaqItem } from "@/shared/components/resources/tools/ToolGuide";
@@ -243,7 +244,9 @@ export default async function PtChartPage({ params }: { params: Promise<{ refrig
           </GuideSection>
         </GuideLayout>
 
-        <div className="mx-auto mt-10 max-w-6xl px-3 pb-16 sm:px-8">
+        <div className="mx-auto mt-10 max-w-6xl space-y-5 px-3 pb-16 sm:px-8">
+          <SchoolLinks slugs={["pt-chart", "superheat-subcooling", "pressure-and-boiling"]} />
+
           <RelatedGrid
             title="More for the job"
             links={[

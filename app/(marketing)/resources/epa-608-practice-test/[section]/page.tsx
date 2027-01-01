@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { SchoolLinks } from "@/shared/components/resources/school/SchoolLinks";
 import { SourceLine } from "@/shared/components/resources/exam-prep/SourceLine";
 import { RelatedGrid, ToolHero, ToolPageShell } from "@/shared/components/resources/tools/ToolGuide";
 import { JsonLdScript } from "@/shared/components/site/JsonLdScript";
@@ -170,7 +171,9 @@ export default async function Epa608SectionPage({ params }: { params: Promise<Pa
         ) : null}
       </section>
 
-      <div className="mx-auto mt-10 max-w-6xl px-3 pb-16 sm:px-8">
+      <div className="mx-auto mt-10 max-w-6xl space-y-5 px-3 pb-16 sm:px-8">
+        <SchoolLinks slugs={["refrigeration-cycle", "pressure-and-boiling", "pt-chart"]} />
+
         <RelatedGrid
           title="Keep going"
           links={[
