@@ -38,7 +38,7 @@ const RUN_FIXED_MS = 5200;
 const WORDS_PER_SECOND = 2.9;
 const VOICE = "/marketing/hvac-lab/walk/";
 
-type Actions = {
+export type WalkActions = {
   readonly load: (fault: Fault | null, speed?: number) => void;
   readonly pause: (on: boolean) => void;
   readonly ticks: (n: number) => void;
@@ -50,14 +50,39 @@ type Actions = {
 
 export type Focus = { readonly points: readonly Point[]; readonly nodes: readonly NodeId[] };
 
+/** The written words for place `at` (-1 the arrival), with the plan's numbers filled in. "" where none are written. */
+export function scriptWords(kit: AnyKit, fault: Fault, at: number, plan: Walkthrough | null): string {
+  const w = SCRIPTS[kit.id]?.[fault.id];
+  if (!w) return "";
+  const text = at < 0 ? w.intro : (w.steps[at] ?? "");
+  return w.live && plan && kit.wordTokens ? fillWords(text, kit.wordTokens(plan.steps, at, fault as never)) : text;
+}
+
+/** Puts the bench where place `to` begins: the leads on, the call cycled for a restart. Returns the ticks it runs. */
+export function enterStep(plan: Walkthrough, to: number, actions: WalkActions, kit: AnyKit, fault: Fault): number {
+  if (to < 0) return Math.round((kit.arrive ?? ARRIVE) / TICK);
+  const s = plan.steps[to];
+  if (!s) return 0;
+  // Exactly the planner's order (walkthrough.ts): power back on after a dead test, then this step's controls.
+  if (restoreBefore(plan.steps, to)) {
+    actions.setControls(callControls(kit, fault));
+    actions.ticks(Math.round(RUN_FOR.restore / TICK));
+  }
+  if (s.kind === "dead" || s.kind === "set") actions.setControls(s.controls);
+  actions.placeTest(s.test);
+  if (s.kind === "restart") {
+    const id = s.toggle ?? "call";
+    actions.setToggle(id, false);
+    actions.ticks(Math.round(RUN_FOR.restartOff / TICK));
+    actions.setToggle(id, true);
+  }
+  return Math.round(s.run / TICK);
+}
+
 /** What the voice says at each place in the call: -1 the arrival, 0..n-1 the steps, n the answer. */
 function wordsAt(kit: AnyKit, fault: Fault, at: number, count: number, plan?: Walkthrough | null): string {
-  const w = SCRIPTS[kit.id]?.[fault.id];
   if (at >= count) return closeWords(fault.name, fault.why);
-  if (w) {
-    const text = at < 0 ? w.intro : (w.steps[at] ?? "");
-    return w.live && plan && kit.wordTokens ? fillWords(text, kit.wordTokens(plan.steps, at, fault as never)) : text;
-  }
+  if (SCRIPTS[kit.id]?.[fault.id]) return scriptWords(kit, fault, at, plan ?? null);
   // No script yet (a unit still in testing): plain words from the plan itself.
   if (at < 0) return `The customer says: "${kit.complaint(fault)}" Let's work it from the start.`;
   const step = plan?.steps[at];
@@ -87,7 +112,7 @@ export function WatchSolved({
   fault, actions, quiet, onFocus, onRepair, onTry, onAnother, onQuiet,
 }: {
   readonly fault: Fault;
-  readonly actions: Actions;
+  readonly actions: WalkActions;
   readonly quiet: boolean;
   readonly onFocus: (focus: Focus | null) => void;
   readonly onRepair: () => void;
@@ -126,30 +151,7 @@ export function WatchSolved({
   const step = plan && at >= 0 && at < count ? plan.steps[at] : null;
   const voiced = VOICED.has(kit.id) && !quiet;
 
-  /** Puts the bench where place `to` begins: the leads on, the call cycled for a restart. Returns the ticks it runs. */
-  const enter = useCallback(
-    (to: number): number => {
-      if (!plan) return 0;
-      if (to < 0) return Math.round((kit.arrive ?? ARRIVE) / TICK);
-      const s = plan.steps[to];
-      if (!s) return 0;
-      // Exactly the planner's order (walkthrough.ts): power back on after a dead test, then this step's controls.
-      if (restoreBefore(plan.steps, to)) {
-        actions.setControls(callControls(kit, fault));
-        actions.ticks(Math.round(RUN_FOR.restore / TICK));
-      }
-      if (s.kind === "dead" || s.kind === "set") actions.setControls(s.controls);
-      actions.placeTest(s.test);
-      if (s.kind === "restart") {
-        const id = s.toggle ?? "call";
-        actions.setToggle(id, false);
-        actions.ticks(Math.round(RUN_FOR.restartOff / TICK));
-        actions.setToggle(id, true);
-      }
-      return Math.round(s.run / TICK);
-    },
-    [actions, fault, kit, plan],
-  );
+  const enter = useCallback((to: number): number => (plan ? enterStep(plan, to, actions, kit, fault) : 0), [actions, fault, kit, plan]);
 
   const showFocus = useCallback(
     (to: number) => {

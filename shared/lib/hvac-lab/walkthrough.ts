@@ -30,8 +30,14 @@ export type WalkStep = {
   readonly seen: readonly Seen[];
   readonly unit: string;
   readonly code: string;
-  /** Answers still possible after this step. */
+  /** Problems still possible before and after this step, and the ones it ruled out (their names). */
+  readonly before: number;
   readonly left: number;
+  readonly out: readonly string[];
+  /** What the meter reads on a good unit put through the same steps, and the highest each meter showed meanwhile. */
+  readonly good: number | string;
+  readonly peak: number | null;
+  readonly goodPeak: number | null;
   /** A dead test's controls (power off, wires lifted), and the switch a restart cycles. */
   readonly controls?: unknown;
   readonly toggle?: string;
@@ -95,6 +101,12 @@ export function runWatching(r: BenchRun, seconds: number): Seen[] {
   return seen;
 }
 
+/** The highest number the meter showed, if it showed any. */
+function peakOf(seen: readonly Seen[]): number | null {
+  const numbers = seen.map((x) => x.value).filter((v): v is number => typeof v === "number" && Number.isFinite(v));
+  return numbers.length ? Math.max(...numbers) : null;
+}
+
 /** The seconds a step runs for: the same as the checker's. */
 export function runTime(kind: WalkStep["kind"], test: BaseTest): number {
   if (test.tool === "look") return RUN_FOR.look;
@@ -106,6 +118,11 @@ export function runTime(kind: WalkStep["kind"], test: BaseTest): number {
 export function planWalkthrough(fault: BaseFault, kit: AnyKit = FURNACE_KIT): Walkthrough {
   const r = beginBench(kit, fault, 1);
   runFor(r, kit.arrive ?? ARRIVE);
+  // A good unit on the same day, put through the same moves, so each reading can be held up against it.
+  const twin = beginBench(kit, null, 1, callControls(kit, fault));
+  runFor(twin, kit.arrive ?? ARRIVE);
+  const both = (f: (b: BenchRun) => void) => { f(r); f(twin); };
+  const names = () => gradeBench(r).suspects.map((x) => (x as { name: string }).name);
   const code = codeOf(r);
   const steps: WalkStep[] = [];
   let held: unknown = null;
@@ -119,8 +136,7 @@ export function planWalkthrough(fault: BaseFault, kit: AnyKit = FURNACE_KIT): Wa
     // After a power-off (or thermostat-off) test the controls go back and it settles a moment, unless the next step
     // keeps them the same (the player does the same: restoreBefore).
     if (held && !(heldBySet && next && JSON.stringify(held) === JSON.stringify(next))) {
-      setControlsBench(r, base);
-      runFor(r, RUN_FOR.restore);
+      both((b) => { setControlsBench(b, base); runFor(b, RUN_FOR.restore); });
     }
     routine.shift();
     let advice: { kind: WalkStep["kind"] | "done"; test?: unknown; controls?: unknown } = first
@@ -140,20 +156,27 @@ export function planWalkthrough(fault: BaseFault, kit: AnyKit = FURNACE_KIT): Wa
       const before = [...steps].reverse().find((x) => x.kind === "test" && JSON.stringify(x.test) === JSON.stringify(test));
       if (before && before.seen.at(-1)?.value === roundValue(kit.read(r.s, r.parts, test as never))) break;
     }
-    if (advice.kind === "dead" || advice.kind === "set") setControlsBench(r, advice.controls);
-    placeTestBench(r, test);
+    const suspects = names();
+    const { controls } = advice;
+    if (advice.kind === "dead" || advice.kind === "set") both((b) => setControlsBench(b, controls));
+    both((b) => placeTestBench(b, test));
     const toggle = advice.kind === "restart" ? kit.restartToggle(r.s) : null;
     if (toggle) {
-      setControlsBench(r, toggle.set(r.controls, false));
-      runFor(r, RUN_FOR.restartOff);
-      setControlsBench(r, toggle.set(r.controls, true));
+      both((b) => {
+        setControlsBench(b, toggle.set(b.controls, false));
+        runFor(b, RUN_FOR.restartOff);
+        setControlsBench(b, toggle.set(b.controls, true));
+      });
     }
     held = advice.kind === "dead" || advice.kind === "set" ? advice.controls : null;
     heldBySet = advice.kind === "set";
     const run = runTime(advice.kind, test);
     const seen = runWatching(r, run);
+    const well = runWatching(twin, run);
+    const after = names();
     steps.push({
       kind: advice.kind, test, run, seen, unit: screenOfBench(r).unit, code: codeOf(r), left: gradeBench(r).answers.length,
+      before: suspects.length, out: suspects.filter((x) => !after.includes(x)), good: well.at(-1)?.value ?? "", peak: peakOf(seen), goodPeak: peakOf(well),
       ...(advice.kind === "dead" || advice.kind === "set" ? { controls: advice.controls } : {}), ...(toggle ? { toggle: toggle.id } : {}),
     });
   }

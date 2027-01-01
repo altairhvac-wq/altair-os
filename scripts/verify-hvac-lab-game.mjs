@@ -4,6 +4,8 @@
  *  2. The career: ranks earned only by proven calls, in order, with the right requirements.
  *  3. Missed calls come back after 2 days, then once more 7 days after they're proven.
  *  4. The streak, and progress saving and reading all of it back.
+ *  5. A brand new player's fixed, plain first call on each unit.
+ *  6. Ray's walkthrough readings against a good unit's.
  *
  *   node --experimental-strip-types --import ./scripts/lib/ts-alias-loader-register.mjs scripts/verify-hvac-lab-game.mjs
  */
@@ -88,6 +90,51 @@ check("progress keeps a missed rooftop call's review", p.review[rt.id]?.due === 
 check("progress keeps the streak", p.streak.count === 1 && p.streak.last === d0, JSON.stringify(p.streak));
 check("progress from before the game reads fine", (() => { store.altair_hvac_lab_v1 = JSON.stringify({ solved: { "ac-breaker": true }, toured: true, best: {} }); const q = P.readProgress(); return q.solved["ac-breaker"] && q.streak.count === 0 && Object.keys(q.review).length === 0; })());
 check("junk in storage is ignored", (() => { store.altair_hvac_lab_v1 = JSON.stringify({ review: { "rt-belt": { due: "x", box: 3 } }, streak: { last: "y" } }); const q = P.readProgress(); return Object.keys(q.review).length === 0 && q.streak.count === 0; })());
+
+// 5. a brand new player's first call (first-call.ts)
+const F = await import("@/shared/lib/hvac-lab/first-call");
+const nobody = P.emptyProgress();
+check("every public unit has a fixed first call", JSON.stringify(Object.keys(F.FIRST_CALLS).sort()) === JSON.stringify([...new Set(G.ALL_CALLS.map((c) => c.unit))].sort()), Object.keys(F.FIRST_CALLS).join(" "));
+check("each one is that unit's own call, and one of the plainest", Object.entries(F.FIRST_CALLS).every(([unit, id]) => G.ALL_CALLS.some((c) => c.unit === unit && c.id === id && c.level === 1)), Object.entries(F.FIRST_CALLS).filter(([unit, id]) => !G.ALL_CALLS.some((c) => c.unit === unit && c.id === id && c.level === 1)).join(" "));
+const { beginBench, advanceBench, gradeBench, TICK } = await import("@/shared/lib/hvac-lab/engine/bench");
+const few = [];
+for (const [unit, id] of Object.entries(F.FIRST_CALLS)) {
+  const kit = (await import(`@/shared/lib/hvac-lab/kits/${unit}`))[`${unit.toUpperCase()}_KIT`];
+  const bench = beginBench(kit, kit.faultById(id), 1);
+  for (let t = 0; t < (kit.arrive ?? 12); t += TICK) advanceBench(bench, TICK);
+  if (gradeBench(bench).suspects.length < 2) few.push(id);
+}
+check("no first call is all but solved before the first reading", few.length === 0, few.join(" "));
+check("someone new gets it", F.firstCallFor(nobody, "rt") === F.FIRST_CALLS.rt);
+check("after any answered call, right or wrong, calls are drawn as before", F.firstCallFor({ ...nobody, solved: { switch: true } }, "rt") === null && F.firstCallFor({ ...nobody, review: { switch: { due: 1, box: 0 } } }, "rt") === null);
+
+// 6. Ray's walkthrough: each reading held up against a good unit's (walkthrough-read.ts)
+const W = await import("@/shared/lib/hvac-lab/walkthrough");
+const R = await import("@/shared/lib/hvac-lab/walkthrough-read");
+const { FURNACE_KIT } = await import("@/shared/lib/hvac-lab/kits/furnace");
+const plain = (mode, v) => (typeof v === "number" ? String(Math.round(v * 10) / 10) : String(v));
+const ray = (id) => W.planWalkthrough(FURNACE_KIT.faultById(id), FURNACE_KIT).steps;
+const dead = ray("switch");
+check("a dead switch reads nothing where a good furnace reads line voltage", dead[0].good > 100 && !R.compare(dead[0], plain).same, JSON.stringify(R.compare(dead[0], plain)));
+const lit = ray("igniter").at(-1);
+check("a test watched over time keeps the highest reading, on both units", lit.peak > 100 && lit.goodPeak > 100 && R.compare(lit, plain).same && R.compare(lit, plain).got.startsWith("up to"), JSON.stringify(R.compare(lit, plain)));
+check("each test says what it crossed off", dead.every((s) => s.before >= s.left && s.out.length <= s.before) && dead[0].out.length > 0, dead.map((s) => `${s.before}>${s.left}:${s.out.length}`).join(" "));
+check("a tool's tip comes once", R.tipFor("volts", []) !== "" && R.tipFor("volts", ["volts"]) === "");
+
+// 7. the levels on a unit (progress.ts)
+{
+  const calls = FURNACE_KIT.faults;
+  const all = (level, but = 0) => Object.fromEntries(calls.filter((f) => f.level <= level).slice(0, calls.filter((f) => f.level <= level).length - but).map((f) => [f.id, true]));
+  const at = (solved, level = {}) => ({ ...P.emptyProgress(), solved, level });
+  check("levels count every call once", P.levelsOf(at({}), calls).reduce((n, l) => n + l.total, 0) === calls.length && P.levelsOf(at({}), calls).every((l) => l.total > 0));
+  check("someone new is on level 1", P.levelFor(at({}), "furnace", calls) === 1);
+  check("clearing a level moves up", P.levelFor(at(all(1)), "furnace", calls) === 2 && P.levelFor(at(all(2)), "furnace", calls) === 3 && P.levelFor(at(all(3)), "furnace", calls) === 3);
+  check("a chosen level is kept while it has calls left, then moves on", P.levelFor(at({}, { furnace: 3 }), "furnace", calls) === 3 && P.levelFor(at(all(1), { furnace: 1 }), "furnace", calls) === 2);
+  const levelOf = (id) => FURNACE_KIT.faultById(id).level;
+  check("the next call comes from the level asked for", [0, 0.3, 0.7, 0.99].every((r) => levelOf(P.pickCall(at({}), null, null, () => r, calls, 3)) === 3 && levelOf(P.pickCall(at(all(1)), null, null, () => r, calls, 2)) === 2));
+  P.setLevel("ac", 2);
+  check("the chosen level is saved and read back", P.readProgress().level.ac === 2);
+}
 
 for (const f of failures) console.log(`  FAIL  ${f}`);
 console.log(`${passed}/${passed + failures.length} checks passed`);
