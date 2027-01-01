@@ -84,7 +84,8 @@ export function furnaceStage(Schematic: ComponentType<Any>, schematicSize: Stage
     home: "system",
     // The basement, walk-around (2027-01-01). Not offered on the bench yet: only a link with ?3d=1 opens it.
     model3d: {
-      url: "/marketing/hvac-lab/furnace/3d/furnace.glb?v=0101a", views: FURNACE_VIEWS_3D, home: "system", beta: true,
+      // ?v= names this export and its bake: bump it on every re-export (the site caches these for a day).
+      url: "/marketing/hvac-lab/furnace/3d/furnace.glb?v=0101b", probe: "/marketing/hvac-lab/furnace/3d/room.hdr", views: FURNACE_VIEWS_3D, home: "system", beta: true,
       // The access doors lift off as you walk up to a section; the control board swings out of the blower's way.
       opens: { burner: ["door_upper"], board: ["door_lower"], blower: ["door_lower", "board"] },
       room: { x0: -3.05, x1: 3.05, z0: -1.35, z1: 2.85 },
