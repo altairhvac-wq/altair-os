@@ -5046,7 +5046,7 @@
 /* ------------------------------------------------------------------------------------------------------------------
    "Watch me solve it" (2027-01-01): Ray's chat beside the picture and the schematic, which light up with him.
 ------------------------------------------------------------------------------------------------------------------ */
-.raying .zoomKeys, .raying .insets { display: none; }
+.raying .zoomKeys, .raying .insets, .raying .tip3d { display: none; }
 .raying .stage .zoom { cursor: default; }
 @media (prefers-reduced-motion: no-preference) {
   .raying .canvas { transition: transform 0.95s cubic-bezier(0.45, 0, 0.2, 1); }
