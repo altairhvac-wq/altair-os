@@ -1,9 +1,11 @@
+import { videoUploadDateTime } from "./video-date";
+
 /**
  * The Altair Operating System commercial: one job from first call to paid.
  *
  * Shared by the homepage hero, the /how-it-works page and their JSON-LD
  * (schema.org VideoObject), so the title, file, chapters and transcript are
- * decided in one place. Imports nothing from the app, so the middleware can
+ * decided in one place. Imports only the date helper beside it, so the middleware can
  * read the page path at the edge.
  *
  * Every line of the transcript is what the narrator says in the video; every
@@ -157,7 +159,7 @@ export function buildCommercialVideoStructuredData(input: {
     thumbnailUrl: yt
       ? [`${input.origin}${v.poster}`, `https://i.ytimg.com/vi/${yt}/maxresdefault.jpg`]
       : [`${input.origin}${v.poster}`],
-    uploadDate: v.uploadDate,
+    uploadDate: videoUploadDateTime(v.uploadDate),
     duration: v.duration,
     contentUrl: `${input.origin}${v.file}`,
     ...(yt ? { embedUrl: `https://www.youtube.com/embed/${yt}` } : {}),

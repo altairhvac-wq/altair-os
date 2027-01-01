@@ -82,6 +82,18 @@ check("search titles and descriptions fit", long.length === 0, long.map((item) =
 const headers = readFileSync("lib/security/response-headers.ts", "utf8");
 check("only YouTube's no-cookie player may be framed", headers.includes("YOUTUBE_PLAYER_ORIGIN]") && headers.includes('"https://www.youtube-nocookie.com"') && !/["'`]https:\/\/www\.youtube\.com/.test(headers));
 
+// Every lesson is linked from other lessons (Search Console, 2026-12-31: most were barely linked).
+const { relatedLessons, SCHOOL_TOPICS } = await jiti.import("../shared/lib/resources/school-related.ts");
+const unknown = SCHOOL_TOPICS.flat().filter((slug) => !known.has(slug));
+check("every topic names open lessons", unknown.length === 0, unknown.join());
+const linked = new Map(open.map((lesson) => [lesson.slug, 0]));
+for (const lesson of open) for (const other of relatedLessons(lesson.slug)) linked.set(other.slug, linked.get(other.slug) + 1);
+const lonely = [...linked].filter(([, count]) => count < 2).map(([slug, count]) => `${slug} ${count}`);
+check("every lesson is related from at least two others", lonely.length === 0, lonely.join("; "));
+const { videoUploadDateTime } = await jiti.import("../shared/lib/site/video-date.ts");
+const zoneless = open.filter((lesson) => lesson.video && !/T\d\d:\d\d:\d\d[+-]\d\d:\d\d$/.test(videoUploadDateTime(lesson.video.uploaded)));
+check("every video date Google reads has a time zone", zoneless.length === 0, zoneless.map((lesson) => lesson.slug).join());
+
 if (failed) {
   console.error(`\n${failed} school check(s) failed.`);
   process.exit(1);

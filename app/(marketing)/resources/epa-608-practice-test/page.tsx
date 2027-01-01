@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { SchoolLinks } from "@/shared/components/resources/school/SchoolLinks";
 import { ExamPractice } from "@/shared/components/resources/exam-prep/ExamPractice";
 import { BulletList, Callout, DataTable, FaqList, GuideLayout, GuideSection, RelatedGrid, SourceList, ToolHero, ToolPageShell, type FaqItem } from "@/shared/components/resources/tools/ToolGuide";
 import { JsonLdScript } from "@/shared/components/site/JsonLdScript";
@@ -271,7 +272,9 @@ export default function Epa608PracticePage() {
         </GuideSection>
       </GuideLayout>
 
-      <div className="mx-auto mt-10 max-w-6xl px-3 pb-16 sm:px-8">
+      <div className="mx-auto mt-10 max-w-6xl space-y-5 px-3 pb-16 sm:px-8">
+        <SchoolLinks slugs={["refrigeration-cycle", "pressure-and-boiling", "pt-chart"]} />
+
         <RelatedGrid
           title="More for the job"
           links={[

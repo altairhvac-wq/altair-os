@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { SchoolLinks } from "@/shared/components/resources/school/SchoolLinks";
 import { LeakRateCalculator } from "@/shared/components/resources/field/LeakRateCalculator";
 import { BulletList, Callout, DataTable, FaqList, GuideLayout, GuideSection, RelatedGrid, SourceList, ToolHero, ToolPageShell, ToolStage, type FaqItem } from "@/shared/components/resources/tools/ToolGuide";
 import { JsonLdScript } from "@/shared/components/site/JsonLdScript";
@@ -288,7 +289,9 @@ export default function LeakRateCalculatorPage() {
           </GuideSection>
         </GuideLayout>
 
-        <div className="mx-auto mt-10 max-w-6xl px-3 pb-16 sm:px-8">
+        <div className="mx-auto mt-10 max-w-6xl space-y-5 px-3 pb-16 sm:px-8">
+          <SchoolLinks slugs={["refrigeration-cycle", "supermarket-refrigeration", "complete-chiller-plant"]} />
+
           <RelatedGrid
             title="Goes with this calculator"
             links={[

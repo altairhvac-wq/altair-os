@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { SchoolLinks } from "@/shared/components/resources/school/SchoolLinks";
 import { Seer2Converter } from "@/shared/components/resources/field/Seer2Converter";
 import { BulletList, Callout, DataTable, FaqList, GuideLayout, GuideSection, RelatedGrid, SourceList, ToolHero, ToolPageShell, ToolStage, type FaqItem } from "@/shared/components/resources/tools/ToolGuide";
 import { JsonLdScript } from "@/shared/components/site/JsonLdScript";
@@ -293,7 +294,9 @@ export default function Seer2Page() {
         </GuideSection>
       </GuideLayout>
 
-      <div className="mx-auto mt-10 max-w-6xl px-3 pb-16 sm:px-8">
+      <div className="mx-auto mt-10 max-w-6xl space-y-5 px-3 pb-16 sm:px-8">
+        <SchoolLinks slugs={["central-air-conditioner", "heat-pump-whole-house", "mini-split"]} />
+
         <RelatedGrid
           title="More for the job"
           links={[

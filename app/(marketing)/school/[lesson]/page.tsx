@@ -7,6 +7,7 @@ import { Play } from "lucide-react";
 import { LessonCheck } from "@/shared/components/resources/school/LessonCheck";
 import { LessonVideo } from "@/shared/components/resources/school/LessonVideo";
 import { NextLesson } from "@/shared/components/resources/school/SchoolProgress";
+import { SchoolLinks } from "@/shared/components/resources/school/SchoolLinks";
 import { BoilingTry, CircuitTry, CycleTry, HeatTry, OhmsTry, PtChartTry, type PtRows } from "@/shared/components/resources/school/TryIt";
 import { ProductBand, ToolPageShell } from "@/shared/components/resources/tools/ToolGuide";
 import { JsonLdScript } from "@/shared/components/site/JsonLdScript";
@@ -27,6 +28,7 @@ import {
 import { SCHOOL_CHAPTERS } from "@/shared/lib/resources/school-chapters";
 import { SCHOOL_CHECKS, checkChoices } from "@/shared/lib/resources/school-checks";
 import { schoolLessonPage } from "@/shared/lib/resources/school-lesson-pages";
+import { relatedLessons } from "@/shared/lib/resources/school-related";
 import { lessonIsWrittenOut, lessonSearchText } from "@/shared/lib/resources/school-search";
 import { SCHOOL_PICTURES, SCHOOL_STILLS } from "@/shared/lib/resources/school-pictures";
 import { SCHOOL_TRANSCRIPTS } from "@/shared/lib/resources/school-transcripts";
@@ -39,6 +41,7 @@ import { TOOLS_PATH, toolPath } from "@/shared/lib/store/paths";
 import { FAULTS } from "@/shared/lib/hvac-lab/faults";
 import { PUBLIC_SITE_NAME, PUBLIC_SITE_ORIGIN, buildPublicSocialMetadata } from "@/shared/lib/site/public-site";
 import { buildArticleAuthorStructuredData } from "@/shared/lib/site/structured-data";
+import { videoUploadDateTime } from "@/shared/lib/site/video-date";
 
 /**
  * /school/<lesson>: one lesson.
@@ -261,7 +264,7 @@ export default async function SchoolLessonRoute({ params }: { params: Promise<{ 
                     name: lesson.title,
                     description: lesson.learn,
                     thumbnailUrl: youtubeThumbnail(lesson.video.youtubeId, "hq"),
-                    uploadDate: lesson.video.uploaded,
+                    uploadDate: videoUploadDateTime(lesson.video.uploaded),
                     duration: isoDuration(lesson.video.seconds),
                     embedUrl: `https://www.youtube-nocookie.com/embed/${lesson.video.youtubeId}`,
                     url: youtubeWatchUrl(lesson.video.youtubeId),
@@ -411,6 +414,8 @@ export default async function SchoolLessonRoute({ params }: { params: Promise<{ 
         <LessonTools slug={slug} />
 
         {next ? <NextLesson slug={slug} href={schoolLessonPath(next.slug)} title={next.title} learn={next.learn} /> : null}
+
+        <SchoolLinks title="Related lessons" slugs={relatedLessons(slug).map((item) => item.slug)} />
 
         <ProductBand
           headline="Run an HVAC company?"
