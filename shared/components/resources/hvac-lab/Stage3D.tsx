@@ -852,7 +852,7 @@ float dNoise(vec3 p) {
   const lit = useMemo(() => new Set(over?.nodes ?? []), [over]);
   return (
     <div ref={box} className={`${styles.stage} ${styles.stage3d}`} data-stage onContextMenu={(e) => e.preventDefault()}>
-      <canvas ref={canvas} className={styles.canvas3d} aria-label="The air handler in 3D: drag to turn it, pinch or scroll to come closer." />
+      <canvas ref={canvas} className={styles.canvas3d} aria-label="The unit in 3D: drag to turn it, pinch or scroll to come closer." />
       {loaded >= 1 ? (
         <button
           type="button"

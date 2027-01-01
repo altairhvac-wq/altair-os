@@ -399,6 +399,19 @@ for o in furn:
     if o.type in ("MESH", "CURVE"):
         o["unit" if o.name.startswith(OUTSIDE) else "nobake"] = 1
 
+# ------------------------------------------------------------------ the light for the walk-around
+# The stills are white-balanced by the camera; the 3D view isn't, so the room's deep orange bulbs painted everything
+# brown. Bulbs at the warm white a camera would show, and a tech's work light in front of the furnace.
+for o in bpy.data.objects:
+    if o.type == "LIGHT" and o.name.startswith("L_bulb"):
+        o.data.color = (1.0, 0.80, 0.60)
+work = bpy.data.lights.new("LAB_worklight", "AREA")
+work.energy, work.size, work.color = 40.0, 1.1, (1.0, 0.94, 0.87)
+w = bpy.data.objects.new("LAB_worklight", work)
+LAB.objects.link(w)
+w.location = (0.55, -1.9, 2.05)
+w.rotation_euler = (Vector((0.0, 0.0, 0.75)) - w.location).to_track_quat("-Z", "Y").to_euler()
+
 # ------------------------------------------------------------------ the cameras, and the data the Lab reads
 views = {}
 for name in ("burner", "board", "blower", "system"):
