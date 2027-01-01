@@ -27,6 +27,8 @@ type Props = {
   readonly glow: string | null;
   /** Points a hint is talking about. */
   readonly marked: ReadonlySet<string>;
+  /** Views to light up on the whole-unit picture: where the step being pointed at is. */
+  readonly places?: ReadonlySet<string>;
   /** Everything the hint talks about, placed or not: the picture moves to show it. */
   readonly aim: readonly Point[];
   readonly over: Over | null;
@@ -46,7 +48,7 @@ type Props = {
 
 const full = (p: Point) => (p.group === "Look" || p.group === "Amps" ? p.label : p.group === p.label ? p.label : `${p.group}, ${p.label}`);
 
-export function Stage({ view, s, parts, fixed, spec, mode, red, black, showCodes, glow, marked, aim, over, powerOn, finding, onOver, onPick, onView, onSwitch, under, extra, close: want }: Props) {
+export function Stage({ view, s, parts, fixed, spec, mode, red, black, showCodes, glow, marked, places, aim, over, powerOn, finding, onOver, onPick, onView, onSwitch, under, extra, close: want }: Props) {
   const kit = useKit();
   const POINTS = kit.points as readonly Point[];
   const pointById = useMemo(() => new Map(POINTS.map((p) => [p.id, p] as const)), [POINTS]);
@@ -175,7 +177,7 @@ export function Stage({ view, s, parts, fixed, spec, mode, red, black, showCodes
           spec.overlay?.(view, s) ?? (view === spec.home ? (
             <div className={styles.insets}>
               {spec.insets.map((i) => (
-                <button key={i.view} type="button" data-region={i.view} onClick={(e) => { e.stopPropagation(); onView(i.view); }}>
+                <button key={i.view} type="button" data-region={i.view} className={places?.has(i.view) ? styles.litPlace : undefined} onClick={(e) => { e.stopPropagation(); onView(i.view); }}>
                   <Image src={`${pictureOf(i.view)}.webp`} alt="" width={176} height={160} unoptimized />
                   <span>
                     <b>{i.label}</b>
@@ -197,7 +199,7 @@ export function Stage({ view, s, parts, fixed, spec, mode, red, black, showCodes
                 key={d.view}
                 type="button"
                 data-region={d.view}
-                className={`${styles.door} ${d.under ? styles.doorUnder : d.phone ? `${styles.doorEdge} ${d.phone === "over" ? styles.doorOver : ""}` : ""}`}
+                className={`${styles.door} ${places?.has(d.view) ? styles.litDoor : ""} ${d.under ? styles.doorUnder : d.phone ? `${styles.doorEdge} ${d.phone === "over" ? styles.doorOver : ""}` : ""}`}
                 style={{ left: `${d.x * 100}%`, top: `${d.y * 100}%`, width: `${d.w * 100}%`, height: `${d.h * 100}%` }}
                 onClick={(e) => { e.stopPropagation(); onView(d.view); }}
               >

@@ -22,6 +22,7 @@ type Section = string;
 import { callOfTheDay, careerOf, dayNumber, dueCalls, liveStreak } from "@/shared/lib/hvac-lab/game";
 import { type Sheet, type SheetCall, type Work, NO_WORK, callId, passed, readSheet, readWork, saveName, saveTry } from "@/shared/lib/hvac-lab/classSheet";
 import { ClassBuilder, ClassView } from "./ClassSheet";
+import { firstCallFor } from "@/shared/lib/hvac-lab/first-call";
 import { emptyProgress, pickCall, readProgress, sectionProgress, subscribe } from "@/shared/lib/hvac-lab/progress";
 import type { LabShop } from "@/shared/lib/store/lab-tools";
 import { TOOL_LAB_PATH } from "@/shared/lib/store/paths";
@@ -151,7 +152,10 @@ export function LabHome({ shop }: { /** Amazon links for the tools a finished ca
     (next: LabMode, avoid: string | null = null, assigned: string | null = null, inSection?: Section | null, unit: string = kit.id, daily = false, sheetCall?: SheetCall) => {
       const k = KITS[unit] ?? FURNACE_KIT;
       // The tour is the furnace's; every other mode takes a call from the chosen unit.
-      const fault = next === "tour" ? null : (assigned ?? pickCall(readProgress(), inSection === undefined ? section : inSection, avoid, Math.random, k.faults));
+      const part = inSection === undefined ? section : inSection;
+      // A brand new player's first simulator call is a fixed, plain one (first-call.ts).
+      const first = (next === "help" || next === "solo") && !avoid && !part ? firstCallFor(readProgress(), unit) : null;
+      const fault = next === "tour" ? null : (assigned ?? first ?? pickCall(readProgress(), part, avoid, Math.random, k.faults));
       if (next !== "tour") savePlayer({ last: unit });
       setOpen((was) => {
         if (!was) window.history.pushState({ lab: true }, "");
@@ -242,6 +246,21 @@ export function LabHome({ shop }: { /** Amazon links for the tools a finished ca
   }, [crewCall]);
 
   const proven = Object.values(progress.solved).filter(Boolean).length;
+  // Tapping a unit's picture starts a call on it (2027-01-01: tapping only selected it, and nothing seemed to happen).
+  // "Pick a part" on the picture selects it instead and brings its parts list into view.
+  const startUnit = (u: string) => {
+    setUnitId(u);
+    setSection(null);
+    start(sim, null, null, null, u);
+  };
+  const pickParts = (u: string) => {
+    setUnitId(u);
+    setSection(null);
+    window.setTimeout(() => {
+      const shown = ["lab-parts-phone", "lab-progress"].map((id) => document.getElementById(id)).find((el) => el && el.offsetParent !== null);
+      shown?.scrollIntoView({ behavior: "smooth", block: "center" });
+    }, 50);
+  };
   // From the web page, the player's card and playing a call together open in the game's front (LabAppShell), in this tab.
   const front = (to: FrontStart) => {
     countAction("front-web");
@@ -290,11 +309,11 @@ export function LabHome({ shop }: { /** Amazon links for the tools a finished ca
       {/* PHONES (owner 2026-12-20): every kind of troubleshooting is on the first screen, and a tap starts that call. */}
       <div className="grid grid-cols-[minmax(0,1fr)] gap-3 sm:hidden">
         {game}
-        <Units unit={unitId} testing={testing} onPick={(u) => { setUnitId(u); setSection(null); }} />
+        <Units unit={unitId} testing={testing} onStart={startUnit} onParts={pickParts} />
         <Ways unit={kit.id} hints={hints} onHints={setHints} onWatch={() => { setSection(null); start("watch", null, null, null); }} onSim={() => { setSection(null); start(sim, null, null, null); }} />
         {/* The tools link shares this heading's line, so nothing moves down the screen. */}
         <div className="mt-1 flex flex-wrap items-center justify-between gap-x-3">
-          <h2 className="text-[17px] font-semibold text-[#f7f3ea]">Or practice one part</h2>
+          <h2 id="lab-parts-phone" className="text-[17px] font-semibold text-[#f7f3ea]">Or practice one part</h2>
           <Link href={TOOL_LAB_PATH} data-cta="hvac-lab-tools" className={`-my-1.5 inline-flex min-h-[2.25rem] items-center gap-1.5 rounded-sm text-[13.5px] font-semibold text-[#e2c27e] ${ring}`}>
             <Wrench aria-hidden="true" className="h-4 w-4 text-[#d4af58]" /> Tools in these calls
           </Link>
@@ -353,7 +372,7 @@ export function LabHome({ shop }: { /** Amazon links for the tools a finished ca
           {game}
           <Ways row unit={kit.id} hints={hints} onHints={setHints} onWatch={() => start("watch")} onSim={() => start(sim)} />
         </div>
-        <Units unit={unitId} testing={testing} onPick={(u) => { setUnitId(u); setSection(null); }} />
+        <Units unit={unitId} testing={testing} onStart={startUnit} onParts={pickParts} />
         <div className="rounded-xl bg-[#f8f3e8] px-5 py-3 text-[14.5px] text-[#3b3527]">
           <h2 className="inline font-semibold text-[#14120e]">{brief.title}</h2> {brief.text} <span className="text-[#14120e]">{brief.quote}</span>
         </div>
@@ -518,15 +537,15 @@ function HintsSwitch({ hints, onHints }: { readonly hints: boolean; readonly onH
   );
 }
 
-/** "Pick a unit to work on": a row of pictures you can swipe on a phone. */
-function Units({ unit, testing, onPick }: { readonly unit: string; readonly testing: string | null; readonly onPick: (unit: string) => void }) {
+/** The units, a row of pictures you can swipe on a phone. Tapping one starts a call on it. */
+function Units({ unit, testing, onStart, onParts }: { readonly unit: string; readonly testing: string | null; readonly onStart: (unit: string) => void; readonly onParts: (unit: string) => void }) {
   // Drawn twice (a phone layout and a computer layout), so the heading needs its own id each time.
   const headingId = useId();
   return (
     <section aria-labelledby={headingId}>
       <div className="flex items-baseline justify-between sm:sr-only">
         <h2 id={headingId} className="text-[17px] font-semibold text-[#f7f3ea] sm:text-lg">
-          Pick a unit to work on
+          Tap a unit to start a call
         </h2>
         <span className="text-[12.5px] text-[#a89c88] sm:hidden">swipe {"\u2192"}</span>
       </div>
@@ -536,12 +555,11 @@ function Units({ unit, testing, onPick }: { readonly unit: string; readonly test
           const chosen = playable && unit === u.id;
           const tag = u.ready ? `${(KITS[u.id] ?? FURNACE_KIT).faults.length} calls` : playable ? "In testing" : "In the shop";
           return (
-            <li key={u.id} className="w-[68%] shrink-0 snap-start sm:w-auto">
+            <li key={u.id} className="group relative w-[68%] shrink-0 snap-start sm:w-auto">
               <button
                 type="button"
                 disabled={!playable}
-                aria-pressed={chosen}
-                onClick={() => onPick(u.id)}
+                onClick={() => onStart(u.id)}
                 data-cta={`hvac-lab-unit-${u.id}`}
                 className={`relative h-full w-full overflow-hidden rounded-2xl border text-left sm:flex sm:flex-col sm:rounded-xl ${ring} ${chosen ? "border-[#d4af58] shadow-[0_0_0_1px_#d4af58,0_0_22px_rgba(212,175,88,0.28)]" : "border-[rgba(212,175,88,0.24)] enabled:hover:border-[#d4af58]/70"} bg-[#14150f] disabled:cursor-default`}
               >
@@ -557,7 +575,17 @@ function Units({ unit, testing, onPick }: { readonly unit: string; readonly test
                   <span className="block font-semibold text-[#f7f3ea]">{u.name}</span>
                   <span className="block text-[12.5px] text-[#a89c88]">{playable ? u.detail : `${u.detail}. Coming soon.`}</span>
                 </span>
+                {playable ? (
+                  <span aria-hidden="true" className="pointer-events-none absolute left-1/2 top-16 z-[1] flex -translate-x-1/2 -translate-y-1/2 items-center gap-1.5 whitespace-nowrap rounded-full bg-gradient-to-b from-[#f2d58a] to-[#c39a45] px-3.5 py-1.5 text-[13px] font-bold text-[#14120e] opacity-0 shadow-lg transition-opacity group-hover:opacity-100 group-focus-within:opacity-100 max-sm:hidden">
+                    <Play className="h-3.5 w-3.5 fill-current" /> Start a call
+                  </span>
+                ) : null}
               </button>
+              {playable ? (
+                <button type="button" aria-pressed={chosen} aria-label={`Pick a part of the ${u.name.toLowerCase()} to practice`} onClick={() => onParts(u.id)} data-cta={`hvac-lab-parts-${u.id}`} className={`absolute right-2 top-2 z-[2] min-h-[2rem] rounded-full border border-[rgba(230,227,220,0.35)] bg-[rgba(10,11,9,0.82)] px-2.5 text-[11.5px] font-semibold text-[#f7f3ea] hover:border-[#d4af58] ${ring}`}>
+                  Pick a part
+                </button>
+              ) : null}
             </li>
           );
         })}

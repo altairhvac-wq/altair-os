@@ -7,13 +7,19 @@
  *   - a hint: the next test, its points lit up, the tool in hand;
  *   - a walkthrough: after every reading he says what you read and what it means, then the next test;
  *   - "put my leads there", for a learner who is lost.
+ *   - "watch me solve it": the whole call worked in front of them (RayWalkthrough.tsx).
+ * He also speaks up once on his own when a call has sat with no reading (2027-01-01 usage review: a third of the
+ * people who opened a call never took one, and never knew he was there).
  */
 import { X } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import type { Hint } from "./useBench";
 import styles from "./lab.module.css";
 
-export type InstructorSay = { readonly reading?: string; readonly text?: boolean; readonly meaning?: string; readonly next: Hint };
+export type InstructorSay = { readonly reading?: string; readonly text?: boolean; readonly meaning?: string; readonly next: Hint; /** He spoke up on his own. */ readonly opening?: boolean };
+
+/** How long a call sits with no reading before he speaks up. */
+const SPEAK_AFTER_MS = 20_000;
 
 type Props = {
   /** Asks the hint engine for the next step (and lights it up); returns what it said. */
@@ -22,11 +28,19 @@ type Props = {
   readonly place: (hint: Hint) => void;
   /** The newest reading, in words, and what it means; changes when a reading is taken. */
   readonly latest: { readonly id: number; readonly words: string; readonly text: boolean; readonly meaning: string } | null;
+  /** The bench is open, nothing is over it and no reading has been taken yet. */
+  readonly lost: boolean;
+  /** The first step, lit up without moving the picture or counting as a hint. */
+  readonly speakUp: () => Hint;
+  /** "Put my leads there" taken from what he said on his own. */
+  readonly onTaken: (hint: Hint) => void;
+  /** He works the whole call in front of them. Absent where that isn't allowed (a class sheet, a crew). */
+  readonly onWatch?: () => void;
 };
 
 export const INSTRUCTOR_NAME = "Ray";
 
-export function Instructor({ ask, place, latest }: Props) {
+export function Instructor({ ask, place, latest, lost, speakUp, onTaken, onWatch }: Props) {
   const [open, setOpen] = useState(false);
   const [guiding, setGuiding] = useState(false);
   const [say, setSay] = useState<InstructorSay | null>(null);
@@ -38,20 +52,43 @@ export function Instructor({ ask, place, latest }: Props) {
   useEffect(() => {
     askNow.current = ask;
   }, [ask]);
+  // Once a call: if they ask him first, he has nothing to add.
+  const spoken = useRef(false);
+  const speak = useRef(speakUp);
+  useEffect(() => {
+    speak.current = speakUp;
+  }, [speakUp]);
+  useEffect(() => {
+    if (!lost || spoken.current) return;
+    const id = window.setTimeout(() => {
+      if (spoken.current) return;
+      spoken.current = true;
+      setSay({ next: speak.current(), opening: true });
+      setOpen(true);
+    }, SPEAK_AFTER_MS);
+    return () => window.clearTimeout(id);
+  }, [lost]);
   useEffect(() => {
     if (!latest || latest.id === seen.current) return;
     seen.current = latest.id;
+    // What he offered unasked is done with once they have a reading.
+    if (say?.opening) {
+      setSay(null);
+      setOpen(false);
+    }
     if (!guiding) return;
     const next = askNow.current();
     setSay({ reading: latest.words, text: latest.text, meaning: latest.meaning, next });
     setOpen(true);
-  }, [latest, guiding]);
+  }, [latest, guiding, say?.opening]);
 
   const hint = () => {
+    spoken.current = true;
     setSay({ next: ask() });
     setOpen(true);
   };
   const walk = () => {
+    spoken.current = true;
     setGuiding(true);
     setSay({ next: ask() });
     setOpen(true);
@@ -60,7 +97,7 @@ export function Instructor({ ask, place, latest }: Props) {
   return (
     <div className={styles.coachWrap}>
       <button type="button" className={styles.coachButton} aria-expanded={open} onClick={() => (open ? setOpen(false) : say ? setOpen(true) : hint())}>
-        <Face />
+        <RayFace />
         <span>
           <b>{INSTRUCTOR_NAME}</b>
           <small>{guiding ? "Walking you through it" : "Your instructor"}</small>
@@ -69,7 +106,7 @@ export function Instructor({ ask, place, latest }: Props) {
       {open ? (
         <section className={styles.coachPanel} aria-live="polite" aria-label={`${INSTRUCTOR_NAME}, your instructor`}>
           <header>
-            <Face />
+            <RayFace />
             <p>
               <b>{INSTRUCTOR_NAME}</b>
               <small>{guiding ? "Walking you through it" : "Instructor"}</small>
@@ -85,11 +122,11 @@ export function Instructor({ ask, place, latest }: Props) {
                 {say.meaning ? ` ${say.meaning}` : ""}
               </p>
             ) : null}
-            {say ? <p>{say.reading ? <b>Next: </b> : null}{say.next.text}</p> : <p>Stuck? I can give you a hint, or walk you through this call one test at a time.</p>}
+            {say ? <p>{say.reading ? <b>Next: </b> : say.opening ? <b>Not sure where to start? </b> : null}{say.next.text}{say.opening && say.next.points.length ? " I\u2019ve lit up where." : ""}</p> : <p>Stuck? I can give you a hint, or walk you through this call one test at a time.</p>}
           </div>
           <div className={styles.coachActions}>
             {say?.next.test ? (
-              <button type="button" onClick={() => place(say.next)}>
+              <button type="button" onClick={() => { if (say.opening) onTaken(say.next); place(say.next); }}>
                 Put my leads there
               </button>
             ) : null}
@@ -103,6 +140,11 @@ export function Instructor({ ask, place, latest }: Props) {
                 <button type="button" className={styles.coachMain} onClick={walk}>Walk me through it</button>
               </>
             )}
+            {onWatch ? (
+              <button type="button" onClick={onWatch} data-cta="hvac-lab-ray-solve">
+                Watch me solve it
+              </button>
+            ) : null}
           </div>
         </section>
       ) : null}
@@ -111,7 +153,7 @@ export function Instructor({ ask, place, latest }: Props) {
 }
 
 /** Ray: a service instructor in a white hard hat, drawn plain and friendly. */
-function Face() {
+export function RayFace() {
   return (
     <svg viewBox="0 0 48 48" className={styles.coachFace} aria-hidden="true">
       <circle cx="24" cy="24" r="24" fill="#2f4a63" />

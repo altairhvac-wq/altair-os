@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { formatValue } from "./formatValue";
 import {
   type BenchRun, type BenchScreen, type LogEntry, type SharedEntry, type SharedUnit, type UnitChange, TICK, adoptBench, adoptUnit, advanceBench, beginBench, clockOfBench, gradeBench, holdLocks, lockedOf, modeForSpot, pointsOfTest, recordBench, reliftBench, sceneOfBench, screenOfBench, shareUnit, powerOffWords,
 } from "@/shared/lib/hvac-lab/engine/bench";
@@ -264,6 +265,17 @@ export function useBench(kit: AnyKit, initial: BaseFault | null, initialSpeed = 
     // What restarts it: the unit's own restart (a reset button is pressed, a switch is cycled), not always the call.
     const again = kit.restartToggle(r.s);
     const restart = again.id === "reset" ? `press ${again.short}` : `turn ${/^\d/.test(again.short) ? "" : "the "}${inSentence(again.short)} off and back on`;
+    // Proven already: show them the reading that did it, so they can see they've solved it (owner 2027-01-01).
+    const proof = (grade: typeof g) => {
+      const steps = grade.steps.filter((x) => x.ruledOut > 0);
+      const step = [...steps].reverse().find((x) => kit.evidence.isAbnormal(x.reading as never)) ?? steps.at(-1);
+      if (!step) return "What you\u2019ve seen leaves one cause. Tap \u201cI found it\u201d and name the part that would do that.";
+      const e = step.reading as LogEntry;
+      const value = e.value as number | string | null;
+      const read = typeof value === "string" ? value.replace(/\.\s*$/, "") : `${formatValue(e.test.tool, value)}${value === Infinity ? "" : ` ${e.unit}`}`;
+      const why = kit.evidence.isAbnormal(step.reading as never) ? "That isn\u2019t what a good unit reads" : "Put that with your other readings";
+      return `You already have it. Look at ${e.label}: you got ${read}. ${why}, and only one cause still fits. Tap \u201cI found it\u201d and pick the part that would do that.`;
+    };
     const say = (): Omit<Hint, "test" | "free"> => {
       switch (advice.kind) {
         case "test":
@@ -287,7 +299,7 @@ export function useBench(kit: AnyKit, initial: BaseFault | null, initialSpeed = 
         case "done":
           return confirm
             ? { text: `It points to one thing now. Before you call it, see it for yourself: ${name}.`, points }
-            : { text: "You have enough to name the part. Tap \u201cI found it.\u201d", points };
+            : { text: proof(g), points };
       }
     };
     return { ...say(), test, free: advice.kind === "done" || !test };
