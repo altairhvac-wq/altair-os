@@ -811,7 +811,8 @@ function Bench({ kit, fault, mode, onClose, onAnother, onTry, daily = false, onF
         ) : null}
         {mode !== "tour" && !driven && !safe && !screen.fixed ? (
           <div className={styles.acts}>
-            {showSuspects && suspects ? (
+            {/* "1 possible cause" before a single reading tells them nothing and reads like it's already solved. */}
+            {showSuspects && suspects && (suspects.left > 1 || ownReadings) ? (
               <p className={styles.chip} aria-live="polite">
                 <b>{suspects.left}</b> <span>{suspects.left === 1 ? "possible cause" : "possible causes"}</span>
                 <small>{suspects.left === 1 ? "cause" : "causes"}</small>
@@ -906,7 +907,7 @@ function Bench({ kit, fault, mode, onClose, onAnother, onTry, daily = false, onF
             />
             )}
             {safe?.away && awayAt === view && held?.on !== "pair" ? <AwayView away={safe.away} off={safe.off.every((id) => !(screen.controls as Record<string, unknown>)[id])} locked={lockOn} onBack={() => setAwayAt(null)} /> : null}
-            {ray && screen.red ? (
+            {ray && screen.red && !(typeof screen.value === "string" && screen.value.length > 90) ? (
               <div className={styles.filmMeter} inert>
                 <Meter screen={screen} actions={actions} plain />
               </div>
@@ -1215,7 +1216,8 @@ function Meter({ screen, actions, plain, fieldpiece = false }: { readonly plain:
   const tools = kit.tools as readonly { readonly mode: string; readonly mark: string; readonly name: string; readonly title: string; readonly twoLead: boolean; readonly deadOnly: boolean }[];
   const tool = tools.find((t) => t.mode === screen.mode);
   const twoLead = Boolean(tool?.twoLead);
-  const words = screen.mode === "look" && typeof screen.value === "string";
+  // Anything longer than a code is words: a controller's screen read out ran off the bench in meter digits.
+  const words = typeof screen.value === "string" && (screen.mode === "look" || screen.value.length > 8);
   const name = tool?.name ?? "";
   const lifted = screen.controls.lifted;
   const under =

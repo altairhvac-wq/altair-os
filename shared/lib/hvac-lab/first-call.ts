@@ -10,14 +10,14 @@ import type { Progress } from "./progress";
 export const FIRST_CALLS: Readonly<Record<string, string>> = {
   furnace: "switch",
   ac: "ac-coil",
-  hp: "hp-cap-fan",
+  hp: "hp-ah-breaker",
   ms: "ms-disconnect",
   gp: "gp-disconnect",
   bo: "bo-switch",
   rt: "rt-belt",
-  wi: "wi-evap-fan",
+  wi: "wi-e0",
   ch: "ch-main",
-  ah: "ah-belt",
+  ah: "ah-filters",
 };
 
 /** The unit's fixed first call for someone who has never answered one, otherwise null. */

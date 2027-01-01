@@ -96,6 +96,15 @@ const F = await import("@/shared/lib/hvac-lab/first-call");
 const nobody = P.emptyProgress();
 check("every public unit has a fixed first call", JSON.stringify(Object.keys(F.FIRST_CALLS).sort()) === JSON.stringify([...new Set(G.ALL_CALLS.map((c) => c.unit))].sort()), Object.keys(F.FIRST_CALLS).join(" "));
 check("each one is that unit's own call, and one of the plainest", Object.entries(F.FIRST_CALLS).every(([unit, id]) => G.ALL_CALLS.some((c) => c.unit === unit && c.id === id && c.level === 1)), Object.entries(F.FIRST_CALLS).filter(([unit, id]) => !G.ALL_CALLS.some((c) => c.unit === unit && c.id === id && c.level === 1)).join(" "));
+const { beginBench, advanceBench, gradeBench, TICK } = await import("@/shared/lib/hvac-lab/engine/bench");
+const few = [];
+for (const [unit, id] of Object.entries(F.FIRST_CALLS)) {
+  const kit = (await import(`@/shared/lib/hvac-lab/kits/${unit}`))[`${unit.toUpperCase()}_KIT`];
+  const bench = beginBench(kit, kit.faultById(id), 1);
+  for (let t = 0; t < (kit.arrive ?? 12); t += TICK) advanceBench(bench, TICK);
+  if (gradeBench(bench).suspects.length < 2) few.push(id);
+}
+check("no first call is all but solved before the first reading", few.length === 0, few.join(" "));
 check("someone new gets it", F.firstCallFor(nobody, "rt") === F.FIRST_CALLS.rt);
 check("after any answered call, right or wrong, calls are drawn as before", F.firstCallFor({ ...nobody, solved: { switch: true } }, "rt") === null && F.firstCallFor({ ...nobody, review: { switch: { due: 1, box: 0 } } }, "rt") === null);
 

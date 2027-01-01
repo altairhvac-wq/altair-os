@@ -38,6 +38,13 @@ const BEFORE: Readonly<Partial<Record<WalkStep["kind"], string>>> = {
   set: "I change a setting first.",
 };
 
+/** Why this test, said a different way each time where no words were written for the call. */
+function whyFor(step: WalkStep, i: number): string {
+  if (step.before > 1) return step.out.length ? `${step.before} things still fit. This test tells them apart.` : `${step.before} things still fit. This one shows me where to look next.`;
+  if (step.test.tool === "look") return "Now I look at the part itself, so there\u2019s no doubt.";
+  return i === 0 ? "I confirm it with my own reading before I touch anything." : "A second check, so I\u2019m not guessing.";
+}
+
 const list = (names: readonly string[]) => {
   const shown = names.slice(0, 3);
   const more = names.length - shown.length;
@@ -148,6 +155,7 @@ export function RayWalkthrough({ fault, actions, onFocus, onRepair, onTakeOver, 
 
   const answers = plan?.steps.at(-1)?.left ?? 1;
   const intro = plan ? scriptWords(kit, fault, -1, plan) : "";
+  const causes = plan?.steps[0]?.before ?? 0;
 
   return (
     <section className={styles.rayChat} aria-label="Ray solves this call">
@@ -171,7 +179,10 @@ export function RayWalkthrough({ fault, actions, onFocus, onRepair, onTakeOver, 
         <p className={styles.rayCustomer}>{"\u201c"}{kit.complaint(fault)}{"\u201d"}</p>
         {plan ? (
           <p className={styles.raySay}>
-            {intro || `${plan.steps[0]?.before ?? "Several"} things could cause that. I don\u2019t guess and I don\u2019t change parts: each reading has to cross something off.`}
+            {intro ||
+              (causes > 1
+                ? `${causes} things could cause that. I don\u2019t guess and I don\u2019t change parts: each reading has to cross something off.`
+                : "What the unit shows already points one way. I still prove it: I don\u2019t change a part on a hunch.")}
           </p>
         ) : null}
 
@@ -197,16 +208,16 @@ export function RayWalkthrough({ fault, actions, onFocus, onRepair, onTakeOver, 
                 {BEFORE[step.kind] ? ` ${BEFORE[step.kind]}` : ""}
               </p>
               <p className={styles.raySay}>
-                {script || (step.before === 1 ? "It points to one thing now. I want to see it fail before I call it." : `${step.before} things still fit. This test tells them apart.`)}
+                {script || whyFor(step, i)}
               </p>
               {tip ? <p className={styles.rayTip}><b>Tip</b> {tip}</p> : null}
               {done ? (
                 <div className={styles.rayReading}>
-                  <p className={styles.rayGood}>
+                  <p className={styles.rayGood} data-long={result.good.length > 40 ? "" : undefined}>
                     <span>Good unit</span>
                     <b>{result.good}</b>
                   </p>
-                  <p className={result.same ? styles.raySame : styles.rayDiff}>
+                  <p className={result.same ? styles.raySame : styles.rayDiff} data-long={result.got.length > 40 ? "" : undefined}>
                     <span>I got</span>
                     <b>{result.got}</b>
                   </p>

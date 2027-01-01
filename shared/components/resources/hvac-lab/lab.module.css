@@ -5092,6 +5092,9 @@
 .rayReading b { font-size: 17px; font-weight: 750; line-height: 1.3; font-variant-numeric: tabular-nums; }
 .rayGood b, .raySame b { color: #a5d68f; }
 .rayDiff b { color: #ffb454; }
+/* a screen or a look read out in words: under its label, in reading type */
+.rayReading [data-long] { grid-template-columns: minmax(0, 1fr); gap: 2px; }
+.rayReading [data-long] b { font-size: 13.5px; font-weight: 600; line-height: 1.45; }
 .rayOut { color: var(--muted); }
 .rayTyping { display: flex; gap: 5px; padding: 12px 14px; border-radius: 4px 14px 14px 14px; background: #f3efe4; }
 .rayTyping i { width: 7px; height: 7px; border-radius: 50%; background: #6b6455; }
