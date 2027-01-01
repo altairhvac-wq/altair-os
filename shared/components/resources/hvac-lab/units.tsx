@@ -32,6 +32,7 @@ import type { LampCode, LedCode, MsState } from "@/shared/lib/hvac-lab/ms/unit";
 import styles from "./lab.module.css";
 import type { Model3D } from "./Stage3D";
 import AH_WORLD from "@/shared/lib/hvac-lab/ah/data/world-ah.json";
+import { FURNACE_VIEWS_3D } from "@/shared/lib/hvac-lab/furnace-world";
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any -- each unit's own state and parts
 type Any = any;
@@ -81,6 +82,14 @@ function Burners({ f }: { readonly f: FurnaceState }) {
 export function furnaceStage(Schematic: ComponentType<Any>, schematicSize: StageSpec["schematicSize"]): StageSpec {
   return {
     home: "system",
+    // The basement, walk-around (2027-01-01). Not offered on the bench yet: only a link with ?3d=1 opens it.
+    model3d: {
+      url: "/marketing/hvac-lab/furnace/3d/furnace.glb?v=0101a", views: FURNACE_VIEWS_3D, home: "system", beta: true,
+      // The access doors lift off as you walk up to a section; the control board swings out of the blower's way.
+      opens: { burner: ["door_upper"], board: ["door_lower"], blower: ["door_lower", "board"] },
+      room: { x0: -3.05, x1: 3.05, z0: -1.35, z1: 2.85 },
+      pull: { power: 1.6, wall: 1.6 },
+    },
     doors: [
       { view: "burner", label: "Burner section", x: 0.4345, y: 0.307, w: 0.2245, h: 0.24 },
       { view: "board", label: "Control board", x: 0.4475, y: 0.577, w: 0.1445, h: 0.124 },

@@ -7,6 +7,7 @@ import { callerFor, complaint, readBack, SAY } from "@/shared/lib/hvac-lab/custo
 import { SECTION_LESSON } from "@/shared/lib/hvac-lab/score";
 import { THANKS_ASK, THANKS_DONE } from "@/shared/lib/hvac-lab/voices";
 import { type Sight, type Test, FURNACE_EVIDENCE, FURNACE_UNIT, takeReading } from "@/shared/lib/hvac-lab/evidence";
+import { FURNACE_SPOTS_3D } from "@/shared/lib/hvac-lab/furnace-world";
 import { callNumber, CASES, DIAGNOSES, type Diagnosis, type Fault, faultById, faultForCall, FAULTS, SECTIONS } from "@/shared/lib/hvac-lab/faults";
 import { type Controls, displayText, type FurnaceState, GOOD_PARTS, type Parts } from "@/shared/lib/hvac-lab/furnace";
 import type { LabKit, Point, Tool } from "@/shared/lib/hvac-lab/kit";
@@ -40,7 +41,8 @@ export const FURNACE_KIT: LabKit<FurnaceState, Parts, Controls, Test, Sight, Fau
   missing: "heat",
   pictures: "/marketing/hvac-lab",
   views: VIEWS,
-  points: POINTS as readonly Point[],
+  // Each spot with its place in the walk-around scene as well as on the pictures.
+  points: (POINTS as readonly Point[]).map((p) => (FURNACE_SPOTS_3D[p.id] ? { ...p, world: FURNACE_SPOTS_3D[p.id] } : p)),
   wires: WIRES,
   tools: TOOLS,
   hintTests: HINT_TESTS,
