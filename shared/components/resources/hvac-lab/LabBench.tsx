@@ -486,17 +486,23 @@ function Bench({ kit, fault, mode, onClose, onAnother, onTry, daily = false, onF
     [actions, kit.points],
   );
 
-  /** Says what to test next, turns to the picture that shows it and lights up the points. */
-  const askHint = (byInstructor = false): Hint => {
-    if (counted) sendLab("hint", kit.id, callNo);
-    const next = hint();
-    // Each new test he points to costs once: asking again, or "you have enough", is free (2026-12-24: being walked
-    // through a two-reading call counted as four hints).
+  /** Each new test he points to costs once: asking again, or "you have enough", is free (2026-12-24: being walked
+   *  through a two-reading call counted as four hints). Says whether this one was charged. */
+  const chargeHint = (next: Hint): boolean => {
     const key = JSON.stringify(next.test);
     if (!next.free && !hinted.current.has(key)) {
       hinted.current.add(key);
       hintsUsed.current += 1;
+      return true;
     }
+    return false;
+  };
+
+  /** Says what to test next, turns to the picture that shows it and lights up the points. */
+  const askHint = (byInstructor = false): Hint => {
+    if (counted) sendLab("hint", kit.id, callNo);
+    const next = hint();
+    chargeHint(next);
     // The instructor says it himself; the banner is for the plain hint button.
     setTip(byInstructor ? null : next);
     // The tool the test uses comes to hand, so its places show and it reads what the hint is about.
@@ -522,12 +528,7 @@ function Bench({ kit, fault, mode, onClose, onAnother, onTry, daily = false, onF
   /** Taking him up on it is a hint like any other. */
   const takeOffer = (h: Hint) => {
     countAction("ray-placed");
-    const key = JSON.stringify(h.test);
-    if (!h.free && !hinted.current.has(key)) {
-      hinted.current.add(key);
-      hintsUsed.current += 1;
-      if (counted) sendLab("hint", kit.id, callNo);
-    }
+    if (chargeHint(h) && counted) sendLab("hint", kit.id, callNo);
   };
   /** Ray works the whole call while they watch. Seeing it solved proves nothing of their own. */
   const watchRay = () => {
