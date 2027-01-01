@@ -216,6 +216,10 @@ for o in doors:
     ob = bpy.data.objects.new("DOOR_" + str(o["door"]), me)
     # The hinge in the 3D view's own coordinates (y up): Blender (x, y) -> three (x, -y).
     ob["door"] = str(o["door"]); ob["hinge"] = [float(hx), float(-hy)]; ob["open_deg"] = float(o["open_deg"])
+    if o.get("kind"):   # a panel that lifts off (a furnace's access door): where it is set down, in the 3D view's axes
+        ob["kind"] = str(o["kind"])
+        d = o["drop"]
+        ob["drop"] = [float(d[0]), float(d[2]), -float(d[1])]
     if o.get("lightmap"):
         ob["lightmap"] = o["lightmap"]; ob["lm_scale"] = float(o["lm_scale"])
     else:

@@ -3890,6 +3890,10 @@
   .stageWrap:has(.nudge) .tip3d {
     display: none;
   }
+  /* The hint stops short of the "Walk around" button instead of running under it (2027-01-01). */
+  .bench .stageWrap:has(.walk3d) .nudge {
+    right: 140px;
+  }
 }
 
 /* ------------------------------------------------------------------ phone header and instructor (2026-12-24) */

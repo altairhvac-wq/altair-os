@@ -180,7 +180,7 @@ function Bench({ kit, fault, mode, onClose, onAnother, onTry, daily = false, onF
   // The 3D view, for units with a model: a tab beside the sections, or straight in from a link with &3d=1.
   // Until the owner approves it, the 3D tab shows only from that private link.
   // A unit with a 3D model (the air handler) offers it on its tab row; ?3d=1 opens in it.
-  const [can3d] = useState(() => Boolean(spec.model3d));
+  const [can3d] = useState(() => Boolean(spec.model3d) && (!spec.model3d?.beta || new URLSearchParams(window.location.search).get("3d") === "1"));
   const [in3d, setIn3d] = useState(() => can3d && new URLSearchParams(window.location.search).get("3d") === "1");
   // The service tool (a laptop on the controller), for units that have one: private for now, from a link with &tool=1.
   const [canTool] = useState(() => Boolean(spec.serviceTool));

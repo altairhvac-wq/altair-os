@@ -28,6 +28,7 @@ from mathutils import Matrix, Vector
 
 args = sys.argv[sys.argv.index("--") + 1:]
 OUT = args[0]
+PREFIX = os.path.splitext(os.path.basename(OUT))[0]   # ah.glb -> ah_lm_unit.webp
 UNIT_PX = int(args[1]) if len(args) > 1 else 4096
 ROOM_PX = int(args[2]) if len(args) > 2 else 4096
 SAMPLES = int(args[3]) if len(args) > 3 else 256
@@ -96,7 +97,7 @@ def surface(o):
 
 picked = []
 for o in sc.objects:
-    if o.type not in ("MESH", "CURVE") or o.hide_render or o.name.startswith("CP_") or o.name in FILTER_OBJS:
+    if o.type not in ("MESH", "CURVE") or o.hide_render or o.name.startswith("CP_") or o.name in FILTER_OBJS or o.get("nobake"):
         continue
     if o.get("group") or o.get("fuse") or o.name.startswith("LAB_fuse_"):   # the drive's cover and the fuses: small, and they come off
         continue
@@ -149,8 +150,12 @@ for o in picked:
     o.hide_viewport = False
     o.hide_set(False)
 # Split before any join: a join removes the merged objects, and reading their names afterward fails (MSI 2026-12-24).
-unit_objs = [o for o in picked if o.name.startswith(("AHU__", "LAB_", "VFD1"))]
-room_objs = [o for o in picked if not o.name.startswith(("AHU__", "LAB_", "VFD1"))]
+def of_unit(o):
+    return o.name.startswith(("AHU__", "LAB_", "VFD1")) or bool(o.get("unit"))
+
+
+unit_objs = [o for o in picked if of_unit(o)]
+room_objs = [o for o in picked if not of_unit(o)]
 unit = chunked(unit_objs, "unit")
 room = chunked(room_objs, "room")
 picked = unit + room
@@ -416,13 +421,13 @@ def bake(name, objs, size):
     # floor's smooth, dark gradients into 16 px blocks that the viewer's scale-up made plain (2026-12-24). The web copy
     # (ah_lm_<name>.webp, the name the model refers to) is encoded from the PNG afterward, where its quality can be
     # chosen and checked without baking again.
-    fn = f"ah_lm_{name}.webp"
+    fn = f"{PREFIX}_lm_{name}.webp"
     here = os.path.dirname(os.path.abspath(OUT))
-    path = os.path.join(here, f"ah_lm_{name}.png")
+    path = os.path.join(here, f"{PREFIX}_lm_{name}.png")
     lm.filepath_raw = path
     lm.file_format = "PNG"
     lm.save()
-    np.save(os.path.join(here, f"ah_lm_{name}_float16.npy"), L.astype(np.float16))
+    np.save(os.path.join(here, f"{PREFIX}_lm_{name}_float16.npy"), L.astype(np.float16))
     print("SAVED", path, "scale %.4f" % scale, flush=True)
     for o in objs:
         o["lightmap"] = fn
@@ -440,6 +445,6 @@ bake("unit", unit, UNIT_PX)
 bake("room", room, ROOM_PX)
 
 # The baked scene, kept beside the model, so a later change to the export needs no new bake.
-bpy.ops.wm.save_as_mainfile(filepath=os.path.join(os.path.dirname(os.path.abspath(OUT)), "ah_baked.blend"), copy=True)
+bpy.ops.wm.save_as_mainfile(filepath=os.path.join(os.path.dirname(os.path.abspath(OUT)), f"{PREFIX}_baked.blend"), copy=True)
 sys.argv = [sys.argv[0], "--", OUT]
 exec(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "export_glb.py"), encoding="utf-8").read(), {"__name__": "__main__", "__file__": "export_glb.py"})

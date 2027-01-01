@@ -36,7 +36,7 @@ try:
 except AttributeError:
     cam.data.cycles.panorama_type = "EQUIRECTANGULAR"
 # The open floor in front of the unit's access side, at eye height; looking along +y (the unit's length), z up.
-cam.location = (-0.6, -1.6, 1.5)
+cam.location = tuple(float(v) for v in args[3].split(",")) if len(args) > 3 else (-0.6, -1.6, 1.5)
 cam.rotation_euler = (math.pi / 2, 0, 0)
 sc.camera = cam
 sc.render.resolution_x, sc.render.resolution_y = width, width // 2

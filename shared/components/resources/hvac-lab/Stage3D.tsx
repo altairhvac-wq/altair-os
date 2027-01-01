@@ -35,6 +35,10 @@ export type Model3D = {
   readonly pull?: Readonly<Record<string, number>>;
   /** The service laptop on its magnetic holder: its tray's middle on the casing (Blender coordinates). */
   readonly laptop?: readonly number[];
+  /** The floor you can walk, inside the room's walls, in the 3D view's axes. */
+  readonly room?: { readonly x0: number; readonly x1: number; readonly z0: number; readonly z1: number };
+  /** Still being finished: the bench doesn't offer it; a link with ?3d=1 opens it. */
+  readonly beta?: boolean;
 };
 
 type Props = {
@@ -203,7 +207,7 @@ export function Stage3D({ model, view, mode, red, black, glow, marked, over, onO
         pitch = Math.max(-1.2, Math.min(1.2, Math.atan2(d.y, Math.hypot(d.x, d.z))));
       };
       // The room's floor, inside its walls (Blender x -6..6, y -5..3; the 3D view's z is -y).
-      const ROOM = { x0: -5.75, x1: 5.75, z0: -2.75, z1: 4.75 };
+      const ROOM = model.room ?? { x0: -5.75, x1: 5.75, z0: -2.75, z1: 4.75 };
       const clampRoom = (q: InstanceType<typeof THREE.Vector3>) => {
         q.x = Math.max(ROOM.x0, Math.min(ROOM.x1, q.x));
         q.z = Math.max(ROOM.z0, Math.min(ROOM.z1, q.z));
@@ -848,7 +852,7 @@ float dNoise(vec3 p) {
   const lit = useMemo(() => new Set(over?.nodes ?? []), [over]);
   return (
     <div ref={box} className={`${styles.stage} ${styles.stage3d}`} data-stage onContextMenu={(e) => e.preventDefault()}>
-      <canvas ref={canvas} className={styles.canvas3d} aria-label="The air handler in 3D: drag to turn it, pinch or scroll to come closer." />
+      <canvas ref={canvas} className={styles.canvas3d} aria-label="The unit in 3D: drag to turn it, pinch or scroll to come closer." />
       {loaded >= 1 ? (
         <button
           type="button"
