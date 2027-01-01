@@ -23,7 +23,7 @@ import { callOfTheDay, careerOf, dayNumber, dueCalls, liveStreak } from "@/share
 import { type Sheet, type SheetCall, type Work, NO_WORK, callId, passed, readSheet, readWork, saveName, saveTry } from "@/shared/lib/hvac-lab/classSheet";
 import { ClassBuilder, ClassView } from "./ClassSheet";
 import { firstCallFor } from "@/shared/lib/hvac-lab/first-call";
-import { emptyProgress, pickCall, readProgress, sectionProgress, subscribe } from "@/shared/lib/hvac-lab/progress";
+import { type Level, emptyProgress, levelFor, levelsOf, pickCall, type Progress, readProgress, sectionProgress, setLevel, subscribe } from "@/shared/lib/hvac-lab/progress";
 import type { LabShop } from "@/shared/lib/store/lab-tools";
 import { TOOL_LAB_PATH } from "@/shared/lib/store/paths";
 import type { LabMode } from "./LabBench";
@@ -154,8 +154,10 @@ export function LabHome({ shop }: { /** Amazon links for the tools a finished ca
       // The tour is the furnace's; every other mode takes a call from the chosen unit.
       const part = inSection === undefined ? section : inSection;
       // A brand new player's first simulator call is a fixed, plain one (first-call.ts).
-      const first = (next === "help" || next === "solo") && !avoid && !part ? firstCallFor(readProgress(), unit) : null;
-      const fault = next === "tour" ? null : (assigned ?? first ?? pickCall(readProgress(), part, avoid, Math.random, k.faults));
+      const now = readProgress();
+      const level = levelFor(now, unit, k.faults);
+      const first = (next === "help" || next === "solo") && !avoid && !part && !now.level[unit] ? firstCallFor(now, unit) : null;
+      const fault = next === "tour" ? null : (assigned ?? first ?? pickCall(now, part, avoid, Math.random, k.faults, level));
       if (next !== "tour") savePlayer({ last: unit });
       setOpen((was) => {
         if (!was) window.history.pushState({ lab: true }, "");
@@ -292,7 +294,12 @@ export function LabHome({ shop }: { /** Amazon links for the tools a finished ca
           brief={brief}
           icons={SECTION_ICON[kit.id] ?? {}}
           game={game}
-          ways={<Ways unit={kit.id} hints={hints} onHints={setHints} onWatch={() => { setSection(null); start("watch", null, null, null); }} onSim={() => { setSection(null); start(sim, null, null, null); }} wide="sm" />}
+          ways={
+            <div className="grid gap-2">
+              <Levels unit={kit.id} name={kit.name} progress={progress} faults={kit.faults} />
+              <Ways unit={kit.id} hints={hints} onHints={setHints} onWatch={() => { setSection(null); start("watch", null, null, null); }} onSim={() => { setSection(null); start(sim, null, null, null); }} wide="sm" />
+            </div>
+          }
           sheet={sheet === "new" ? classBuilder : sheet ? classView(sheet) : null}
           onUnit={(u) => { setUnitId(u); setSection(null); }}
           onPart={(id) => { setSection(id); start(sim, null, null, id); }}
@@ -310,6 +317,7 @@ export function LabHome({ shop }: { /** Amazon links for the tools a finished ca
       <div className="grid grid-cols-[minmax(0,1fr)] gap-3 sm:hidden">
         {game}
         <Units unit={unitId} testing={testing} onStart={startUnit} onParts={pickParts} />
+        <Levels unit={kit.id} name={kit.name} progress={progress} faults={kit.faults} />
         <Ways unit={kit.id} hints={hints} onHints={setHints} onWatch={() => { setSection(null); start("watch", null, null, null); }} onSim={() => { setSection(null); start(sim, null, null, null); }} />
         {/* The tools link shares this heading's line, so nothing moves down the screen. */}
         <div className="mt-1 flex flex-wrap items-center justify-between gap-x-3">
@@ -373,6 +381,10 @@ export function LabHome({ shop }: { /** Amazon links for the tools a finished ca
           <Ways row unit={kit.id} hints={hints} onHints={setHints} onWatch={() => start("watch")} onSim={() => start(sim)} />
         </div>
         <Units unit={unitId} testing={testing} onStart={startUnit} onParts={pickParts} />
+        <div className="grid items-center gap-x-4 gap-y-1 sm:grid-cols-[auto_minmax(0,1fr)]">
+          <p className="text-[14px] font-semibold text-[#f7f3ea]">{kit.name} level</p>
+          <Levels unit={kit.id} name={kit.name} progress={progress} faults={kit.faults} />
+        </div>
         <div className="rounded-xl bg-[#f8f3e8] px-5 py-3 text-[14.5px] text-[#3b3527]">
           <h2 className="inline font-semibold text-[#14120e]">{brief.title}</h2> {brief.text} <span className="text-[#14120e]">{brief.quote}</span>
         </div>
@@ -534,6 +546,33 @@ function HintsSwitch({ hints, onHints }: { readonly hints: boolean; readonly onH
       </span>
       <span className="w-6 text-left font-semibold text-[#f7f3ea]">{hints ? "On" : "Off"}</span>
     </button>
+  );
+}
+
+/**
+ * The three levels on the chosen unit, with what's proven on each (2027-01-01: "people can have different levels and
+ * get their way to solving problems"). Nothing is locked; the next call comes from the level picked.
+ */
+function Levels({ unit, name, progress, faults }: { readonly unit: string; readonly name: string; readonly progress: Progress; readonly faults: Parameters<typeof levelsOf>[1] }) {
+  const current = levelFor(progress, unit, faults);
+  const pick = (level: Level) => {
+    setLevel(unit, level);
+    countAction("level-picked");
+  };
+  return (
+    <div role="group" aria-label={`${name}: pick a level`} className="grid grid-cols-3 gap-2">
+      {levelsOf(progress, faults).map((l) => (
+        <button key={l.level} type="button" aria-pressed={current === l.level} onClick={() => pick(l.level)} data-cta={`hvac-lab-level-${l.level}`} className={`grid min-h-[3.25rem] content-center justify-items-center gap-1 rounded-xl border px-2 py-1.5 leading-tight ${current === l.level ? "border-[#d4af58] bg-[#d4af58]/15 text-[#f7f3ea]" : "border-[rgba(230,227,220,0.18)] text-[#c9bfae] hover:border-[#d4af58]/60"} ${ring}`}>
+          <span className="text-[13.5px] font-semibold">
+            Level {l.level} <span className="max-sm:hidden">&middot; {l.name}</span>
+          </span>
+          <span className="text-[12px]">{l.proven === l.total ? "All proven" : `${l.proven} of ${l.total} proven`}</span>
+          <span className="h-1 w-full max-w-[9rem] overflow-hidden rounded-full bg-[rgba(230,227,220,0.14)]" aria-hidden="true">
+            <span className="block h-full rounded-full bg-[#d4af58]" style={{ width: `${l.total ? Math.round((l.proven / l.total) * 100) : 0}%` }} />
+          </span>
+        </button>
+      ))}
+    </div>
   );
 }
 

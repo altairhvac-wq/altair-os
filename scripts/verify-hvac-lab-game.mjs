@@ -121,6 +121,21 @@ check("a test watched over time keeps the highest reading, on both units", lit.p
 check("each test says what it crossed off", dead.every((s) => s.before >= s.left && s.out.length <= s.before) && dead[0].out.length > 0, dead.map((s) => `${s.before}>${s.left}:${s.out.length}`).join(" "));
 check("a tool's tip comes once", R.tipFor("volts", []) !== "" && R.tipFor("volts", ["volts"]) === "");
 
+// 7. the levels on a unit (progress.ts)
+{
+  const calls = FURNACE_KIT.faults;
+  const all = (level, but = 0) => Object.fromEntries(calls.filter((f) => f.level <= level).slice(0, calls.filter((f) => f.level <= level).length - but).map((f) => [f.id, true]));
+  const at = (solved, level = {}) => ({ ...P.emptyProgress(), solved, level });
+  check("levels count every call once", P.levelsOf(at({}), calls).reduce((n, l) => n + l.total, 0) === calls.length && P.levelsOf(at({}), calls).every((l) => l.total > 0));
+  check("someone new is on level 1", P.levelFor(at({}), "furnace", calls) === 1);
+  check("clearing a level moves up", P.levelFor(at(all(1)), "furnace", calls) === 2 && P.levelFor(at(all(2)), "furnace", calls) === 3 && P.levelFor(at(all(3)), "furnace", calls) === 3);
+  check("a chosen level is kept while it has calls left, then moves on", P.levelFor(at({}, { furnace: 3 }), "furnace", calls) === 3 && P.levelFor(at(all(1), { furnace: 1 }), "furnace", calls) === 2);
+  const levelOf = (id) => FURNACE_KIT.faultById(id).level;
+  check("the next call comes from the level asked for", [0, 0.3, 0.7, 0.99].every((r) => levelOf(P.pickCall(at({}), null, null, () => r, calls, 3)) === 3 && levelOf(P.pickCall(at(all(1)), null, null, () => r, calls, 2)) === 2));
+  P.setLevel("ac", 2);
+  check("the chosen level is saved and read back", P.readProgress().level.ac === 2);
+}
+
 for (const f of failures) console.log(`  FAIL  ${f}`);
 console.log(`${passed}/${passed + failures.length} checks passed`);
 process.exitCode = failures.length ? 1 : 0;

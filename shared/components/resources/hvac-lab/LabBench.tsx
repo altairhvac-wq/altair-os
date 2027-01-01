@@ -16,7 +16,7 @@ import { type AnyKit, type BaseFault, callControls, type Hand, type NodeId, type
 import { FURNACE_KIT } from "@/shared/lib/hvac-lab/kits/furnace";
 import type { PathStep, Try } from "@/shared/lib/hvac-lab/classSheet";
 import { type Rank, careerOf, dayNumber, gameCall, liveStreak } from "@/shared/lib/hvac-lab/game";
-import { markBest, markGame, markSolved, markToured, readProgress } from "@/shared/lib/hvac-lab/progress";
+import { levelsOf, markBest, markGame, markSolved, markToured, readProgress } from "@/shared/lib/hvac-lab/progress";
 import { addLog, readPlayer, savePlayer } from "@/shared/lib/hvac-lab/player";
 import { type Dare, dareLine } from "@/shared/lib/hvac-lab/dare";
 import { CrewPanel, CrewToast, useCrew } from "./LabCrew";
@@ -784,7 +784,7 @@ function Bench({ kit, fault, mode, onClose, onAnother, onTry, daily = false, onF
           <button type="button" className={styles.callKey} onClick={() => setSheet(screen.fixed && done ? "tell" : "again")}>
             <MessageCircle aria-hidden="true" size={16} />
             <span>
-              <b>Call {kit.callNumber(fault.id)}</b> {screen.fixed ? (done ? kit.workingWords : "Repaired. Watch it run.") : kit.complaint(fault)}
+              <b>Call {kit.callNumber(fault.id)}</b> <span className={styles.long}>&middot; Level {fault.level}</span> {screen.fixed ? (done ? kit.workingWords : "Repaired. Watch it run.") : kit.complaint(fault)}
             </span>
           </button>
         ) : (
@@ -819,7 +819,7 @@ function Bench({ kit, fault, mode, onClose, onAnother, onTry, daily = false, onF
                 {suspects.cut > 0 ? <em>{suspects.cut} ruled out</em> : null}
               </p>
             ) : null}
-            {mode === "help" ? <Instructor ask={() => askHint(true)} place={placeHint} latest={latest} lost={counted && sheet === "none" && !ownReadings && !tip && !toolOpen && !mates.live} speakUp={speakUp} onTaken={takeOffer} onWatch={fault && !onFinished && !mates.live ? watchRay : undefined} /> : null}
+            {mode === "help" ? <Instructor ask={() => askHint(true)} place={placeHint} latest={latest} lost={counted && sheet === "none" && !ownReadings && !tip && !toolOpen && !mates.live} speakUp={speakUp} onTaken={takeOffer} level={fault?.level ?? 1} onWatch={fault && !onFinished && !mates.live ? watchRay : undefined} /> : null}
             {mode !== "live" ? (
               <button type="button" className={`${styles.plain} ${styles.logKey}`} aria-pressed={showLog} onClick={() => setShowLog(!showLog)}>
                 <List aria-hidden="true" size={16} /> <span>{mates.live ? "Crew" : "Readings"}{visible.length ? ` ${visible.length}` : ""}</span>
@@ -1435,6 +1435,20 @@ function AnswerSheet({ pick, onPick, onSubmit, onBack, readings }: { readonly pi
   );
 }
 
+/** Where this proof leaves them on the unit's levels. Nothing when it didn't count (the answer was looked at). */
+function LevelLine({ fault, faults, noun }: { readonly fault: Fault; readonly faults: readonly Fault[]; readonly noun: string }) {
+  const now = readProgress();
+  const here = levelsOf(now, faults).find((l) => l.level === fault.level);
+  if (!here || now.solved[fault.id] !== true) return null;
+  const cleared = here.proven === here.total;
+  return (
+    <p className={styles.daily}>
+      <Flame aria-hidden="true" size={18} />
+      {cleared ? `Level ${here.level} cleared on the ${noun}. All ${here.total} proven.${here.level < 3 ? ` Level ${here.level + 1} is next.` : ""}` : `Level ${here.level}: ${here.proven} of ${here.total} proven on the ${noun}.`}
+    </p>
+  );
+}
+
 function ResultSheet({
   fault, pick, grade, shown, unsafe, guess, onShow, onBack, onRepair, onAnother, daily, plan, onSafe,
 }: {
@@ -1475,6 +1489,7 @@ function ResultSheet({
             <Flame aria-hidden="true" size={18} /> Call of the Day proven.{liveStreak(readProgress().streak, dayNumber()) > 1 ? ` ${liveStreak(readProgress().streak, dayNumber())} days in a row.` : " There\u2019s a new one tomorrow."}
           </p>
         ) : null}
+        {right && !shown && grade.proven ? <LevelLine fault={fault} faults={FAULTS} noun={kit.noun} /> : null}
         {reveal ? (
           <p className={styles.lede}>
             <b>{fault.name}.</b> {fault.why}

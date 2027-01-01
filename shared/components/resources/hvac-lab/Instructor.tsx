@@ -18,8 +18,8 @@ import styles from "./lab.module.css";
 
 export type InstructorSay = { readonly reading?: string; readonly text?: boolean; readonly meaning?: string; readonly next: Hint; /** He spoke up on his own. */ readonly opening?: boolean };
 
-/** How long a call sits with no reading before he speaks up. */
-const SPEAK_AFTER_MS = 20_000;
+/** How long a call sits with no reading before he speaks up: sooner on the easy ones, not at all on the tough ones. */
+const SPEAK_AFTER_MS: Readonly<Record<number, number | null>> = { 1: 20_000, 2: 45_000, 3: null };
 
 type Props = {
   /** Asks the hint engine for the next step (and lights it up); returns what it said. */
@@ -34,13 +34,15 @@ type Props = {
   readonly speakUp: () => Hint;
   /** "Put my leads there" taken from what he said on his own. */
   readonly onTaken: (hint: Hint) => void;
+  /** The call's level, 1 to 3. */
+  readonly level: number;
   /** He works the whole call in front of them. Absent where that isn't allowed (a class sheet, a crew). */
   readonly onWatch?: () => void;
 };
 
 export const INSTRUCTOR_NAME = "Ray";
 
-export function Instructor({ ask, place, latest, lost, speakUp, onTaken, onWatch }: Props) {
+export function Instructor({ ask, place, latest, lost, level, speakUp, onTaken, onWatch }: Props) {
   const [open, setOpen] = useState(false);
   const [guiding, setGuiding] = useState(false);
   const [say, setSay] = useState<InstructorSay | null>(null);
@@ -59,15 +61,16 @@ export function Instructor({ ask, place, latest, lost, speakUp, onTaken, onWatch
     speak.current = speakUp;
   }, [speakUp]);
   useEffect(() => {
-    if (!lost || spoken.current) return;
+    const wait = level in SPEAK_AFTER_MS ? SPEAK_AFTER_MS[level] : SPEAK_AFTER_MS[1];
+    if (!lost || spoken.current || wait === null) return;
     const id = window.setTimeout(() => {
       if (spoken.current) return;
       spoken.current = true;
       setSay({ next: speak.current(), opening: true });
       setOpen(true);
-    }, SPEAK_AFTER_MS);
+    }, wait);
     return () => window.clearTimeout(id);
-  }, [lost]);
+  }, [lost, level]);
   useEffect(() => {
     if (!latest || latest.id === seen.current) return;
     seen.current = latest.id;

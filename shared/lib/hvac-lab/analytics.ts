@@ -97,6 +97,7 @@ export const LAB_ACTIONS = {
   "ray-spoke": "Ray spoke up before a first reading",
   "ray-placed": "Used the step Ray offered (Put my leads there)",
   "ray-solved": "Watched Ray solve the call",
+  "level-picked": "Picked a level",
 } as const;
 export type LabAction = keyof typeof LAB_ACTIONS;
 const DO_PREFIX = `${LAB_PREFIX}do-`;
