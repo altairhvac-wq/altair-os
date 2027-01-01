@@ -132,9 +132,12 @@ export function RayWalkthrough({ fault, actions, onFocus, onRepair, onTakeOver, 
     return () => window.clearTimeout(id);
   }, [fixed]);
 
-  // The newest thing he said stays in view.
+  // The newest test stays in view from its name down (on a phone its reading alone filled the box).
   useEffect(() => {
-    log.current?.scrollTo({ top: log.current.scrollHeight, behavior: "smooth" });
+    const box = log.current;
+    const turns = box?.querySelectorAll<HTMLElement>("[data-turn]");
+    const last = turns?.[turns.length - 1];
+    if (box) box.scrollTo({ top: last ? last.offsetTop - 8 : box.scrollHeight, behavior: "smooth" });
   }, [at, fixed, plan, read]);
 
   const fix = () => {
@@ -180,7 +183,7 @@ export function RayWalkthrough({ fault, actions, onFocus, onRepair, onTakeOver, 
           const meaning = kit.meaning(step.test.tool, (step.seen.at(-1)?.value ?? null) as number | string | null, { red: points[0] ?? null, black: points[1] ?? null });
           const tip = tipFor(step.test.tool, plan.steps.slice(0, i).map((s) => s.test.tool));
           return (
-            <div key={i} className={styles.rayStep}>
+            <div key={i} className={styles.rayStep} data-turn="">
               <p className={styles.rayNumber}>
                 Test {i + 1}
                 {nodesOf(step).length ? (
@@ -227,13 +230,13 @@ export function RayWalkthrough({ fault, actions, onFocus, onRepair, onTakeOver, 
         })}
 
         {plan && at >= count ? (
-          <div className={styles.rayAnswer}>
+          <div className={styles.rayAnswer} data-turn="">
             <p>{answers === 1 ? "Only one thing fits every reading:" : "Here it is:"}</p>
             <b>{fault.name}</b>
             <p>{fault.why}</p>
           </div>
         ) : null}
-        {fixed !== "no" ? <p className={styles.raySay}>{fixed === "running" ? "New part in, power back on. Watch it run." : kit.workingWords ?? "It\u2019s running. Now you take one."}</p> : null}
+        {fixed !== "no" ? <p className={styles.raySay} data-turn="">{fixed === "running" ? "New part in, power back on. Watch it run." : kit.workingWords ?? "It\u2019s running. Now you take one."}</p> : null}
       </div>
 
       <footer>

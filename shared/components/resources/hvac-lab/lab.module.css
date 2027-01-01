@@ -5077,7 +5077,7 @@
 .rayDots { margin-left: auto; display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 5px; }
 .rayDots i { width: 8px; height: 8px; border-radius: 50%; background: rgba(232, 217, 172, 0.22); }
 .rayDots i[data-on] { background: var(--gold2); }
-.rayLog { flex: 1 1 0; min-height: 0; overflow: auto; display: flex; flex-direction: column; gap: 11px; padding: 12px; scrollbar-width: thin; }
+.rayLog { position: relative; flex: 1 1 0; min-height: 0; overflow: auto; display: flex; flex-direction: column; gap: 11px; padding: 12px; scrollbar-width: thin; }
 .rayLog > * { flex: none; }
 .rayCustomer { align-self: flex-end; max-width: 86%; padding: 9px 13px; border-radius: 14px 14px 4px 14px; background: #2b3444; color: #eef0f4; font-size: 14px; line-height: 1.45; }
 .raySay { max-width: 95%; padding: 9px 13px; border-radius: 4px 14px 14px 14px; background: #f3efe4; color: #14120e; font-size: 14.5px; line-height: 1.48; }
@@ -5113,4 +5113,15 @@
   .rayChat > header { padding: 6px 10px; }
   .rayChat > header svg:first-child { width: 32px; height: 32px; }
   .rayLog { padding: 9px; gap: 9px; }
+  /* on the wiring the drawing gets the room; Ray keeps his last words in reach */
+  .raying.tab_wiring .side { height: 42%; }
+  .raying.tab_wiring .paper h2 span:first-child { font-size: 0; }
+  .raying.tab_wiring .paper h2 span:first-child b { font-size: 15px; }
+  .raying.tab_wiring .key { display: none; }
+  .raying .filmMeter { width: 50%; }
+}
+@media (max-width: 600px) {
+  /* Ray's four choices: two by two, each on one line or two */
+  .coachActions { flex-wrap: wrap; }
+  .coachActions button { flex: 1 1 40%; }
 }
