@@ -5,7 +5,7 @@ picture. build_ah.py puts a CP_<id> empty at each; shoot_ah.py projects them; ma
 # The pictures' revision, in their file names (publish_pictures.py): the site caches a picture for a day and serves a
 # stale one for a week, so a re-render under the same name left browsers showing old pictures under new points (QA
 # 2026-12-24). Bump it with every re-render.
-PICTURE_REV = "r1224c"
+PICTURE_REV = "r0102"
 
 # In the order a tech works the call (fe7d1374, 2027-01-01): the controls and power first, then the air path.
 VIEWS = [
