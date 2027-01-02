@@ -15,7 +15,7 @@ import { LabPlayerCard } from "./LabPlayerCard";
 import { ShareRow } from "./LabShare";
 import { PlayerBadge, usePlayer } from "./PlayerBadge";
 import { countAction, labLink } from "./labActions";
-import { leaveRoom, openRoom, useRoom } from "./roomClient";
+import { leaveRoom, openRoom, savedRoom, useRoom } from "./roomClient";
 import { cleanRoomKey, isRoomKey } from "@/shared/lib/hvac-lab/room";
 import { type Player, playerName } from "@/shared/lib/hvac-lab/player";
 
@@ -128,15 +128,18 @@ export function LabAppShell({
   useEffect(() => {
     const key = cleanRoomKey(new URLSearchParams(window.location.search).get("join") ?? "");
     const asked = takeFrontStart();
+    // A room this tab was in before a reload: its screen is where to wait (LabHome opens the line again).
+    const kept = savedRoom();
     if (!isRoomKey(key)) {
-      if (!asked) return;
-      const to = window.setTimeout(() => go(asked), 0);
+      const first = asked ?? (kept && !kept.call ? "room" : null);
+      if (!first) return;
+      const to = window.setTimeout(() => go(first), 0);
       return () => window.clearTimeout(to);
     }
     const id = window.setTimeout(() => {
       go("room");
-      countAction("room-joined", false);
-      void openRoom(key);
+      if (kept?.key !== key) countAction("room-joined", false);
+      void openRoom(key, "join");
     }, 0);
     return () => window.clearTimeout(id);
   }, [go]);

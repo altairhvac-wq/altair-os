@@ -3,7 +3,7 @@
 import { ArrowRight, BatteryCharging, ChevronRight, CircuitBoard, ClipboardList, Fan, Flame, Fuel, Gauge, GraduationCap, Lightbulb, Users, Play, Plug, Radio, ShieldCheck, Shuffle, Snowflake, Sparkles, Thermometer, ToggleRight, Wind, Wrench, Zap } from "lucide-react";
 import dynamic from "next/dynamic";
 import Link from "next/link";
-import { useCallback, useEffect, useState, useSyncExternalStore, useId, type CSSProperties } from "react";
+import { useCallback, useEffect, useRef, useState, useSyncExternalStore, useId, type CSSProperties } from "react";
 import { createPortal } from "react-dom";
 import type { AnyKit } from "@/shared/lib/hvac-lab/kit";
 import { AC_KIT } from "@/shared/lib/hvac-lab/kits/ac";
@@ -33,7 +33,8 @@ import { usePlayer } from "./PlayerBadge";
 import { savePlayer } from "@/shared/lib/hvac-lab/player";
 import { type Dare, readDare } from "@/shared/lib/hvac-lab/dare";
 import { countAction } from "./labActions";
-import { isHost, roomNow, startRoomCall, useRoom } from "./roomClient";
+import { cleanRoomKey, isRoomKey, newRoomKey } from "@/shared/lib/hvac-lab/room";
+import { inRoom, isHost, openRoom, roomNow, savedRoom, startRoomCall, useRoom } from "./roomClient";
 
 /**
  * The lab's front desk: the service call, how to take it, and which parts of
@@ -231,8 +232,15 @@ export function LabHome({ shop }: { /** Amazon links for the tools a finished ca
     const call = picked && k.faultForCall(picked) ? picked : (k.callNumber(pickCall(readProgress(), null, avoid, Math.random, k.faults)) as number);
     startRoomCall({ unit, call, hints });
   };
-  const crewCall = room.status === "open" ? (room.call?.n ?? 0) : 0;
+  // (Through a dropped connection too: a call must not start over when the line comes back.)
+  const crewCall = inRoom(room) ? (room.call?.n ?? 0) : 0;
+  // The call this player was already working when they opened a room on it (Invite, on the bench): it carries on.
+  const carried = useRef(0);
   useEffect(() => {
+    if (!crewCall || carried.current === crewCall) {
+      if (!crewCall) carried.current = 0;
+      return;
+    }
     const c = roomNow().call;
     const f = crewCall && c ? KITS[c.unit]?.faultForCall(c.call) : undefined;
     if (!c || !f) return;
@@ -246,6 +254,27 @@ export function LabHome({ shop }: { /** Amazon links for the tools a finished ca
     // Once for each call the host starts.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [crewCall]);
+
+  // Invite, on the bench: a room is made on the call being worked, as it stands, and whoever joins lands on it.
+  const inviteIntoCall = () => {
+    const call = open?.fault ? (KITS[open.unit]?.callNumber(open.fault) as number | undefined) : undefined;
+    if (!open || !call || roomNow().key) return; // (already in a room: the sheet shows its key)
+    carried.current = 1;
+    countAction("room-made");
+    void openRoom(newRoomKey(), "make", { unit: open.unit, call, hints: open.mode === "help", n: 1 });
+  };
+  // A room this tab was in before a reload (or before a phone put the page away): back into it, in the same seat.
+  useEffect(() => {
+    const kept = savedRoom();
+    const linked = cleanRoomKey(new URLSearchParams(window.location.search).get("join") ?? "");
+    if (!kept || (isRoomKey(linked) && linked !== kept.key)) return;
+    const id = window.setTimeout(() => {
+      void openRoom(kept.key, kept.made ? "make" : "join");
+      // (With a call on, the bench opens on it; with none, the room's own screen is where to wait.)
+      if (!kept.call) openGameFront("room");
+    }, 0);
+    return () => window.clearTimeout(id);
+  }, []);
 
   const proven = Object.values(progress.solved).filter(Boolean).length;
   // Tapping a unit's picture starts a call on it (2027-01-01: tapping only selected it, and nothing seemed to happen).
@@ -467,20 +496,21 @@ export function LabHome({ shop }: { /** Amazon links for the tools a finished ca
           fault={open.fault ? ((KITS[open.unit] ?? FURNACE_KIT).faultById(open.fault) ?? null) : null}
           daily={open.daily === true}
           dare={dare && dare.id === open.fault ? dare.dare : undefined}
-          crew={room.status === "open"}
+          crew={inRoom(room)}
           // Another piece of equipment from the bench's own top bar: a new call on it. Not in a crew room (the host
           // picks) or on a class sheet (the instructor did).
-          units={room.status === "open" || open.sheetCall ? undefined : UNITS.filter((u) => u.ready || u.id === open.unit)}
+          units={inRoom(room) || open.sheetCall ? undefined : UNITS.filter((u) => u.ready || u.id === open.unit)}
           onUnit={(unit) => {
             setUnitId(unit);
             setSection(null);
             start(open.mode, null, null, null, unit);
           }}
+          onInvite={open.fault && !open.sheetCall && open.mode !== "tour" && open.mode !== "watch" ? inviteIntoCall : undefined}
           onFinished={open.sheetCall && sheet && sheet !== "new" ? (t) => setWork(saveTry(sheet, open.sheetCall as SheetCall, t)) : undefined}
           onClose={() => window.history.back()}
           onAnother={() => {
             // In a room the host picks the next call for everyone; the rest of the crew goes back to the room to wait.
-            if (room.status === "open") {
+            if (inRoom(room)) {
               if (isHost(room)) startCrewCall(open.unit, open.fault);
               else window.history.back();
               return;

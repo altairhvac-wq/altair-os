@@ -44,6 +44,18 @@ check("the crew is the first four to join, once each, in order", crew.map((m) =>
 check("the first to join hosts", R.hostOf(crew).id === "aaaaaaaaaa" && R.hostOf([]) === null);
 check("two who joined at the same moment still have one host", R.hostOf(R.crewOf([mate("zzzzzzzzzz", 5), mate("mmmmmmmmmm", 5)])).id === "mmmmmmmmmm");
 
+// 2b. joining after whoever is there, and the seat a tab keeps (2027-01-02)
+const there = [mate("aaaaaaaaaa", 1000), mate("bbbbbbbbbb", 1200)];
+check("a player joins after everyone already there, whatever their own clock says", R.joinAt(500, there) === 1201 && R.joinAt(1200, there) === 1201 && R.joinAt(5000, there) === 5000 && R.joinAt(77, []) === 77);
+check("a guest whose clock runs behind does not take the host's seat", (() => { const late = mate("cccccccccc", R.joinAt(10, there)); return R.hostOf(R.crewOf([late, ...there])).id === "aaaaaaaaaa" && R.crewOf([late, ...there])[2].id === "cccccccccc"; })());
+check("everyone in line is counted past the crew's four", R.everyoneOf([mate("a".repeat(10), 1), mate("b".repeat(10), 2), mate("c".repeat(10), 3), mate("d".repeat(10), 4), mate("e".repeat(10), 5), "junk"]).length === 5 && R.crewOf([mate("a".repeat(10), 1), mate("b".repeat(10), 2), mate("c".repeat(10), 3), mate("d".repeat(10), 4), mate("e".repeat(10), 5)]).length === 4);
+const NOW = 1800000000000;
+const kept = { key: "K7X9Q", id: "abcdefghij", at: 5, made: true, call: { unit: "hp", call: 12, hints: true, n: 3 }, savedAt: NOW - 60000 };
+check("a kept seat is read back whole", JSON.stringify(R.readSavedRoom(JSON.parse(JSON.stringify(kept)), NOW)) === JSON.stringify(kept));
+check("a kept seat with no call, or a call that isn't well made, is kept without one", R.readSavedRoom({ ...kept, call: null }, NOW)?.call === null && R.readSavedRoom({ ...kept, call: { unit: "../x", call: 1, hints: true, n: 1 } }, NOW)?.call === null && R.readSavedRoom({ ...kept, made: "yes" }, NOW)?.made === false);
+check("a seat left too long ago, or from the future, is not kept", R.readSavedRoom({ ...kept, savedAt: NOW - R.SAVED_ROOM_MS - 1 }, NOW) === null && R.readSavedRoom({ ...kept, savedAt: NOW + 120000 }, NOW) === null && R.readSavedRoom({ ...kept, savedAt: NOW - R.SAVED_ROOM_MS + 1000 }, NOW) !== null);
+check("a seat that isn't well made is not kept", [null, "x", 5, {}, { ...kept, key: "k7x9q" }, { ...kept, key: "K7X9" }, { ...kept, id: "ABC" }, { ...kept, at: -1 }, { ...kept, at: "5" }, { ...kept, savedAt: "now" }].every((x) => R.readSavedRoom(x, NOW) === null));
+
 // 3. messages
 check("the host's call is read", JSON.stringify(R.readEvent({ t: "call", unit: "hp", call: 12, hints: true, n: 3, extra: "x" })) === JSON.stringify({ t: "call", unit: "hp", call: 12, hints: true, n: 3 }));
 check("a call that isn't well made is not", [{ t: "call", unit: "HP", call: 12, hints: true, n: 1 }, { t: "call", unit: "hp", call: 0, hints: true, n: 1 }, { t: "call", unit: "hp", call: 1.5, hints: true, n: 1 }, { t: "call", unit: "hp", call: 12, hints: "yes", n: 1 }, { t: "call", unit: "hp", call: 12, hints: true }, { t: "call", unit: "../x", call: 1, hints: true, n: 1 }].every((e) => R.readEvent(e) === null));

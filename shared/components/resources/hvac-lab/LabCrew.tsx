@@ -1,14 +1,15 @@
 "use client";
 
-import { MessageCircle, Users } from "lucide-react";
+import { MessageCircle, UserPlus, Users, X } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { type LogEntry, type SharedEntry, type SharedUnit, type UnitChange, shareEntry, sharedSlack } from "@/shared/lib/hvac-lab/engine/bench";
 import { inSentence } from "@/shared/lib/hvac-lab/kit";
 import { COLORS, playerName } from "@/shared/lib/hvac-lab/player";
 import { READINGS_MAX, SAYINGS, pack, unpackEntry, unpackUnit } from "@/shared/lib/hvac-lab/room";
-import { countAction } from "./labActions";
+import { ShareRow } from "./LabShare";
+import { countAction, labLink } from "./labActions";
 import { PlayerBadge } from "./PlayerBadge";
-import { onRoom, roomNote, roomNow, sendRoom, useRoom } from "./roomClient";
+import { inRoom, onRoom, onRoomBack, retryRoom, roomNote, roomNow, sendRoom, useRoom } from "./roomClient";
 import type { useBench } from "./useBench";
 
 /**
@@ -54,7 +55,8 @@ const sig = (e: LogEntry) => `${String(e.value)}|${e.span?.to ?? ""}|${e.when}`;
 
 export function useCrew({ on, unit, call, tools, log, adopt, bench, noun, switches }: { readonly on: boolean; readonly unit: string; readonly call: number; readonly tools: readonly string[]; readonly log: readonly LogEntry[]; readonly adopt: (entries: readonly SharedEntry[], from: string) => boolean; readonly bench: BenchUnit; /** "furnace", "air handler". */ readonly noun: string; readonly switches: Switches }) {
   const room = useRoom();
-  const live = on && room.status === "open" && room.me !== null;
+  // (Through a dropped connection too: the call carries on, and the crew lines up again when the line is back.)
+  const live = on && inRoom(room);
   /** Which of the host's calls this is: the same call started again is a new unit. */
   const n = room.call?.n ?? 0;
   const logNow = useRef(log);
@@ -81,7 +83,8 @@ export function useCrew({ on, unit, call, tools, log, adopt, bench, noun, switch
     if (!live) return;
     const sent = new Map<number, string>();
     const id = window.setInterval(() => {
-      if (roomNow().crew.length < 2) return;
+      // (Not into a dropped line: they are sent when it is back, not marked as sent and lost.)
+      if (roomNow().status !== "open" || roomNow().crew.length < 2) return;
       const fresh = logNow.current.filter((e) => !e.from && sent.get(e.id) !== sig(e)).slice(0, READINGS_MAX);
       if (fresh.length === 0) return;
       for (const e of fresh) sent.set(e.id, sig(e));
@@ -165,6 +168,8 @@ export function useCrew({ on, unit, call, tools, log, adopt, bench, noun, switch
         if (who && text) roomNote(who.id, text);
       }
     });
+    // The line came back after a drop: say where this unit is at once, so whoever is ahead brings the other up.
+    const back = onRoomBack(() => window.setTimeout(beat, 300));
     const first = window.setTimeout(beat, 400);
     const every = window.setInterval(beat, BEAT_EVERY);
     // Back from a sheet (the customer's call, the answer) or another tab: say where this unit is at once, so the crew
@@ -182,6 +187,7 @@ export function useCrew({ on, unit, call, tools, log, adopt, bench, noun, switch
         sendUnit();
       }
       off();
+      back();
       document.removeEventListener("visibilitychange", seen);
       bench.share(null);
       window.clearTimeout(timer);
@@ -224,7 +230,9 @@ export function useCrew({ on, unit, call, tools, log, adopt, bench, noun, switch
 export function CrewPanel() {
   const room = useRoom();
   const [open, setOpen] = useState(false);
-  if (room.status !== "open" || !room.me) return null;
+  const [invite, setInvite] = useState(false);
+  if (!inRoom(room) || !room.me || !room.key) return null;
+  const online = room.status === "open";
   const mates = room.crew.filter((m) => m.id !== room.me?.id);
   const say = (i: number) => {
     sendRoom({ t: "said", i });
@@ -237,11 +245,21 @@ export function CrewPanel() {
         <h2 className="flex items-center gap-1.5 text-[13.5px] font-semibold text-[#f7f3ea]">
           <Users aria-hidden="true" className="h-4 w-4 text-[#d4af58]" /> Crew {"\u00b7"} room {room.key}
         </h2>
-        <button type="button" aria-expanded={open} onClick={() => setOpen((x) => !x)} disabled={mates.length === 0} className="inline-flex min-h-9 items-center gap-1.5 rounded-lg border border-[rgba(230,227,220,0.22)] px-2.5 text-[13px] font-semibold text-[#f7f3ea] hover:border-[#d4af58] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#f2d58a] disabled:opacity-50">
-          <MessageCircle aria-hidden="true" className="h-4 w-4 text-[#d4af58]" /> Say
-        </button>
+        <span className="flex gap-1.5">
+          <button type="button" aria-expanded={invite} onClick={() => setInvite((x) => !x)} data-cta="lab-crew-invite" className="inline-flex min-h-9 items-center gap-1.5 rounded-lg border border-[rgba(230,227,220,0.22)] px-2.5 text-[13px] font-semibold text-[#f7f3ea] hover:border-[#d4af58] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#f2d58a]">
+            <UserPlus aria-hidden="true" className="h-4 w-4 text-[#d4af58]" /> Invite
+          </button>
+          <button type="button" aria-expanded={open} onClick={() => setOpen((x) => !x)} disabled={mates.length === 0 || !online} className="inline-flex min-h-9 items-center gap-1.5 rounded-lg border border-[rgba(230,227,220,0.22)] px-2.5 text-[13px] font-semibold text-[#f7f3ea] hover:border-[#d4af58] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#f2d58a] disabled:opacity-50">
+            <MessageCircle aria-hidden="true" className="h-4 w-4 text-[#d4af58]" /> Say
+          </button>
+        </span>
       </div>
-      <p className="mt-1 text-[12.5px] leading-snug text-[#a89c88]">One unit, your own meter. What anyone switches, the whole crew sees.</p>
+      <p className="mt-1 text-[12.5px] leading-snug text-[#a89c88]" role="status">{online ? "One unit, your own meter. What anyone switches, the whole crew sees." : "Connection lost. Reconnecting to your crew\u2026"}</p>
+      {invite ? (
+        <div className="mt-2">
+          <ShareRow action="room-made" url={labLink({ join: room.key })} subject="Work a call with me in the Altair HVAC Lab" text={`Work a service call with me in the Altair HVAC Lab. Room key ${room.key}.`} />
+        </div>
+      ) : null}
       <ul className="mt-2 flex flex-wrap gap-1.5">
         {mates.length === 0 ? <li className="text-[13px] text-[#a89c88]">Nobody else is here yet. Share the key {room.key}.</li> : null}
         {mates.map((m) => (
@@ -282,6 +300,14 @@ export function CrewToast() {
     const id = window.setTimeout(() => setSeen(newest.id), 5200);
     return () => window.clearTimeout(id);
   }, [newest]);
+  // A dropped connection stays on the screen until it is back: nothing the crew does is crossing meanwhile.
+  if (room.status === "reconnecting") {
+    return (
+      <p role="status" data-room-line="down" className="pointer-events-none fixed left-1/2 top-[4.5rem] z-[70] w-max max-w-[92vw] -translate-x-1/2 rounded-[1.35rem] border border-[rgba(214,120,90,0.7)] bg-[rgba(12,14,10,0.94)] px-4 py-1.5 text-[14px] font-semibold text-[#f7f3ea] shadow-[0_12px_30px_-10px_rgba(0,0,0,0.9)]">
+        Connection lost. Reconnecting to your crew{"\u2026"}
+      </p>
+    );
+  }
   if (room.status !== "open" || !newest || newest.id <= seen || newest.from === room.me?.id) return null;
   const m = room.crew.find((x) => x.id === newest.from);
   return (
@@ -290,5 +316,47 @@ export function CrewToast() {
       {/* (Two lines at most: whose lock is on a switch has to be read whole on a phone.) */}
       <span className="line-clamp-2 min-w-0 leading-snug">{newest.text}</span>
     </p>
+  );
+}
+
+/**
+ * Invite someone into the call on the bench (2027-01-02: the owner tried to bring a viewer into the call he was
+ * working on a live stream, and the only way was to leave it, make a room and start over). The room's key, the ways to
+ * send it, and who has arrived. Whoever comes in lands on this same unit, as it stands.
+ */
+export function InviteSheet({ onClose }: { readonly onClose: () => void }) {
+  const room = useRoom();
+  const others = room.crew.filter((m) => m.id !== room.me?.id);
+  const words =
+    room.status === "failed" ? "Unable to connect. Still trying. Check your internet connection."
+      : room.status === "reconnecting" ? "Connection lost. Reconnecting\u2026"
+        : !inRoom(room) ? "Opening a room for this call\u2026"
+          : others.length === 0 ? "Send this to whoever you want on the call. They land on this same unit, as it is right now."
+            : `${others.map((m) => playerName(m)).join(", ")} ${others.length === 1 ? "is" : "are"} on the call with you.`;
+  return (
+    <div role="dialog" aria-modal="true" aria-label="Invite someone into this call" className="fixed inset-0 z-[80] grid place-items-center bg-black/70 p-3" onClick={onClose}>
+      <div onClick={(e) => e.stopPropagation()} className="w-full max-w-md rounded-2xl border border-[rgba(194,160,90,0.5)] bg-[#12140f] p-4 text-[#c9bfae] shadow-[0_24px_60px_-20px_rgba(0,0,0,0.95)] sm:p-5">
+        <div className="flex items-start justify-between gap-3">
+          <h2 className="text-[18px] font-semibold leading-tight text-[#f7f3ea]">Work this call together</h2>
+          <button type="button" onClick={onClose} aria-label="Close" className="-mr-1 -mt-1 grid h-10 w-10 shrink-0 place-items-center rounded-lg text-[#f2d58a] hover:text-[#f7f3ea] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#f2d58a]">
+            <X aria-hidden="true" className="h-5 w-5" />
+          </button>
+        </div>
+        <p className="mt-1 text-[14px] leading-snug" role="status" data-room-status={room.status}>{words}</p>
+        {room.status === "failed" ? (
+          <button type="button" onClick={() => void retryRoom()} className="mt-2 inline-flex min-h-11 items-center rounded-xl bg-gradient-to-b from-[#e2c27e] to-[#b8954a] px-4 text-[14.5px] font-semibold text-[#14120e]">
+            Try again
+          </button>
+        ) : null}
+        {room.key ? (
+          <>
+            <p className="mt-3 text-[12.5px] font-semibold uppercase tracking-[0.18em] text-[#a89c88]">Room key</p>
+            <p className="mb-3 select-all text-[2.4rem] font-semibold leading-none tracking-[0.2em] text-[#f7f3ea]" aria-label={`Room key ${[...room.key].join(" ")}`}>{room.key}</p>
+            {inRoom(room) ? <ShareRow action="room-made" url={labLink({ join: room.key })} subject="Work a call with me in the Altair HVAC Lab" text={`Work a service call with me in the Altair HVAC Lab. Room key ${room.key}.`} /> : null}
+            <p className="text-[13px] leading-snug text-[#a89c88]">They open the link, or press Play together in the Lab and type the key. No account needed.</p>
+          </>
+        ) : null}
+      </div>
+    </div>
   );
 }
