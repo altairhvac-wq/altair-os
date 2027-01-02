@@ -65,3 +65,18 @@ the views are cameras (shoot_ch.py). Chiller A (collection ENV_chiller_A, object
 - Tower fan starter (TW1-3): the wall starter_0 as the plant's MCC, a door open, a starter bucket inside (view `mcc`).
 - Views to retune: oil (lower: cam (-0.9,-1.75,2.15) at (-0.95,-0.6,2.1)), terminals (pull back to y -1.75), add `comp`
   (vanes actuator x 0.3 z 2.85, motor cooling sight glass) and `mcc`.
+
+## Gold pass, 2027-01-02 (owner: "ready to use", the one to get right; no washed-out pictures)
+- Drive cabinet rebuilt in drive_cabinet.py (the room's placeholder objects hidden): main breaker, line and pre-charge
+  contactors, power stack, control board, DC bus capacitors, reactor, 24 V supply, fuses, gateway, named field strip,
+  control transformer, oil pump contactor, ground bar, ducts.
+- Tower fan starter (mcc.py): a two-speed, two-winding starter, as the controller's OTL/OTH outputs call it: protector,
+  LOW and HIGH contactors interlocked, an overload each. Low speed leads T1-T3 (TL1-3 in the circuit), high speed
+  T11-T13 (TW1-3). The clamp is on the feed lead, which carries either speed.
+- Cooling tower (build_tower.py): its own scene on the rooftop room, the library's gold tower appended whole (its *_CUT
+  twins hidden), condenser water piping, the motorized bypass valve, the fan disconnect. Points: two looks.
+- Standby chiller's cabinet door shut; the door-pocket drawings hidden (they hung in the air).
+- Lighting: mcc and tower views pulled down in exposure; check with brightness stats (nothing above 250 except lamps).
+- Pictures publish to public/marketing/hvac-lab/ch/v2 (browsers keep pictures a day, so new points need new names).
+- Assumed, not from a manual: every printed rating and label (illustrative), the starter's layout, the tower piping and
+  valve, the fan disconnect. The rooftop room is not yet owner approved.

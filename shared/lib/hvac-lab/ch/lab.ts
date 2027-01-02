@@ -12,7 +12,7 @@ import {
 } from "@/shared/lib/hvac-lab/ch/circuit";
 import { type ChDiagnosis, type ChFault, CH_FAULTS, chPartsFor } from "@/shared/lib/hvac-lab/ch/faults";
 import {
-  type ChControls, type ChGauge, type ChParts, type ChProbe, type ChState, type ChWireId, CODE_TEXT, SETPOINT, condDropPsi, evapDropPsi, readGauge, readProbe,
+  type ChControls, type ChGauge, type ChParts, type ChProbe, type ChState, type ChWireId, CODE_TEXT, SETPOINT, chSetpoint, condDropPsi, evapDropPsi, readGauge, readProbe,
   startCh, stepCh,
 } from "@/shared/lib/hvac-lab/ch/unit";
 
@@ -61,7 +61,7 @@ const STATUS: Readonly<Record<ChState["phase"], string>> = {
 export function displayWords(s: ChState): string {
   if (!s.control) return "The controller's screen is dark.";
   const status = STATUS[s.phase] || "Off";
-  const temps = `Leaving chilled water ${Math.round(s.lcw)}\u00b0F (setpoint ${SETPOINT}\u00b0F), entering ${Math.round(s.ecw)}\u00b0F.`;
+  const temps = `Leaving chilled water ${Math.round(s.lcw)}\u00b0F (setpoint ${chSetpoint(s.ctl)}\u00b0F), entering ${Math.round(s.ecw)}\u00b0F.`;
   const alarms = s.alarms.length ? ` Alarm: ${s.alarms.map((a) => CODE_TEXT[a]).join("; ")}.` : "";
   const alerts = s.alerts.length ? ` Alert: ${s.alerts.map((a) => CODE_TEXT[a]).join("; ")}.` : "";
   const over = s.override ? ` ${s.override}.` : "";
@@ -157,7 +157,7 @@ export const RUN_SECONDS = 1500;
 export const chWiresAt = (...nodes: readonly NodeId[]) => (Object.keys(CH_WIRES) as ChWireId[]).filter((w) => CH_WIRES[w].ends.some((n) => nodes.includes(n)));
 
 const CH_DEAD_TESTS: readonly ChTest[] = [
-  { tool: "ohms", a: "T1", b: "T2" }, { tool: "ohms", a: "PC1", b: "PC2" }, { tool: "ohms", a: "PD1", b: "PD2" }, { tool: "ohms", a: "TW1", b: "TW2" },
+  { tool: "ohms", a: "T1", b: "T2" }, { tool: "ohms", a: "PC1", b: "PC2" }, { tool: "ohms", a: "PD1", b: "PD2" }, { tool: "ohms", a: "TW1", b: "TW2" }, { tool: "ohms", a: "TL1", b: "TL2" },
   { tool: "ohms", a: "OP1", b: "OP2" }, { tool: "ohms", a: "OH1", b: "OH2" }, { tool: "ohms", a: "F1A", b: "F1B" }, { tool: "ohms", a: "LW1", b: "LW2" },
 ];
 
@@ -178,7 +178,7 @@ export const CH_UNIT: LabUnit<ChState, ChParts, ChControls, ChTest, ChSight, ChF
   readKey: () => null,
   same: sameChReading,
   isLook: (t) => t.tool === "look",
-  controlsKey: (c) => JSON.stringify([c.disconnect, c.run, c.reset, [...c.lifted].sort(), c.wetBulbF, c.load, c.startEcwF, c.startOilF]),
+  controlsKey: (c) => JSON.stringify([c.disconnect, c.run, c.reset, [...c.lifted].sort(), c.wetBulbF, c.load, c.startEcwF, c.startOilF, c.lcwSp, c.test, c.alarmResets]),
   scenarios: (controls) => {
     const on: ChControls = { ...controls, disconnect: true };
     if (controls.disconnect) return [{ first: controls, seconds: RUN_SECONDS, noteFirst: true }];
@@ -205,7 +205,7 @@ export const CH_HINT_TESTS: readonly ChTest[] = [
   { tool: "code", item: "display" },
   V("ML1", "ML2"), V("ML1", "ML3"), V("DL1", "DL2"), V("DL1", "DL3"), V("DL2", "DL3"), V("DL1", "G"), V("X1", "X2"), V("F1B", "X2"),
   V("OCP", "X2"), V("ODP", "X2"), V("OTL", "X2"), V("OTH", "X2"), V("OOP", "X2"), V("OHT", "X2"), V("OH1", "OH2"),
-  V("PC1", "PC2"), V("PD1", "PD2"), V("TW1", "TW2"), V("OP1", "OP2"), V("FC1", "FC2"), V("IN1", "INC"), V("FD1", "FD2"), V("IN2", "INC"),
+  V("PC1", "PC2"), V("PD1", "PD2"), V("TW1", "TW2"), V("TL1", "TL2"), V("OP1", "OP2"), V("FC1", "FC2"), V("IN1", "INC"), V("FD1", "FD2"), V("IN2", "INC"),
   { tool: "vdc", a: "ETS", b: "ETG" }, { tool: "vdc", a: "ET5", b: "ETG" },
   { tool: "amps", wire: "motorA" }, { tool: "amps", wire: "motorC" }, { tool: "amps", wire: "chwPump" }, { tool: "amps", wire: "cwPump" }, { tool: "amps", wire: "towerFan" },
   { tool: "amps", wire: "oilPump" }, { tool: "amps", wire: "oilHeater" },

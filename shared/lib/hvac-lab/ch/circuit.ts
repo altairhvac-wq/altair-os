@@ -18,7 +18,8 @@
  * - ML1-ML3, DL1-DL3, T1-T3, G (ground). H1/H2 the control transformer's primary (on DL1/DL2), X1/X2 its secondary,
  *   F1A/F1B the secondary fuse.
  * - OCP, ODP, OTL, OTH, OOP, OHT the controller's outputs; OH1/OH2 the oil heater.
- * - PC1-PC3 the chilled water pump's motor leads, PD1-PD3 the condenser water pump's, TW1-TW3 the tower fan's,
+ * - PC1-PC3 the chilled water pump's motor leads, PD1-PD3 the condenser water pump's, TL1-TL3 and TW1-TW3 the tower fan's low and high speed leads (a two-winding motor, its
+ *   two contactors interlocked),
  *   OK1-OK3 the oil pump contactor's load side, OP1-OP3 the oil pump motor's leads.
  * - V24, INC, FC1/FC2, IN1, FD1/FD2, IN2; LW1/LW2 (the sensor's lead end LWS); ET5, ETS, ETG.
  *
@@ -89,7 +90,7 @@ export function chPots(s: ChState): ReadonlyMap<NodeId, Complex> {
   const out = (n: NodeId, on: boolean) => put(n, on ? X1 : ZERO);
   out("OCP", s.chwPumpOut);
   out("ODP", s.cwPumpOut);
-  out("OTL", s.towerLow);
+  out("OTL", s.towerLow && !s.towerHigh); // calling high drops low
   out("OTH", s.towerHigh);
   out("OOP", s.oilPumpOut);
   const heat = oilHeaterOn(s);
@@ -98,7 +99,9 @@ export function chPots(s: ChState): ReadonlyMap<NodeId, Complex> {
   // The starters' load sides.
   three("PC1", "PC2", "PC3", s.chwPumpOut);
   three("PD1", "PD2", "PD3", s.cwPumpOut);
-  three("TW1", "TW2", "TW3", s.towerLow || s.towerHigh);
+  // Two speeds, two windings: the starter's interlock drops the low contactor out before the high one pulls in.
+  three("TL1", "TL2", "TL3", s.towerLow && !s.towerHigh);
+  three("TW1", "TW2", "TW3", s.towerHigh);
   three("OK1", "OK2", "OK3", s.oilPumpOut);
   if (s.oilPumpOut) {
     // A broken lead leaves the motor's first lead sitting between the other two (through its windings).
@@ -143,7 +146,7 @@ export function readChDcVolts(s: ChState, a: NodeId, b: NodeId): number {
 // ------------------------------------------------ the ohmmeter
 /** [T] Resistances of this plant's parts. */
 export const OHMS = {
-  motorWinding: 0.03, chwPump: 0.9, cwPump: 0.6, towerFan: 0.8, oilPump: 14, oilHeater: 14.4, starterCoil: 28, cptSecondary: 0.4, cptPrimary: 9, contact: 0.05,
+  motorWinding: 0.03, chwPump: 0.9, cwPump: 0.6, towerFan: 0.8, towerFanLow: 2.1, oilPump: 14, oilHeater: 14.4, starterCoil: 28, cptSecondary: 0.4, cptPrimary: 9, contact: 0.05,
 } as const;
 /** [T] The leaving chilled water sensor: a 5 kΩ NTC thermistor at 77 F (B 3950), the kind the PIC6 reads. */
 export const thermistorOhms = (f: number) => 5000 * Math.exp(3950 * (1 / ((f - 32) / 1.8 + 273.15) - 1 / 298.15));
@@ -173,6 +176,7 @@ function ohmsEdges(s: ChState): Edge[] {
   wye("T1", "T2", "T3", OHMS.motorWinding);
   wye("PC1", "PC2", "PC3", OHMS.chwPump, parts.chwPumpDead);
   wye("PD1", "PD2", "PD3", OHMS.cwPump, parts.cwPumpDead);
+  wye("TL1", "TL2", "TL3", OHMS.towerFanLow, parts.towerFanDead);
   wye("TW1", "TW2", "TW3", OHMS.towerFan, parts.towerFanDead);
   wye("OP1", "OP2", "OP3", OHMS.oilPump, parts.oilPumpDead);
   // The starters' coils, from each output to X2.
@@ -211,7 +215,7 @@ export function readChOhms(s: ChState, a: NodeId, b: NodeId): number {
 export type ChClamp = "motorA" | "motorC" | "chwPump" | "cwPump" | "towerFan" | "oilPump" | "oilHeater";
 export const CH_CLAMPS: Readonly<Record<ChClamp, string>> = {
   motorA: "the compressor motor's T1 lead", motorC: "the compressor motor's T3 lead", chwPump: "the chilled water pump's lead",
-  cwPump: "the condenser water pump's lead", towerFan: "the tower fan's lead", oilPump: "the oil pump's lead", oilHeater: "the oil heater's lead",
+  cwPump: "the condenser water pump's lead", towerFan: "the tower fan starter's feed lead", oilPump: "the oil pump's lead", oilHeater: "the oil heater's lead",
 };
 /** [T] Running amps at 460 V: a 25 hp chilled water pump, a 40 hp condenser water pump, a 30 hp two-speed tower fan, a 1.5 hp oil pump, a 1 kW oil heater. */
 export const PUMP_AMPS = { chwPump: 30, cwPump: 48, towerHigh: 38, towerLow: 12, oilPump: 2.6, oilHeater: 8.3 } as const;

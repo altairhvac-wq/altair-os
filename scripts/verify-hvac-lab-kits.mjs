@@ -35,7 +35,7 @@ const TAB_ORDER = {
   rt: "roof controls power drive fan filters economizer compressors condenser",
   wi: "box panel electrical condensing evaporator",
   ip: "unit td7 controls intake rhpx return",
-  ch: "plant panel drive terminals chwPump cwPump oil comp evap mcc",
+  ch: "plant panel drive terminals chwPump cwPump oil comp evap tower mcc",
   ah: "unit panel disc drive fan intake mixing coils duct",
 };
 for (const [id, kit] of Object.entries(KITS)) {

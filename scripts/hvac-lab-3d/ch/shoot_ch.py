@@ -32,8 +32,12 @@ except Exception:
     pass
 sc.cycles.samples = 24 if test else 192
 sc.cycles.use_denoising = True
+# drafts: CH_CPU=1 renders on the processor (no queue slot on the render machine), CH_W / CH_SAMPLES shrink the job
+if os.environ.get("CH_CPU"): sc.cycles.device = "CPU"
 sc.view_settings.view_transform = "AgX"; sc.view_settings.look = "AgX - Medium High Contrast"
 W, H = (880, 800) if test else (3520, 3200)
+if os.environ.get("CH_W"): W = int(os.environ["CH_W"]); H = W * 10 // 11
+if os.environ.get("CH_SAMPLES"): sc.cycles.samples = int(os.environ["CH_SAMPLES"])
 sc.render.resolution_x, sc.render.resolution_y, sc.render.resolution_percentage = W, H, 100
 
 cam = bpy.data.objects.get("LAB_CAM") or bpy.data.objects.new("LAB_CAM", bpy.data.cameras.new("LAB_CAM"))
@@ -44,7 +48,9 @@ fill = bpy.data.objects.get("LAB_FILL") or bpy.data.objects.new("LAB_FILL", fill
 if fill.name not in sc.collection.objects: sc.collection.objects.link(fill)
 fill_d.size = 0.8
 
-views = {k: v for k, v in VIEWS.items() if not only or k in only}
+# the plant room and the roof are two scenes: each run shoots its own views
+scene = "tower" if bpy.data.objects.get("cooling_tower_root") else "plant"
+views = {k: v for k, v in VIEWS.items() if v.get("scene", "plant") == scene and (not only or k in only)}
 points, world = {}, {"units": "metres, Blender world (z up)", "views": {}, "points": {}}
 for name, v in views.items():
     for o in bpy.data.objects:

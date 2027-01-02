@@ -10,7 +10,7 @@ the evaporator transducer's terminals, a refrigerant level sight glass, and the 
 Run:  blender -b D:/Altair-Work/backgrounds/ENV_chiller_plant_v4.blend --python build_ch.py -- <out.blend>
 """
 import bpy, sys, math, os
-from mathutils import Vector
+from mathutils import Matrix, Vector
 
 LIB = r"C:\Users\User\Desktop\Blender-Chiller\gold_assets\environments\rooms\_lib"
 sys.path.insert(0, LIB)
@@ -76,85 +76,26 @@ def screw(name, p, r=0.004, m=TIN, depth=0.004):
     box(f"{name}_slot", (p[0] - r * 0.8, y0, p[2] - r * 0.12), (p[0] + r * 0.8, y1, p[2] + r * 0.12), DARK, bevel=0)
 
 
-# ------------------------------------------------------------------ the drive cabinet's right compartment
-# The main breaker's line side: the feeder lugs as built (ML1-3).
-for k in range(3):
-    r = bounds(f"chA_feeder_lug_{k}")
-    if r: mark(f"ml{k + 1}", (r[0].x, r[1].y - 0.006, r[0].z))
-text("line_lbl", "LINE", (1.545, -1.226, 2.03), 0.012)
-# Its load side: three lugs on the breaker's bottom, their cables down into the duct (DL1-3).
-for k, x in enumerate((1.47, 1.545, 1.62)):
-    box(f"dl_lug_{k}", (x - 0.013, -1.262, 1.598), (x + 0.013, -1.236, 1.624), TIN)
-    screw(f"dl_screw_{k}", (x, -1.262, 1.611), r=0.0045)
-    wire(f"dl_cable_{k}", [(x, -1.25, 1.598), (x, -1.25, 1.575), (x + 0.004, -1.2, 1.555)], 0.0075)
-    text(f"dl_lbl_{k}", f"L{k + 1}", (x, -1.2712, 1.66), 0.011)
-    mark(f"dl{k + 1}", (x, -1.271, 1.611))
-text("load_lbl", "LOAD", (1.545, -1.2712, 1.675), 0.009)
-# The drive's output to the motor: a lug block under the roof, top right, its cables up to the roof hub (T1-3).
-box("t_base", (1.885, -1.175, 1.955), (2.09, -1.13, 2.03), BLOCK)
-for k, x in enumerate((1.92, 1.987, 2.054)):
-    box(f"t_lug_{k}", (x - 0.016, -1.2, 1.965), (x + 0.016, -1.175, 2.0), TIN)
-    screw(f"t_screw_{k}", (x, -1.2, 1.982), r=0.005)
-    wire(f"t_cable_{k}", [(x, -1.188, 2.0), (x, -1.19, 2.06), (1.93 + 0.02 * (k - 1), -1.3, 2.12), (1.93 + 0.02 * (k - 1), -1.34, 2.17)], 0.009)
-    text(f"t_lbl_{k}", f"T{k + 1}", (x, -1.1755, 1.943), 0.012, INK)
-    mark(f"t{k + 1}", (x, -1.207, 1.982))
-text("t_title", "TO MOTOR", (1.987, -1.1755, 2.022), 0.009, INK)
-mark("ampMotorA", (1.922, -1.225, 2.075))
-mark("ampMotorC", (1.95, -1.255, 2.09))
-# Looks: the main breaker's toggle, the feeder above it, the lugs (rotation meter), the control fuse.
-mark("lkFeeder", (1.54, -1.34, 1.83))
-mark("lkFuses", (1.545, -1.235, 2.11))
-mark("lkRotation", (1.43, -1.25, 1.99))
-# The control transformer: a terminal board on its front top (H1 H2 X1 X2), its secondary fuse beside it (F1A in, F1B out).
-r = bounds("chA_xfmr")
-if r:
-    c, mn, mx = r
-    fy = mn.y - 0.002
-    box("cpt_board", (mn.x + 0.004, fy - 0.012, mx.z - 0.034), (mx.x - 0.004, fy + 0.002, mx.z + 0.002), BLOCK)
-    for k, (pid, lbl) in enumerate((("h1", "H1"), ("h2", "H2"), ("x1", "X1"), ("x2", "X2"))):
-        x = mn.x + 0.02 + k * (mx.x - mn.x - 0.04) / 3
-        screw(f"cpt_screw_{pid}", (x, fy - 0.012, mx.z - 0.01), r=0.005)
-        text(f"cpt_lbl_{pid}", lbl, (x, fy - 0.0123, mx.z - 0.026), 0.0075, INK)
-        mark(pid, (x, fy - 0.019, mx.z - 0.01))
-    text("cpt_title", "480 / 120 V", (c.x, fy - 0.0123, mx.z + 0.0105), 0.008)
-    fx = mx.x + 0.022
-    box("f1_holder", (fx - 0.011, -1.205, mn.z + 0.01), (fx + 0.011, -1.13, mx.z - 0.002), GREY)
-    box("f1_window", (fx - 0.006, -1.2055, mn.z + 0.05), (fx + 0.006, -1.205, mn.z + 0.095), DARK, bevel=0)
-    for pid, z in (("f1a", mx.z - 0.014), ("f1b", mn.z + 0.024)):
-        screw(f"f1_screw_{pid}", (fx, -1.205, z), r=0.0045)
-        mark(pid, (fx, -1.212, z))
-    text("f1_lbl", "F1 2A", (fx, -1.2056, mn.z + 0.072), 0.0065, INK)
-    wire("x1_to_f1", [(mn.x + 0.02 + 2 * (mx.x - mn.x - 0.04) / 3, fy - 0.006, mx.z + 0.002), (fx - 0.004, -1.2, mx.z + 0.01), (fx, -1.2, mx.z - 0.01)], 0.0015, "red")
-    mark("lkCtrlFuse", (fx, -1.215, mn.z + 0.075))
-# The oil pump's contactor on the backplate, right of the reactor (OK1-3 its load side, at the bottom).
-ox, oz = 1.985, 0.64
-box("ok_body", (ox - 0.032, -1.19, oz), (ox + 0.032, -1.13, oz + 0.075), BLOCK, bevel=0.003)
-box("ok_face", (ox - 0.02, -1.1905, oz + 0.035), (ox + 0.02, -1.19, oz + 0.06), STEEL, bevel=0)
-text("ok_lbl", "M2  OIL PUMP", (ox, -1.191, oz + 0.068), 0.0065, INK)
-for k in range(3):
-    x = ox - 0.02 + 0.02 * k
-    screw(f"ok_screw_{k}", (x, -1.19, oz + 0.012), r=0.004)
-    text(f"ok_t_{k}", f"T{k + 1}", (x, -1.1905, oz + 0.025), 0.0055, INK)
-    wire(f"ok_lead_{k}", [(x, -1.185, oz), (x, -1.18, oz - 0.03), (x - 0.03, -1.16, oz - 0.06)], 0.002)
-    mark(f"ok{k + 1}", (x, -1.197, oz + 0.012))
-# The cabinet's ground bar, left, with its green leads.
-box("gnd_bar", (1.395, -1.15, 0.6), (1.455, -1.135, 0.612), COPPER)
-for k in range(3):
-    screw(f"gnd_screw_{k}", (1.405 + 0.02 * k, -1.15, 0.606), r=0.0035)
-wire("gnd_lead", [(1.445, -1.145, 0.612), (1.45, -1.14, 0.64), (1.47, -1.14, 0.7)], 0.0025, "green")
-text("gnd_lbl", "GND", (1.425, -1.1505, 0.622), 0.007)
-mark("ground", (1.425, -1.157, 0.606))
+# ------------------------------------------------------------------ the drive cabinet: rebuilt whole (drive_cabinet.py)
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import drive_cabinet  # noqa: E402
+drive_cabinet.build(LAB, mark)
 
-# ------------------------------------------------------------------ the field terminal strip (every other block, 25 mm apart)
-STRIP = (("tbX2", 2, "X2"), ("ocp", 4, "OCP"), ("odp", 6, "ODP"), ("otl", 8, "OTL"), ("oth", 10, "OTH"), ("oop", 12, "OOP"), ("oht", 14, "OHT"),
-         ("v24", 18, "24V"), ("inc", 20, "COM"), ("in1", 22, "IN1"), ("in2", 24, "IN2"), ("lw1", 28, "LW1"), ("lw2", 30, "LW2"))
-box("strip_marker", (1.405, -1.192, 0.445), (2.015, -1.186, 0.467), MARKER, bevel=0)
-for pid, i, lbl in STRIP:
-    r = bounds(f"chA_tb_{i}")
-    if not r: continue
-    c, mn, mx = r
-    text(f"strip_lbl_{pid}", lbl, (c.x, -1.1925, 0.456), 0.0058)
-    mark(pid, (c.x, mn.y - 0.006, mx.z - 0.014))
+# The standby chiller's drive cabinet is shut: only the one being worked on stands open.
+piv = bpy.data.objects.get("chB_door_r_pivot")
+if piv:
+    door = [o for o in bpy.data.objects if o.name.startswith("chB_door_r")]
+    bpy.context.view_layer.update()
+    at = piv.matrix_world.translation.copy()
+    shut = Matrix.Translation(at) @ Matrix.Rotation(math.radians(-107), 4, "Z") @ Matrix.Translation(-at)
+    for o, m in [(o, o.matrix_world.copy()) for o in door if o.parent not in door]:
+        o.matrix_world = shut @ m
+    bpy.context.view_layer.update()
+
+# the door-pocket drawing is posed for the video library's close-ups; out here it would hang in the air
+for nm in ("chA_door_r_schem", "chB_door_r_schem"):
+    o = bpy.data.objects.get(nm)
+    if o: o.hide_render = True; o.hide_viewport = True
 
 # ------------------------------------------------------------------ the pumps: motor boxes opened, a flow switch on each discharge
 def pump(tag, dy, nodes, sw_nodes, sw_name):
@@ -197,26 +138,68 @@ mark("lkCwPump", (-7.45, 1.56, 1.05))
 mark("lkStrainer", (-9.23, 1.73, 0.92))
 
 # ------------------------------------------------------------------ the oil system
+# The pump's and the heater's terminal boxes stand open, covers off, wired: the room's stand-ins were a blank box and
+# two screws the motor hid.
+AMBER = L.mat_plastic("LAB_oil_amber", (0.62, 0.3, 0.02), rough=0.08, dust=0.0, translucent=0.5)
+PLATE = L.mat_plastic("LAB_label_yellow", (0.82, 0.62, 0.04), rough=0.45, dust=0.04)
+DUCTM = L.mat_painted("LAB_flex_conduit", (0.34, 0.36, 0.38), rough=0.35, metal=0.9, dust=0.15)
+
+
+def tbox(key, x0, x1, y, z0, z1, names, ids, colours, title, out_to):
+    """An open terminal box facing -y: its front at y; studs with lugs, leads down into a flex conduit, marked."""
+    t = 0.005
+    box(f"{key}_back", (x0, y + 0.024, z0), (x1, y + 0.03, z1), STEEL)
+    for n, (a0, a1, c0, c1) in enumerate(((x0, x0 + t, z0, z1), (x1 - t, x1, z0, z1), (x0, x1, z0, z0 + t), (x0, x1, z1 - t, z1))):
+        box(f"{key}_wall_{n}", (a0, y - 0.004, c0), (a1, y + 0.03, c1), STEEL, bevel=0.001)
+    box(f"{key}_block", (x0 + 0.012, y + 0.012, z0 + 0.026), (x1 - 0.012, y + 0.024, z1 - 0.018), DARK, bevel=0.002)
+    n = len(names)
+    step = (x1 - x0 - 0.036) / max(1, n - 1)
+    for k in range(n):
+        x = x0 + 0.018 + k * step
+        zt = z0 + 0.046
+        cyl(f"{key}_stud_{k}", (x, y + 0.012, zt), (x, y - 0.001, zt), 0.0068, BRASS, verts=20)
+        screw(f"{key}_nut_{k}", (x, y - 0.001, zt), r=0.005)
+        box(f"{key}_lug_{k}", (x - 0.0045, y + 0.006, zt - 0.015), (x + 0.0045, y + 0.01, zt), TIN)
+        wire(f"{key}_lead_{k}", [(x, y + 0.008, zt - 0.012), (x, y + 0.006, zt - 0.028), ((x + (x0 + x1) / 2) / 2, y + 0.012, z0 + 0.008), ((x0 + x1) / 2, y + 0.014, z0 - 0.002)], 0.0032, colours[k])
+        box(f"{key}_mark_{k}", (x - 0.009, y + 0.01, z1 - 0.018), (x + 0.009, y + 0.012, z1 - 0.006), MARKER)
+        text(f"{key}_t_{k}", names[k], (x, y + 0.0092, z1 - 0.012), 0.0085)
+        mark(ids[k], (x, y - 0.012, zt))
+    screw(f"{key}_gnd", (x1 - 0.012, y + 0.022, z0 + 0.012), r=0.004, m=BRASS)
+    cyl(f"{key}_gland", ((x0 + x1) / 2, y + 0.014, z0), ((x0 + x1) / 2, y + 0.014, z0 - 0.012), 0.01, STEEL, verts=8)
+    L.pipe(f"LAB_{key}_flex", [Vector(q) for q in ([((x0 + x1) / 2, y + 0.014, z0 - 0.01)] + out_to)], 0.0075, DUCTM, c=LAB, verts=12)
+    w = (x1 - x0) * 0.86
+    box(f"{key}_plate", ((x0 + x1) / 2 - w / 2, y - 0.0062, z0 + 0.0005), ((x0 + x1) / 2 + w / 2, y - 0.004, z0 + 0.017), PLATE, bevel=0)
+    text(f"{key}_title", title, ((x0 + x1) / 2, y - 0.0068, z0 + 0.009), 0.0095, DARK)
+
+
 r = bounds("chA_oilpump_jbox")
 if r:
+    bpy.data.objects["chA_oilpump_jbox"].hide_render = True
+    bpy.data.objects["chA_oilpump_jbox"].hide_viewport = True
     c, mn, mx = r
-    box("op_inner", (mn.x + 0.006, mn.y - 0.0015, mn.z + 0.006), (mx.x - 0.006, mn.y - 0.001, mx.z - 0.004), DARK, bevel=0)
-    for k in range(3):
-        x = mn.x + 0.017 + k * (mx.x - mn.x - 0.034) / 2
-        screw(f"op_screw_{k}", (x, mn.y - 0.0015, c.z), r=0.0035)
-        mark(f"op{k + 1}", (x, mn.y - 0.009, c.z))
-    text("op_lbl", "OIL PUMP", (c.x, mn.y - 0.0016, mx.z + 0.007), 0.0065)
-    mark("ampOil", (c.x + 0.03, mn.y - 0.01, mx.z + 0.012))
+    tbox("op", c.x - 0.062, c.x + 0.062, mn.y - 0.022, 2.106, 2.19, ("T1", "T2", "T3"), ("op1", "op2", "op3"), ("black", "black", "black"),
+         "OIL PUMP  1.5 HP", [(c.x, mn.y - 0.006, 2.07), (c.x - 0.03, mn.y + 0.06, 2.05), (c.x - 0.03, -0.56, 1.9)])
+    mark("ampOil", (c.x, mn.y - 0.012, 2.094))
 r = bounds("chA_comp__CC_oil_heater_head")
 if r:
     c, mn, mx = r
-    for k, pid in enumerate(("oh1", "oh2")):
-        x = c.x - 0.011 + 0.022 * k
-        screw(f"oh_screw_{k}", (x, mn.y - 0.001, mx.z - 0.012), r=0.0038)
-        mark(pid, (x, mn.y - 0.008, mx.z - 0.012))
-    text("oh_lbl", "HEATER", (c.x, mn.y - 0.0012, mn.z + 0.012), 0.006, INK)
-    wire("oh_leads", [(c.x, mn.y - 0.003, mx.z), (c.x, mn.y - 0.006, mx.z + 0.04), (c.x + 0.1, mn.y - 0.02, mx.z + 0.07)], 0.0025, "white")
-    mark("ampHeater", (c.x + 0.04, mn.y - 0.012, mx.z + 0.05))
+    hx0, hx1, hy = -1.305, -1.215, -0.765
+    tbox("oh", hx0, hx1, hy, 1.992, 2.07, ("H1", "H2"), ("oh1", "oh2"), ("red", "white"),
+         "OIL HEATER", [((hx0 + hx1) / 2, hy + 0.02, 1.955), (c.x, -0.66, 1.95), (c.x, -0.53, 1.985)])
+    mark("ampHeater", ((hx0 + hx1) / 2, hy + 0.004, 1.972))
+# oil in the reservoir's two sight glasses: the lower one full, the upper one to its middle
+for k in (0, 1):
+    r = bounds(f"chA_comp__CC_oil_sight_glass_{k}")
+    if not r: continue
+    c, mn, mx = r
+    rad = (mx.x - mn.x) / 2
+    cyl(f"sight_back_{k}", (c.x, mn.y - 0.0004, c.z), (c.x, mn.y - 0.0012, c.z), rad * 0.94, DARK, verts=32)
+    level = c.z + (rad if k == 1 else 0.0)
+    for i in range(14):
+        z0 = c.z - rad * 0.86 + i * rad * 1.72 / 14
+        if z0 + rad * 1.72 / 14 > level: break
+        half = math.sqrt(max(0.0, (rad * 0.88) ** 2 - (z0 + rad * 0.06 - c.z) ** 2))
+        box(f"sight_oil_{k}_{i}", (c.x - half, mn.y - 0.0019, z0), (c.x + half, mn.y - 0.0013, z0 + rad * 1.72 / 14 + 0.0002), AMBER, bevel=0)
 mark("gaugeOil", (-0.54, -0.92, 2.49))
 mark("probeOil", (-0.95, -0.63, 2.03))
 mark("lkOilPump", (-1.1, -0.74, 2.05))
@@ -271,12 +254,11 @@ mark("lkEvapTubes", (-2.02, -0.6, 0.85))
 mark("lkCondTubes", (-2.02, 0.35, 1.55))
 
 # ------------------------------------------------------------------ the tower fan's starter in the plant's MCC
-# The wall cabinet starter_0 stands in for the plant's motor control center: its left door opens on three starter
-# buckets (chilled water pump, condenser water pump, cooling tower fan); the tower fan's bucket is open.
+# The wall cabinet starter_0 stands in for the plant's motor control center (mcc.py): the chilled water pump's,
+# the condenser water pump's and the tower fan's buckets, the tower fan's open.
 for nm in ("starter_door_0_0", "starter_handle_0_0"):
     o = bpy.data.objects.get(nm)
     if o: o.hide_render = True; o.hide_viewport = True
-X0, X1 = 4.25, 4.97
 # The wall cabinet is one solid box; the mcc view hides it and this bay's own shell stands in: the left side, the
 # divider, the top and bottom, and the right bay's closed front.
 SHELL = L.mat_painted("LAB_mcc_shell", (0.8, 0.8, 0.77), rough=0.45, dust=0.25)
@@ -286,31 +268,8 @@ box("mcc_top", (4.2, -6.95, 2.36), (5.8, -6.25, 2.4), SHELL)
 box("mcc_bottom", (4.2, -6.95, 0.1), (5.02, -6.25, 0.16), SHELL)
 box("mcc_right_front", (5.02, -6.3, 0.1), (5.8, -6.25, 2.4), SHELL)
 box("mcc_right_side", (5.76, -6.95, 0.1), (5.8, -6.25, 2.4), SHELL)
-box("mcc_back", (X0, -6.62, 0.18), (X1, -6.6, 2.32), PANEL, bevel=0)
-for z0, lbl in ((1.65, "CHWP-1"), (0.6, "CWP-1")):
-    box(f"mcc_bucket_{lbl}", (X0 + 0.01, -6.6, z0), (X1 - 0.01, -6.32, z0 + 0.5), STEEL, bevel=0.004)
-    cyl(f"mcc_handle_{lbl}", (X0 + 0.12, -6.32, z0 + 0.38), (X0 + 0.12, -6.3, z0 + 0.38), 0.03, BLOCK)
-    text(f"mcc_lbl_{lbl}", lbl, (X0 + 0.36, -6.318, z0 + 0.42), 0.03, DARK, BACK)
-# The tower fan's bucket, open: its contactor, the overload block under it with the load lugs (TW1-3), the leads down.
-tz = 1.12
-box("ct_backpan", (X0 + 0.02, -6.6, tz), (X1 - 0.02, -6.59, tz + 0.5), PANEL, bevel=0)
-box("ct_contactor", (4.5, -6.59, tz + 0.2), (4.72, -6.47, tz + 0.42), BLOCK, bevel=0.006)
-box("ct_contactor_face", (4.54, -6.471, tz + 0.27), (4.68, -6.47, tz + 0.36), STEEL, bevel=0)
-text("ct_cont_lbl", "M  CT-1 FAN", (4.61, -6.4695, tz + 0.385), 0.014, INK, BACK)
-box("ct_overload", (4.5, -6.59, tz + 0.06), (4.72, -6.49, tz + 0.18), BLOCK, bevel=0.005)
-box("ct_ol_dial", (4.66, -6.491, tz + 0.12), (4.7, -6.49, tz + 0.16), STEEL, bevel=0)
-for k in range(3):
-    x = 4.69 - 0.08 * k
-    screw(f"ct_line_screw_{k}", (x, -6.47, tz + 0.405), r=0.006, depth=-0.004)
-    wire(f"ct_line_{k}", [(x, -6.47, tz + 0.42), (x, -6.47, tz + 0.48), (x, -6.55, tz + 0.5)], 0.005)
-    screw(f"ct_load_screw_{k}", (x, -6.49, tz + 0.078), r=0.006, depth=-0.004)
-    text(f"ct_t_{k}", f"T{k + 1}", (x, -6.4895, tz + 0.105), 0.013, INK, BACK)
-    wire(f"ct_load_{k}", [(x, -6.49, tz + 0.06), (x, -6.49, tz - 0.05), (x, -6.56, tz - 0.25), (x, -6.6, 0.18)], 0.005, ("black", "red", "blue")[k])
-    mark(f"tw{k + 1}", (x, -6.48, tz + 0.078))
-text("ct_title", "CT-1  COOLING TOWER FAN  30 HP", (4.61, -6.589, tz + 0.47), 0.016, DARK, BACK)
-mark("ampTower", (4.61, -6.48, tz - 0.06))
-mark("lkTowerFan", (4.44, -6.46, tz + 0.3))
-mark("lkBypass", (4.44, -6.46, tz + 0.2))
+import mcc  # noqa: E402
+mcc.build(LAB, mark)
 
 # ------------------------------------------------------------------ the controller's screen, the plant overview
 r = bounds("chA_ucp_scr")
@@ -319,8 +278,8 @@ if r: mark("display", (r[0].x, r[1].y - 0.005, r[0].z))
 missing = []
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import points_spec as P
-for pid, *_ in P.POINTS:
-    if not bpy.data.objects.get(f"CP_{pid}"): missing.append(pid)
+for pid, view, *_ in P.POINTS:
+    if view != "tower" and not bpy.data.objects.get(f"CP_{pid}"): missing.append(pid)
 print("POINTS MISSING", missing)
 bpy.ops.wm.save_as_mainfile(filepath=out)
 print("SAVED", out)

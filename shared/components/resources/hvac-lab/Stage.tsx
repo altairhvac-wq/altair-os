@@ -39,6 +39,8 @@ type Props = {
   readonly onPick: (id: string, hand: Hand) => void;
   readonly onView: (view: ViewId) => void;
   readonly onSwitch: () => void;
+  /** Opens the unit's screen or laptop, for a picture that has one on it. */
+  readonly onTool?: () => void;
   /** Laid over the picture, under its marks (a switch in its off position), and over them (a lock and tag). */
   readonly under?: ReactNode;
   readonly extra?: ReactNode;
@@ -48,7 +50,7 @@ type Props = {
 
 const full = (p: Point) => (p.group === "Look" || p.group === "Amps" ? p.label : p.group === p.label ? p.label : `${p.group}, ${p.label}`);
 
-export function Stage({ view, s, parts, fixed, spec, mode, red, black, showCodes, glow, marked, places, aim, over, powerOn, finding, onOver, onPick, onView, onSwitch, under, extra, close: want }: Props) {
+export function Stage({ view, s, parts, fixed, spec, mode, red, black, showCodes, glow, marked, places, aim, over, powerOn, finding, onOver, onPick, onView, onSwitch, onTool, under, extra, close: want }: Props) {
   const kit = useKit();
   const POINTS = kit.points as readonly Point[];
   const pointById = useMemo(() => new Map(POINTS.map((p) => [p.id, p] as const)), [POINTS]);
@@ -192,7 +194,7 @@ export function Stage({ view, s, parts, fixed, spec, mode, red, black, showCodes
         <Image key={file} src={`${file}.webp`} alt={info?.alt ?? ""} fill unoptimized priority draggable={false} sizes="60vw" className={styles.picture} />
         {zoom.k > 1.4 ? <Image key={`${file}-sharp`} src={`${file}-3520.webp`} alt="" fill unoptimized draggable={false} sizes="100vw" className={styles.picture} /> : null}
         {under}
-        {spec.inPicture?.(view, s, { showCodes, powerOn, onSwitch })}
+        {spec.inPicture?.(view, s, { showCodes, powerOn, onSwitch, onTool })}
         {view === spec.home
           ? spec.doors.map((d) => (
               <button

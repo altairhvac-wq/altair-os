@@ -88,7 +88,17 @@ export type ChControls = {
   readonly startEcwF?: number;
   /** The oil sump when the tech arrives, F. */
   readonly startOilF?: number;
+  /** The leaving chilled water setpoint typed in at the screen, F. */
+  readonly lcwSp?: number;
+  /** Outputs run by hand from the screen's controls test; only while the chiller is stopped. */
+  readonly test?: ChTestOutputs;
+  /** Counts presses of Reset at the screen; each press clears the latched alarms once. */
+  readonly alarmResets?: number;
 };
+export type ChTestOutputs = { readonly chwPump?: boolean; readonly cwPump?: boolean; readonly oilPump?: boolean; readonly towerFan?: boolean };
+/** The controls test answers only with the chiller switched off at the screen (Local OFF). */
+export const chCanTest = (s: { readonly control: boolean; readonly phase: Phase; readonly ctl: ChControls }) => s.control && !s.ctl.run && (s.phase === "off" || s.phase === "tripped");
+export const chSetpoint = (c: ChControls) => c.lcwSp ?? SETPOINT;
 export const CH_CONTROLS: ChControls = { disconnect: true, run: true, reset: false, lifted: [] };
 
 // ------------------------------------------------------------------ the numbers
@@ -247,7 +257,7 @@ export function stepCh(prev: ChState, parts: ChParts, c: ChControls, dt: number)
     else if (alarms.includes("A216")) alarms = alarms.filter((x) => x !== "A216");
   }
   // Reset Alarms clears the manual ones (their conditions are checked again at once).
-  if (c.reset && !prev.ctl.reset) alarms = alarms.filter((x) => AUTO_RESET.includes(x));
+  if ((c.reset && !prev.ctl.reset) || (c.alarmResets ?? 0) > (prev.ctl.alarmResets ?? 0)) alarms = alarms.filter((x) => AUTO_RESET.includes(x));
 
   const tripped = alarms.length > 0;
   if (!p.control) { if (phase !== "dark") go("dark"); }
@@ -308,9 +318,12 @@ export function stepCh(prev: ChState, parts: ChParts, c: ChControls, dt: number)
 
   // ---------------------------------------------------------------- outputs
   const on = (...ph: Phase[]) => p.control && ph.includes(phase);
-  const chwPumpOut = on("pumps", "vanes", "oil", "prelube", "starting", "running", "softStop", "postlube");
-  const cwPumpOut = chwPumpOut;
-  const oilPumpOut = on("oil", "prelube", "starting", "running", "softStop", "postlube");
+  // The screen's controls test: outputs by hand, with the chiller switched off.
+  const test: ChTestOutputs = chCanTest({ control: p.control, phase, ctl: c }) ? (c.test ?? {}) : {};
+  const water = on("pumps", "vanes", "oil", "prelube", "starting", "running", "softStop", "postlube");
+  const chwPumpOut = water || Boolean(test.chwPump);
+  const cwPumpOut = water || Boolean(test.cwPump);
+  const oilPumpOut = on("oil", "prelube", "starting", "running", "softStop", "postlube") || Boolean(test.oilPump);
   const compOut = on("starting", "running", "softStop");
   // The compressor runs if its starter has good power: a lost phase or reversed rotation never lets it.
   const powerGood = p.line && !parts.phaseLost && !parts.phaseReversed;
@@ -328,7 +341,7 @@ export function stepCh(prev: ChState, parts: ChParts, c: ChControls, dt: number)
   let vaneCmd = prev.vaneCmd;
   if (!compRunning || phase === "softStop") vaneCmd = Math.max(0, vaneCmd - 2 * dt);
   else {
-    const err = lcwSensed - SETPOINT;
+    const err = lcwSensed - chSetpoint(c);
     // [M C1 p. 30-31] the overrides hold, then unload.
     let hold = false;
     let unload = false;
@@ -358,7 +371,8 @@ export function stepCh(prev: ChState, parts: ChParts, c: ChControls, dt: number)
   const lcw = chwFlow > 0 ? ecw - range : approach(prev.lcw, ecw, 120, dt);
   // Condenser water: the tower cools it toward the wet bulb, its fan staged on the entering water [M C3 p. 38].
   const rejected = capacity * 1.2;
-  const towerLow = p.control && prev.cwProven && (prev.towerLow ? prev.ecdw >= 62 : prev.ecdw > 65);
+  const staged = prev.towerLow && !prev.ctl.test?.towerFan;
+  const towerLow = Boolean(test.towerFan) || (p.control && prev.cwProven && (staged ? prev.ecdw >= 62 : prev.ecdw > 65));
   const towerHigh = p.control && prev.cwProven && (prev.towerHigh ? prev.ecdw >= 72 : prev.ecdw > 75);
   const fanMoving = !parts.towerFanDead && powerGood && (towerHigh || towerLow);
   const towerApproach = (fanMoving ? (towerHigh ? 6 : 9) : 22) * Math.max(rejected, 0.25);

@@ -42,7 +42,7 @@ const PARTS: readonly { readonly name: string; readonly x: number; readonly y: n
   { name: "Controller outputs", x: 270, y: 330, w: 350, h: 300, nodes: ["OCP", "ODP", "OTL", "OTH", "OOP", "OHT", "OH1", "OH2"] },
   { name: "Chilled water pump", x: 18, y: 360, w: 230, h: 76, nodes: ["PC1", "PC2", "PC3"] },
   { name: "Condenser water pump", x: 18, y: 440, w: 230, h: 76, nodes: ["PD1", "PD2", "PD3"] },
-  { name: "Cooling tower fan", x: 18, y: 520, w: 230, h: 76, nodes: ["TW1", "TW2", "TW3"] },
+  { name: "Cooling tower fan", x: 18, y: 520, w: 230, h: 76, nodes: ["TL1", "TL2", "TL3", "TW1", "TW2", "TW3"] },
   { name: "Oil pump", x: 18, y: 600, w: 230, h: 90, nodes: ["OK1", "OK2", "OK3", "OP1", "OP2", "OP3"] },
   { name: "Flow switches", x: 18, y: 710, w: 604, h: 130, nodes: ["V24", "FC1", "FC2", "IN1", "FD1", "FD2", "IN2", "INC"] },
   { name: "Leaving water sensor", x: 18, y: 850, w: 330, h: 80, nodes: ["LWS", "LW1", "LW2"] },
@@ -191,7 +191,7 @@ function Diagram({ red, black, volts, circuit: s, glow = [], over, onOver, notes
   text(380, 388, "OCP", "pin");
   rung(418, "ODP", s.cwPumpOut, "CW pump starter");
   text(380, 438, "ODP", "pin");
-  rung(468, "OTL", s.towerLow, "tower fan, low");
+  rung(468, "OTL", s.towerLow && !s.towerHigh, "tower fan, low");
   text(380, 488, "OTL", "pin");
   rung(518, "OTH", s.towerHigh, "tower fan, high");
   text(380, 538, "OTH", "pin");
@@ -221,7 +221,18 @@ function Diagram({ red, black, volts, circuit: s, glow = [], over, onOver, notes
   };
   three(392, "PC", "CHW", "chilled water pump, 25 hp");
   three(472, "PD", "CW", "condenser water pump, 40 hp");
-  three(552, "TW", "FAN", "tower fan, 30 hp");
+  // The two-speed fan: high speed leads T11-T13, low speed leads T1-T3.
+  [0, 1, 2].forEach((i) => {
+    const y = 552 + i * 20;
+    dot(`TW${i + 1}`, 60, y);
+    path(`TW${i + 1}`, `M60 ${y}H120L170 572`);
+    text(44, y + 4, `T1${i + 1}`, "pin", "end");
+    dot(`TL${i + 1}`, 102, y + 10);
+    path(`TL${i + 1}`, `M102 ${y + 10}H128L170 572`);
+    text(90, y + 14, `T${i + 1}`, "pin", "end");
+  });
+  motor(192, 572, "FAN", 22);
+  text(150, 624, "tower fan, 30 hp, two speed", "pin");
   [0, 1, 2].forEach((i) => {
     const y = 632 + i * 20;
     dot(`OK${i + 1}`, 60, y);

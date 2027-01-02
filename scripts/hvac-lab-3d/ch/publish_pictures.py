@@ -5,7 +5,7 @@ Turns the chiller plant's renders into the Lab's pictures: each view at 1760 x 1
 """
 import json, os, shutil, sys
 from PIL import Image
-OUT = "public/marketing/hvac-lab/ch"
+OUT = "public/marketing/hvac-lab/ch/v2"   # a new folder when pictures change: browsers keep these a day
 DATA = "shared/lib/hvac-lab/ch/data"
 os.makedirs(OUT, exist_ok=True); os.makedirs(DATA, exist_ok=True)
 # Several render folders may be given; later ones win (a re-render of a few views over a full run).
