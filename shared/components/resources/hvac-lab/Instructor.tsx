@@ -16,14 +16,15 @@ import { useEffect, useRef, useState } from "react";
 import type { Hint } from "./useBench";
 import styles from "./lab.module.css";
 
-export type InstructorSay = { readonly reading?: string; readonly text?: boolean; readonly meaning?: string; readonly next: Hint; /** He spoke up on his own. */ readonly opening?: boolean };
+export type InstructorSay = { readonly reading?: string; readonly text?: boolean; readonly meaning?: string; readonly next: Hint; /** He spoke up on his own. */ readonly opening?: boolean; /** His word after a reading, in a walkthrough. */ readonly follow?: boolean };
 
 /** How long a call sits with no reading before he speaks up: sooner on the easy ones, not at all on the tough ones. */
 const SPEAK_AFTER_MS: Readonly<Record<number, number | null>> = { 1: 20_000, 2: 45_000, 3: null };
 
 type Props = {
-  /** Asks the hint engine for the next step (and lights it up); returns what it said. */
-  readonly ask: () => Hint;
+  /** Asks the hint engine for the next step (and lights it up); returns what it said. `follow`: his next step after a
+   *  reading in a walkthrough, which leaves the leads, the tool and the picture where they are. */
+  readonly ask: (follow?: boolean) => Hint;
   /** Puts the leads (or the tool) where the step says. */
   readonly place: (hint: Hint) => void;
   /** The newest reading, in words, and what it means; changes when a reading is taken. */
@@ -80,10 +81,22 @@ export function Instructor({ ask, place, latest, lost, level, speakUp, onTaken, 
       setOpen(false);
     }
     if (!guiding) return;
-    const next = askNow.current();
-    setSay({ reading: latest.words, text: latest.text, meaning: latest.meaning, next });
+    const next = askNow.current(true);
+    setSay({ reading: latest.words, text: latest.text, meaning: latest.meaning, next, follow: true });
     setOpen(true);
   }, [latest, guiding, say?.opening]);
+
+  // On a narrow screen his card sits over the top of the picture: a touch on the unit (starting to work) folds him back
+  // into his button, and his next word after a reading opens him again (owner 2027-01-01: Ray "blocks the screen").
+  useEffect(() => {
+    if (!open) return;
+    const fold = (e: PointerEvent) => {
+      if (window.innerWidth > 1020) return;
+      if ((e.target as Element | null)?.closest?.("[data-stage]")) setOpen(false);
+    };
+    document.addEventListener("pointerdown", fold, true);
+    return () => document.removeEventListener("pointerdown", fold, true);
+  }, [open]);
 
   const hint = () => {
     spoken.current = true;
@@ -107,7 +120,7 @@ export function Instructor({ ask, place, latest, lost, level, speakUp, onTaken, 
         </span>
       </button>
       {open ? (
-        <section className={styles.coachPanel} aria-live="polite" aria-label={`${INSTRUCTOR_NAME}, your instructor`}>
+        <section className={styles.coachPanel} data-follow={say?.follow ? "" : undefined} aria-live="polite" aria-label={`${INSTRUCTOR_NAME}, your instructor`}>
           <header>
             <RayFace />
             <p>
@@ -125,12 +138,12 @@ export function Instructor({ ask, place, latest, lost, level, speakUp, onTaken, 
                 {say.meaning ? ` ${say.meaning}` : ""}
               </p>
             ) : null}
-            {say ? <p>{say.reading ? <b>Next: </b> : say.opening ? <b>Not sure where to start? </b> : null}{say.next.text}{say.opening && say.next.points.length ? " I\u2019ve lit up where." : ""}</p> : <p>Stuck? I can give you a hint, or walk you through this call one test at a time.</p>}
+            {say ? <p>{say.reading ? <b>Next: </b> : say.opening ? <b>Not sure where to start? </b> : null}{say.next.text}</p> : <p>Stuck? I can give you a hint, or walk you through this call one test at a time.</p>}
           </div>
           <div className={styles.coachActions}>
             {say?.next.test ? (
               <button type="button" onClick={() => { if (say.opening) onTaken(say.next); place(say.next); }}>
-                Put my leads there
+                {"a" in say.next.test && "b" in say.next.test ? "Put my leads there" : "Show me there"}
               </button>
             ) : null}
             {guiding ? (

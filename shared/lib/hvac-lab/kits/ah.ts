@@ -118,7 +118,12 @@ function meaning(mode: string, value: number | string | null, leads?: { readonly
     if (t && Number.isFinite(value)) return `A 10k thermistor (Type III): ${Math.round(value).toLocaleString("en-US")} ohms is about ${Math.round(ntcF(value))} \u00b0F. Compare it with the ${THERMISTORS[t]} temperature.`;
     if (on("T1", "T2") || on("T2", "T3") || on("T1", "T3")) return "Two of the motor's windings in series: about 2.4 ohms, the same on every pair, is good.";
     if (on("H1", "H2")) return "The transformer's 480 V winding: tens of ohms is good; open is burnt.";
-    if (on("X1", "X2")) return "The transformer's 24 V winding through its breaker: under an ohm is good; open is the breaker or the winding.";
+    if (on("X1", "X2")) {
+      if (!Number.isFinite(value)) return "Open: nothing between them. Check the leads are on the 24V and COM terminals.";
+      if (v < 0.4) return "Near zero, below even the winding: the 24 V side is shorted to ground. With the breaker tripped this is the field wiring alone, so something on the 24 V hot is touching metal. Follow the 24 V leads out to the actuators.";
+      if (v < 3) return "The transformer's 24 V winding through its breaker: under an ohm is good.";
+      return "Tens of ohms: the breaker is open, so this is the field wiring alone (the controller and actuators). No short there.";
+    }
     if (across && across[2]) return v < 1 ? `${across[2][0].toUpperCase()}${across[2].slice(1)} is closed.` : `${across[2][0].toUpperCase()}${across[2].slice(1)} is open.`;
   }
   if (mode === "pressure") return "Inches of water column";
