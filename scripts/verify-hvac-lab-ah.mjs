@@ -192,6 +192,18 @@ for (const pr of ["oat", "mat", "pht", "sat", "rat", "chwIn", "chwOut", "hwIn", 
 for (const port of ["filter", "static", "fan"]) check(`a manometer spot for ${port}`, AH_POINTS.some((p) => p.spot.kind === "port" && p.spot.port === port));
 check("a clamp spot on the fan motor", AH_POINTS.some((p) => p.spot.kind === "clamp" && p.spot.wire === "fanMotor"));
 
+// ------------------------------------------------------------------ the setpoints, changed from the service tool
+{
+  const c = { ...day(SUMMER()), satSp: 60, staticSp: 1.0, minOa: 0.6 };
+  const s = run(U.GOOD_AH, 1800, c);
+  check("a 60 F discharge setpoint is held", near(s.sat, 60, 1), s.sat.toFixed(1));
+  check("a 1.0 in. static setpoint is held", near(s.static, 1.0, 0.1), s.static.toFixed(2));
+  check("a 60% minimum outdoor air opens the damper to it", near(s.oaPos, 60, 1), s.oaPos);
+  check("and changed setpoints raise no alert of their own", s.alarms.length === 0 && s.alerts.length === 0, `${s.alarms} ${s.alerts}`);
+  check("the screen and the tool show the new setpoints", displayWords(s).includes("setpoint 60") && displayWords(s).includes("setpoint 1.00") && ahServiceSummary(s).compare.some((x) => x.cmd === "60.0 \u00b0F"));
+  check("changing a setpoint changes the controls' key", AH_UNIT.controlsKey(c) !== AH_UNIT.controlsKey(day(SUMMER())));
+}
+
 // ------------------------------------------------------------------ the service tool and its overrides
 {
   const base = ahDayControls(AH_FAULTS.find((x) => x.id === "ah-good") ?? AH_FAULTS[0]);

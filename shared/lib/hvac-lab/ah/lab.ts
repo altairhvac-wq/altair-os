@@ -12,7 +12,7 @@ import { type Case, type LabUnit, type Value, evidenceFor, sameBy } from "@/shar
 import { type AhClamp, type NodeId, AH_WIRES, isAhLiveAt, readAhAmps, readAhDcVolts, readAhOhms, readAhVolts } from "@/shared/lib/hvac-lab/ah/circuit";
 import { type AhDiagnosis, type AhFault, AH_FAULTS, ahPartsFor } from "@/shared/lib/hvac-lab/ah/faults";
 import {
-  type AhControls, type AhParts, type AhPort, type AhProbe, type AhState, type AhWireId, CODE_TEXT, DRIVE_FAULT_TEXT, SAT_SP, STATIC_SP, readPort, readProbe,
+  type AhControls, type AhParts, type AhPort, type AhProbe, type AhState, type AhWireId, CODE_TEXT, DRIVE_FAULT_TEXT, ahSetpoints, readPort, readProbe,
   sensed, startAh, stepAh,
 } from "@/shared/lib/hvac-lab/ah/unit";
 
@@ -61,8 +61,8 @@ export function displayWords(s: AhState): string {
   const staticSensed = s.parts.staticPegged ? 5 : s.parts.staticTubeOff ? 0 : s.static;
   const fan = !s.fanCmd ? "Supply fan OFF" : s.proven ? `Supply fan ON, proven, speed ${Math.round(s.speedCmd)}%` : `Supply fan commanded ON, not proven, speed ${Math.round(s.speedCmd)}%`;
   const mode = s.ctl.run ? "Occupied" : "Unoccupied";
-  const temps = `Supply air ${f0(r.sat)} (setpoint ${SAT_SP}\u00b0F). Mixed air ${f0(r.mat)}, return ${f0(s.rat)}, outdoor ${f0(r.oat)}.`;
-  const press = `Duct static ${staticSensed.toFixed(2)} in. (setpoint ${STATIC_SP.toFixed(2)}).`;
+  const temps = `Supply air ${f0(r.sat)} (setpoint ${ahSetpoints(s.ctl).sat}\u00b0F). Mixed air ${f0(r.mat)}, return ${f0(s.rat)}, outdoor ${f0(r.oat)}.`;
+  const press = `Duct static ${staticSensed.toFixed(2)} in. (setpoint ${ahSetpoints(s.ctl).static.toFixed(2)}).`;
   const outs = `Outdoor air damper ${Math.round(s.oaCmd)}%, cooling valve ${Math.round(s.chwCmd)}%, heating valve ${Math.round(s.hwCmd)}%.`;
   const alarms = s.alarms.length ? ` Alarm: ${s.alarms.map((a) => CODE_TEXT[a]).join("; ")}.` : "";
   const alerts = s.alerts.length ? ` Alert: ${s.alerts.map((a) => CODE_TEXT[a]).join("; ")}.` : "";
@@ -162,9 +162,9 @@ export function ahSight(s: AhState): AhSight {
     keypad: s.line,
     motor: s.driveRun,
     air,
-    warm: air && s.sat > SAT_SP + 5,
-    cold: air && s.sat < SAT_SP - 5,
-    roar: air && s.static > STATIC_SP + 0.6,
+    warm: air && s.sat > ahSetpoints(s.ctl).sat + 5,
+    cold: air && s.sat < ahSetpoints(s.ctl).sat - 5,
+    roar: air && s.static > ahSetpoints(s.ctl).static + 0.6,
   };
 }
 const ahSightKey = (x: AhSight) => `${+x.screen}${+x.keypad}${+x.motor}${+x.air}${+x.warm}${+x.cold}${+x.roar}`;
@@ -200,7 +200,7 @@ export const AH_UNIT: LabUnit<AhState, AhParts, AhControls, AhTest, AhSight, AhF
   readKey: () => null,
   same: sameAhReading,
   isLook: (t) => t.tool === "look",
-  controlsKey: (c) => JSON.stringify([c.disconnect, c.run, c.reset, [...c.lifted].sort(), c.oatF, c.load, c.startZoneF, c.overrides ?? null, c.overrideUntil ?? null, c.alarmResets ?? 0]),
+  controlsKey: (c) => JSON.stringify([c.disconnect, c.run, c.reset, [...c.lifted].sort(), c.oatF, c.load, c.startZoneF, c.overrides ?? null, c.overrideUntil ?? null, c.alarmResets ?? 0, c.satSp ?? null, c.staticSp ?? null, c.minOa ?? null]),
   scenarios: (controls) => {
     const on: AhControls = { ...controls, disconnect: true };
     if (controls.disconnect) return [{ first: controls, seconds: RUN_SECONDS, noteFirst: true }];

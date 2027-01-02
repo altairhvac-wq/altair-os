@@ -25,7 +25,7 @@ import { DIAG_NAMES as IP_DIAG_NAMES } from "@/shared/lib/hvac-lab/ip/lab";
 import type { IpParts, IpState } from "@/shared/lib/hvac-lab/ip/unit";
 import { CH_POINTS } from "@/shared/lib/hvac-lab/ch/points";
 import { AH_POINTS } from "@/shared/lib/hvac-lab/ah/points";
-import { SAT_SP as AH_SAT_SP, type AhState } from "@/shared/lib/hvac-lab/ah/unit";
+import { ahSetpoints, type AhState } from "@/shared/lib/hvac-lab/ah/unit";
 import { SETPOINT as CH_SETPOINT, type ChState } from "@/shared/lib/hvac-lab/ch/unit";
 import { SETPOINT, type WiParts, type WiState } from "@/shared/lib/hvac-lab/wi/unit";
 import type { LampCode, LedCode, MsState } from "@/shared/lib/hvac-lab/ms/unit";
@@ -580,7 +580,7 @@ export function ahStage(Schematic: ComponentType<Any>, schematicSize: StageSpec[
     inPicture: (view, s: AhState, o) => {
       if (view !== "panel" || !display || !s.control) return null;
       const alarm = s.alarms[0];
-      const warn = Boolean(alarm) || Math.abs(s.sat - AH_SAT_SP) > 5;
+      const warn = Boolean(alarm) || Math.abs(s.sat - ahSetpoints(s.ctl).sat) > 5;
       return (
         <>
         <AhControllerLights s={s} />
@@ -588,7 +588,7 @@ export function ahStage(Schematic: ComponentType<Any>, schematicSize: StageSpec[
           <rect width="600" height="340" rx="8" className={styles.rtScreenOn} />
           <text x="300" y="66" textAnchor="middle" className={styles.rtScreenText} fontSize="44" fill={s.phase === "tripped" ? "#ff6a4d" : undefined}>{AH_STATUS[s.phase] || "OFF"}</text>
           <text x="300" y="168" textAnchor="middle" className={styles.rtScreenText} fontSize="84" fill={warn ? "#ff6a4d" : undefined}>{`${Math.round(s.parts.satOpen ? -40 : s.sat)}\u00b0F`}</text>
-          <text x="300" y="214" textAnchor="middle" className={styles.rtScreenText} fontSize="30">{`SAT  \u00b7  SETPOINT ${AH_SAT_SP}\u00b0F`}</text>
+          <text x="300" y="214" textAnchor="middle" className={styles.rtScreenText} fontSize="30">{`SAT  \u00b7  SETPOINT ${ahSetpoints(s.ctl).sat}\u00b0F`}</text>
           <text x="300" y="290" textAnchor="middle" className={styles.rtScreenText} fontSize="36" fill={alarm ? "#ff6a4d" : undefined}>{alarm ? (o.showCodes ? alarm : "ALARM") : s.fanCmd ? `FAN ${Math.round(s.speedCmd)}%` : ""}</text>
         </svg>
         </>

@@ -6,7 +6,7 @@
  * UI1 at 54.8 F here is the thermistor's resistance at the terminal; AO2 at 100 % is 10 V on the valve's wire 3.
  * Our own layout and wording (not a copy of any maker's tool). Pure module.
  */
-import { type AhOverrides, type AhState, CODE_TEXT, DRIVE_FAULT_TEXT, HIGH_LIMIT, MAT_LOW_LIMIT, MIN_OA, SAT_SP, STATIC_SP, sensed } from "@/shared/lib/hvac-lab/ah/unit";
+import { type AhOverrides, type AhState, CODE_TEXT, DRIVE_FAULT_TEXT, HIGH_LIMIT, MAT_LOW_LIMIT, ahSetpoints, sensed } from "@/shared/lib/hvac-lab/ah/unit";
 
 export type ServiceRow = {
   readonly id: string;
@@ -23,7 +23,10 @@ export type ServiceRow = {
   readonly override?: keyof AhOverrides;
   /** Held by an override now. */
   readonly overridden?: boolean;
+  /** A setpoint the tool can change, and which. */
+  readonly setpoint?: AhSetpointKey;
 };
+export type AhSetpointKey = "satSp" | "staticSp" | "minOa";
 
 const f1 = (x: number) => (Math.round(x * 10) / 10).toFixed(1);
 const volts = (pct: number) => 2 + (8 * pct) / 100;
@@ -67,12 +70,13 @@ export function ahServiceRows(s: AhState): { readonly inputs: readonly ServiceRo
   ];
   const econ = r.oat < HIGH_LIMIT && r.oat < s.rat && r.mat >= MAT_LOW_LIMIT;
   const statusWords: Record<AhState["phase"], string> = { dark: "No power", off: "Stopped", starting: "Starting (proving the fan)", running: "Running", tripped: "Shutdown (alarm)" };
+  const sp = ahSetpoints(s.ctl);
   const values: ServiceRow[] = [
     { id: "occ", terminal: "", name: "Occupancy", value: s.ctl.run ? "Occupied" : "Unoccupied" },
     { id: "status", terminal: "", name: "Unit status", value: statusWords[s.phase], fault: s.phase === "tripped" },
-    { id: "datSp", terminal: "", name: "Discharge air setpoint", value: `${SAT_SP.toFixed(1)} \u00b0F` },
-    { id: "staticSp", terminal: "", name: "Duct static setpoint", value: `${STATIC_SP.toFixed(2)} in. w.c.` },
-    { id: "minOa", terminal: "", name: "Minimum outdoor air", value: `${Math.round(MIN_OA * 100)} %` },
+    { id: "datSp", terminal: "", name: "Discharge air setpoint", value: `${sp.sat.toFixed(1)} \u00b0F`, setpoint: "satSp" },
+    { id: "staticSp", terminal: "", name: "Duct static setpoint", value: `${sp.static.toFixed(2)} in. w.c.`, setpoint: "staticSp" },
+    { id: "minOa", terminal: "", name: "Minimum outdoor air", value: `${Math.round(sp.minOa * 100)} %`, setpoint: "minOa" },
     { id: "econ", terminal: "", name: "Economizer", value: econ ? "Enabled" : `Disabled (${r.oat >= HIGH_LIMIT ? "outdoor air above the high limit" : r.mat < MAT_LOW_LIMIT ? "mixed air below its low limit" : "outdoor air warmer than return"})` },
     { id: "space", terminal: "", name: "Average space temperature", value: `${f1(s.zone)} \u00b0F` },
   ];
@@ -96,6 +100,7 @@ export function ahServiceSummary(s: AhState) {
   const ov = activeOverrides(s);
   const until = s.ctl.overrideUntil ?? {};
   const rows = ahServiceRows(s);
+  const sp = ahSetpoints(s.ctl);
   const named = new Map(rows.outputs.map((o) => [o.override, o]));
   const overrides = (Object.keys(ov) as (keyof AhOverrides)[]).map((k) => {
     const o = named.get(k);
@@ -110,13 +115,16 @@ export function ahServiceSummary(s: AhState) {
     status: rows.values.find((v) => v.id === "status")?.value ?? "",
     alarms: active,
     overrides,
+    /** Each command or setpoint against what came back, with what the tool can change about it. */
     compare: [
-      { name: "Supply fan", cmd: s.fanCmd ? "On" : "Off", fb: s.proven ? "On" : "Off", what: "BO1 start / UI8 status" },
-      { name: "Discharge air", cmd: `${SAT_SP.toFixed(1)} \u00b0F`, fb: dat === null ? "Fail" : `${f1(dat)} \u00b0F`, what: "setpoint / UI1" },
-      { name: "Duct static", cmd: `${STATIC_SP.toFixed(2)} in.`, fb: `${(Math.round(staticSensed * 100) / 100).toFixed(2)} in.`, what: "setpoint / UI4" },
-      { name: "Chilled water valve", cmd: `${Math.round(s.chwCmd)} %`, fb: `${Math.round(s.chwPos)} %`, what: "AO2 / UI5" },
-      { name: "Hot water valve", cmd: `${Math.round(s.hwCmd)} %`, fb: `${Math.round(s.hwPos)} %`, what: "AO3 / UI6" },
-      { name: "Outdoor air damper", cmd: `${Math.round(s.oaCmd)} %`, fb: `${Math.round(s.oaPos)} %`, what: "AO4 / UI7" },
+      { name: "Supply fan", cmd: s.fanCmd ? "On" : "Off", fb: s.proven ? "On" : "Off", what: "BO1 start / UI8 status", output: "fan" as const },
+      { name: "Fan speed", cmd: `${Math.round(s.speedCmd)} %`, fb: `${Math.round(s.hz)} Hz`, what: "AO1 / drive", output: "speed" as const },
+      { name: "Discharge air", cmd: `${sp.sat.toFixed(1)} \u00b0F`, fb: dat === null ? "Fail" : `${f1(dat)} \u00b0F`, what: "setpoint / UI1", setpoint: "satSp" as const },
+      { name: "Duct static", cmd: `${sp.static.toFixed(2)} in.`, fb: `${(Math.round(staticSensed * 100) / 100).toFixed(2)} in.`, what: "setpoint / UI4", setpoint: "staticSp" as const },
+      { name: "Chilled water valve", cmd: `${Math.round(s.chwCmd)} %`, fb: `${Math.round(s.chwPos)} %`, what: "AO2 / UI5", output: "chw" as const },
+      { name: "Hot water valve", cmd: `${Math.round(s.hwCmd)} %`, fb: `${Math.round(s.hwPos)} %`, what: "AO3 / UI6", output: "hw" as const },
+      { name: "Outdoor air damper", cmd: `${Math.round(s.oaCmd)} %`, fb: `${Math.round(s.oaPos)} %`, what: "AO4 / UI7", output: "oa" as const },
+      { name: "Minimum outdoor air", cmd: `${Math.round(sp.minOa * 100)} %`, fb: `${Math.round(s.oaPos)} %`, what: "setpoint / UI7", setpoint: "minOa" as const },
     ],
   };
 }

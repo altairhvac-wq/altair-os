@@ -3224,6 +3224,12 @@
 .toolSeg input[type="range"] {
   width: 120px;
 }
+.toolSet {
+  min-width: 4.6em;
+  text-align: center;
+  font-family: ui-monospace, Consolas, monospace;
+  white-space: nowrap;
+}
 .toolFoot {
   padding: 8px 14px;
   font-size: 12px;
@@ -3312,6 +3318,50 @@
   .toolTable th:nth-child(4),
   .toolTable td:nth-child(4) {
     display: none;
+  }
+  /* A phone: each row's controls go on their own line under it, full width, instead of running off the side. */
+  .toolTabs {
+    flex-wrap: wrap;
+  }
+  .toolCompare thead,
+  .toolOutputs thead {
+    display: none;
+  }
+  .toolCompare,
+  .toolCompare caption,
+  .toolCompare tbody,
+  .toolOutputs,
+  .toolOutputs caption,
+  .toolOutputs tbody {
+    display: block;
+  }
+  .toolCompare tr,
+  .toolOutputs tr {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto auto;
+    align-items: baseline;
+    border-bottom: 1px solid #dde3ea;
+    padding: 4px 0;
+  }
+  .toolOutputs tr {
+    grid-template-columns: auto minmax(0, 1fr) auto;
+  }
+  .toolCompare td,
+  .toolOutputs td {
+    border-bottom: none;
+    padding: 3px 6px;
+  }
+  .toolCompare td:nth-child(2)::before {
+    content: "set ";
+    opacity: 0.6;
+  }
+  .toolCompare td:nth-child(3)::before {
+    content: "now ";
+    opacity: 0.6;
+  }
+  .toolCompare td:nth-child(5),
+  .toolOutputs td:nth-child(5) {
+    grid-column: 1 / -1;
   }
 }
 .toolSummary {
