@@ -231,18 +231,20 @@ permissions are separate from community ones. This is the B2B line; it rides on 
 
 ### What it costs (checked 2027-01-02; re-check the linked pages before deciding)
 
-What a player uses today: one Realtime connection while in a room; in a call about 50 messages a minute sent and
-as many received per crew mate (beats, changes, readings). A two-player half-hour call is roughly 3,000 to 5,000
-messages; four players about 12,000.
+What a player uses today: one Realtime connection while in a room. In a call each player sends about 25 messages a
+minute (a beat every 2.5 seconds, plus changes and readings). Counting each message once when sent and once for each
+player it is delivered to (how Supabase's usage page counts Broadcast, as I read it: confirm there), that is about
+50 a player-minute in a room of two and 100 in a room of four; 75 is used below. A two-player half-hour call is
+roughly 3,000 messages; four players about 12,000.
 
-| Players in rooms at once | Realtime connections | Messages a month (2 h a day of play at that level) | Supabase Realtime |
+| Players in rooms at once, 2 h every day | Realtime connections | Messages a month | Supabase Realtime |
 | --- | --- | --- | --- |
-| 2 | 2 | under 0.5 million | inside Free (200 connections, 2 million messages) |
-| 10 | 10 | about 2 million | at the Free message line; inside Pro (500, 5 million) |
-| 50 | 50 | about 10 million | Pro plus about $12.50 (5 million over at $2.50 per million) |
-| 100 | 100 | about 20 million | Pro plus about $37.50 |
-| 500 | 500 | about 100 million | Pro plus about $240; at the Pro connection line |
-| 1,000 | 1,000 | about 200 million | Pro plus about $490 messages and about $10 connections |
+| 2 | 2 | about 0.5 million | inside Free (200 connections, 2 million messages) |
+| 10 | 10 | about 2.7 million | over Free's messages; inside Pro ($25 a month: 500 connections, 5 million messages) |
+| 50 | 50 | about 13.5 million | Pro plus about $21 (8.5 million over at $2.50 per million) |
+| 100 | 100 | about 27 million | Pro plus about $55 |
+| 500 | 500 | about 135 million | Pro plus about $325; at the Pro connection line |
+| 1,000 | 1,000 | about 270 million | Pro plus about $660 messages and about $5 to $10 connections ($10 per 1,000 over) |
 
 Those message figures are a ceiling from today's chatty beat; halving the beat halves them, and it should be done
 before 100 players. Which Supabase plan the project is on was not checked (needs the dashboard).
