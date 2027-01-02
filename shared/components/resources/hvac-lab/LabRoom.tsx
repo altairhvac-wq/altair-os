@@ -8,7 +8,7 @@ import { CREW_MAX, KEY_LENGTH, cleanRoomKey, isRoomKey, newRoomKey } from "@/sha
 import { ShareRow } from "./LabShare";
 import { PlayerBadge, usePlayer } from "./PlayerBadge";
 import { countAction, labLink } from "./labActions";
-import { isHost, leaveRoom, openRoom, showMe, useRoom } from "./roomClient";
+import { type RoomStatus, claimRoom, inRoom, isHost, leaveRoom, openRoom, retryRoom, showMe, useRoom } from "./roomClient";
 
 /**
  * The room (2026-12-26): make one and hand out its key, or type a key to join. The host picks the unit, and the call
@@ -17,6 +17,23 @@ import { isHost, leaveRoom, openRoom, showMe, useRoom } from "./roomClient";
  */
 
 const ring = "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#f2d58a] focus-visible:ring-offset-2 focus-visible:ring-offset-[#0b0d0b]";
+/** What the room says about itself, in the player's words: never a silent wait (2027-01-02). */
+function roomWords(status: RoomStatus, crew: number): string {
+  switch (status) {
+    case "joining":
+      return "Connecting to the room\u2026";
+    case "failed":
+      return "Unable to connect. Still trying. Check your internet connection.";
+    case "reconnecting":
+      return "Connection lost. Reconnecting\u2026";
+    case "empty":
+      return "Nobody is in this room right now. Check the key with whoever invited you. If it is right, wait here: you are let in the moment someone arrives.";
+    case "full":
+      return `This room is full (${CREW_MAX} of ${CREW_MAX}). You are let in when someone leaves.`;
+    default:
+      return crew < 2 ? "Nobody else is here yet. Give someone the key or the link." : `${crew} of ${CREW_MAX} in the room.`;
+  }
+}
 type UnitName = { readonly id: string; readonly name: string; readonly image: string; readonly ready: boolean };
 
 export function LabRoom({ units, kits, hints, onHints, onStart, onCard }: {
@@ -54,12 +71,12 @@ export function LabRoom({ units, kits, hints, onHints, onStart, onCard }: {
 
   const make = () => {
     countAction("room-made");
-    void openRoom(newRoomKey());
+    void openRoom(newRoomKey(), "make");
   };
   const join = () => {
     if (!isRoomKey(typed)) return;
     countAction("room-joined");
-    void openRoom(typed);
+    void openRoom(typed, "join");
   };
   const panel = "rounded-2xl border border-[rgba(230,227,220,0.14)] p-4 sm:p-5";
   const gold = `inline-flex min-h-12 items-center justify-center gap-2 rounded-xl bg-gradient-to-b from-[#e2c27e] to-[#b8954a] px-5 text-[15.5px] font-semibold text-[#14120e] hover:brightness-110 disabled:opacity-50 ${ring}`;
@@ -111,17 +128,24 @@ export function LabRoom({ units, kits, hints, onHints, onStart, onCard }: {
         <p className="mt-1 select-all text-[2.9rem] font-semibold leading-none tracking-[0.2em] text-[#f7f3ea]" aria-label={`Room key ${[...room.key].join(" ")}`}>
           {room.key}
         </p>
-        <p className="mb-3 mt-2 text-[14px] leading-snug text-[#c9bfae]" role="status">
-          {room.status === "joining" ? "Opening the room\u2026" : room.status === "failed" ? "Couldn\u2019t reach the room. Check your connection and try again." : room.crew.length < 2 ? "Nobody else is here yet. Give someone the key or the link." : `${room.crew.length} of ${CREW_MAX} in the room.`}
+        <p className="mb-3 mt-2 text-[14px] leading-snug text-[#c9bfae]" role="status" data-room-status={room.status}>
+          {roomWords(room.status, room.crew.length)}
         </p>
         {room.status === "failed" ? (
-          <button type="button" onClick={() => void openRoom(room.key as string)} className={`${gold} mb-3`}>
+          <button type="button" onClick={() => void retryRoom()} data-cta="lab-room-retry" className={`${gold} mb-3`}>
             Try again
           </button>
         ) : null}
-        <div className="text-left">
-          <ShareRow action="room-made" url={labLink({ join: room.key })} subject="Work a call with me in the Altair HVAC Lab" text={`Work a service call with me in the Altair HVAC Lab. Room key ${room.key}.`} />
-        </div>
+        {room.status === "empty" ? (
+          <button type="button" onClick={claimRoom} data-cta="lab-room-claim" className={`${gold} mb-3`}>
+            Open this room myself
+          </button>
+        ) : null}
+        {inRoom(room) ? (
+          <div className="text-left">
+            <ShareRow action="room-made" url={labLink({ join: room.key })} subject="Work a call with me in the Altair HVAC Lab" text={`Work a service call with me in the Altair HVAC Lab. Room key ${room.key}.`} />
+          </div>
+        ) : null}
         <button type="button" onClick={() => void leaveRoom()} data-cta="lab-room-leave" className={`mt-1 inline-flex min-h-11 items-center gap-2 rounded-xl px-3 text-[14px] font-semibold text-[#f2d58a] hover:text-[#f7f3ea] ${ring}`}>
           <DoorOpen aria-hidden="true" className="h-[18px] w-[18px]" /> Leave the room
         </button>
@@ -143,7 +167,7 @@ export function LabRoom({ units, kits, hints, onHints, onStart, onCard }: {
                 {i === 0 ? <span className="rounded-full bg-[#d4af58]/20 px-2.5 py-0.5 text-[12px] font-bold text-[#e2c27e]">Picks the call</span> : null}
               </li>
             ))}
-            {room.crew.length === 0 ? <li className="text-[14px] text-[#a89c88]">{"\u2026"}</li> : null}
+            {room.crew.length === 0 ? <li className="text-[14px] text-[#a89c88]">{room.status === "empty" ? "Nobody yet." : "\u2026"}</li> : null}
           </ul>
         </section>
 

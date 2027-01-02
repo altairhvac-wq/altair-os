@@ -1,9 +1,6 @@
 "use client";
 
-import {
-  AirVent, ArrowLeft, ArrowRight, Box, Cable, Check, ChevronDown, ChevronRight, CircuitBoard, Cog, Droplets, Fan, Flame, Gauge, House, Laptop, List, Lock, Maximize, MessageCircle, Minimize, Power, RotateCcw,
-  SlidersHorizontal, Smartphone, Snowflake, Thermometer, Undo2, Volume2, VolumeX, Wind, X,
-} from "lucide-react";
+import { AirVent, ArrowLeft, ArrowRight, Box, Cable, Check, ChevronDown, ChevronRight, CircuitBoard, Cog, Droplets, Fan, Flame, Gauge, House, Laptop, List, Lock, Maximize, MessageCircle, Minimize, Power, RotateCcw, SlidersHorizontal, Smartphone, Snowflake, Thermometer, Undo2, Volume2, VolumeX, Wind, X, Users } from "lucide-react";
 import { createElement, useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { AltairLogo } from "@/shared/components/brand/AltairLogo";
 import { premiumHeading, premiumUi } from "@/shared/lib/site/premium-font";
@@ -19,7 +16,7 @@ import { type Rank, careerOf, dayNumber, gameCall, liveStreak } from "@/shared/l
 import { levelsOf, markBest, markGame, markSolved, markToured, readProgress } from "@/shared/lib/hvac-lab/progress";
 import { addLog, readPlayer, savePlayer } from "@/shared/lib/hvac-lab/player";
 import { type Dare, dareLine } from "@/shared/lib/hvac-lab/dare";
-import { CrewPanel, CrewToast, useCrew } from "./LabCrew";
+import { CrewPanel, CrewToast, InviteSheet, useCrew } from "./LabCrew";
 import { type CallScore, scoreCall } from "@/shared/lib/hvac-lab/score";
 import { TOUR } from "@/shared/lib/hvac-lab/tour";
 import { type Focus, WatchSolved } from "./WatchSolved";
@@ -170,7 +167,7 @@ function drawsWebgl(): boolean {
 /** What a unit with a fault isn't doing: "Something else is keeping this boiler from heating." */
 const doing = (missing: string) => (missing === "heat" ? "heating" : missing === "air" ? "moving air" : /cool|cold/.test(missing) ? "cooling" : "working right");
 
-export function LabBench(props: { readonly kit?: AnyKit; readonly fault: Fault | null; readonly mode: LabMode; readonly onClose: () => void; readonly onAnother: () => void; readonly onTry?: () => void; /** This is the Call of the Day. */ readonly daily?: boolean; /** A class sheet is waiting for this call's result. */ readonly onFinished?: (t: Try) => void; /** The score a friend dared this player to beat on this call. */ readonly dare?: Dare; /** The call is being worked by a crew in a room: readings are shared. */ readonly crew?: boolean; /** Other equipment the learner can switch to, when a switch makes sense. */ readonly units?: readonly UnitChoice[]; readonly onUnit?: (unit: string) => void; /** Amazon links for the report's tools. */ readonly shop?: LabShop }) {
+export function LabBench(props: { readonly kit?: AnyKit; readonly fault: Fault | null; readonly mode: LabMode; readonly onClose: () => void; readonly onAnother: () => void; readonly onTry?: () => void; /** This is the Call of the Day. */ readonly daily?: boolean; /** A class sheet is waiting for this call's result. */ readonly onFinished?: (t: Try) => void; /** The score a friend dared this player to beat on this call. */ readonly dare?: Dare; /** The call is being worked by a crew in a room: readings are shared. */ readonly crew?: boolean; /** Other equipment the learner can switch to, when a switch makes sense. */ readonly units?: readonly UnitChoice[]; readonly onUnit?: (unit: string) => void; /** Opens a room on this call, as it stands, so someone can be invited into it. */ readonly onInvite?: () => void; /** Amazon links for the report's tools. */ readonly shop?: LabShop }) {
   const kit = props.kit ?? FURNACE_KIT;
   return (
     <KitContext.Provider value={kit}>
@@ -179,7 +176,7 @@ export function LabBench(props: { readonly kit?: AnyKit; readonly fault: Fault |
   );
 }
 
-function Bench({ kit, fault, mode, onClose, onAnother, onTry, daily = false, onFinished, dare, crew = false, units, onUnit, shop }: { readonly kit: AnyKit; readonly fault: Fault | null; readonly mode: LabMode; readonly onClose: () => void; readonly onAnother: () => void; readonly onTry?: () => void; /** This is the Call of the Day. */ readonly daily?: boolean; /** A class sheet is waiting for this call's result. */ readonly onFinished?: (t: Try) => void; readonly dare?: Dare; readonly crew?: boolean; readonly units?: readonly UnitChoice[]; readonly onUnit?: (unit: string) => void; readonly shop?: LabShop }) {
+function Bench({ kit, fault, mode, onClose, onAnother, onTry, daily = false, onFinished, dare, crew = false, units, onUnit, onInvite, shop }: { readonly kit: AnyKit; readonly fault: Fault | null; readonly mode: LabMode; readonly onClose: () => void; readonly onAnother: () => void; readonly onTry?: () => void; /** This is the Call of the Day. */ readonly daily?: boolean; /** A class sheet is waiting for this call's result. */ readonly onFinished?: (t: Try) => void; readonly dare?: Dare; readonly crew?: boolean; readonly units?: readonly UnitChoice[]; readonly onUnit?: (unit: string) => void; readonly onInvite?: () => void; readonly shop?: LabShop }) {
   const furnace = kit.id === "furnace";
   const spec = useMemo(
     () => (furnace ? furnaceStage(WiringDiagram, DIAGRAM_SIZE) : kit.id === "hp" ? hpStage(HpWiringDiagram, HP_DIAGRAM_SIZE) : kit.id === "ms" ? msStage(MsWiringDiagram, MS_DIAGRAM_SIZE) : kit.id === "gp" ? gpStage(GpWiringDiagram, GP_DIAGRAM_SIZE) : kit.id === "bo" ? boStage(BoWiringDiagram, BO_DIAGRAM_SIZE) : kit.id === "rt" ? rtStage(RtWiringDiagram, RT_DIAGRAM_SIZE) : kit.id === "wi" ? wiStage(WiWiringDiagram, WI_DIAGRAM_SIZE) : kit.id === "ip" ? ipStage(IpWiringDiagram, IP_DIAGRAM_SIZE) : kit.id === "ch" ? chStage(ChWiringDiagram, CH_DIAGRAM_SIZE) : kit.id === "ah" ? ahStage(AhWiringDiagram, AH_DIAGRAM_SIZE) : acStage(AcWiringDiagram, AC_DIAGRAM_SIZE)),
@@ -199,6 +196,8 @@ function Bench({ kit, fault, mode, onClose, onAnother, onTry, daily = false, onF
   const [lookIn, setLookIn] = useState<"display" | "keypad" | null>(null);
   // The customer's phone call first (each kit has its own; a unit in testing has no recorded voices yet).
   const [sheet, setSheet] = useState<Sheet>(fault && mode !== "watch" ? "arrive" : "none");
+  // Inviting someone into this call (2027-01-02): the room's key and the ways to send it, over the bench.
+  const [inviting, setInviting] = useState(false);
   const [guess, setGuess] = useState("");
   const [told, setTold] = useState("");
   const [pick, setPick] = useState<Diagnosis | null>(null);
@@ -850,6 +849,11 @@ function Bench({ kit, fault, mode, onClose, onAnother, onTry, daily = false, onF
               </p>
             ) : null}
             {mode === "help" ? <Instructor ask={(follow) => askHint(true, follow)} place={placeHint} latest={latest} lost={counted && sheet === "none" && !ownReadings && !tip && !toolOpen && !mates.live && !screen.red && !screen.black} speakUp={speakUp} onTaken={takeOffer} level={fault?.level ?? 1} onWatch={fault && !onFinished && !mates.live ? watchRay : undefined} /> : null}
+            {onInvite && counted ? (
+              <button type="button" className={styles.plain} data-cta="hvac-lab-invite" aria-label="Invite someone into this call" onClick={() => { onInvite(); setInviting(true); countAction("room-invite"); }}>
+                <Users aria-hidden="true" size={16} /> <span className={styles.long}>Invite</span>
+              </button>
+            ) : null}
             {mode !== "live" ? (
               <button type="button" className={`${styles.plain} ${styles.logKey}`} aria-pressed={showLog} onClick={() => setShowLog(!showLog)}>
                 <List aria-hidden="true" size={16} /> <span>{mates.live ? "Crew" : "Readings"}{visible.length ? ` ${visible.length}` : ""}</span>
@@ -1186,6 +1190,7 @@ function Bench({ kit, fault, mode, onClose, onAnother, onTry, daily = false, onF
       {lookIn && spec.screens ? <spec.screens s={screen.s} item={lookIn} onClose={() => setLookIn(null)} /> : null}
       {toolOpen && spec.serviceTool ? <spec.serviceTool s={screen.s} controls={screen.controls} setControls={actions.setControls} onClose={() => setToolOpen(false)} /> : null}
       {mates.live ? <CrewToast /> : null}
+      {inviting ? <InviteSheet onClose={() => setInviting(false)} /> : null}
     </div>
   );
 }

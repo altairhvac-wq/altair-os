@@ -52,16 +52,44 @@ export function readMate(raw: unknown): Mate | null {
     at: x.at,
   };
 }
-/** Everyone in the room, one line each, in the order they joined; the first four are the crew. */
-export function crewOf(present: readonly unknown[]): readonly Mate[] {
+/** Everyone who is in the room's line, one line each, in the order they joined (more than a crew when it is full). */
+export function everyoneOf(present: readonly unknown[]): readonly Mate[] {
   const seen = new Map<string, Mate>();
   for (const raw of present) {
     const m = readMate(raw);
     if (m && (!seen.has(m.id) || m.at < (seen.get(m.id) as Mate).at)) seen.set(m.id, m);
   }
-  return [...seen.values()].sort((a, b) => a.at - b.at || a.id.localeCompare(b.id)).slice(0, CREW_MAX);
+  return [...seen.values()].sort((a, b) => a.at - b.at || a.id.localeCompare(b.id));
 }
+/** The crew: the first four to join. */
+export const crewOf = (present: readonly unknown[]): readonly Mate[] => everyoneOf(present).slice(0, CREW_MAX);
 export const hostOf = (crew: readonly Mate[]): Mate | null => crew[0] ?? null;
+/**
+ * When a player who is joining counts as having joined: after everyone already there, whatever their own clock says.
+ * Two devices' clocks are never the same; a phone a minute behind used to be taken for the first in the room, so it
+ * was handed the host's seat and never got the call the real host had started (found on the live site, 2027-01-02).
+ */
+export const joinAt = (now: number, others: readonly Mate[]): number => others.reduce((at, m) => Math.max(at, m.at + 1), now);
+
+// ------------------------------------------------------------------ a room kept across a reload
+/**
+ * What a browser tab keeps of the room it is in, so a reload (or a phone that threw the page away) comes back as the
+ * same player, in the same seat, on the same call. Kept for the tab only, and never for long.
+ */
+export type SavedRoom = { readonly key: string; readonly id: string; readonly at: number; /** This player made the room. */ readonly made: boolean; readonly call: RoomCall | null; readonly savedAt: number };
+/** How long after the tab was last in the room a reload still comes back to it. Longer ago than this, it was left. */
+export const SAVED_ROOM_MS = 10 * 60 * 1000;
+export function readSavedRoom(raw: unknown, now: number): SavedRoom | null {
+  if (!raw || typeof raw !== "object") return null;
+  const x = raw as Partial<Record<keyof SavedRoom, unknown>>;
+  if (typeof x.key !== "string" || !isRoomKey(x.key)) return null;
+  if (typeof x.id !== "string" || !/^[a-z0-9]{10}$/.test(x.id)) return null;
+  if (typeof x.at !== "number" || !Number.isFinite(x.at) || x.at < 0) return null;
+  if (typeof x.savedAt !== "number" || !Number.isFinite(x.savedAt) || now - x.savedAt > SAVED_ROOM_MS || x.savedAt - now > 60000) return null;
+  const e = x.call ? readEvent({ t: "call", ...(x.call as object) }) : null;
+  const call = e && e.t === "call" ? { unit: e.unit, call: e.call, hints: e.hints, n: e.n } : null;
+  return { key: x.key, id: x.id, at: x.at, made: x.made === true, call, savedAt: x.savedAt };
+}
 
 // ------------------------------------------------------------------ what can be said
 /** Picked from a list, never typed: what one tech says to another across a unit. */
