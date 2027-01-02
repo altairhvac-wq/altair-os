@@ -101,6 +101,11 @@ export type AhControls = {
    * a drive still faulted raises its alarm again). The bench's Reset also presses the freezestat's button and the
    * drive's reset. */
   readonly alarmResets?: number;
+  /** Setpoints changed from the service tool; none: the design ones (SAT_SP, STATIC_SP, MIN_OA). */
+  readonly satSp?: number;
+  readonly staticSp?: number;
+  /** Minimum outdoor air, 0 to 1. */
+  readonly minOa?: number;
 };
 export type AhOverrides = {
   /** BO1, the supply fan's start. */
@@ -113,6 +118,11 @@ export type AhOverrides = {
   readonly hw?: number;
   /** AO4, the outdoor air damper, %. */
   readonly oa?: number;
+};
+/** The setpoints the program is working to. The economizer's mixed air target moves with the supply air's. */
+export const ahSetpoints = (c: AhControls) => {
+  const sat = c.satSp ?? SAT_SP;
+  return { sat, static: c.staticSp ?? STATIC_SP, minOa: c.minOa ?? MIN_OA, mat: MAT_SP + (sat - SAT_SP) };
 };
 export const AH_CONTROLS: AhControls = { disconnect: true, run: true, reset: false, lifted: [] };
 
@@ -317,6 +327,7 @@ export function stepAh(prev: AhState, parts: AhParts, c: AhControls, dt: number)
     const until = c.overrideUntil?.[k as keyof AhOverrides];
     return until === undefined || time < until;
   }));
+  const sp = ahSetpoints(c);
   const fanCmd = p.control && (ov.fan !== undefined ? ov.fan : phase === "starting" || phase === "running");
   const freezeMode = p.control && alarms.includes("LOWLIMIT");
 
@@ -326,7 +337,7 @@ export function stepAh(prev: AhState, parts: AhParts, c: AhControls, dt: number)
   else if (ov.speed !== undefined) speedCmd = clamp(ov.speed, 0, 100);
   else {
     const staticSensed = parts.staticPegged ? 5 : parts.staticTubeOff ? 0 : prev.static;
-    speedCmd = clamp((speedCmd || 25) + 4 * (STATIC_SP - staticSensed) * dt, 25, 100);
+    speedCmd = clamp((speedCmd || 25) + 4 * (sp.static - staticSensed) * dt, 25, 100);
   }
   const aoSpeed = p.control ? 2 + (8 * speedCmd) / 100 : 0;
   const ai1 = p.live("speedLead") ? aoSpeed : 0;
@@ -368,7 +379,7 @@ export function stepAh(prev: AhState, parts: AhParts, c: AhControls, dt: number)
   let loop = 0;
   let preheat = 0;
   if (p.control && !freezeMode && fanCmd && prev.proven) {
-    const eSat = reading.sat - SAT_SP;
+    const eSat = reading.sat - sp.sat;
     loopI = clamp(loopI + 0.04 * eSat * dt, -100, 100);
     loop = clamp(loopI + 5 * eSat, -100, 100);
     const ePre = PREHEAT_SP - prev.pht;
@@ -376,14 +387,14 @@ export function stepAh(prev: AhState, parts: AhParts, c: AhControls, dt: number)
     preheat = clamp(preheatI + 5 * ePre, 0, 100);
     const econ = reading.oat < HIGH_LIMIT && reading.oat < prev.rat;
     const lowLimit = reading.mat < MAT_LOW_LIMIT;
-    const eMat = reading.mat - MAT_SP;
-    econI = clamp(econI + 0.05 * eMat * dt, MIN_OA * 100, 100);
-    oaCmd = econ && !lowLimit ? clamp(econI + 4 * eMat, MIN_OA * 100, 100) : MIN_OA * 100;
-    if (!econ || lowLimit) econI = MIN_OA * 100;
+    const eMat = reading.mat - sp.mat;
+    econI = clamp(econI + 0.05 * eMat * dt, sp.minOa * 100, 100);
+    oaCmd = econ && !lowLimit ? clamp(econI + 4 * eMat, sp.minOa * 100, 100) : sp.minOa * 100;
+    if (!econ || lowLimit) econI = sp.minOa * 100;
   } else {
     loopI = 0;
     preheatI = 0;
-    econI = MIN_OA * 100;
+    econI = sp.minOa * 100;
   }
   if (p.control && ov.oa !== undefined) oaCmd = clamp(ov.oa, 0, 100);
   const chwCmd = p.control && ov.chw !== undefined ? clamp(ov.chw, 0, 100) : freezeMode ? 100 : Math.max(0, loop);
@@ -420,8 +431,8 @@ export function stepAh(prev: AhState, parts: AhParts, c: AhControls, dt: number)
 
   // ---------------------------------------------------------------- the alerts [G36]
   const runningSteady = p.control && phase === "running" && phaseTime > 300;
-  alert("SATHIGH", runningSteady && reading.sat > SAT_SP + 5, TIMES.satAlert);
-  alert("SATLOW", runningSteady && reading.sat < SAT_SP - 5 && reading.sat > -30, TIMES.satAlert);
+  alert("SATHIGH", runningSteady && reading.sat > sp.sat + 5, TIMES.satAlert);
+  alert("SATLOW", runningSteady && reading.sat < sp.sat - 5 && reading.sat > -30, TIMES.satAlert);
   alert("FILTER", p.control && moving && q > 0.2 && filterDp > 1.0 * q ** 1.4, TIMES.filterAlert);
 
   return {

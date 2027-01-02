@@ -7,8 +7,8 @@
  * the meter agrees with what the tool says. Our own layout, in the spirit of the makers' service tools.
  */
 import { useState } from "react";
-import { type ServiceRow, activeOverrides, ahServiceAlarms, ahServiceRows, ahServiceSummary } from "@/shared/lib/hvac-lab/ah/service";
-import { type AhControls, type AhOverrides, type AhState, SAT_SP, sensed } from "@/shared/lib/hvac-lab/ah/unit";
+import { type AhSetpointKey, type ServiceRow, activeOverrides, ahServiceAlarms, ahServiceRows, ahServiceSummary } from "@/shared/lib/hvac-lab/ah/service";
+import { type AhControls, type AhOverrides, type AhState, ahSetpoints, sensed } from "@/shared/lib/hvac-lab/ah/unit";
 import styles from "./lab.module.css";
 
 type Props = {
@@ -75,6 +75,54 @@ export function AhServiceTool({ s, controls, setControls, onClose }: Props) {
     ) : null;
   const held = Object.keys(ov).length;
 
+  // Setpoints: a step at a time between sensible ends; Default puts the design number back.
+  const sp = ahSetpoints(s.ctl);
+  const SETPOINTS: Record<AhSetpointKey, { name: string; now: number; step: number; lo: number; hi: number; say: (v: number) => string }> = {
+    satSp: { name: "Discharge air setpoint", now: sp.sat, step: 1, lo: 50, hi: 65, say: (v) => `${v} \u00b0F` },
+    staticSp: { name: "Duct static setpoint", now: sp.static, step: 0.1, lo: 0.5, hi: 2.5, say: (v) => `${v.toFixed(2)} in.` },
+    minOa: { name: "Minimum outdoor air", now: Math.round(sp.minOa * 100), step: 5, lo: 0, hi: 100, say: (v) => `${v} %` },
+  };
+  const setSetpoint = (key: AhSetpointKey, shown: number | undefined) => {
+    const value = shown === undefined ? undefined : key === "minOa" ? shown / 100 : shown;
+    setControls({ ...controls, [key]: value });
+  };
+  const setpointControl = (key: AhSetpointKey) => {
+    const p = SETPOINTS[key];
+    const to = (v: number) => setSetpoint(key, Math.round(Math.min(p.hi, Math.max(p.lo, v)) * 100) / 100);
+    return (
+      <span className={styles.toolSeg} role="group" aria-label={p.name}>
+        <button type="button" disabled={!powered || p.now <= p.lo} aria-label={`${p.name} down`} onClick={() => to(p.now - p.step)}>&minus;</button>
+        <strong className={styles.toolSet}>{p.say(p.now)}</strong>
+        <button type="button" disabled={!powered || p.now >= p.hi} aria-label={`${p.name} up`} onClick={() => to(p.now + p.step)}>+</button>
+        {controls[key] !== undefined ? <button type="button" onClick={() => setSetpoint(key, undefined)}>Default</button> : null}
+      </span>
+    );
+  };
+
+  // An output: the program's (Auto), or held by hand.
+  const handControl = (key: keyof AhOverrides, name: string, now: number) =>
+    key === "fan" ? (
+      <span className={styles.toolSeg} role="group" aria-label={`${name}: auto, hand on or hand off`}>
+        <button type="button" aria-pressed={ov.fan === undefined} onClick={() => setOverride("fan", undefined)}>Auto</button>
+        <button type="button" aria-pressed={ov.fan === true} disabled={!powered} onClick={() => setOverride("fan", true)}>Hand on</button>
+        <button type="button" aria-pressed={ov.fan === false} disabled={!powered} onClick={() => setOverride("fan", false)}>Hand off</button>
+        {limitControl("fan", name)}
+      </span>
+    ) : (
+      <span className={styles.toolSeg} role="group" aria-label={`${name}: auto or hand`}>
+        <button type="button" aria-pressed={ov[key] === undefined} onClick={() => setOverride(key, undefined)}>Auto</button>
+        <button type="button" aria-pressed={ov[key] !== undefined} disabled={!powered} onClick={() => setOverride(key, Math.round(now))}>Hand</button>
+        {ov[key] !== undefined ? (
+          <>
+            <input type="range" min={0} max={100} step={5} value={Number(ov[key])} aria-label={`${name}, by hand, %`} onChange={(e) => setOverride(key, Number(e.target.value))} />
+            <strong className={styles.toolSet}>{Number(ov[key])} %</strong>
+          </>
+        ) : null}
+        {limitControl(key, name)}
+      </span>
+    );
+  const NOW: Record<keyof AhOverrides, number> = { fan: s.fanCmd ? 1 : 0, speed: s.speedCmd, chw: s.chwCmd, hw: s.hwCmd, oa: s.oaCmd };
+
   const valueCell = (r: ServiceRow) => <td className={`${styles.toolValue} ${r.fault ? styles.toolFault : ""} ${r.overridden ? styles.toolHeld : ""}`}>{powered ? r.value : "\u2014"}</td>;
 
   return (
@@ -120,8 +168,8 @@ export function AhServiceTool({ s, controls, setControls, onClose }: Props) {
                 </section>
               </div>
               <table className={styles.toolTable}>
-                <caption>Command and result</caption>
-                <thead><tr><th>What</th><th>Commanded / setpoint</th><th>Actual</th><th>Points</th></tr></thead>
+                <caption>Command and result: put anything in hand, or change a setpoint</caption>
+                <thead><tr><th>What</th><th>Commanded / setpoint</th><th>Actual</th><th>Points</th><th>Change it</th></tr></thead>
                 <tbody>
                   {summary.compare.map((c) => (
                     <tr key={c.name}>
@@ -129,6 +177,7 @@ export function AhServiceTool({ s, controls, setControls, onClose }: Props) {
                       <td className={styles.toolValue}>{powered ? c.cmd : "\u2014"}</td>
                       <td className={styles.toolValue}>{powered ? c.fb : "\u2014"}</td>
                       <td className={styles.toolSignal}>{c.what}</td>
+                      <td>{"output" in c && c.output ? handControl(c.output, c.name, NOW[c.output]) : "setpoint" in c && c.setpoint ? setpointControl(c.setpoint) : null}</td>
                     </tr>
                   ))}
                 </tbody>
@@ -146,28 +195,7 @@ export function AhServiceTool({ s, controls, setControls, onClose }: Props) {
                       <td>{r.name}</td>
                       {valueCell(r)}
                       <td className={styles.toolSignal}>{powered ? r.signal : ""}</td>
-                      <td>
-                        {r.override === "fan" ? (
-                          <span className={styles.toolSeg} role="group" aria-label={`${r.name}: auto, on or off`}>
-                            <button type="button" aria-pressed={ov.fan === undefined} onClick={() => setOverride("fan", undefined)}>Auto</button>
-                            <button type="button" aria-pressed={ov.fan === true} disabled={!powered} onClick={() => setOverride("fan", true)}>On</button>
-                            <button type="button" aria-pressed={ov.fan === false} disabled={!powered} onClick={() => setOverride("fan", false)}>Off</button>
-                            {limitControl("fan", r.name)}
-                          </span>
-                        ) : r.override ? (
-                          <span className={styles.toolSeg}>
-                            <button type="button" aria-pressed={ov[r.override] === undefined} onClick={() => setOverride(r.override!, undefined)}>Auto</button>
-                            <button type="button" aria-pressed={ov[r.override] !== undefined} disabled={!powered} onClick={() => setOverride(r.override!, Math.round(Number(r.value.replace(/[^\d.]/g, "")) || 0))}>Manual</button>
-                            {ov[r.override] !== undefined ? (
-                              <input
-                                type="range" min={0} max={100} step={5} value={Number(ov[r.override])} aria-label={`${r.name}, manual %`}
-                                onChange={(e) => setOverride(r.override!, Number(e.target.value))}
-                              />
-                            ) : null}
-                            {limitControl(r.override, r.name)}
-                          </span>
-                        ) : null}
-                      </td>
+                      <td>{r.override ? handControl(r.override, r.name, NOW[r.override]) : null}</td>
                     </tr>
                   ))}
                 </tbody>
@@ -194,7 +222,7 @@ export function AhServiceTool({ s, controls, setControls, onClose }: Props) {
                     <tr key={r.id}>
                       <td colSpan={2}>{r.name}</td>
                       {valueCell(r)}
-                      <td colSpan={2} />
+                      <td colSpan={2}>{r.setpoint ? setpointControl(r.setpoint) : null}</td>
                     </tr>
                   ))}
                 </tbody>
@@ -224,7 +252,7 @@ export function AhServiceTool({ s, controls, setControls, onClose }: Props) {
             </table>
             </>
           ) : (
-            <Trends samples={trend} />
+            <Trends samples={trend} setpoint={sp.sat} />
           )}
         </div>
         <footer className={styles.toolFoot}>
@@ -235,7 +263,7 @@ export function AhServiceTool({ s, controls, setControls, onClose }: Props) {
   );
 }
 
-function Trends({ samples }: { readonly samples: readonly Sample[] }) {
+function Trends({ samples, setpoint }: { readonly samples: readonly Sample[]; readonly setpoint: number }) {
   if (samples.length < 2) return <p className={styles.toolEmpty}>Collecting: the trends fill in as the unit runs.</p>;
   const t1 = samples[samples.length - 1].t;
   const t0 = Math.max(samples[0].t, t1 - TREND_SECONDS);
@@ -250,11 +278,11 @@ function Trends({ samples }: { readonly samples: readonly Sample[] }) {
       <figure>
         <figcaption>Air temperatures, 30-90 °F (last {span} min)</figcaption>
         <svg viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="none" role="img" aria-label="Discharge and mixed air temperatures">
-          <line x1={0} x2={W} y1={H - ((SAT_SP - 30) / 60) * H} y2={H - ((SAT_SP - 30) / 60) * H} className={styles.toolSp} />
+          <line x1={0} x2={W} y1={H - ((setpoint - 30) / 60) * H} y2={H - ((setpoint - 30) / 60) * H} className={styles.toolSp} />
           <path d={line((p) => p.mat, 30, 90)} className={styles.toolLineB} />
           <path d={line((p) => p.dat, 30, 90)} className={styles.toolLineA} />
         </svg>
-        <p><span className={styles.toolKeyA}>Discharge air</span> <span className={styles.toolKeyB}>Mixed air</span> <span className={styles.toolKeySp}>Setpoint {SAT_SP} °F</span></p>
+        <p><span className={styles.toolKeyA}>Discharge air</span> <span className={styles.toolKeyB}>Mixed air</span> <span className={styles.toolKeySp}>Setpoint {setpoint} °F</span></p>
       </figure>
       <figure>
         <figcaption>Chilled water valve and fan, 0-100 %</figcaption>
