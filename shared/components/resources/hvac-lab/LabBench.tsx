@@ -195,6 +195,8 @@ function Bench({ kit, fault, mode, onClose, onAnother, onTry, daily = false, onF
   // The service tool (a laptop on the controller), for units that have one: private for now, from a link with &tool=1.
   const [canTool] = useState(() => Boolean(spec.serviceTool));
   const [toolOpen, setToolOpen] = useState(false);
+  // A screen up close (the drive's keypad, the operator display), for units that draw them (owner 2027-01-02).
+  const [lookIn, setLookIn] = useState<"display" | "keypad" | null>(null);
   // The customer's phone call first (each kit has its own; a unit in testing has no recorded voices yet).
   const [sheet, setSheet] = useState<Sheet>(fault && mode !== "watch" ? "arrive" : "none");
   const [guess, setGuess] = useState("");
@@ -458,8 +460,11 @@ function Bench({ kit, fault, mode, onClose, onAnother, onTry, daily = false, onF
       setHeld(null);
       actions.pick(id, hand);
       sound.current?.touch();
+      // Reading a screen the unit can show up close opens it, live, over the bench.
+      const p = (kit.points as readonly Point[]).find((q) => q.id === id);
+      if (spec.screens && p?.spot.kind === "readout" && (p.spot.item === "display" || p.spot.item === "keypad")) setLookIn(p.spot.item);
     },
-    [actions],
+    [actions, kit.points, spec.screens],
   );
   const pickNode = useCallback(
     (node: NodeId, hand: Hand) => {
@@ -1178,6 +1183,7 @@ function Bench({ kit, fault, mode, onClose, onAnother, onTry, daily = false, onF
       {sheet === "report" && fault && report ? (
         <CallReport onSheet={onFinished !== undefined} fault={fault as never} call={kit.callNumber(fault.id)} score={report.score} best={report.best} readings={report.readings} wrong={report.wrong} hints={report.hints} daily={report.daily} rankUp={report.rankUp} path={path.current} tools={report.tools} shop={shop} dare={dare} onAnother={() => { if (counted) sendLab("next", kit.id, callNo); onAnother(); }} onBack={close} />
       ) : null}
+      {lookIn && spec.screens ? <spec.screens s={screen.s} item={lookIn} onClose={() => setLookIn(null)} /> : null}
       {toolOpen && spec.serviceTool ? <spec.serviceTool s={screen.s} controls={screen.controls} setControls={actions.setControls} onClose={() => setToolOpen(false)} /> : null}
       {mates.live ? <CrewToast /> : null}
     </div>

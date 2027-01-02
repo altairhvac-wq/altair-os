@@ -7,6 +7,7 @@
  * pictures open close up, and the unit's schematic. The rest of the bench is the same for every unit.
  */
 import { AhServiceTool } from "./AhServiceTool";
+import { AhScreens } from "./AhScreens";
 import { ChServiceTool } from "./ChServiceTool";
 import Image from "next/image";
 import type { ComponentType, ReactNode } from "react";
@@ -66,6 +67,8 @@ export type StageSpec = {
   /** What the button that opens the tool is called (the air handler's is a laptop). */
   readonly toolName?: { readonly long: string; readonly short: string };
   readonly serviceTool?: ComponentType<{ readonly s: Any; readonly controls: Any; readonly setControls: (c: Any) => void; readonly onClose: () => void }>;
+  /** The unit's screens up close (the drive's keypad, the operator display), opened by reading them. */
+  readonly screens?: ComponentType<{ readonly s: Any; readonly item: "display" | "keypad"; readonly onClose: () => void }>;
   /** The schematic: a component and the size it draws at. */
   readonly Schematic: ComponentType<Any>;
   readonly schematicSize: { readonly width: number; readonly height: number };
@@ -595,6 +598,7 @@ export function ahStage(Schematic: ComponentType<Any>, schematicSize: StageSpec[
       pull: { drive: 1.0, disc: 1.05, duct: 1.1 },
     },
     serviceTool: AhServiceTool,
+    screens: AhScreens,
     fieldpiece: true,
     crowded: {
       panel: { x: 0.45, y: 0.42, k: 1.45, glowK: 2.4, aimK: 2 },
