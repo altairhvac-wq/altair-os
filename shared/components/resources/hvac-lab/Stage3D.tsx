@@ -97,10 +97,12 @@ export function Stage3D({ model, view, mode, red, black, glow, marked, over, onO
   const [coarse] = useState(() => typeof window !== "undefined" && window.matchMedia("(pointer: coarse)").matches);
   const viewNow = useRef(view);
   const onViewNow = useRef(onView);
+  const onPickNow = useRef(onPick);
   useEffect(() => {
     viewNow.current = view;
     onViewNow.current = onView;
-  }, [view, onView]);
+    onPickNow.current = onPick;
+  }, [view, onView, onPick]);
 
   useEffect(() => {
     let stop = false;
@@ -175,20 +177,54 @@ export function Stage3D({ model, view, mode, red, black, glow, marked, over, onO
         const fov = (2 * Math.atan(16.4 / at.lens_mm) * 180) / Math.PI;
         // A section is seen from where a tech works on it: stood back from the picture's close-up, so the open panel
         // and what is around it are in view (owner 2026-12-23: "a working angle to see each panel").
-        if (v !== model.home) pos.sub(tar).multiplyScalar(model.pull?.[v] ?? 1.45).add(tar);
+        // (Closer than it was, 1.25 not 1.45: owner 2027-01-02, "everything big enough for us to actually be able to
+        // work with"; the wheel backs off a little further when the whole panel is wanted.)
+        if (v !== model.home) pos.sub(tar).multiplyScalar(model.pull?.[v] ?? 1.25).add(tar);
         return { pos, tar, fov };
       };
+      type Spot = { readonly pos: InstanceType<typeof THREE.Vector3>; readonly tar: InstanceType<typeof THREE.Vector3>; readonly fov: number };
+      // A section holds the camera on its panel (owner 2027-01-02: "in a control box ... it moves around in weird ways
+      // instead of just locking in on the panel you're at with a little zoom in and out"): a drag turns it a little
+      // either way, the wheel or a pinch comes closer or backs off to the section's own view, and it never pans away.
+      // The whole unit (home) turns freely. `far` is how far back you may go (the section's own distance, a little more).
+      type Lock = { readonly spot: Spot; readonly far: number } | null;
+      const unlock = () => {
+        controls.minAzimuthAngle = -Infinity;
+        controls.maxAzimuthAngle = Infinity;
+        controls.minPolarAngle = 0;
+        controls.maxPolarAngle = Math.PI * 0.92;
+        controls.minDistance = 0.06;
+        controls.maxDistance = 9;
+        controls.enablePan = true;
+      };
+      const lockOn = (l: Lock) => {
+        if (!l) return unlock();
+        const off = l.spot.pos.clone().sub(l.spot.tar);
+        const r = Math.max(0.05, off.length());
+        const az = Math.atan2(off.x, off.z);
+        const po = Math.acos(Math.max(-1, Math.min(1, off.y / r)));
+        controls.minAzimuthAngle = az - 0.42;
+        controls.maxAzimuthAngle = az + 0.42;
+        controls.minPolarAngle = Math.max(0.05, po - 0.3);
+        controls.maxPolarAngle = Math.min(Math.PI * 0.92, po + 0.3);
+        controls.minDistance = Math.min(0.12, r * 0.5);
+        controls.maxDistance = Math.max(r, l.far);
+        controls.enablePan = false;
+      };
+      let flight: { from: { p: InstanceType<typeof THREE.Vector3>; t: InstanceType<typeof THREE.Vector3>; fov: number }; to: Spot; start: number; lock: Lock } | null = null;
+      /** Flies the camera; the lock it lands in (a section's, or none) holds once it arrives, free while it flies. */
+      const fly = (to: Spot, lock: Lock = null) => {
+        unlock();
+        flight = { from: { p: camera.position.clone(), t: controls.target.clone(), fov: camera.fov }, to, start: performance.now(), lock };
+      };
+      const sectionLock = (v: string, spot: Spot): Lock => (v === model.home ? null : { spot, far: spot.pos.distanceTo(spot.tar) * 1.15 });
       const first = place(view) ?? place(model.home);
       if (first) {
         camera.position.copy(first.pos);
         controls.target.copy(first.tar);
         camera.fov = first.fov;
+        lockOn(sectionLock(view, first));
       }
-      type Spot = { readonly pos: InstanceType<typeof THREE.Vector3>; readonly tar: InstanceType<typeof THREE.Vector3>; readonly fov: number };
-      let flight: { from: { p: InstanceType<typeof THREE.Vector3>; t: InstanceType<typeof THREE.Vector3>; fov: number }; to: Spot; start: number } | null = null;
-      const fly = (to: Spot) => {
-        flight = { from: { p: camera.position.clone(), t: controls.target.clone(), fov: camera.fov }, to, start: performance.now() };
-      };
       // Walking: where you stand, which way you face (yaw, pitch), what keys are down.
       const EYE = 1.65;
       // Jumping and crouching (owner 2026-12-23, "just for fun"): Space jumps, Shift held crouches (eye at 1 m).
@@ -256,6 +292,7 @@ export function Stage3D({ model, view, mode, red, black, glow, marked, over, onO
         if (on) {
           stand(viewNow.current);
         } else {
+          unlock();
           // Back to turning the unit: look at what's in front of you.
           const ahead = new THREE.Vector3(-Math.sin(yaw), 0, -Math.cos(yaw));
           controls.target.copy(camera.position).addScaledVector(ahead, 1.6).setY(Math.max(0.6, camera.position.y - 0.4));
@@ -271,7 +308,7 @@ export function Stage3D({ model, view, mode, red, black, glow, marked, over, onO
         }
         if (walk) return stand(v);
         const to = place(v);
-        if (to) fly(to);
+        if (to) fly(to, sectionLock(v, to));
       };
       const typing = () => {
         const t = document.activeElement;
@@ -380,6 +417,18 @@ export function Stage3D({ model, view, mode, red, black, glow, marked, over, onO
         for (let x: InstanceType<typeof THREE.Object3D> | null = h?.object ?? null; x; x = x.parent) if (x.userData?.laptop) lap = true;
         dom.style.cursor = d?.cover ? "grab" : lap && onToolNow.current ? "pointer" : "";
       };
+      /** The mark (one that takes a lead) nearest the pointer, within `reach` pixels. */
+      const snapAt = (x: number, y: number, reach: number) => {
+        let best: string | null = null;
+        let bestD = reach;
+        for (const [id, b] of buttons.current) {
+          if (b.dataset.tight === "1" || b.dataset.shown !== "true") continue;
+          const q = b.getBoundingClientRect();
+          const dd = Math.hypot(q.left + q.width / 2 - x, q.top + q.height / 2 - y);
+          if (dd < bestD) { bestD = dd; best = id; }
+        }
+        return best;
+      };
       /** The 3D spot of a crowded mark (a small dot that takes no lead) under the pointer, if there is one. */
       const crowdAt = (x: number, y: number) => {
         let best: InstanceType<typeof THREE.Vector3> | null = null;
@@ -405,7 +454,10 @@ export function Stage3D({ model, view, mode, red, black, glow, marked, over, onO
           return;
         }
         const away = Math.max(0.22, Math.min(0.45, camera.position.distanceTo(p) * 0.5));
-        fly({ pos: p.clone().add(camera.position.clone().sub(p).normalize().multiplyScalar(away)), tar: p.clone(), fov: Math.min(camera.fov, 50) });
+        const spot = { pos: p.clone().add(camera.position.clone().sub(p).normalize().multiplyScalar(away)), tar: p.clone(), fov: Math.min(camera.fov, 50) };
+        // Still held on the section: from the close look, the wheel backs off as far as the section's own view.
+        const sec = viewNow.current !== model.home ? place(viewNow.current) : null;
+        fly(spot, sec ? { spot, far: sec.pos.distanceTo(p) * 1.1 } : null);
       };
       const onDown = (e: PointerEvent) => {
         down = { x: e.clientX, y: e.clientY, t: performance.now() };
@@ -450,6 +502,14 @@ export function Stage3D({ model, view, mode, red, black, glow, marked, over, onO
           closer(crowd);
           return;
         }
+        // A click that just misses a mark puts the lead on it anyway: the nearest mark within a fingertip (owner
+        // 2027-01-02: "a better snap to place type of thing on leads").
+        const snap = snapAt(e.clientX, e.clientY, e.pointerType === "touch" ? 36 : 26);
+        if (snap) {
+          setTip(false);
+          onPickNow.current(snap, e.pointerType === "touch" ? "finger" : e.button === 2 ? "black" : "red");
+          return;
+        }
         const r = dom.getBoundingClientRect();
         ray.setFromCamera(new THREE.Vector2(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1), camera);
         ray.far = Infinity;
@@ -474,10 +534,8 @@ export function Stage3D({ model, view, mode, red, black, glow, marked, over, onO
           onViewNow.current(nearest.id);
           return;
         }
-        // Already here: step in toward the tapped spot, a hand's length or two away, looking at it.
-        const away = Math.max(0.18, Math.min(0.55, camera.position.distanceTo(hit.point) * 0.45));
-        const pos = hit.point.clone().add(camera.position.clone().sub(hit.point).normalize().multiplyScalar(away));
-        fly({ pos, tar: hit.point.clone(), fov: Math.min(camera.fov, 50) });
+        // Already here: a tap that missed every mark leaves the camera where it is (it used to fly in toward the tapped
+        // spot, which is the "weird" movement the owner saw in the control box). The wheel and a pinch come closer.
       };
       dom.addEventListener("pointerdown", onDown);
       // Scrolling over a terminal's marker comes closer too (QA 2026-12-24: the markers sit over the canvas, so a wheel
@@ -687,7 +745,10 @@ float dNoise(vec3 p) {
           controls.target.lerpVectors(flight.from.t, flight.to.tar, e);
           camera.fov = flight.from.fov + (flight.to.fov - flight.from.fov) * e;
           camera.updateProjectionMatrix();
-          if (k >= 1) flight = null;
+          if (k >= 1) {
+            lockOn(flight.lock);
+            flight = null;
+          }
         }
         const dt = Math.min(0.05, (now - (last || now)) / 1000);
         last = now;
