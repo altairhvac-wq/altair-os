@@ -7,13 +7,13 @@ import type { Point, View } from "@/shared/lib/hvac-lab/kit";
 
 export const AH_VIEWS: readonly (View & { readonly picture: string })[] = [
   { id: "unit", label: "Air handler", short: "Unit", alt: "The air handler in its mechanical room: the outdoor air and return ducts, the coils' piping, the fan section", picture: "/marketing/hvac-lab/ah/unit-r1224c" },
-  { id: "intake", label: "Outdoor and return air", short: "Intake", alt: "The outdoor air duct with its sensor, and the return air riser", picture: "/marketing/hvac-lab/ah/intake-r1224c" },
   { id: "panel", label: "Control panel", short: "Panel", alt: "The unit's control panel, door open: the 24 V transformer, the Tracer UC600 controller and its display, the fan start relay", picture: "/marketing/hvac-lab/ah/panel-r1224c" },
-  { id: "mixing", label: "Mixing box and filters", short: "Mixing", alt: "The mixing box: the outdoor air damper's actuator and linkage, the mixed air sensor, the filter gauge, the filters", picture: "/marketing/hvac-lab/ah/mixing-r1224c" },
-  { id: "coils", label: "Coils and valves", short: "Coils", alt: "The coil sections: the hot and chilled water valves and their actuators, the strainer, the freezestat, the test ports", picture: "/marketing/hvac-lab/ah/coils-r1224c" },
-  { id: "fan", label: "Fan section", short: "Fan", alt: "The fan section, door open: the motor and belts, the fan-proving switch", picture: "/marketing/hvac-lab/ah/fan-r1224c" },
   { id: "disc", label: "Fused disconnect", short: "Power", alt: "The fused disconnect, door open: its line lugs, the fuses in their clips, the load lugs and the ground bar", picture: "/marketing/hvac-lab/ah/disc-r1224c" },
   { id: "drive", label: "Drive", short: "Drive", alt: "The fan's drive, an ABB ACH580 with its cover off: the keypad, the control terminals, the power terminals and its cables", picture: "/marketing/hvac-lab/ah/drive-r1224c" },
+  { id: "fan", label: "Fan section", short: "Fan", alt: "The fan section, door open: the motor and belts, the fan-proving switch", picture: "/marketing/hvac-lab/ah/fan-r1224c" },
+  { id: "intake", label: "Outdoor and return air", short: "Intake", alt: "The outdoor air duct with its sensor, and the return air riser", picture: "/marketing/hvac-lab/ah/intake-r1224c" },
+  { id: "mixing", label: "Mixing box and filters", short: "Mixing", alt: "The mixing box: the outdoor air damper's actuator and linkage, the mixed air sensor, the filter gauge, the filters", picture: "/marketing/hvac-lab/ah/mixing-r1224c" },
+  { id: "coils", label: "Coils and valves", short: "Coils", alt: "The coil sections: the hot and chilled water valves and their actuators, the strainer, the freezestat, the test ports", picture: "/marketing/hvac-lab/ah/coils-r1224c" },
   { id: "duct", label: "Supply duct", short: "Duct", alt: "The supply duct: the duct smoke detector, the supply air sensor, the static transducer and its tube", picture: "/marketing/hvac-lab/ah/duct-r1224c" },
 ];
 

@@ -7,15 +7,16 @@ picture. build_ah.py puts a CP_<id> empty at each; shoot_ah.py projects them; ma
 # 2026-12-24). Bump it with every re-render.
 PICTURE_REV = "r1224c"
 
+# In the order a tech works the call (fe7d1374, 2027-01-01): the controls and power first, then the air path.
 VIEWS = [
     ('unit', 'Air handler', 'Unit', "The air handler in its mechanical room: the outdoor air and return ducts, the coils' piping, the fan section"),
-    ('intake', 'Outdoor and return air', 'Intake', 'The outdoor air duct with its sensor, and the return air riser'),
     ('panel', 'Control panel', 'Panel', "The unit's control panel, door open: the 24 V transformer, the Tracer UC600 controller and its display, the fan start relay"),
-    ('mixing', 'Mixing box and filters', 'Mixing', "The mixing box: the outdoor air damper's actuator and linkage, the mixed air sensor, the filter gauge, the filters"),
-    ('coils', 'Coils and valves', 'Coils', 'The coil sections: the hot and chilled water valves and their actuators, the strainer, the freezestat, the test ports'),
-    ('fan', 'Fan section', 'Fan', 'The fan section, door open: the motor and belts, the fan-proving switch'),
     ('disc', 'Fused disconnect', 'Power', "The fused disconnect, door open: its line lugs, the fuses in their clips, the load lugs and the ground bar"),
     ('drive', 'Drive', 'Drive', "The fan's drive, an ABB ACH580 with its cover off: the keypad, the control terminals, the power terminals and its cables"),
+    ('fan', 'Fan section', 'Fan', 'The fan section, door open: the motor and belts, the fan-proving switch'),
+    ('intake', 'Outdoor and return air', 'Intake', 'The outdoor air duct with its sensor, and the return air riser'),
+    ('mixing', 'Mixing box and filters', 'Mixing', "The mixing box: the outdoor air damper's actuator and linkage, the mixed air sensor, the filter gauge, the filters"),
+    ('coils', 'Coils and valves', 'Coils', 'The coil sections: the hot and chilled water valves and their actuators, the strainer, the freezestat, the test ports'),
     ('duct', 'Supply duct', 'Duct', 'The supply duct: the duct smoke detector, the supply air sensor, the static transducer and its tube'),
 ]
 
