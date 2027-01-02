@@ -76,7 +76,8 @@ export function AhServiceTool({ s, controls, setControls, onClose }: Props) {
   const held = Object.keys(ov).length;
 
   // Setpoints: a step at a time between sensible ends; Default puts the design number back.
-  const sp = ahSetpoints(s.ctl);
+  // From the controls, not the unit's last step: a second quick press must count from the first.
+  const sp = ahSetpoints(controls);
   const SETPOINTS: Record<AhSetpointKey, { name: string; now: number; step: number; lo: number; hi: number; say: (v: number) => string }> = {
     satSp: { name: "Discharge air setpoint", now: sp.sat, step: 1, lo: 50, hi: 65, say: (v) => `${v} \u00b0F` },
     staticSp: { name: "Duct static setpoint", now: sp.static, step: 0.1, lo: 0.5, hi: 2.5, say: (v) => `${v.toFixed(2)} in.` },
