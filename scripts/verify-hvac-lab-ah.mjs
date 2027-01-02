@@ -142,7 +142,13 @@ check("every call's answer is on the answer sheet", AH_FAULTS.every((f) => AH_DI
 check("every call is in a section", AH_FAULTS.every((f) => AH_SECTIONS.some((s) => s.id === f.section)));
 check("every diagnosis is some call's answer", Object.keys(AH_DIAGNOSES).every((dg) => AH_FAULTS.some((f) => f.answer === dg)));
 check("every kind of day has calls", AH_FAULTS.some((f) => f.day.oatF >= 80) && AH_FAULTS.some((f) => f.day.oatF < 32) && AH_FAULTS.some((f) => f.day.oatF > 32 && f.day.oatF < 80));
-check("every look a call needs exists", Object.keys(AH_LOOKS).length === 22);
+check("every look a call needs exists", Object.keys(AH_LOOKS).length === 24);
+check("the motor's terminal box: its leads read the drive's output running, and two windings (about 2.4 ohms) locked out; a winding to the frame reads open", (() => {
+  const run = at("ah-filters", 60);
+  const dead = AH_UNIT.start(AH_UNIT.partsFor(null), { ...U.AH_CONTROLS, disconnect: false, run: false });
+  return near(readAhVolts(run, "MT1", "MT2"), readAhVolts(run, "T1", "T2"), 1) && readAhVolts(run, "MT1", "MT2") > 100
+    && near(readAhOhms(dead, "MT1", "MT2"), 2.4, 0.06) && readAhOhms(dead, "MT1", "MG") === Infinity;
+})());
 
 // ------------------------------------------------------------------ 5. the callers
 for (const f of AH_FAULTS) {

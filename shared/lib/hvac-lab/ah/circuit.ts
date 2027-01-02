@@ -42,6 +42,8 @@ export function ahPots(s: AhState): ReadonlyMap<NodeId, Complex> {
   const m = new Map<NodeId, Complex>();
   const put = (n: NodeId, v: Complex) => m.set(n, v);
   put("G", ZERO);
+  // The motor's frame and its terminal box's ground screw, bonded to the drive's ground.
+  put("MG", ZERO);
   const a = polar(PHASE, 0);
   const b = polar(PHASE, -120);
   const cc = polar(PHASE, 120);
@@ -58,6 +60,8 @@ export function ahPots(s: AhState): ReadonlyMap<NodeId, Complex> {
   if (s.driveRun) {
     const k = s.hz / 60;
     put("T1", polar(PHASE * k, 0)); put("T2", polar(PHASE * k, -120)); put("T3", polar(PHASE * k, 120));
+    // The same leads at the motor's terminal box (MT1-MT3), the far end of the drive's output cable.
+    put("MT1", polar(PHASE * k, 0)); put("MT2", polar(PHASE * k, -120)); put("MT3", polar(PHASE * k, 120));
   }
   for (const n of DC_NODES) put(n, ZERO);
   put("X2", ZERO);
@@ -147,8 +151,11 @@ function ohmsEdges(s: AhState): Edge[] {
   addE("X1", "X2", OHMS.loads24);
   if (parts.ctrlBreaker) addE("X1", "G", OHMS.short);
   addE("X2", "G", 0.1);
-  // The motor: a wye, each pair of leads reads two windings.
-  addE("T1", "TN", OHMS.winding); addE("T2", "TN", OHMS.winding); addE("T3", "TN", OHMS.winding);
+  // The motor: a wye, each pair of leads reads two windings, at its terminal box (MT1-MT3) or back at the drive's T1-T3
+  // through the output cable. Its frame is bonded to ground; a sound winding reads open to it.
+  addE("T1", "MT1", 0.02); addE("T2", "MT2", 0.02); addE("T3", "MT3", 0.02);
+  addE("MT1", "TN", OHMS.winding); addE("MT2", "TN", OHMS.winding); addE("MT3", "TN", OHMS.winding);
+  addE("MG", "G", 0.01);
   // The safeties' contacts, as they sit.
   addE("FZ1", "FZ2", s.freezeTripped ? Infinity : OHMS.contact);
   // Its alarm pole (LINE 1 from X1, M1 out to UI13): closes when it trips.
