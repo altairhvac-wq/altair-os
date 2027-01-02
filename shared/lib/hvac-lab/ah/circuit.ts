@@ -122,7 +122,7 @@ export function readAhDcVolts(s: AhState, a: NodeId, b: NodeId): number {
 
 // ------------------------------------------------ the ohmmeter
 /** [T] Resistances of this unit's parts. */
-export const OHMS = { winding: 1.2, cptPrimary: 60, cptSecondary: 0.8, contact: 0.05, fuse: 0.01 } as const;
+export const OHMS = { winding: 1.2, cptPrimary: 60, cptSecondary: 0.8, contact: 0.05, fuse: 0.01, loads24: 18, short: 0.1 } as const;
 
 type Edge = { a: NodeId; b: NodeId; ohms: number };
 function ohmsEdges(s: AhState): Edge[] {
@@ -137,7 +137,15 @@ function ohmsEdges(s: AhState): Edge[] {
   if (!parts.phaseLost) addE("FT3", "DL3", OHMS.fuse);
   addE("DL1", "H1", 0.1); addE("DL2", "H2", 0.1);
   addE("H1", "H2", OHMS.cptPrimary);
-  addE("X1", "X2", parts.ctrlBreaker ? Infinity : OHMS.cptSecondary);
+  // The 24 V side: the winding (X2 to XW) feeds the 24V terminal (X1) through the transformer's own breaker, and the
+  // field wiring (the controller and the actuators, about 18 ohms on an ohmmeter) hangs between X1 and X2. Tripped, the
+  // breaker is open, so X1 to X2 reads the field wiring alone; the breaker call's chafed actuator lead, touching a duct
+  // flange, shorts X1 to ground (X2 is grounded too), so it reads near zero. Healthy, it reads the winding, under an
+  // ohm; tripped with no short it would read the loads. (It read open before: a burnt winding, not a short.)
+  addE("X2", "XW", OHMS.cptSecondary);
+  addE("XW", "X1", parts.ctrlBreaker ? Infinity : OHMS.contact);
+  addE("X1", "X2", OHMS.loads24);
+  if (parts.ctrlBreaker) addE("X1", "G", OHMS.short);
   addE("X2", "G", 0.1);
   // The motor: a wye, each pair of leads reads two windings.
   addE("T1", "TN", OHMS.winding); addE("T2", "TN", OHMS.winding); addE("T3", "TN", OHMS.winding);

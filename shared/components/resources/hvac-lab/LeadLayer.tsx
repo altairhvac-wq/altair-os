@@ -110,6 +110,17 @@ export function LeadLayer({ bench, mode, red, black, view, onOver, onDrop, onVie
           if (spot && inside) {
             goal = spot;
             key = point.id;
+          } else if (spotEl && stage && spotEl.closest("[data-stage]") && root.querySelector(`[data-view="${point.view}"][aria-pressed="true"]`)) {
+            // Its section is open, but the 3D camera has turned or come closer so its terminal is out of sight: the lead
+            // rests at the picture's edge toward it. (It flew up to the section's tab, over the tabs, and looked as if it
+            // had come off: owner 2027-01-01, "the leads keep falling off".)
+            const raw = at(spotEl);
+            const l = stage.left - home.left + 12;
+            const r = stage.right - home.left - 12;
+            const t = stage.top - home.top + 12;
+            const b = stage.bottom - home.top - 12;
+            goal = raw ? { x: Math.min(r, Math.max(l, raw.x)), y: Math.min(b, Math.max(t, raw.y)) } : { x: (l + r) / 2, y: t };
+            key = `edge${point.id}`;
           } else {
             // It is still on its terminal, on a picture that isn't open.
             const tab = at(root.querySelector(`[data-view="${point.view}"]`));
