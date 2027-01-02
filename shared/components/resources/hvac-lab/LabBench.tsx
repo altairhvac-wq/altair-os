@@ -876,8 +876,8 @@ function Bench({ kit, fault, mode, onClose, onAnother, onTry, daily = false, onF
               {canTool ? (
                 <button type="button" data-view="tool" aria-pressed={toolOpen} className={styles.view3d} onClick={() => setToolOpen(true)}>
                   <Laptop aria-hidden="true" size={17} className={styles.viewIcon} />
-                  <span className={styles.long}>Laptop</span>
-                  <span className={styles.short}>PC</span>
+                  <span className={styles.long}>{spec.toolName?.long ?? "Laptop"}</span>
+                  <span className={styles.short}>{spec.toolName?.short ?? "PC"}</span>
                 </button>
               ) : null}
               {can3d ? (
@@ -917,7 +917,7 @@ function Bench({ kit, fault, mode, onClose, onAnother, onTry, daily = false, onF
             ) : (
             <Stage
               view={view} s={f} parts={partsNow} fixed={screen.fixed} spec={spec} mode={bench.mode} red={bench.red} black={bench.black} showCodes={showCodes} glow={stop ? (screen.red?.view === view ? screen.red.id : null) : (focus?.points.find((p) => p.view === view)?.id ?? null)}
-              marked={marked} places={places} aim={tip && !stop ? tip.points : NOWHERE} over={over} powerOn={kit.powered(screen.controls)} finding={finding} onOver={setOver} onPick={driven ? noPick : pickPoint} onView={setView} onSwitch={() => (driven ? null : safe ? flipSwitch.current?.() : actions.setPower(!screen.controls.serviceSwitch))}
+              marked={marked} places={places} aim={tip && !stop ? tip.points : NOWHERE} over={over} powerOn={kit.powered(screen.controls)} finding={finding} onOver={setOver} onPick={driven ? noPick : pickPoint} onView={setView} onTool={canTool ? () => setToolOpen(true) : undefined} onSwitch={() => (driven ? null : safe ? flipSwitch.current?.() : actions.setPower(!screen.controls.serviceSwitch))}
               close={safe ? lockClose(safe, held, view) : null}
               under={<SwitchNow kit={kit} view={view} controls={screen.controls} />}
               extra={

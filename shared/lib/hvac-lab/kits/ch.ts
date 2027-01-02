@@ -11,7 +11,7 @@ import { CH_DIAGNOSES, CH_FAULTS, CH_SECTIONS, type ChDiagnosis, type ChFault, c
 import { type ChSight, type ChTest, CH_CASES, CH_EVIDENCE, CH_HINT_TESTS, CH_UNIT, takeChReading } from "@/shared/lib/hvac-lab/ch/lab";
 import { CH_POINTS, CH_VIEWS } from "@/shared/lib/hvac-lab/ch/points";
 import { satF } from "@/shared/lib/hvac-lab/ch/r134a";
-import { type ChControls, type ChParts, type ChState, CH_CONTROLS, GOOD_CH, SETPOINT } from "@/shared/lib/hvac-lab/ch/unit";
+import { type ChControls, type ChParts, type ChState, CH_CONTROLS, GOOD_CH, chSetpoint } from "@/shared/lib/hvac-lab/ch/unit";
 import { type ControlToggle, type LabKit, type Point, pointName, type Tool, inSentence } from "@/shared/lib/hvac-lab/kit";
 
 const TOOLS: readonly Tool[] = [
@@ -109,14 +109,14 @@ const ROUTINE: Partial<Record<ChSymptom, readonly { test: ChTest }[]>> = {
 };
 
 /** Working: power and control, no alarm, the compressor running, the chilled water near its setpoint and the head sane. */
-const working = (s: ChState) => s.control && s.alarms.length === 0 && s.compRunning && s.lcw < SETPOINT + 3 && s.condSatF < 105;
+const working = (s: ChState) => s.control && s.alarms.length === 0 && s.compRunning && s.lcw < chSetpoint(s.ctl) + 3 && s.condSatF < 105;
 
 export const CH_KIT: LabKit<ChState, ChParts, ChControls, ChTest, ChSight, ChFault, ChDiagnosis> = {
   id: "ch",
   name: "Chiller plant",
   noun: "chiller plant",
   missing: "cooling",
-  pictures: "/marketing/hvac-lab/ch",
+  pictures: "/marketing/hvac-lab/ch/v2",
   views: CH_VIEWS,
   points: CH_POINTS,
   wires: CH_WIRES,
@@ -136,7 +136,7 @@ export const CH_KIT: LabKit<ChState, ChParts, ChControls, ChTest, ChSight, ChFau
       case "terminal":
         return [spot.node];
       case "clamp":
-        return ({ motorA: ["T1"], motorC: ["T3"], chwPump: ["PC1"], cwPump: ["PD1"], towerFan: ["TW1"], oilPump: ["OP1"], oilHeater: ["OH1"] } as Record<string, NodeId[]>)[spot.wire] ?? [];
+        return ({ motorA: ["T1"], motorC: ["T3"], chwPump: ["PC1"], cwPump: ["PD1"], towerFan: ["TW1", "TL1"], oilPump: ["OP1"], oilHeater: ["OH1"] } as Record<string, NodeId[]>)[spot.wire] ?? [];
       case "port":
       case "probe":
       case "flame":
@@ -144,7 +144,7 @@ export const CH_KIT: LabKit<ChState, ChParts, ChControls, ChTest, ChSight, ChFau
       case "readout":
         return ["OCP", "ODP", "OOP"];
       case "look":
-        return ({ feeder: ["ML1", "DL1"], ctrlFuse: ["F1A", "F1B"], chwPump: ["PC1", "PC2"], cwPump: ["PD1", "PD2"], oilPump: ["OP1", "OP2"], towerFan: ["TW1", "TW2"], oilSump: ["OH1", "OH2"], lcwSensor: ["LW1", "LW2"], transducer: ["ETS", "ETG"] } as Record<string, NodeId[]>)[spot.item] ?? [];
+        return ({ feeder: ["ML1", "DL1"], ctrlFuse: ["F1A", "F1B"], chwPump: ["PC1", "PC2"], cwPump: ["PD1", "PD2"], oilPump: ["OP1", "OP2"], towerFan: ["TW1", "TW2", "TL1", "TL2"], oilSump: ["OH1", "OH2"], lcwSensor: ["LW1", "LW2"], transducer: ["ETS", "ETG"] } as Record<string, NodeId[]>)[spot.item] ?? [];
     }
   },
   phaseWords: (s) =>

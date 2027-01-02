@@ -12,7 +12,8 @@ VIEWS = [
     ("oil", "Oil system", "Oil", "The compressor's oil system: the oil pump's box, the heater, the filter, the gauge"),
     ("comp", "Compressor", "Comp", "The compressor: the guide vane actuator, the motor cooling line, the refrigerant level"),
     ("evap", "Water side", "Water", "The chiller's water connections: thermometers and gauges on both vessels, the leaving water sensor, the pressure transducer"),
-    ("mcc", "Tower fan starter", "MCC", "The plant's motor control center, a door open: the cooling tower fan's starter"),
+    ("tower", "Cooling tower", "Tower", "The cooling tower on the roof: its fan, its piping and the motorized bypass valve"),
+    ("mcc", "Tower fan starter", "MCC", "The plant's motor control center, a door open: the cooling tower fan's two-speed starter"),
 ]
 
 # (id, view, group, label, spot) with spot = ("terminal", node) | ("clamp", wire) | ("port", port) | ("probe", probe)
@@ -113,13 +114,16 @@ POINTS = [
     ("lkTransducer", "evap", "Look", "Evaporator transducer", ("look", "transducer")),
     ("lkEvapTubes", "evap", "Look", "Evaporator tubes (heads off)", ("look", "evapTubes")),
     ("lkCondTubes", "evap", "Look", "Condenser tubes (heads off)", ("look", "condTubes")),
-    # the tower fan's starter
-    ("tw1", "mcc", "Tower fan starter, load", "T1", ("terminal", "TW1")),
-    ("tw2", "mcc", "Tower fan starter, load", "T2", ("terminal", "TW2")),
-    ("tw3", "mcc", "Tower fan starter, load", "T3", ("terminal", "TW3")),
-    ("ampTower", "mcc", "Tower fan", "Motor lead", ("clamp", "towerFan")),
-    ("lkTowerFan", "mcc", "Look", "Tower fan (on the roof)", ("look", "towerFan")),
-    ("lkBypass", "mcc", "Look", "Tower bypass valve (on the roof)", ("look", "bypass")),
+    # the tower fan's two-speed starter
+    ("tl1", "mcc", "Tower fan, low speed", "T1", ("terminal", "TL1")),
+    ("tl2", "mcc", "Tower fan, low speed", "T2", ("terminal", "TL2")),
+    ("tl3", "mcc", "Tower fan, low speed", "T3", ("terminal", "TL3")),
+    ("tw1", "mcc", "Tower fan, high speed", "T11", ("terminal", "TW1")),
+    ("tw2", "mcc", "Tower fan, high speed", "T12", ("terminal", "TW2")),
+    ("tw3", "mcc", "Tower fan, high speed", "T13", ("terminal", "TW3")),
+    ("ampTower", "mcc", "Tower fan", "Starter feed lead", ("clamp", "towerFan")),
+    ("lkTowerFan", "tower", "Look", "Tower fan", ("look", "towerFan")),
+    ("lkBypass", "tower", "Look", "Tower bypass valve", ("look", "bypass")),
 ]
 
 
@@ -142,7 +146,7 @@ def write_points(path, placed, note):
         "export const CH_VIEWS: readonly (View & { readonly picture: string })[] = [",
     ]
     for vid, label, short, alt in VIEWS:
-        lines.append(f'  {{ id: "{vid}", label: "{label}", short: "{short}", alt: "{alt}", picture: "/marketing/hvac-lab/ch/{vid}" }},')
+        lines.append(f'  {{ id: "{vid}", label: "{label}", short: "{short}", alt: "{alt}", picture: "/marketing/hvac-lab/ch/v2/{vid}" }},')
     lines += ["];", "", "export const CH_POINTS: readonly Point[] = ["]
     for pid, view, group, label, spot in POINTS:
         x, y, world = placed[pid]

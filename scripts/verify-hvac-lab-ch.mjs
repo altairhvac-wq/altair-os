@@ -13,6 +13,7 @@ import { CH_DIAGNOSES, CH_FAULTS, CH_SECTIONS, chDayControls, chPartsFor } from 
 import { CH_EVIDENCE, CH_HINT_TESTS, CH_LOOKS, CH_UNIT, chSight } from "@/shared/lib/hvac-lab/ch/lab";
 import * as C from "@/shared/lib/hvac-lab/ch/customer";
 import { CH_POINTS, CH_VIEWS } from "@/shared/lib/hvac-lab/ch/points";
+import { SENSOR_FAULT, chHome, chSequence } from "@/shared/lib/hvac-lab/ch/service";
 
 let passed = 0;
 let failed = 0;
@@ -128,6 +129,27 @@ for (const f of CH_FAULTS) {
   check(`${f.id}: the complaint is what the plant does (${C.CH_SYMPTOM[f.answer]})`, truth, `${s.phase} lcw ${s.lcw.toFixed(1)}`);
 }
 
+// ------------------------------------------------------------------ 7. the touchscreen and the two-speed fan
+{
+  const on = run(U.GOOD_CH, 300, HOT);
+  check("screen: a running plant reads its water and setpoint", chHome(on).setpoint === U.SETPOINT && !chHome(on).lcwFault && chSequence(on).length === 7);
+  check("screen: no test of the outputs while it runs", !U.chCanTest(on));
+  const stopped = { ...HOT, run: false };
+  check("screen: a stopped plant can test an output", U.chCanTest(run(U.GOOD_CH, 5, stopped)));
+  const t = run(U.GOOD_CH, 30, { ...stopped, test: { chwPump: true, towerFan: true } });
+  check("screen: the test runs that pump and the fan on low, nothing else", t.chwPumpOut && !t.cwPumpOut && t.towerLow && !t.towerHigh && !t.compRunning);
+  check("two speed: on low the low leads are live, the high leads dead", near(readChVolts(t, "TL1", "TL2"), 480, 3) && readChVolts(t, "TW1", "TW2") < 1);
+  check("two speed: the feed lead draws the low speed amps", near(readChAmps(t, "towerFan"), 12, 1));
+  const hot = { ...on, towerLow: true, towerHigh: true };
+  check("two speed: on high the high leads are live, the low leads dead", near(readChVolts(hot, "TW1", "TW2"), 480, 3) && readChVolts(hot, "TL1", "TL2") < 1);
+  const higher = run(U.GOOD_CH, 1500, { ...HOT, lcwSp: 48 });
+  check("screen: the setpoint is the one the vanes hold", near(higher.lcw, 48, 1), higher.lcw);
+  const dead = at("ch-tower-fan", 1500);
+  check("tower fan failed: both windings read open", !Number.isFinite(readChOhms({ ...dead, ctl: { ...dead.ctl, disconnect: false } }, "TW1", "TW2")) || readChOhms({ ...dead, ctl: { ...dead.ctl, disconnect: false } }, "TW1", "TW2") > 1e6);
+  const sensor = run({ ...U.GOOD_CH, lcwSensorOpen: true }, 30, HOT);
+  check("screen: a failed sensor reads as a fault", chHome(sensor).lcwFault && chHome(sensor).lcw === SENSOR_FAULT);
+}
+
 // ------------------------------------------------------------------ 6. the pictures and points
 const views = new Set(CH_VIEWS.map((v) => v.id));
 check("every point is on one of the views", CH_POINTS.every((p) => views.has(p.view)));
@@ -135,7 +157,7 @@ check("point ids are unique", new Set(CH_POINTS.map((p) => p.id)).size === CH_PO
 check("every point sits inside its picture", CH_POINTS.every((p) => p.x > 0.02 && p.x < 0.98 && p.y > 0.02 && p.y < 0.98), CH_POINTS.filter((p) => !(p.x > 0.02 && p.x < 0.98 && p.y > 0.02 && p.y < 0.98)).map((p) => p.id).join(","));
 check("every look has a spot on a picture", Object.keys(CH_LOOKS).every((k) => CH_POINTS.some((p) => p.spot.kind === "look" && p.spot.item === k)), Object.keys(CH_LOOKS).filter((k) => !CH_POINTS.some((p) => p.spot.kind === "look" && p.spot.item === k)).join(","));
 for (const v of CH_VIEWS) {
-  for (const size of ["", "-3520", "-thumb"]) check(`picture ${v.id}${size}`, fs.existsSync(`public/marketing/hvac-lab/ch/${v.id}${size}.webp`));
+  for (const size of ["", "-3520", "-thumb"]) check(`picture ${v.id}${size}`, fs.existsSync(`public/marketing/hvac-lab/ch/v2/${v.id}${size}.webp`));
 }
 check("the Lab home card", fs.existsSync("public/marketing/hvac-lab/unit-ch.webp"));
 const nodes = new Set(CH_POINTS.filter((p) => p.spot.kind === "terminal").map((p) => p.spot.node));

@@ -46,7 +46,7 @@ export const HOME_PICTURES = {
   /** One of the Lab’s own views of its rooftop unit: the three scroll compressors with the service ports. Our own render. */
   rooftop: { src: "/marketing/hvac-lab/rt/compressors.webp", width: 1760, height: 1600, alt: "The HVAC Lab’s rooftop unit with its compressor section open: three scroll compressors and the refrigerant service ports" },
   /** The Lab’s own view of its chiller plant room. Our own render. */
-  chiller: { src: "/marketing/hvac-lab/ch/plant.webp", width: 1760, height: 1600, alt: "The HVAC Lab’s chiller plant room: two water-cooled chillers with their pumps, piping and control panels" },
+  chiller: { src: "/marketing/hvac-lab/ch/v2/plant.webp", width: 1760, height: 1600, alt: "The HVAC Lab’s chiller plant room: two water-cooled chillers with their pumps, piping and control panels" },
   techPhone: { src: "/marketing/screenshots/technician/tech-home.webp", width: 1179, height: 2097, alt: "The technician's phone: today's jobs in order" },
 } as const satisfies Record<string, HomePicture>;
 

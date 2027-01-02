@@ -7,6 +7,7 @@
  * pictures open close up, and the unit's schematic. The rest of the bench is the same for every unit.
  */
 import { AhServiceTool } from "./AhServiceTool";
+import { ChServiceTool } from "./ChServiceTool";
 import Image from "next/image";
 import type { ComponentType, ReactNode } from "react";
 import { displayText, type FurnaceState, type Parts } from "@/shared/lib/hvac-lab/furnace";
@@ -26,7 +27,7 @@ import type { IpParts, IpState } from "@/shared/lib/hvac-lab/ip/unit";
 import { CH_POINTS } from "@/shared/lib/hvac-lab/ch/points";
 import { AH_POINTS } from "@/shared/lib/hvac-lab/ah/points";
 import { ahSetpoints, type AhState } from "@/shared/lib/hvac-lab/ah/unit";
-import { SETPOINT as CH_SETPOINT, type ChState } from "@/shared/lib/hvac-lab/ch/unit";
+import { chSetpoint, type ChState } from "@/shared/lib/hvac-lab/ch/unit";
 import { SETPOINT, type WiParts, type WiState } from "@/shared/lib/hvac-lab/wi/unit";
 import type { LampCode, LedCode, MsState } from "@/shared/lib/hvac-lab/ms/unit";
 import styles from "./lab.module.css";
@@ -56,12 +57,14 @@ export type StageSpec = {
   /** A layer over the picture (the furnace's burners). */
   readonly overlay?: (view: string, s: Any) => ReactNode;
   /** Drawn inside the picture (the furnace board's display, the wall switch). */
-  readonly inPicture?: (view: string, s: Any, o: { readonly showCodes: boolean; readonly powerOn: boolean; readonly onSwitch: () => void }) => ReactNode;
+  readonly inPicture?: (view: string, s: Any, o: { readonly showCodes: boolean; readonly powerOn: boolean; readonly onSwitch: () => void; readonly onTool?: () => void }) => ReactNode;
   /** The unit as a real-time 3D model, for the bench's 3D view (units that have one). */
   readonly model3d?: Model3D;
   /** A laptop on the unit's controller (its service tool): opened from the bench, on a private link for now. */
   /** The bench's meter is the Fieldpiece clamp meter (FieldpieceMeter.tsx), its dial choosing what is measured. */
   readonly fieldpiece?: boolean;
+  /** What the button that opens the tool is called (the air handler's is a laptop). */
+  readonly toolName?: { readonly long: string; readonly short: string };
   readonly serviceTool?: ComponentType<{ readonly s: Any; readonly controls: Any; readonly setControls: (c: Any) => void; readonly onClose: () => void }>;
   /** The schematic: a component and the size it draws at. */
   readonly Schematic: ComponentType<Any>;
@@ -528,20 +531,39 @@ export function chStage(Schematic: ComponentType<Any>, schematicSize: StageSpec[
       mcc: { x: 0.545, y: 0.48, k: 1.35, glowK: 2.4, aimK: 2 },
     },
     glowK: 1.8,
-    // The controller's screen on the cabinet door: its status, the leaving chilled water against its setpoint, an alarm.
+    serviceTool: ChServiceTool,
+    toolName: { long: "Screen", short: "Screen" },
+    // The controller's screen on the cabinet door, drawn live over the render on both pictures that show it: dark with no
+    // power, otherwise its home page. Tapping it opens the touchscreen.
     inPicture: (view, s: ChState, o) => {
-      if (view !== "panel" || !display || !s.control) return null;
+      const at = view === "panel" ? { left: "19.5%", top: "11%", width: "61%", height: "46%" } : view === "drive" ? { left: "0%", top: "28.4%", width: "24.3%", height: "18.1%" } : null;
+      if (!at || !display) return null;
       const alarm = s.alarms[0];
-      const warn = Boolean(alarm) || s.lcw > CH_SETPOINT + 5;
+      const warn = Boolean(alarm) || s.lcw > chSetpoint(s.ctl) + 5;
       return (
-        <svg aria-hidden="true" viewBox="0 0 600 420" className={styles.boDisplay} style={{ left: "19.5%", top: "11%", width: "61%", height: "46%" }}>
-          <rect width="600" height="420" rx="8" className={styles.rtScreenOn} />
-          <text x="300" y="80" textAnchor="middle" className={styles.rtScreenText} fontSize="52" fill={s.phase === "tripped" ? "#ff6a4d" : undefined}>{CH_STATUS[s.phase] || "OFF"}</text>
-          <text x="300" y="190" textAnchor="middle" className={styles.rtScreenText} fontSize="88" fill={warn ? "#ff6a4d" : undefined}>{`${Math.round(s.lcw)}\u00b0F`}</text>
-          <text x="300" y="240" textAnchor="middle" className={styles.rtScreenText} fontSize="34">{`LCW  \u00b7  SETPOINT ${CH_SETPOINT}\u00b0F`}</text>
-          <text x="300" y="320" textAnchor="middle" className={styles.rtScreenText} fontSize="40" fill="#ff6a4d">{o.showCodes && alarm ? alarm.replace("A", "ALM ") : alarm ? "ALARM" : ""}</text>
-          <text x="300" y="380" textAnchor="middle" className={styles.rtScreenText} fontSize="30">{s.compRunning ? `${Math.round(s.amps)}% AMPS` : ""}</text>
-        </svg>
+        <button type="button" className={styles.chScreen} style={at} onClick={o.onTool} aria-label="Open the chiller's touchscreen">
+          <svg aria-hidden="true" viewBox="0 0 600 420" preserveAspectRatio="none">
+            <rect width="600" height="420" fill={s.control ? "#0b2236" : "#05080b"} />
+            {s.control ? (
+              <>
+                <rect width="600" height="64" fill="#12395a" />
+                <text x="24" y="43" fontSize="30" fontWeight="700" fill="#dcecf8">CH-1</text>
+                <text x="576" y="43" textAnchor="end" fontSize="28" fontWeight="700" fill={s.phase === "tripped" ? "#ff8a70" : "#9fe3b0"}>{CH_STATUS[s.phase] || "OFF"}</text>
+                {[["LEAVING CHW", `${Math.round(s.lcw)}\u00b0`, warn], ["MOTOR AMPS", `${Math.round(s.amps)}%`, false], ["VANES", `${Math.round(s.vanes)}%`, false]].map(([name, value, bad], i) => (
+                  <g key={String(name)} transform={`translate(${18 + i * 192} 86)`}>
+                    <rect width="180" height="150" rx="10" fill="#133049" />
+                    <text x="90" y="34" textAnchor="middle" fontSize="19" fill="#93b3cc">{name}</text>
+                    <text x="90" y="108" textAnchor="middle" fontSize="62" fontWeight="700" fill={bad ? "#ff8a70" : "#eef7ff"}>{value}</text>
+                  </g>
+                ))}
+                <rect x="18" y="254" width="564" height="74" rx="10" fill={alarm ? "#5a1d16" : "#102a40"} />
+                <text x="300" y="300" textAnchor="middle" fontSize="30" fontWeight="700" fill={alarm ? "#ffd2c8" : "#93b3cc"}>{alarm ? (o.showCodes ? `ALARM ${alarm.slice(1)}` : "ALARM") : `SETPOINT ${chSetpoint(s.ctl)}\u00b0F`}</text>
+                <rect x="150" y="346" width="300" height="56" rx="28" fill="#1f6feb" />
+                <text x="300" y="383" textAnchor="middle" fontSize="27" fontWeight="700" fill="#fff">TAP TO OPEN</text>
+              </>
+            ) : null}
+          </svg>
+        </button>
       );
     },
     Schematic,
