@@ -168,7 +168,7 @@ export function AhServiceTool({ s, controls, setControls, onClose }: Props) {
                   <small>{summary.overrides.length ? summary.overrides.map((o) => `${o.terminal} ${o.value}${o.left !== null ? ` (${Math.ceil(o.left / 60)} min left)` : ""}`).join(", ") : "All outputs in auto"}</small>
                 </section>
               </div>
-              <table className={styles.toolTable}>
+              <table className={`${styles.toolTable} ${styles.toolCompare}`}>
                 <caption>Command and result: put anything in hand, or change a setpoint</caption>
                 <thead><tr><th>What</th><th>Commanded / setpoint</th><th>Actual</th><th>Points</th><th>Change it</th></tr></thead>
                 <tbody>
@@ -186,7 +186,7 @@ export function AhServiceTool({ s, controls, setControls, onClose }: Props) {
             </div>
           ) : tab === "points" ? (
             <>
-              <table className={styles.toolTable}>
+              <table className={`${styles.toolTable} ${styles.toolOutputs}`}>
                 <caption>Outputs</caption>
                 <thead><tr><th>Terminal</th><th>Point</th><th>Value</th><th>Signal</th><th>Control</th></tr></thead>
                 <tbody>
