@@ -64,6 +64,23 @@ open for anyone.
 
 - One player makes a room and gets a five-letter key (no I, L, O, 0 or 1). Up to four join with the key, a link
   (`/hvac-lab?join=KEY`) or the scan code. The first in the room hosts and picks the call.
+- **Invite, on the bench** (2027-01-02): opens a room on the call being worked, as it stands, without starting it
+  over. Whoever joins lands on that unit. Inside a crew call the crew panel has Invite too.
+- **What the room says about itself** (2027-01-02, after the owner's invite failed on a stream; every state has
+  words, never a silent wait). `RoomStatus` in `roomClient.ts`:
+  - `reconnecting`: a room that was open and lost its line comes back on its own. The call carries on; the bench
+    says so; whoever is ahead brings the other's unit up when it is back. A room that was open is never `failed`.
+  - `empty`: the key is good but nobody is in that room (mistyped, or everyone left). The guest is let in the moment
+    someone is there, or opens it themselves.
+  - `full`: four are in. Let in when a seat opens.
+  - `failed`: could not connect at all; it keeps trying.
+- **A reload keeps the seat.** The tab keeps its key, player id, place in line and call for ten minutes
+  (`SavedRoom` in `room.ts`, session storage) and comes back as the same player on the same call.
+- **Who hosts never goes by a device's clock**: a player joins after whoever is already there (`joinAt`).
+- The room writes `[lab-room]` notes to the console and counts join results (never the key, never a call sign).
+- The plan for everything after this (lobby, voice, battles, mentors, creators, classrooms, what each costs):
+  [`hvac-lab-multiplayer-roadmap.md`](./hvac-lab-multiplayer-roadmap.md). The browser walk that keeps this working:
+  `node scripts/walk-hvac-lab-room.mjs [BASE]`.
 - The call opens for the whole crew on **one unit**: each player has their own screen, meter and leads, and the unit
   underneath is the same one. A switch one player flips, a wire they lift, a pause or a speed they set happens on
   every screen, with a line saying who did it ("Sam: Disconnect pulled."). See "One shared unit" below.

@@ -25,6 +25,7 @@ Session workflow, operations/observability foundation, and engineering handoff d
 | [`OPERATIONS_FOUNDATION.md`](./OPERATIONS_FOUNDATION.md) | Logger, correlation, error taxonomy |
 | [`OPERATIONS_EXECUTION_FRAMEWORK.md`](./OPERATIONS_EXECUTION_FRAMEWORK.md) | Background operation executor |
 | [`hvac-lab-app-game.md`](./hvac-lab-app-game.md) | The HVAC Lab app as a game: its own front, the player card, sharing, playing together |
+| [`hvac-lab-multiplayer-roadmap.md`](./hvac-lab-multiplayer-roadmap.md) | HVAC Lab multiplayer master plan: what is built, why an invite failed, each phase's status, costs, and the two-device test |
 
 Pointer stubs remain under `docs/product/` for older links and code `@see` comments.
 
