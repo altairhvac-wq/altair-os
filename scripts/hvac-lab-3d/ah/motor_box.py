@@ -27,6 +27,10 @@ POINTS = {
     "mt3": (1.6355, STUD_Y[2], STUD_Z),
     "mgnd": (1.6405, 0.462, 0.806),
     "ampMotorBox": (1.6395, STUD_Y[0], 0.818),
+    # The belt checks on the belt guard's face toward the door, and the motor's own look.
+    "lkBelts": (2.05, 0.655, 1.02),
+    "lkBeltTension": (2.25, 0.655, 0.95),
+    "lkMotor": (1.708, 0.398, 0.722),
 }
 
 
@@ -117,6 +121,14 @@ def build():
         o["drop"] = [1.50, 0.30, 0.47]
         # Off in the pictures, the way the fan section is worked on (as the drive's cover is).
         o.hide_render = True
+    # The points' empties (shoot_ah.py projects CP_<id> onto each picture).
+    for pid, p in POINTS.items():
+        e = bpy.data.objects.get("CP_" + pid)
+        if e is None:
+            e = bpy.data.objects.new("CP_" + pid, None)
+            e.empty_display_size = 0.01
+            coll.objects.link(e)
+        e.location = p
     bpy.context.view_layer.update()
     print("MOTOR_BOX built", len([o for o in bpy.data.objects if o.name.startswith(PREFIX)]), "parts")
 

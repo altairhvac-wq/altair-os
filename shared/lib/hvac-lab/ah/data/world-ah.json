@@ -194,18 +194,18 @@
     0.9
    ],
    "points": [
+    "ampMotorBox",
     "fp1",
     "fp2",
     "gaugeFan",
+    "lkBeltTension",
     "lkBelts",
+    "lkMotor",
     "lkProofTube",
+    "mgnd",
     "mt1",
     "mt2",
-    "mt3",
-    "mgnd",
-    "ampMotorBox",
-    "lkBeltTension",
-    "lkMotor"
+    "mt3"
    ]
   },
   "disc": {
@@ -896,27 +896,27 @@
    2.86
   ],
   "mt1": [
-   1.635,
+   1.6355,
    0.503,
    0.845
   ],
   "mt2": [
-   1.635,
-   0.482,
+   1.6355,
+   0.4825,
    0.845
   ],
   "mt3": [
-   1.635,
+   1.6355,
    0.462,
    0.845
   ],
   "mgnd": [
-   1.641,
+   1.6405,
    0.462,
    0.806
   ],
   "ampMotorBox": [
-   1.639,
+   1.6395,
    0.503,
    0.818
   ],

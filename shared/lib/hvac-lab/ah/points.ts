@@ -6,15 +6,15 @@
 import type { Point, View } from "@/shared/lib/hvac-lab/kit";
 
 export const AH_VIEWS: readonly (View & { readonly picture: string })[] = [
-  { id: "unit", label: "Air handler", short: "Unit", alt: "The air handler in its mechanical room: the outdoor air and return ducts, the coils' piping, the fan section", picture: "/marketing/hvac-lab/ah/unit-r1224c" },
-  { id: "panel", label: "Control panel", short: "Panel", alt: "The unit's control panel, door open: the 24 V transformer, the Tracer UC600 controller and its display, the fan start relay", picture: "/marketing/hvac-lab/ah/panel-r1224c" },
-  { id: "disc", label: "Fused disconnect", short: "Power", alt: "The fused disconnect, door open: its line lugs, the fuses in their clips, the load lugs and the ground bar", picture: "/marketing/hvac-lab/ah/disc-r1224c" },
-  { id: "drive", label: "Drive", short: "Drive", alt: "The fan's drive, an ABB ACH580 with its cover off: the keypad, the control terminals, the power terminals and its cables", picture: "/marketing/hvac-lab/ah/drive-r1224c" },
-  { id: "fan", label: "Fan section", short: "Fan", alt: "The fan section, door open: the motor and belts, the fan-proving switch", picture: "/marketing/hvac-lab/ah/fan-r1224c" },
-  { id: "intake", label: "Outdoor and return air", short: "Intake", alt: "The outdoor air duct with its sensor, and the return air riser", picture: "/marketing/hvac-lab/ah/intake-r1224c" },
-  { id: "mixing", label: "Mixing box and filters", short: "Mixing", alt: "The mixing box: the outdoor air damper's actuator and linkage, the mixed air sensor, the filter gauge, the filters", picture: "/marketing/hvac-lab/ah/mixing-r1224c" },
-  { id: "coils", label: "Coils and valves", short: "Coils", alt: "The coil sections: the hot and chilled water valves and their actuators, the strainer, the freezestat, the test ports", picture: "/marketing/hvac-lab/ah/coils-r1224c" },
-  { id: "duct", label: "Supply duct", short: "Duct", alt: "The supply duct: the duct smoke detector, the supply air sensor, the static transducer and its tube", picture: "/marketing/hvac-lab/ah/duct-r1224c" },
+  { id: "unit", label: "Air handler", short: "Unit", alt: "The air handler in its mechanical room: the outdoor air and return ducts, the coils' piping, the fan section", picture: "/marketing/hvac-lab/ah/unit-r0102" },
+  { id: "panel", label: "Control panel", short: "Panel", alt: "The unit's control panel, door open: the 24 V transformer, the Tracer UC600 controller and its display, the fan start relay", picture: "/marketing/hvac-lab/ah/panel-r0102" },
+  { id: "disc", label: "Fused disconnect", short: "Power", alt: "The fused disconnect, door open: its line lugs, the fuses in their clips, the load lugs and the ground bar", picture: "/marketing/hvac-lab/ah/disc-r0102" },
+  { id: "drive", label: "Drive", short: "Drive", alt: "The fan's drive, an ABB ACH580 with its cover off: the keypad, the control terminals, the power terminals and its cables", picture: "/marketing/hvac-lab/ah/drive-r0102" },
+  { id: "fan", label: "Fan section", short: "Fan", alt: "The fan section, door open: the motor and belts, the fan-proving switch", picture: "/marketing/hvac-lab/ah/fan-r0102" },
+  { id: "intake", label: "Outdoor and return air", short: "Intake", alt: "The outdoor air duct with its sensor, and the return air riser", picture: "/marketing/hvac-lab/ah/intake-r0102" },
+  { id: "mixing", label: "Mixing box and filters", short: "Mixing", alt: "The mixing box: the outdoor air damper's actuator and linkage, the mixed air sensor, the filter gauge, the filters", picture: "/marketing/hvac-lab/ah/mixing-r0102" },
+  { id: "coils", label: "Coils and valves", short: "Coils", alt: "The coil sections: the hot and chilled water valves and their actuators, the strainer, the freezestat, the test ports", picture: "/marketing/hvac-lab/ah/coils-r0102" },
+  { id: "duct", label: "Supply duct", short: "Duct", alt: "The supply duct: the duct smoke detector, the supply air sensor, the static transducer and its tube", picture: "/marketing/hvac-lab/ah/duct-r0102" },
 ];
 
 export const AH_POINTS: readonly Point[] = [
@@ -93,11 +93,11 @@ export const AH_POINTS: readonly Point[] = [
   { id: "lkProofTube", view: "fan", group: "Look", label: "Fan-proving switch", x: 0.7898, y: 0.2685, spot: { kind: "look", item: "proofTube" }, world: [1.330, -0.270, 1.340] },
   { id: "lkBelts", view: "fan", group: "Look", label: "Fan belts (guard off)", x: 0.3986, y: 0.4445, spot: { kind: "look", item: "belts" }, world: [2.050, 0.655, 1.020] },
   { id: "lkBeltTension", view: "fan", group: "Look", label: "Belt tension (press mid-span)", x: 0.4107, y: 0.4644, spot: { kind: "look", item: "beltTension" }, world: [2.250, 0.655, 0.950] },
-  { id: "lkMotor", view: "fan", group: "Look", label: "Fan motor (listen, feel)", x: 0.4659, y: 0.5656, spot: { kind: "look", item: "motor" }, world: [1.708, 0.398, 0.722] },
+  { id: "lkMotor", view: "fan", group: "Look", label: "Fan motor (listen, feel)", x: 0.4660, y: 0.5656, spot: { kind: "look", item: "motor" }, world: [1.708, 0.398, 0.722] },
   { id: "mt1", view: "fan", group: "Motor terminal box", label: "T1 (brown)", x: 0.4231, y: 0.5210, spot: { kind: "terminal", node: "MT1" }, world: [1.635, 0.503, 0.845] },
   { id: "mt2", view: "fan", group: "Motor terminal box", label: "T2 (orange)", x: 0.4309, y: 0.5211, spot: { kind: "terminal", node: "MT2" }, world: [1.635, 0.482, 0.845] },
   { id: "mt3", view: "fan", group: "Motor terminal box", label: "T3 (yellow)", x: 0.4387, y: 0.5211, spot: { kind: "terminal", node: "MT3" }, world: [1.635, 0.462, 0.845] },
-  { id: "mgnd", view: "fan", group: "Motor terminal box", label: "Ground screw", x: 0.4392, y: 0.5369, spot: { kind: "terminal", node: "MG" }, world: [1.641, 0.462, 0.806] },
+  { id: "mgnd", view: "fan", group: "Motor terminal box", label: "Ground screw", x: 0.4391, y: 0.5369, spot: { kind: "terminal", node: "MG" }, world: [1.641, 0.462, 0.806] },
   { id: "ampMotorBox", view: "fan", group: "Motor terminal box", label: "T1 lead (clamp)", x: 0.4236, y: 0.5320, spot: { kind: "clamp", wire: "fanMotor" }, world: [1.639, 0.503, 0.818] },
   { id: "ml1", view: "disc", group: "Disconnect switch, line", label: "1 (L1)", x: 0.4333, y: 0.1830, spot: { kind: "terminal", node: "ML1" }, world: [1.178, 1.622, 1.443] },
   { id: "ml2", view: "disc", group: "Disconnect switch, line", label: "3 (L2)", x: 0.4986, y: 0.1829, spot: { kind: "terminal", node: "ML2" }, world: [1.178, 1.600, 1.443] },
