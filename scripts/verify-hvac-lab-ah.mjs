@@ -80,6 +80,12 @@ check("a lost 24 V: the springs close the outdoor air and the cooling valve and 
   check("the fan motor draws its amps, under its 14 A full load", readAhAmps(s, "fanMotor") > 6 && readAhAmps(s, "fanMotor") < U.FLA, readAhAmps(s, "fanMotor"));
 }
 check("the 24 V breaker: 480 on its primary, nothing on its secondary", (() => { const s = at("ah-24v", 30); return near(readAhVolts(s, "H1", "H2"), 480, 3) && readAhVolts(s, "X1", "X2") === 0; })());
+check("the 24 V breaker, locked out: its 24V to COM ohms as a short to ground (the chafed lead), not an open winding; healthy, the winding, under an ohm", (() => {
+  const dead = (id) => AH_UNIT.start(AH_UNIT.partsFor(id ? AH_FAULTS.find((f) => f.id === id) : null), { ...U.AH_CONTROLS, disconnect: false, run: false });
+  const bad = readAhOhms(dead("ah-24v"), "X1", "X2");
+  const good = readAhOhms(dead(null), "X1", "X2");
+  return bad < 0.4 && good > 0.5 && good < 3;
+})(), `${readAhOhms(AH_UNIT.start(AH_UNIT.partsFor(AH_FAULTS.find((f) => f.id === "ah-24v")), { ...U.AH_CONTROLS, disconnect: false, run: false }), "X1", "X2")}`);
 check("a blown drive fuse: about 416 V across it (its load side fed back through the drive), a good fuse 0", (() => {
   const s = at("ah-phase", 30);
   return near(readAhVolts(s, "ML1", "ML3"), 480, 3) && near(readAhVolts(s, "ML3", "DL3"), 416, 4) && readAhVolts(s, "ML1", "DL1") < 0.5 && near(readAhVolts(s, "DL1", "DL2"), 480, 3);

@@ -157,6 +157,16 @@ const noPick = () => {};
 const LINE_VOLTS: Readonly<Record<string, string | null>> = {
   furnace: "120 V", bo: "120 V", ac: "240 / 120 V", hp: "240 / 120 V", ms: "240 / 120 V", gp: "240 / 120 V", rt: "208 / 120 V", wi: "208 / 120 V", ch: "480 / 277 / 120 V", ah: "480 / 277 V", ip: null,
 };
+/** Can this device draw the 3D view? (Without WebGL the bench opens on the pictures.) */
+function drawsWebgl(): boolean {
+  try {
+    const c = document.createElement("canvas");
+    return Boolean(c.getContext("webgl2") ?? c.getContext("webgl"));
+  } catch {
+    return false;
+  }
+}
+
 /** What a unit with a fault isn't doing: "Something else is keeping this boiler from heating." */
 const doing = (missing: string) => (missing === "heat" ? "heating" : missing === "air" ? "moving air" : /cool|cold/.test(missing) ? "cooling" : "working right");
 
@@ -176,12 +186,12 @@ function Bench({ kit, fault, mode, onClose, onAnother, onTry, daily = false, onF
     [furnace, kit.id],
   );
   const { screen, actions, grade, hint } = useBench(kit, fault, mode === "tour" ? 1 : 4);
-  const [view, setView] = useState<ViewId>(mode === "tour" ? TOUR[0].view : spec.home);
-  // The 3D view, for units with a model: a tab beside the sections, or straight in from a link with &3d=1.
-  // Until the owner approves it, the 3D tab shows only from that private link.
-  // A unit with a 3D model (the air handler) offers it on its tab row; ?3d=1 opens in it.
+  const [view, setView] = useState<ViewId>(mode === "tour" ? TOUR[0].view : (spec.start ?? spec.home));
+  // The 3D view, for units with a model (the air handler): it opens in 3D (owner 2027-01-01: "you have to click 3D and
+  // that can make people leave right away"), unless the device can't draw it or the link says &3d=0. The 3D tab on
+  // the section row switches back to the pictures.
   const [can3d] = useState(() => Boolean(spec.model3d));
-  const [in3d, setIn3d] = useState(() => can3d && new URLSearchParams(window.location.search).get("3d") === "1");
+  const [in3d, setIn3d] = useState(() => can3d && new URLSearchParams(window.location.search).get("3d") !== "0" && drawsWebgl());
   // The service tool (a laptop on the controller), for units that have one: private for now, from a link with &tool=1.
   const [canTool] = useState(() => Boolean(spec.serviceTool));
   const [toolOpen, setToolOpen] = useState(false);
@@ -435,8 +445,16 @@ function Bench({ kit, fault, mode, onClose, onAnother, onTry, daily = false, onF
   useEffect(() => actions.pause((Boolean(driven) && !screen.fixed) || (sheet !== "none" && sheet !== "tell")), [actions, sheet, driven, screen.fixed]);
 
   // ------------------------------------------------------------- hands on the unit
+  // A second press on the same spot takes its lead off, so a double-click put a lead on and took it straight back off
+  // (owner 2027-01-01: "the leads keep falling off when you put them on things"). The same spot and hand again within
+  // half a second is the one press.
+  const lastPick = useRef<{ id: string; hand: Hand; at: number } | null>(null);
   const pickPoint = useCallback(
     (id: string, hand: Hand) => {
+      const now = performance.now();
+      const was = lastPick.current;
+      lastPick.current = { id, hand, at: now };
+      if (was && was.id === id && was.hand === hand && now - was.at < 500) return;
       setHeld(null);
       actions.pick(id, hand);
       sound.current?.touch();
@@ -498,30 +516,36 @@ function Bench({ kit, fault, mode, onClose, onAnother, onTry, daily = false, onF
     return false;
   };
 
-  /** Says what to test next, turns to the picture that shows it and lights up the points. */
-  const askHint = (byInstructor = false): Hint => {
+  /** Says what to test next, turns to the picture that shows it and lights up the points. `follow`: Ray's next step
+   *  after a reading in a walkthrough, which lights the points but leaves the leads, the tool and the picture alone. */
+  const askHint = (byInstructor = false, follow = false): Hint => {
     if (counted) sendLab("hint", kit.id, callNo);
     const next = hint();
     chargeHint(next);
     // The instructor says it himself; the banner is for the plain hint button.
     setTip(byInstructor ? null : next);
-    // The tool the test uses comes to hand, so its places show and it reads what the hint is about.
+    // The tool the test uses comes to hand, so its places show and it reads what the hint is about. Never at the cost
+    // of leads already on something (owner 2027-01-01: "the leads keep falling off"): a walkthrough switched to the
+    // screens after every reading, and a tool change takes both leads off. Between two-lead tools (volts and ohms)
+    // the leads stay, so that switch still happens; otherwise "Put my leads there" brings the tool.
     const tool = next.test ? hintMode(kit, next.test, screen.mode) : screen.mode;
-    if (tool !== screen.mode) actions.setMode(tool);
+    // (Meter leads only: a screen read or a look is done once it's read, so the next tool may come to hand.)
+    const leadsOn = twoLead(kit, screen.mode) && Boolean(screen.red || screen.black);
+    const keeps = twoLead(kit, tool) && twoLead(kit, screen.mode);
+    if (tool !== screen.mode && (!leadsOn || keeps)) actions.setMode(tool);
     const first = next.points[0];
     if (!first) return next;
+    if (follow && leadsOn) return next;
     if (!next.points.some((p) => p.view === view)) setView(first.view);
     setTab("picture");
     return next;
   };
-  /** Ray speaking up: lights the first step and brings its tool to hand, but leaves the picture where it is. */
+  /** Ray speaking up: lights the first step, and leaves the tool and the picture where they are. (He used to bring the
+   *  step's tool to hand on his own, 20 seconds in: the tool changed under a player about to tap a terminal, the marks
+   *  went away and the tap moved the camera instead. QA 2027-01-01.) "Show me there" brings it. */
   const speakUp = (): Hint => {
     const next = hint();
     setOffered(next);
-    if (next.test && !screen.red && !screen.black) {
-      const tool = hintMode(kit, next.test, screen.mode);
-      if (tool !== screen.mode) actions.setMode(tool);
-    }
     countAction("ray-spoke");
     return next;
   };
@@ -820,7 +844,7 @@ function Bench({ kit, fault, mode, onClose, onAnother, onTry, daily = false, onF
                 {suspects.cut > 0 ? <em>{suspects.cut} ruled out</em> : null}
               </p>
             ) : null}
-            {mode === "help" ? <Instructor ask={() => askHint(true)} place={placeHint} latest={latest} lost={counted && sheet === "none" && !ownReadings && !tip && !toolOpen && !mates.live} speakUp={speakUp} onTaken={takeOffer} level={fault?.level ?? 1} onWatch={fault && !onFinished && !mates.live ? watchRay : undefined} /> : null}
+            {mode === "help" ? <Instructor ask={(follow) => askHint(true, follow)} place={placeHint} latest={latest} lost={counted && sheet === "none" && !ownReadings && !tip && !toolOpen && !mates.live && !screen.red && !screen.black} speakUp={speakUp} onTaken={takeOffer} level={fault?.level ?? 1} onWatch={fault && !onFinished && !mates.live ? watchRay : undefined} /> : null}
             {mode !== "live" ? (
               <button type="button" className={`${styles.plain} ${styles.logKey}`} aria-pressed={showLog} onClick={() => setShowLog(!showLog)}>
                 <List aria-hidden="true" size={16} /> <span>{mates.live ? "Crew" : "Readings"}{visible.length ? ` ${visible.length}` : ""}</span>

@@ -43,6 +43,9 @@ export type Focus = { readonly x: number; readonly y: number; readonly k: number
 export type StageSpec = {
   /** The whole-unit picture, where the sections and insets are. */
   readonly home: string;
+  /** Where a call opens, when not on the whole unit: a section a tech can start working at straight away (owner
+   *  2027-01-01: landing on the whole unit, nothing took a lead, and people may leave before they find a section). */
+  readonly start?: string;
   readonly doors: readonly Region[];
   readonly insets: readonly Inset[];
   /** The picture a view shows now, from the view's own picture path, without ".webp" (each also has a "-3520" copy). */
@@ -552,6 +555,8 @@ export function ahStage(Schematic: ComponentType<Any>, schematicSize: StageSpec[
   const display = AH_POINTS.find((p) => p.spot.kind === "readout" && p.spot.item === "display");
   return {
     home: "unit",
+    // The control panel: the controller's screen and the 24 V circuit, where a tech starts on this unit.
+    start: "panel",
     doors: [],
     insets: [],
     file: (_view, base) => base,

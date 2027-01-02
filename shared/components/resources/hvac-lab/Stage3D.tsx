@@ -631,6 +631,12 @@ float dNoise(vec3 p) {
           }
           scene.add(gltf.scene);
           if (model.laptop) scene.add(buildLaptop(THREE, model.laptop));
+          // A call that opens on a section (the air handler's control panel) finds it open, as going to it does: the
+          // doors only opened on a tab change, so the first look was at a shut door with nothing to test.
+          for (const id of model.opens?.[viewNow.current] ?? []) {
+            const d = doors.find((q) => q.id === id);
+            if (d && !d.target) d.target = d.open;
+          }
           setLoaded(1);
         },
         (e) => { if (e.total) setLoaded(Math.min(0.99, e.loaded / e.total)); },
@@ -891,7 +897,9 @@ float dNoise(vec3 p) {
               style={{ visibility: "hidden" } as CSSProperties}
               onPointerEnter={(e) => { if (e.pointerType === "mouse") onOver({ from: "unit", nodes: nodesNear(kit, p), exact: true, name: full(p), point: p }); }}
               onPointerLeave={() => onOver(null)}
-              onPointerUp={(e) => { e.stopPropagation(); onPick(p.id, e.pointerType === "touch" ? "finger" : e.button === 2 ? "black" : "red"); }}
+              // A mark pressed with the mouse or a finger lets go of the keyboard's focus: held, Space (the walk's jump) or
+              // Enter pressed the mark again and took its lead off (owner 2027-01-01: "the leads keep falling off").
+              onPointerUp={(e) => { e.stopPropagation(); e.currentTarget.blur(); onPick(p.id, e.pointerType === "touch" ? "finger" : e.button === 2 ? "black" : "red"); }}
               onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); onPick(p.id, e.shiftKey ? "black" : "red"); } }}
             >
               <span>{full(p)}</span>
