@@ -31,8 +31,10 @@ export type Model3D = {
   readonly sun?: readonly number[];
   /** The doors and covers a section opens when you go to it (a tech opens the panel to work on it). */
   readonly opens?: Readonly<Record<string, readonly string[]>>;
-  /** How far back from the picture's camera each section stands you (1.45 unless set: the drive is small, so closer). */
+  /** How far back from the picture's camera each section stands you (1.25 unless set: the drive is small, so closer). */
   readonly pull?: Readonly<Record<string, number>>;
+  /** A section's lens in 3D, in mm, where the picture's wide lens makes its parts too small to work on. */
+  readonly lens?: Readonly<Record<string, number>>;
   /** The service laptop on its magnetic holder: its tray's middle on the casing (Blender coordinates). */
   readonly laptop?: readonly number[];
 };
@@ -174,7 +176,7 @@ export function Stage3D({ model, view, mode, red, black, glow, marked, over, onO
         // The same camera the picture was rendered from: its place, its target and its lens (a 36 mm wide sensor).
         const pos = new THREE.Vector3(...toThree(at.camera));
         const tar = new THREE.Vector3(...toThree(at.target));
-        const fov = (2 * Math.atan(16.4 / at.lens_mm) * 180) / Math.PI;
+        const fov = (2 * Math.atan(16.4 / (model.lens?.[v] ?? at.lens_mm)) * 180) / Math.PI;
         // A section is seen from where a tech works on it: stood back from the picture's close-up, so the open panel
         // and what is around it are in view (owner 2026-12-23: "a working angle to see each panel").
         // (Closer than it was, 1.25 not 1.45: owner 2027-01-02, "everything big enough for us to actually be able to

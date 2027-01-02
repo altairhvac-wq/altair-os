@@ -598,6 +598,7 @@ export function ahStage(Schematic: ComponentType<Any>, schematicSize: StageSpec[
       // The fan section: its picture is taken from across the aisle (a wide lens) to show the whole section; in 3D you
       // stand at its door, where the motor's terminal box and the belt guard are big enough to work on.
       pull: { drive: 0.9, disc: 1.0, duct: 1.0, fan: 0.62 },
+      lens: { fan: 32 },
     },
     serviceTool: AhServiceTool,
     screens: AhScreens,
