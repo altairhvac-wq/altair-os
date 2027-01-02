@@ -68,6 +68,14 @@ export function Stage3D({ model, view, mode, red, black, glow, marked, over, onO
     onToolNow.current = onTool;
   }, [onTool]);
   const dirtNow = useRef(dirt);
+  // The points holding a lead: they stay drawn on their terminal while it is in view (see the frame loop).
+  const leadIds = useRef<readonly string[]>([]);
+  useEffect(() => {
+    leadIds.current = [red?.id, black?.id].filter((x): x is string => Boolean(x));
+  }, [red, black]);
+  // Every mark in view is too crowded to take a lead: say how to come closer.
+  const [crowded, setCrowded] = useState(false);
+  const crowdedNow = useRef(false);
   useEffect(() => {
     dirtNow.current = dirt;
   }, [dirt]);
@@ -194,6 +202,8 @@ export function Stage3D({ model, view, mode, red, black, glow, marked, over, onO
        *  lean in; a key or a drag widens it again. */
       const WIDE = 70;
       let lens = WIDE;
+      /** The spot a close look is on: crouching or jumping keeps your eyes on it (QA 2027-01-02). */
+      let focus: InstanceType<typeof THREE.Vector3> | null = null;
       let yaw = 0;
       let pitch = 0;
       const keys = new Set<string>();
@@ -222,6 +232,7 @@ export function Stage3D({ model, view, mode, red, black, glow, marked, over, onO
         camera.position.copy(clampRoom(pos));
         face(camera.position, t);
         lens = WIDE;
+        focus = null;
         camera.fov = WIDE;
         camera.updateProjectionMatrix();
       };
@@ -239,6 +250,7 @@ export function Stage3D({ model, view, mode, red, black, glow, marked, over, onO
         walk = on;
         auto = null;
         lens = WIDE;
+        focus = null;
         flight = null;
         controls.enabled = !on;
         if (on) {
@@ -269,8 +281,13 @@ export function Stage3D({ model, view, mode, red, black, glow, marked, over, onO
       const onKey = (e: KeyboardEvent) => {
         if (!walk || typing() || !WALK_KEYS.has(e.code)) return;
         e.preventDefault();
-        auto = null;
-        lens = WIDE;
+        // Walking on (or stepping, or turning) ends a walk-up and widens the lens again; crouching and jumping keep
+        // your close look at the terminals (QA 2027-01-02: crouching to see the duct's sensor lost the close look).
+        if (!["ShiftLeft", "ShiftRight", "Space"].includes(e.code)) {
+          auto = null;
+          lens = WIDE;
+          focus = null;
+        }
         if (e.type === "keydown") {
           if (e.code === "Space" && !e.repeat && lift <= 0.001) rise = 3.1;
           keys.add(e.code);
@@ -286,7 +303,7 @@ export function Stage3D({ model, view, mode, red, black, glow, marked, over, onO
         if (grab) return pull(e);
         if (!down && !walk) hover(e);
         if (!walk || !drag) return;
-        if (Math.hypot(e.clientX - drag.x, e.clientY - drag.y) > 2) { auto = null; lens = WIDE; }
+        if (Math.hypot(e.clientX - drag.x, e.clientY - drag.y) > 2) { auto = null; lens = WIDE; focus = null; }
         yaw -= (e.clientX - drag.x) * 0.0045;
         pitch = Math.max(-1.2, Math.min(1.2, pitch - (e.clientY - drag.y) * 0.0045));
         drag = { x: e.clientX, y: e.clientY };
@@ -697,14 +714,14 @@ float dNoise(vec3 p) {
           if (auto) {
             const to = auto.pos.clone().sub(camera.position).setY(0);
             const left = to.length();
-            move.copy(left > 1e-3 ? to.multiplyScalar(Math.min(1, (1.6 * dt) / left)) : to);
+            move.copy(left > 1e-3 ? to.multiplyScalar(Math.min(1, (2.6 * dt) / left)) : to);
             // Turn to face the spot as you go.
             const y0 = yaw;
             const p0 = pitch;
             face(new THREE.Vector3(camera.position.x, eye + lift, camera.position.z), auto.look);
             let dy = yaw - y0;
             dy = Math.atan2(Math.sin(dy), Math.cos(dy));
-            const k = Math.min(1, dt * 6);
+            const k = Math.min(1, dt * 8);
             yaw = y0 + dy * k;
             pitch = p0 + (pitch - p0) * k;
             if (left < 0.02 && Math.abs(dy) < 0.01) {
@@ -712,6 +729,7 @@ float dNoise(vec3 p) {
               // couple of centimetres apart (a fuse block's) spread out enough to pick from in the walking lens.
               const far = camera.position.distanceTo(auto.look);
               lens = Math.min(WIDE, Math.max(15, (2 * Math.atan(Math.tan(((WIDE / 2) * Math.PI) / 180) * (0.25 / far)) * 180) / Math.PI));
+              focus = lens < WIDE ? auto.look.clone() : null;
               auto = null;
             }
           }
@@ -723,9 +741,15 @@ float dNoise(vec3 p) {
             else if (auto) auto.pos.copy(camera.position);
           }
           clampRoom(camera.position).setY(eye + lift);
+          // A close look stays on its spot as your eyes go down (crouching) and up (a jump).
+          if (focus && !auto && !drag) {
+            const y0 = yaw;
+            face(camera.position, focus);
+            yaw = y0;
+          }
           camera.rotation.set(pitch, yaw, 0, "YXZ");
           if (!flight && Math.abs(camera.fov - lens) > 0.05) {
-            camera.fov += (lens - camera.fov) * Math.min(1, dt * 5);
+            camera.fov += (lens - camera.fov) * Math.min(1, dt * 8);
             camera.updateProjectionMatrix();
           }
         } else {
@@ -783,12 +807,19 @@ float dNoise(vec3 p) {
           if (look && near && onScreen) {
             const dist = camera.position.distanceTo(p);
             ray.set(camera.position, p.clone().sub(camera.position).normalize());
-            ray.far = Math.max(0, dist - 0.02);
+            // (4 cm short of the point: a terminal's own screw head, just in front of its point, hid it from some angles.)
+            ray.far = Math.max(0, dist - 0.04);
             hidden.set(id, solid(ray.intersectObjects(scene.children, true)).length > 0);
           }
-          const show = near && onScreen && !hidden.get(id);
-          const sx = ((v.x + 1) / 2) * w;
-          const sy = ((1 - v.y) / 2) * h;
+          // A point holding a lead stays drawn on its terminal whenever it is in front of you, near or far, behind the
+          // casing or not: the lead stays put as you walk, crouch and turn. (Hidden, the lead jumped off to the edge and
+          // back as you moved: owner 2027-01-02, "they were just falling off ... moving around like crouching and looking
+          // at the supply air sensors".)
+          const holds = leadIds.current.includes(id);
+          const show = onScreen && (holds || (near && !hidden.get(id)));
+          const sx = v.z < 1 ? ((v.x + 1) / 2) * w : w / 2;
+          // Behind you, a held point sits below the picture, so its lead rests along the bottom edge.
+          const sy = v.z < 1 ? ((1 - v.y) / 2) * h : h + 60;
           if (show) placed.push({ b, x: sx, y: sy });
           b.style.transform = `translate(${sx}px, ${sy}px) translate(-50%, -50%)`;
           if (b.dataset.shown !== String(show)) {
@@ -812,6 +843,11 @@ float dNoise(vec3 p) {
             }
             const tight = hit < 12;
             if ((a.b.dataset.tight === "1") !== tight) a.b.dataset.tight = tight ? "1" : "0";
+          }
+          const only = placed.length > 0 && placed.every((a) => a.b.dataset.tight === "1");
+          if (only !== crowdedNow.current) {
+            crowdedNow.current = only;
+            setCrowded(only);
           }
         }
       };
@@ -853,7 +889,7 @@ float dNoise(vec3 p) {
 
   const lit = useMemo(() => new Set(over?.nodes ?? []), [over]);
   return (
-    <div ref={box} className={`${styles.stage} ${styles.stage3d}`} data-stage onContextMenu={(e) => e.preventDefault()}>
+    <div ref={box} className={`${styles.stage} ${styles.stage3d}`} data-stage data-crowded={crowded ? "1" : undefined} onContextMenu={(e) => e.preventDefault()}>
       <canvas ref={canvas} className={styles.canvas3d} aria-label="The air handler in 3D: drag to turn it, pinch or scroll to come closer." />
       {loaded >= 1 ? (
         <button
@@ -871,6 +907,9 @@ float dNoise(vec3 p) {
       {walking && coarse ? <Stick onMove={steer} /> : null}
       {loaded >= 1 && tip && !walking ? (
         <p className={styles.tip3d}>Drag to turn it &middot; pinch or scroll to come closer &middot; tap a part to go to it &middot; tap a door, a cover or a filter to open or pull it</p>
+      ) : null}
+      {loaded >= 1 && crowded ? (
+        <p className={styles.crowd3d}>{coarse ? "Tap the small dots to come closer to them" : "Click the small dots to come closer to them"}</p>
       ) : null}
       {loaded < 1 ? (
         <p className={styles.loading3d} role="status">{failed ? "The 3D model didn\u2019t load. The pictures still work." : `Loading the 3D unit\u2026 ${Math.round(loaded * 100)}%`}</p>
