@@ -5357,3 +5357,38 @@
     grid-column: 2 / -1;
   }
 }
+
+/* Every mark in view too crowded to take a lead (the duct's devices from where its tab stands you): the stage says how to
+   come closer, in place of the bench's "click a terminal" hint (QA 2027-01-02). */
+.crowd3d {
+  position: absolute;
+  z-index: 8;
+  left: 50%;
+  bottom: 12px;
+  transform: translateX(-50%);
+  max-width: min(92%, 520px);
+  padding: 7px 15px;
+  border-radius: 12px;
+  background: rgba(8, 10, 7, 0.86);
+  border: 1px solid var(--gold2);
+  color: var(--ink);
+  font-size: 14.5px;
+  font-weight: 600;
+  pointer-events: none;
+}
+.stageWrap:has([data-crowded="1"]) .nudge {
+  display: none;
+}
+@media (max-width: 600px) {
+  .crowd3d {
+    bottom: auto;
+    top: 8px;
+    left: 8px;
+    right: 132px;
+    transform: none;
+    font-size: 13px;
+  }
+  .stageWrap:has([data-crowded="1"]) .tip3d {
+    display: none;
+  }
+}
