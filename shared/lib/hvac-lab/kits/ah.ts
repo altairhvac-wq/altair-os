@@ -79,7 +79,7 @@ const SWITCHES: readonly (readonly [string, string, string])[] = [
   ["ML1", "DL1", "the disconnect's L1 pole and fuse"], ["ML2", "DL2", "the disconnect's L2 pole and fuse"],
   ["ML3", "DL3", "the disconnect's L3 pole and fuse"], ["X1", "BI3", "the freezestat's alarm pole"], ["X1", "X2", ""],
 ];
-const AC_ONLY = new Set(["ML1", "ML2", "ML3", "FT1", "FT2", "FT3", "DL1", "DL2", "DL3", "H1", "H2", "T1", "T2", "T3", "X1", "FP1", "FP2", "R25", "R26", "BI1", "BI3", "BI4", "BO1"]);
+const AC_ONLY = new Set(["ML1", "ML2", "ML3", "FT1", "FT2", "FT3", "DL1", "DL2", "DL3", "H1", "H2", "T1", "T2", "T3", "MT1", "MT2", "MT3", "X1", "FP1", "FP2", "R25", "R26", "BI1", "BI3", "BI4", "BO1"]);
 const DC_ONLY = new Set(["D24", "DCOM", "BOC", "BON", "DI1", "DI4", "FZ1", "FZ2", "SD1", "SD2", "AO1", "AI1", "AGND", "AO2", "AO3", "AO4", "FB2", "FB3", "FB4", "SP"]);
 const THERMISTORS: Readonly<Record<string, string>> = { SA: "supply air", MA: "mixed air", OA: "outdoor air", OAS: "outdoor air" };
 const nodeAt = (p: Point | null) => (p?.spot.kind === "terminal" ? p.spot.node : null);
@@ -97,7 +97,7 @@ function meaning(mode: string, value: number | string | null, leads?: { readonly
     if (pair.length === 2 && pair.every((n) => DC_ONLY.has(n) || n === "AC")) return "These are DC terminals: an AC meter reads them as nothing. Turn the dial to V=.";
     if (across && across[2] && v > 2) return `Voltage across ${across[2]}: it is open (a closed contact or a good fuse reads 0).`;
     if (across && across[2] && v <= 2) return `No voltage across ${across[2]}: closed, or no power reaching it. Check that there is power on its line side.`;
-    if (on("T1", "T2") || on("T2", "T3") || on("T1", "T3")) return v < 2 ? "No output: the drive is not running the motor." : `The drive's output: about 8 volts per hertz, so about ${Math.round(v / 8)} Hz.`;
+    if (on("T1", "T2") || on("T2", "T3") || on("T1", "T3") || on("MT1", "MT2") || on("MT2", "MT3") || on("MT1", "MT3")) return v < 2 ? "No output: the drive is not running the motor." : `The drive's output: about 8 volts per hertz, so about ${Math.round(v / 8)} Hz.`;
     if (v > 440 && v < 510) return "480 volts: phase to phase";
     if (v > 255 && v < 300) return "277 volts: one phase to ground";
     if (v > 20 && v < 28) return "24 volts: the control circuit";
@@ -116,7 +116,8 @@ function meaning(mode: string, value: number | string | null, leads?: { readonly
   if (mode === "ohms") {
     const t = pair.find((n) => n in THERMISTORS);
     if (t && Number.isFinite(value)) return `A 10k thermistor (Type III): ${Math.round(value).toLocaleString("en-US")} ohms is about ${Math.round(ntcF(value))} \u00b0F. Compare it with the ${THERMISTORS[t]} temperature.`;
-    if (on("T1", "T2") || on("T2", "T3") || on("T1", "T3")) return "Two of the motor's windings in series: about 2.4 ohms, the same on every pair, is good.";
+    if (on("T1", "T2") || on("T2", "T3") || on("T1", "T3") || on("MT1", "MT2") || on("MT2", "MT3") || on("MT1", "MT3")) return "Two of the motor's windings in series: about 2.4 ohms, the same on every pair, is good.";
+    if (pair.some((n) => ["MT1", "MT2", "MT3", "T1", "T2", "T3"].includes(n)) && pair.some((n) => n === "MG" || n === "G")) return Number.isFinite(value) ? "A winding to the motor's frame: any reading at all means the winding's insulation has failed (a megger tests it at 500 V)." : "Open from the winding to the frame: no short to ground on an ohmmeter (a megger tests the insulation at 500 V).";
     if (on("H1", "H2")) return "The transformer's 480 V winding: tens of ohms is good; open is burnt.";
     if (on("X1", "X2")) {
       if (!Number.isFinite(value)) return "Open: nothing between them. Check the leads are on the 24V and COM terminals.";
@@ -193,7 +194,7 @@ export const AH_KIT: LabKit<AhState, AhParts, AhControls, AhTest, AhSight, AhFau
       case "readout":
         return spot.item === "keypad" ? ["DL1", "DL2"] : ["X1", "X2"];
       case "look":
-        return ({ transformer: ["X1", "X2"], fuses: ["DL1", "DL3"], smoke: ["SD1", "SD2"], freezestat: ["FZ1", "FZ2"], proofTube: ["FP1", "FP2"], satSensor: ["SA", "AC"], matSensor: ["MA", "AC"], oatSensor: ["OA", "AC"] } as Record<string, NodeId[]>)[spot.item] ?? [];
+        return ({ motor: ["MT1", "MT2"], transformer: ["X1", "X2"], fuses: ["DL1", "DL3"], smoke: ["SD1", "SD2"], freezestat: ["FZ1", "FZ2"], proofTube: ["FP1", "FP2"], satSensor: ["SA", "AC"], matSensor: ["MA", "AC"], oatSensor: ["OA", "AC"] } as Record<string, NodeId[]>)[spot.item] ?? [];
     }
   },
   phaseWords: (s) =>

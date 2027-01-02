@@ -588,10 +588,10 @@ export function ahStage(Schematic: ComponentType<Any>, schematicSize: StageSpec[
     model3d: {
       // ?v= names this export: the site caches the model and its lightmaps for a day (and a week stale), so bump it on
       // every re-export or re-bake, the way the pictures' PICTURE_REV is bumped.
-      url: "/marketing/hvac-lab/ah/3d/ah.glb?v=1224b", probe: "/marketing/hvac-lab/ah/3d/room.hdr", sun: [-4, -2.5, 11], views: AH_WORLD.views, home: "unit",
+      url: "/marketing/hvac-lab/ah/3d/ah.glb?v=0102a", probe: "/marketing/hvac-lab/ah/3d/room.hdr", sun: [-4, -2.5, 11], views: AH_WORLD.views, home: "unit",
       // Each section opens as you walk up to it: the control panel's door, the disconnect's door, the drive's cover, the
       // filter and mixing box doors, the coil and fan section doors.
-      opens: { panel: ["cp"], disc: ["disc"], drive: ["vfd_cover"], mixing: ["filter_section", "mixing_box"], coils: ["cooling_coil_section"], fan: ["fan_section"] },
+      opens: { panel: ["cp"], disc: ["disc"], drive: ["vfd_cover"], mixing: ["filter_section", "mixing_box"], coils: ["cooling_coil_section"], fan: ["fan_section", "motor_box"] },
       // The service laptop on its magnetic tray, on the casing just above the control panel.
       laptop: [1.384, -4.04, 1.1],
       // The drive is small (an ACH580 R3, 203 mm wide): its section stands you nearer than the others.

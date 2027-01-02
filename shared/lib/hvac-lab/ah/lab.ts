@@ -18,7 +18,7 @@ import {
 
 // --------------------------------------------------------------- looking at it
 export type AhLookId =
-  | "transformer" | "driveMode" | "fuses" | "speedCable" | "smoke" | "freezestat" | "belts" | "filters" | "proofTube" | "staticTube" | "transducer"
+  | "transformer" | "driveMode" | "fuses" | "speedCable" | "smoke" | "freezestat" | "belts" | "beltTension" | "motor" | "filters" | "proofTube" | "staticTube" | "transducer"
   | "chwActuator" | "chwValve" | "hwActuator" | "hwValve" | "chwSupply" | "strainer" | "damperActuator" | "linkage" | "satSensor" | "matSensor" | "oatSensor";
 type Look = { readonly label: string; readonly good: string; readonly bad: string; readonly isBad: (p: AhParts) => boolean };
 
@@ -33,7 +33,9 @@ export const AH_LOOKS: Readonly<Record<AhLookId, Look>> = {
   speedCable: { label: "The speed signal cable", good: "The cable runs clean from the controller to the drive.", bad: "Where the cable crosses the drive's door hinge, it is pinched and cut through.", isBad: (p) => p.openWires.includes("speedLead") },
   smoke: { label: "Duct smoke detector", good: "Its power light blinks green; the sampling tubes are clear.", bad: "Its alarm light is latched on red; inside the cover the chamber is furred with dust.", isBad: (p) => p.smoke },
   freezestat: { label: "Freezestat", good: "Its capillary runs whole across the coil face; its reset button stays in.", bad: "Its capillary is kinked and cracked where it crosses the coil frame; its reset button won't stay in.", isBad: (p) => p.freezestatFailed },
-  belts: { label: "Fan belts (door open, locked out)", good: "Both belts are on their sheaves, tight and whole.", bad: "Both belts lie torn in the bottom of the fan section.", isBad: (p) => p.beltBroken },
+  belts: { label: "Fan belts (guard off, locked out)", good: "Both belts are on their sheaves, whole, with no cracks, glazing or frayed edges, and the sheaves line up.", bad: "Both belts lie torn in the bottom of the fan section; the sheaves are bare.", isBad: (p) => p.beltBroken },
+  beltTension: { label: "Belt tension (locked out, pressed at mid-span)", good: "Pressed at the middle of the span, each belt gives about 1/2 in and springs back: about 1/64 in per inch of span, as it should.", bad: "There is nothing to press: the belts are off the sheaves, torn.", isBad: (p) => p.beltBroken },
+  motor: { label: "Fan motor (listen, feel)", good: "Running, it hums evenly with no growl from its bearings; its frame is warm, not too hot to touch; no burnt smell.", bad: "Running, it spins freely with almost no load: no belt turning the fan. Its frame is barely warm.", isBad: (p) => p.beltBroken },
   filters: { label: "Filters", good: "The filters are light grey, flat in their rack.", bad: "The filters are black with dirt and bowed in toward the fan.", isBad: (p) => p.filters < 0.7 },
   proofTube: { label: "Fan-proving switch", good: "Both its tubes are on their fittings.", bad: "Its low-side tube hangs loose beside its fitting.", isBad: (p) => p.proofTubeOff },
   staticTube: { label: "Static tube (duct tap to the transducer)", good: "The tube runs from the duct tap to the transducer's high port, tight at both ends.", bad: "The tube has slipped off the transducer's high port.", isBad: (p) => p.staticTubeOff },

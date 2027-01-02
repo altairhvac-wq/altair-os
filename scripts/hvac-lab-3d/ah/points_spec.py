@@ -101,7 +101,15 @@ POINTS = [
     ("fp2", "fan", "Fan-proving switch", "NO (to UI8)", ("terminal", "FP2")),
     ("gaugeFan", "fan", "Fan", "Across the fan (the switch's tubes)", ("port", "fan")),
     ("lkProofTube", "fan", "Look", "Fan-proving switch", ("look", "proofTube")),
-    ("lkBelts", "fan", "Look", "Fan belts", ("look", "belts")),
+    ("lkBelts", "fan", "Look", "Fan belts (guard off)", ("look", "belts")),
+    ("lkBeltTension", "fan", "Look", "Belt tension (press mid-span)", ("look", "beltTension")),
+    ("lkMotor", "fan", "Look", "Fan motor (listen, feel)", ("look", "motor")),
+    # the motor's terminal box, its cover off (motor_box.py, 2027-01-02): the leads from the drive, and its ground
+    ("mt1", "fan", "Motor terminal box", "T1 (brown)", ("terminal", "MT1")),
+    ("mt2", "fan", "Motor terminal box", "T2 (orange)", ("terminal", "MT2")),
+    ("mt3", "fan", "Motor terminal box", "T3 (yellow)", ("terminal", "MT3")),
+    ("mgnd", "fan", "Motor terminal box", "Ground screw", ("terminal", "MG")),
+    ("ampMotorBox", "fan", "Motor terminal box", "T1 lead (clamp)", ("clamp", "fanMotor")),
     # the drive and its disconnect
     ("ml1", "disc", "Disconnect switch, line", "1 (L1)", ("terminal", "ML1")),
     ("ml2", "disc", "Disconnect switch, line", "3 (L2)", ("terminal", "ML2")),
